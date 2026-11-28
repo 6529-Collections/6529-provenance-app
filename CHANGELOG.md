@@ -28,6 +28,11 @@
 
 ### Profile V1.2 (draft)
 
+- The Linked Art, IIIF, LIDO and PREMIS exports read V1.2 records as well as V1.1, and carry their
+  terms: Linked Art's `classified_as`, `made_of` and `technique`, LIDO's `objectWorkType`,
+  `eventMaterialsTech` and `roleActor` concepts, and IIIF `metadata`. Both EDTF readers take a
+  season, which spans its year, and the LIDO range clamps an `X` month or day to the calendar.
+
 - The nine `PRV_*_V1.2` schemas add optional vocabulary terms: `classified_as`, `materials` and
   `techniques` on an entity, and `role_classified_as` on every agent role. A Getty AAT term is
   `http://vocab.getty.edu/aat/` and its numeric ID; another vocabulary's term is any `http` or

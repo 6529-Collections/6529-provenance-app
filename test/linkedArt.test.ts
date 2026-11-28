@@ -65,6 +65,9 @@ describe("edtfToTimeSpan", () => {
     ["2026-04-3X", "2026-04-30T00:00:00Z", "2026-04-30T23:59:59Z"],
     ["2024-02-2X", "2024-02-20T00:00:00Z", "2024-02-29T23:59:59Z"],
     ["2026-XX-31", "2026-01-31T00:00:00Z", "2026-12-31T23:59:59Z"],
+    ["2021-21", "2021-01-01T00:00:00Z", "2021-12-31T23:59:59Z"],
+    ["2021-23~", "2021-01-01T00:00:00Z", "2021-12-31T23:59:59Z"],
+    ["2023-24", "2023-01-01T00:00:00Z", "2024-02-29T23:59:59Z"],
   ])("%s spans %s to %s and keeps its text", (edtf, begin, end) => {
     expect(edtfToTimeSpan(edtf)).toEqual({
       type: "TimeSpan",
@@ -212,6 +215,8 @@ describe("exportLinkedArt on Museum records", () => {
 // are defined in the scoped contexts of the classes that carry them.
 const TERMS = new Set([
   "@context",
+  "made_of",
+  "technique",
   "id",
   "type",
   "_label",
@@ -254,6 +259,7 @@ const TERMS = new Set([
 ]);
 const CLASSES = new Set([
   "Acquisition",
+  "Material",
   "Activity",
   "AttributeAssignment",
   "Creation",
@@ -444,7 +450,10 @@ describe("which versions it skips", () => {
   });
 
   it.each([
-    [{ profile: "PRV_PROFILE_V1.0" }, "profile PRV_PROFILE_V1.0 is not mapped; only PRV_PROFILE_V1.1 is"],
+    [
+      { profile: "PRV_PROFILE_V1.0" },
+      "profile PRV_PROFILE_V1.0 is not mapped; only PRV_PROFILE_V1.1 and PRV_PROFILE_V1.2 are",
+    ],
     [{ visibility: "sealed", body: undefined }, "a sealed record has no public body to map"],
     [{ status: "withdrawn" }, "status withdrawn: the institution no longer states it as current"],
     [
@@ -499,5 +508,56 @@ describe("options", () => {
     expect((doc!["classified_as"] as LinkedArtNode[])[0]!["id"]).toBe(
       "https://terms.example/families/PRV_ENTITY.md#kind-digital_object",
     );
+  });
+});
+
+describe("exportLinkedArt on profile V1.2 vocabulary terms", () => {
+  const v12 = (local_id: string, kind: string, body: Record<string, unknown>): ProfileVersion => {
+    const v = ent(local_id, kind, body);
+    return { ...v, payload: { ...v.payload, profile: "PRV_PROFILE_V1.2" } };
+  };
+  const artist = v12("EX-A-0010", "agent", { label: { en: "An artist" } });
+  const work = v12("EX-W-0010", "object", {
+    label: { en: "A classified object" },
+    classified_as: ["http://vocab.getty.edu/aat/300133025", "http://vocab.getty.edu/aat/300266042"],
+    materials: ["http://vocab.getty.edu/aat/300028566"],
+    techniques: ["http://vocab.getty.edu/aat/300054641"],
+    created_by: [
+      {
+        agent: ref("EX-A-0010"),
+        role: "artist",
+        role_classified_as: ["http://vocab.getty.edu/aat/300025103"],
+      },
+    ],
+  });
+  const result = run([artist, work]);
+  const doc = result.documents.find((d) => d["_label"] === "A classified object")!;
+
+  it("maps a V1.2 record", () => {
+    expect(result.skipped).toEqual([]);
+    expect(doc).toBeDefined();
+  });
+
+  it("adds the record's classification to the kind's type", () => {
+    const ids = (doc["classified_as"] as { id: string }[]).map((t) => t.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "http://vocab.getty.edu/aat/300133025",
+        "http://vocab.getty.edu/aat/300266042",
+      ]),
+    );
+  });
+
+  it("makes the object of its materials and its production use its techniques", () => {
+    expect(doc["made_of"]).toEqual([{ id: "http://vocab.getty.edu/aat/300028566", type: "Material" }]);
+    const production = doc["produced_by"] as Record<string, unknown>;
+    expect(production["technique"]).toEqual([{ id: "http://vocab.getty.edu/aat/300054641", type: "Type" }]);
+  });
+
+  it("gives a classified role its own part, classified by the role and its terms", () => {
+    const parts = (doc["produced_by"] as { part: Record<string, unknown>[] }).part;
+    expect(parts).toHaveLength(1);
+    const ids = (parts[0]!["classified_as"] as { id: string }[]).map((t) => t.id);
+    expect(ids).toContain("http://vocab.getty.edu/aat/300025103");
   });
 });

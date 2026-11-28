@@ -31,7 +31,8 @@ export { edtfToTimeSpan, instantTimeSpan, type LinkedArtTimeSpan } from "./edtf.
 export { AAT, DEFAULT_TERM_BASE, language, type LinkedArtLanguage, type LinkedArtType } from "./vocab.js";
 
 export const LINKED_ART_CONTEXT = "https://linked.art/ns/v1/linked-art.json";
-export const LINKED_ART_PROFILE = "PRV_PROFILE_V1.1";
+/** The profile versions the export maps. V1.2 adds vocabulary terms, which it carries. */
+export const LINKED_ART_PROFILES: readonly string[] = ["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"];
 
 export type LinkedArtClass =
   | "HumanMadeObject"
@@ -131,6 +132,10 @@ interface Entry {
 const keyOf = (registry: string, subjectId: string): string =>
   `${registry.toLowerCase()}|${subjectId.toLowerCase()}`;
 const words = (token: string): string => token.replace(/_/g, " ");
+
+/** A V1.2 list of vocabulary term URIs, such as `classified_as`; empty when absent or not a list. */
+const terms = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((t): t is string => typeof t === "string") : [];
 const isObject = (x: unknown): x is Record<string, unknown> =>
   typeof x === "object" && x !== null && !Array.isArray(x);
 const asLangMap = (x: unknown): LangMap | undefined => (isObject(x) ? (x as LangMap) : undefined);
@@ -198,8 +203,8 @@ class Exporter {
     const p = v.payload;
     if (!isObject(p) || !isObject(p.subject) || typeof p.record_type !== "string")
       return "the payload is not a profile record";
-    if (p.profile !== LINKED_ART_PROFILE)
-      return `profile ${String(p.profile)} is not mapped; only ${LINKED_ART_PROFILE} is`;
+    if (!LINKED_ART_PROFILES.includes(String(p.profile)))
+      return `profile ${String(p.profile)} is not mapped; only ${LINKED_ART_PROFILES.join(" and ")} are`;
     if (p.visibility !== "public" || !isObject(p.body)) return "a sealed record has no public body to map";
     if (p.status !== "active") return `status ${p.status}: the institution no longer states it as current`;
     const mode = isObject(p["assertion"]) ? p["assertion"]["mode"] : undefined;
@@ -336,8 +341,18 @@ class Exporter {
     return node;
   }
 
-  /** Adds an agent to a thing's creation: as its maker, as its publisher, or as a part with the role. */
-  private addCreator(e: Entry, agent: Entry, role: string, family: string, from: ProfileVersion): void {
+  /**
+   * Adds an agent to a thing's creation: as its maker, as its publisher, or as a part with the role.
+   * A role with V1.2 vocabulary terms always becomes a part, classified by the role and its terms.
+   */
+  private addCreator(
+    e: Entry,
+    agent: Entry,
+    role: string,
+    family: string,
+    from: ProfileVersion,
+    roleTerms: string[] = [],
+  ): void {
     const ref = this.refTo(agent);
     if (role === "publisher") {
       push(e.doc, "used_for", { type: "Activity", classified_as: [AAT.publishing], carried_out_by: [ref] });
@@ -351,11 +366,11 @@ class Exporter {
       );
       return;
     }
-    if (MAKER_ROLES.has(role)) push(c, "carried_out_by", ref);
+    if (MAKER_ROLES.has(role) && roleTerms.length === 0) push(c, "carried_out_by", ref);
     else
       push(c, "part", {
         type: c["type"],
-        classified_as: [this.roleTerm(family, role)],
+        classified_as: [this.roleTerm(family, role), ...roleTerms.map((id) => ({ id, type: "Type" }))],
         carried_out_by: [ref],
       });
   }
@@ -369,7 +384,8 @@ class Exporter {
     if (p.kind === "collection") types.push(AAT.collection);
     if (p.kind === "exhibition") types.push(AAT.exhibition);
     types.push(this.kindTerm("PRV_ENTITY", p.kind));
-    doc["classified_as"] = types;
+    // V1.2: the institution's own classification, as the vocabulary terms it gives.
+    doc["classified_as"] = [...types, ...terms(b["classified_as"]).map((id) => ({ id, type: "Type" }))];
     doc["identified_by"] = this.names(asLangMap(b["label"]));
     for (const id of asArray<{ scheme: string; value: string }>(b["identifiers"]))
       this.identifier(e, id.scheme, id.value);
@@ -377,7 +393,17 @@ class Exporter {
     if (description.length) doc["referred_to_by"] = description;
     for (const c of asArray<AgentRole>(b["created_by"])) {
       const agent = this.resolve(c.agent, v, "created_by");
-      if (agent) this.addCreator(e, agent, c.role, "PRV_ENTITY", v);
+      if (agent) this.addCreator(e, agent, c.role, "PRV_ENTITY", v, terms(c.role_classified_as));
+    }
+    const materials = terms(b["materials"]);
+    if (materials.length && e.cls === "HumanMadeObject")
+      doc["made_of"] = materials.map((id) => ({ id, type: "Material" }));
+    else if (materials.length) this.note(v, `materials: a ${e.cls} is not made of materials in Linked Art`);
+    const techniques = terms(b["techniques"]);
+    if (techniques.length) {
+      const c = this.creation(e);
+      if (c) c["technique"] = techniques.map((id) => ({ id, type: "Type" }));
+      else this.note(v, `techniques: a ${e.cls} has no creation in Linked Art`);
     }
     if (typeof b["date"] === "string") {
       const span = edtfToTimeSpan(b["date"]);
@@ -446,7 +472,7 @@ class Exporter {
     if (typeof b["content_lang"] === "string") doc["language"] = [language(b["content_lang"])];
     for (const a of asArray<AgentRole>(b["authors"])) {
       const agent = this.resolve(a.agent, v, "authors");
-      if (agent) this.addCreator(e, agent, a.role, "PRV_DOCUMENT", v);
+      if (agent) this.addCreator(e, agent, a.role, "PRV_DOCUMENT", v, terms(a.role_classified_as));
     }
     if (isObject(b["content"]))
       doc["digitally_carried_by"] = [this.content(b["content"] as unknown as ContentRef)];
