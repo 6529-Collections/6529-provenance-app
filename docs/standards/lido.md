@@ -101,8 +101,8 @@ An actor's or legal body's IDs are the URIs its identifiers name (ULAN, Wikidata
 - A rights record's `terms`, `scope` and `jurisdiction`.
 - Relation qualifiers, such as display order or media context.
 - Evidence, assertion modes and revisions.
-- Measurements, materials, techniques, culture, places and subjects, which the profile has no fields
-  for.
+- Measurements, culture, places and subjects, which the profile has no fields for. A V1.2 record's
+  materials and techniques are written, in the production event.
 
 ## Limits
 

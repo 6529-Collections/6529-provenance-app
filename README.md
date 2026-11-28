@@ -12,8 +12,8 @@ The first record is the 6529 Network Museum's catalog: 589 records on the Sepoli
 which [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows after your
 browser checks each one.
 
-**Status:** version 0.3.1 is not on npm and has not been audited, with no audit planned, and the
-record profile in [profile/](profile/README.md) is a draft. The registry it reads,
+**Status:** version 0.4.0 is not on npm and has not been audited, with no audit planned. The
+record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
@@ -97,6 +97,21 @@ The repository also holds the draft [6529 provenance profile](profile/README.md)
 JSON Schemas, subject-ID rule and canonicalizations an institution registers on a registry, with
 examples and a Python conformance checker. The package does not read the profile. Publishers and
 viewers use both.
+
+## Museum standards
+
+6529 Provenance supports several widely used
+[museum cataloging conventions](profile/docs/museum-standards.md), all of them optional. For
+artists, it supports [Getty ULAN](https://www.getty.edu/research/tools/vocabularies/ulan/) and
+[Wikidata](https://www.wikidata.org/) IDs, which help readers find the same person across museum
+and library collections. For works, it supports both accession numbers and on-chain token
+identifiers, so a single record can link to your catalog and the blockchain.
+
+Dates can use the Library of Congress’s [EDTF](https://www.loc.gov/standards/datetime/) format to
+capture descriptions such as “about 1960” or “spring 2021.” Work types, materials and roles can use
+terms from the [Getty Art & Architecture Thesaurus](https://www.getty.edu/research/tools/vocabularies/aat/).
+These shared conventions make it easier to connect records with Getty and Wikidata and to export
+them using [CIDOC CRM](https://cidoc-crm.org/) or [Linked Art](https://linked.art/).
 
 ## Limits
 
@@ -219,18 +234,20 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 
 ## Repository layout
 
-| Path                           | What it holds                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `src/`                         | The package. `src/index.ts` exports everything but the optional exports                               |
-| `src/linkedArt/`               | The Linked Art export, entry point `/linked-art`                                                      |
-| `src/abi/`                     | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                          |
-| `vectors/`                     | Shared test vectors, plain JSON                                                                       |
-| `test/`                        | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                          |
-| `examples/`                    | The release check, the Linked Art and IIIF exports, and a locations file for an earlier test registry |
-| `scripts/`                     | The ABI check and sync                                                                                |
-| `profile/`                     | The draft provenance profile: specification, schemas, examples, checker                               |
-| `tools/`                       | The writing check                                                                                     |
-| [`REVIEWING.md`](REVIEWING.md) | A reading order through the package and the profile for a reviewer                                    |
+| Path                                          | What it holds                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/`                                        | The package. `src/index.ts` exports everything but the optional exports                                             |
+| `src/linkedArt/`                              | The Linked Art export, entry point `/linked-art`                                                                    |
+| `src/iiif.ts`, `src/lido.ts`, `src/premis.ts` | The IIIF, LIDO and PREMIS exports, entry points `/iiif`, `/lido` and `/premis`                                      |
+| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                                        |
+| `vectors/`                                    | Shared test vectors, plain JSON                                                                                     |
+| `test/`                                       | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                                        |
+| `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |
+| `docs/standards/`                             | One page per optional export                                                                                        |
+| `scripts/`                                    | The ABI check and sync                                                                                              |
+| `profile/`                                    | The draft provenance profile: specification, schemas, examples, checker                                             |
+| `tools/`                                      | The writing check                                                                                                   |
+| [`REVIEWING.md`](REVIEWING.md)                | A reading order through the package and the profile for a reviewer                                                  |
 
 ## License
 

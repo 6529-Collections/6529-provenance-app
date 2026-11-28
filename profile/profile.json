@@ -486,7 +486,7 @@
       "id": "0x0a4b078109d0d02c54c75922990d8a69595b8f1ae94674060c56046d09762125",
       "recordType": "PRV_REGISTRY",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_REGISTRY_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -503,7 +503,7 @@
       "id": "0xe211c3ff9859ed32caa2d96251c1153cb3f297f23d034b57a70e2668ce9ac999",
       "recordType": "PRV_ENTITY",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_ENTITY_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -520,7 +520,7 @@
       "id": "0x7a0e07ed1349bde6fb237c57fd8ff36dd5a714ccd49fae23fd37f1d7611b77a6",
       "recordType": "PRV_RELATION",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_RELATION_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -537,7 +537,7 @@
       "id": "0x4e059f1c9a2b00671c9d5458725aa737619c287f8cd266235ff609cce2e2e88b",
       "recordType": "PRV_EVENT",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_EVENT_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -554,7 +554,7 @@
       "id": "0x9c0c8888fcbf1f2c36ffe199f7eaa0aed8d8cf92ad8554421312eb1f23a33049",
       "recordType": "PRV_DECISION",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_DECISION_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -571,7 +571,7 @@
       "id": "0x8035a1637fd3ab22f6608a40fba047561a7428294c91b2aac655cf06a8320903",
       "recordType": "PRV_OBSERVATION",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_OBSERVATION_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -588,7 +588,7 @@
       "id": "0xc6134bd10a5b203d51d103ae37f9a427cb2f7fa2a87ed743d8f86e14098ac31f",
       "recordType": "PRV_RIGHTS",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_RIGHTS_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -605,7 +605,7 @@
       "id": "0xdd03b3bd5ddfa68b23747c23b799eb17bc05b8649c51aab25e102c2aa8427e08",
       "recordType": "PRV_DOCUMENT",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_DOCUMENT_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -622,7 +622,7 @@
       "id": "0xd70fa8d2f7403969e7d21dbbfd6a5799cdecdce971cfb16c724606b717f481ff",
       "recordType": "PRV_ATTESTATION",
       "profile": "PRV_PROFILE_V1.2",
-      "status": "current draft",
+      "status": "current draft; frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_ATTESTATION_V1.2.schema.json",
       "documentHash": {
         "algorithm": 1,

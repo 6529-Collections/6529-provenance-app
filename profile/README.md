@@ -36,17 +36,17 @@ stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves op
 runs only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and other vocabulary
-terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). No registry has
-registered them yet. The Sepolia Museum registry
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered the nine
-`PRV_*_V1.1` with the hashes and CIDs in [`profile.json`](profile.json) and holds the Museum's
-catalog as 589 V1.1 records in release 1
+terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The Sepolia Museum
+registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered the
+nine `PRV_*_V1.1` and then the nine `PRV_*_V1.2` ([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f)), with the hashes
+and CIDs in [`profile.json`](profile.json). It holds the Museum's catalog as 589 V1.1 records in
+release 1
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 An earlier Sepolia test registry, the Sepolia Museum profile registry
 `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e`, holds the same catalog under the earlier
 `PRV_*_V1.0` schemas. A registration cannot change, so the nine V1.0 schema files stay byte for
-byte as that registry registered them, and the checker fails if one changes; the V1.1 files are
-frozen the same way. V1.1 signs a statement's referent and claim, lets a sealed record publish only
+byte as that registry registered them, and the checker fails if one changes. The V1.1 and V1.2
+files are pinned the same way. V1.1 signs a statement's referent and claim, lets a sealed record publish only
 the fields it lists, and bounds integers ([changes](docs/README.md#v11)). No registry on mainnet has
 registered any version. Do not use
 the profile for a public record.
@@ -69,6 +69,11 @@ knows how far to trust what it finds. `kind` separates the classes inside a fami
 | [`PRV_DOCUMENT`](docs/families/PRV_DOCUMENT.md) | An authored text or media publication |
 | [`PRV_ATTESTATION`](docs/families/PRV_ATTESTATION.md) | A third party's signed statement, held by the institution |
 
+Your records carry the identifiers and dates your collection system already uses: accession
+numbers, CAIP-19 tokens, Getty ULAN and TGN IDs, Wikidata IDs and EDTF dates. The families line up
+with [CIDOC CRM and Linked Art](docs/museum-standards.md) kind by kind, and the page says where the
+fit is partial.
+
 ## What is here
 
 | Path | What it holds |
@@ -76,7 +81,7 @@ knows how far to trust what it finds. `kind` separates the classes inside a fami
 | [`profile.json`](profile.json) | Every literal with its ID, every schema with its document hash and CID, every canonicalization with its spec page's hash and CID. Generated. |
 | [`docs/`](docs/README.md) | The specification: the payload core, subject IDs, one page per family, canonicalizations, the file index, attestations, the gaps |
 | [`history/`](history) | The proposal v1 was drafted from. Where it and `docs/` differ, `docs/` holds. |
-| [`schemas/`](schemas) | JSON Schema 2020-12, one per family and version: V1.1 generated from `schemas/src/`, V1.0 frozen as registered |
+| [`schemas/`](schemas) | JSON Schema 2020-12, one per family and version: V1.2 generated from `schemas/src/` and pinned to its registered hashes, V1.0 and V1.1 frozen as registered |
 | [`examples/valid`](examples/valid), [`examples/invalid`](examples/invalid) | Payloads the checker accepts, and payloads it must reject, each naming the error |
 | [`examples/sepolia`](examples/sepolia) | A fixed snapshot of records read on 23 November 2026 from an earlier Sepolia test registry, before profile V1.1, with copies of their content |
 | [`vectors/integers.json`](vectors/integers.json) | Number tokens and whether a payload may hold them, shared with the TypeScript package |
@@ -84,7 +89,7 @@ knows how far to trust what it finds. `kind` separates the classes inside a fami
 | [`vectors/records.json`](vectors/records.json) | What the checker concludes for every example: subject ID, digests, CID, error codes and the checks it could not run |
 | [`vectors/vocabulary.json`](vectors/vocabulary.json) | The forms of Getty, Wikidata and CAIP-19 IDs, and the findings of the optional vocabulary checks on small policies |
 | [`vocabularies/`](vocabularies) | Example vocabulary policies for the optional checks ([vocabularies.md](docs/vocabularies.md)) |
-| [`context/`](context) | The optional JSON-LD context for V1.1 payloads ([json-ld.md](docs/json-ld.md)) |
+| [`context/`](context) | The optional JSON-LD contexts for V1.1 and V1.2 payloads ([json-ld.md](docs/json-ld.md)) |
 | [`tools/check.py`](tools/check.py) | The conformance checker ([conformance.md](docs/conformance.md)), with the optional vocabulary checks ([vocabularies.md](docs/vocabularies.md)) |
 | [`tools/fetch_release.py`](tools/fetch_release.py) | Downloads a release's records by the CIDs its manifest lists, keeping each only if its bytes match |
 | [`tools/bootstrap.py`](tools/bootstrap.py) | Prints the registration calls as calldata; sends nothing |

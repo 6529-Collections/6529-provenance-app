@@ -18,6 +18,7 @@ runs only on Sepolia as a test.
 | [public-document.md](public-document.md) | The Sepolia test's `PUBLIC_DOCUMENT` draft and how `PRV_DOCUMENT` replaces it |
 | [gaps.md](gaps.md) | Salts, sealed records and what neither the registry nor the profile solves |
 | [conformance.md](conformance.md) | The checker, its error codes and the bootstrap script |
+| [museum-standards.md](museum-standards.md) | How the families line up with CIDOC CRM, Linked Art, LIDO, Spectrum, PREMIS and IIIF, and the identifiers and dates they share |
 | [vocabularies.md](vocabularies.md) | The Getty, Wikidata, token and accession-number IDs a record carries, and the optional checks against a vocabulary policy |
 | [json-ld.md](json-ld.md) | The optional JSON-LD context that reads a payload as linked data, and what it maps to CIDOC CRM, Linked Art, Dublin Core and schema.org |
 | [spectrum.md](spectrum.md) | Which families record the outcome of each Spectrum 5.1 collections-management procedure |
@@ -63,10 +64,12 @@ optional:
 | Any two digits or `X` as an EDTF month or day | A month from 01 to 12, a day from 01 to 31, `X` digits, and the seasons 21 to 24 ([core.md](core.md#times)) | `2021-13` is no date, and `2021-21`, spring 2021, is |
 | `profile` and a declaration's `profile_version` are `PRV_PROFILE_V1.1` | `PRV_PROFILE_V1.2` | The payload says which version it follows |
 
-No registry has registered the V1.2 schemas yet, so no registry can take V1.2 records yet. A
-registry that takes them registers the nine V1.2 schemas with its owner account; its record types
-and canonicalizations stay as registered. Its declaration then names `PRV_PROFILE_V1.2` in a new
-version, so a reader knows the newest version the registry publishes.
+The Sepolia Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, registered the nine
+V1.2 schemas on 28 November 2026 in one Safe transaction
+([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f), block 12,233,078), so it can take V1.2 records. Its record types
+and canonicalizations stay as registered. Its declaration still names `PRV_PROFILE_V1.1`, the
+version of the records it holds; a later version of the declaration names `PRV_PROFILE_V1.2` once
+the registry publishes V1.2 records.
 
 ## V1.1
 

@@ -18,8 +18,8 @@ A FILE may be a folder; it stands for the .json files directly inside it.
 The self-test checks, in order:
 
 1. The generated files (profile.json, schemas/PRV_*_V1.2.schema.json) match their sources, and
-   the frozen V1.0 and V1.1 schemas still have the hashes their registries registered: V1.0 the
-   earlier Sepolia Museum profile registry, V1.1 the beta.1 Sepolia registry.
+   the registered V1.0, V1.1 and V1.2 schemas still have the hashes their registries registered:
+   V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry.
 2. Every schema uses only the JSON Schema keywords this checker enforces.
 3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
    against the subject-ID rules; each digest and CID from the local copy of its content; the
@@ -1401,7 +1401,7 @@ def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
 
 def self_test() -> int:
     problems = check_generated()
-    print(f"generated files, frozen V1.0 and V1.1 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
+    print(f"generated files, registered V1.0, V1.1 and V1.2 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
     sepolia = [f"sepolia: {m}" for m in check_sepolia()]
     n_records = len(ONCHAIN["records"])
     print(f"Sepolia snapshot ({n_records} records, 1 schema, 3 registration calls, release 3 file index): "
