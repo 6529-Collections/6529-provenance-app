@@ -200,7 +200,7 @@ consequences:
 
 Content published to Arweave cannot be taken down; deletion only clears the pointer. Anything
 an institution can be asked to remove goes to IPFS only. The registry's
-[SCOPE.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/SCOPE.md), section
+[SCOPE.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/history/SCOPE.md), section
 12, already requires this for third-party media whose rights do not allow permanent copies.
 
 ### Multilingual content
@@ -579,7 +579,7 @@ The design draws on these pages of the registry's repository:
 
 - [specification](https://github.com/6529-Collections/6529-provenance/blob/main/docs/specification.md)
 - [integrators.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/integrators.md)
-- [SCOPE.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/SCOPE.md)
+- [SCOPE.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/history/SCOPE.md)
 - [gas.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/gas.md)
 - [deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
 
