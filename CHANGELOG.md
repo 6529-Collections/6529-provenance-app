@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.3.1 (2026-11-28)
+
+Fixes from the independent review of 28 November. Not published to npm; the git tag `v0.3.1` is the
+release. The contract, the ABI pin, the registry pin and the profile's schema hashes are unchanged
+from 0.3.0, and no public function's signature changed.
+
+### Publishing
+
+- `planPublish` and `planRelease` copy and freeze their input before the first await, and each
+  returned transaction carries the exact actions its simulation measured. A form edited while
+  planning runs can no longer return calldata or a target other than the one simulated.
+- `eip1193Sender` reads the wallet's chain before gas estimation and again just before sending,
+  cancels the send on a `chainChanged` event in between, and names the plan's chain in the
+  transaction's `chainId` (not through 6529 Desktop forwarding, which `setsChainId: false` marks).
+  `Eip1193Provider` gains optional `on` and `removeListener`.
+- An `onSubmitted` callback that throws no longer loses the transaction's hash: the send waits for
+  the receipt and returns the error with it (`SentTx.observerError`). `sendPlan` reads an opener's
+  release ID before calling `onSent`, and when either callback throws it stops with a
+  `PublishError` that carries every mined step and the release ID.
+
+### Verifying
+
+- `reconcileRelease` reads a manifest row's `cid` with the new `parseCidV1`: bounded text, a
+  complete CID with a well-formed multihash, a CIDv0 read as its dag-pb CIDv1, and the registry's
+  rule CID-1. An invalid `cid` fails its row even when the version is deleted, and a CIDv0 row now
+  matches the CIDv1 the registry holds. [docs/release-manifest.md](docs/release-manifest.md) states
+  the rule, and `vectors/cid.json` gains valid and invalid CID texts. The records-file importer
+  uses the same reader.
+- [`examples/verify-release.mjs`](examples/verify-release.mjs) checks a release end to end from the
+  chain and IPFS: on the Sepolia Museum registry, 589 of 589 versions and 702 of 702 indexed files.
+
+### Profile checker (draft profile unchanged)
+
+- The report of one record is bounded: at most 200 entries of each kind and 64 KiB, each message
+  at most 1,000 characters, with paths and quoted values shortened. The schema check stops after
+  200 errors, and each branch of `anyOf`, `oneOf`, `not` and `if` stops at its first error.
+- A `files` entry that is absolute, names a drive or a network share fails `CONTENT_PATH` before
+  it is resolved.
+
+### Repository
+
+- The `DCO` check reads Git trailers, requires a sign-off with the author's email, and admits
+  Dependabot's own sign-off only on a pull request GitHub records as opened by Dependabot.
+- SECURITY.md and the issue chooser name both reporting routes: GitHub's private vulnerability
+  reporting once the repository is public, and a direct message to the owner at all times.
+- A notice beside the Museum test fixtures gives their source commit and rights.
+
 ## 0.3.0 (2026-11-28)
 
 The first release for community testing. Not published to npm; the git tag `v0.3.0` is the release.

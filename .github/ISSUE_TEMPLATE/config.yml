@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Report a vulnerability
     url: https://github.com/6529-Collections/6529-provenance-app/blob/main/SECURITY.md#report-a-vulnerability
-    about: Report security issues privately, by direct message to @punk6529 on 6529.io, never in a public issue.
+    about: Report security issues privately, never in a public issue. Use this repository's Security tab (Report a vulnerability) or a direct message to @punk6529 on 6529.io; SECURITY.md has both routes.
   - name: A change to the registry contract
     url: https://github.com/6529-Collections/6529-provenance/issues/new/choose
     about: The contract, its specification and its tests live in 6529-provenance.

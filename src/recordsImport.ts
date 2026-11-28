@@ -2,16 +2,7 @@
 import { bytesToHex, isHex, keccak256, toHex, type Hex } from "viem";
 import type { RecordInput } from "./actions.js";
 import { literalId } from "./actions.js";
-import {
-  arweaveIdFromString,
-  cidProblem,
-  cidV0ToV1,
-  decodeCidBytes,
-  parseCid,
-  unixfsFileCidV1,
-  UNIXFS_MAX_FILE_BYTES,
-  ZERO32,
-} from "./cid.js";
+import { arweaveIdFromString, parseCidV1, unixfsFileCidV1, UNIXFS_MAX_FILE_BYTES, ZERO32 } from "./cid.js";
 import { canonicalize, canonicalizationKind, hashBytes, type CanonicalizationAliases } from "./verify.js";
 
 /**
@@ -155,16 +146,12 @@ export function parseRecordRows(text: string): ParsedRecord[] {
     const effectiveAt = effectiveSeconds(r.effectiveAt, row);
     let cid: Hex = "0x";
     if (r.cid) {
-      let bytes: Uint8Array;
+      // The same reading as a manifest row's CID (parseCidV1); a records file may pad it with spaces.
       try {
-        bytes = parseCid(r.cid);
-        if (decodeCidBytes(bytes).version === 0) bytes = cidV0ToV1(bytes);
+        cid = bytesToHex(parseCidV1(r.cid.trim()));
       } catch (e) {
         throw new Error(`Row ${row}: ${(e as Error).message}`, { cause: e });
       }
-      const problem = cidProblem(bytes);
-      if (problem) throw new Error(`Row ${row}: ${problem}`);
-      cid = bytesToHex(bytes);
     }
     if (r.arweaveId && /^0x/i.test(r.arweaveId) && !HEX32.test(r.arweaveId))
       throw new Error(`Row ${row}: the Arweave ID ${r.arweaveId} is not 32 bytes.`);

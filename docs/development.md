@@ -11,6 +11,13 @@ refuses imports of React, Next.js, wagmi and Safe's SDKs in `src/`.
 - For the fork tests: Foundry's `anvil` (tested with 1.7.1).
 - For the writing check: Python 3.10 or later.
 
+On Windows, some paths under `test/fixtures/` pass Git's default limit of 260 characters when the
+clone sits in a deep folder. Clone to a short path, or turn on long paths for that clone:
+
+```bash
+git -c core.longpaths=true clone https://github.com/6529-Collections/6529-provenance-app.git
+```
+
 ## Checks
 
 Run every check before you open a pull request. CI runs the same commands.
@@ -30,7 +37,7 @@ pnpm install --frozen-lockfile
 | `python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why` | A page, profile pages included, breaks a strict rule of [WRITING.md](WRITING.md#the-check): a word fault such as a banned word, or a structural fault such as an opening that describes the page                                   |
 | `python tools/test_check_writing.py`                                                                                                                     | The writing check misses a fault its tests plant, or hits a sentence they mark as fine                                                                                                                                             |
 | `python profile/tools/check.py`                                                                                                                          | A profile example is accepted or rejected wrongly, a generated file differs from `build.py`'s output, or a Sepolia record no longer hashes to its on-chain value. Needs `pip install --require-hashes -r profile/requirements.txt` |
-| `python tools/check_dco.py origin/main HEAD`                                                                                                             | A commit on your branch, merge commits aside, has no `Signed-off-by:` line with its author's or its committer's email. CI runs it as the `DCO` check, with the pull request's base and head                                        |
+| `python tools/check_dco.py origin/main HEAD`                                                                                                             | A commit on your branch, merge commits aside, has no `Signed-off-by:` trailer with its author's email. CI runs it as the `DCO` check, with the pull request's base and head and its author's login                                 |
 | `python tools/test_check_dco.py`                                                                                                                         | The DCO check passes a commit its tests leave unsigned, or fails one they sign off                                                                                                                                                 |
 | `pnpm test:fork`                                                                                                                                         | A fork flow fails                                                                                                                                                                                                                  |
 
@@ -43,9 +50,9 @@ from the contract repository's `test/snapshots/` at tag `v1.0.0-beta.1`, and `pi
 its commit and the SHA-256 of both files. `src/abi/provenanceRegistry.ts` is generated from the
 snapshot, so viem types every read and write from it.
 
-The package also reads three earlier test builds, which ran only on Sepolia before
-`v1.0.0-beta.1` and are listed by code hash in [src/config/builds.ts](../src/config/builds.ts).
-Test builds 1 and 2, which three earlier Sepolia test registries run, have no `sealedBy` in
+The package also reads three earlier test builds from before `v1.0.0-beta.1`, listed by code hash
+in [src/config/builds.ts](../src/config/builds.ts). Three earlier Sepolia test registries run test
+builds 1 and 2; no registry runs test build 3. Test builds 1 and 2 have no `sealedBy` in
 `getRelease` and `ReleaseSealed` and no declaration time in `SuccessorDeclared`. Test builds 1 to 3
 have no `findCurrent` and emit the owner and publisher log indexes in `OwnerChanged` and
 `PublisherSet` as `uint32`, where `v1.0.0-beta.1` emits `uint256`. `src/abi/legacy.ts` holds the

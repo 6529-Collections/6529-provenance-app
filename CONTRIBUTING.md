@@ -35,8 +35,13 @@ first with `git config --get user.name` and `git config --get user.email`. Never
 another person. To add a missing sign-off to the commits on your branch, run
 `git rebase --signoff main` and force-push your branch.
 
-The CI job named `DCO` checks every pull request, in place of the DCO GitHub app: it fails unless
-each commit, merge commits aside, has a `Signed-off-by:` line with its author's or its committer's
+The CI job named `DCO` checks every pull request, in place of the DCO GitHub app. It runs
+[`tools/check_dco.py`](tools/check_dco.py), which fails unless each commit, merge commits aside, has
+a `Signed-off-by:` trailer with its author's email. Git decides what counts as a trailer: the
+sign-off has to be in the block of trailers at the end of the message, where `git commit -s` puts
+it. A commit that Dependabot authors passes with Dependabot's own sign-off, `dependabot[bot]
+<support@github.com>`, but only in a pull request that GitHub records as opened by Dependabot. The
+check takes that from GitHub, not from the commits, so no commit can claim it by its author name or
 email. Run the same check before you push:
 
 ```bash
@@ -45,8 +50,18 @@ python tools/check_dco.py origin/main HEAD
 
 ## How a change is merged
 
-`main` takes changes only through pull requests, and its history is never rewritten. A pull request
-needs the CI checks to pass and a maintainer's approval. A maintainer merges it with a squash merge.
+- `main` takes changes only through pull requests. Nobody pushes to it directly, and its history
+  is never rewritten.
+- A pull request needs the required CI checks to pass on a branch that is up to date with `main`:
+  `checks`, `DCO`, `fork`, `viem floor` and `profile on Python 3.10`. It also needs every review
+  conversation resolved and one approval from a member of the `6529provenance-maintainers` team.
+  A push after the approval needs a new one.
+- Only maintainers merge, with a squash merge.
+- GitHub does not let the author of a pull request approve it, and the team has one active
+  reviewer today. The rule set on `main` lets the maintainers team merge a pull request without
+  the approval. GitHub applies that bypass to the whole rule set, the required checks included, so
+  a maintainer merges only after every check passes, and each such merge shows as a bypass in the
+  rule history. Pull requests from anyone else need a maintainer's approval.
 
 ## Tests come with the code
 

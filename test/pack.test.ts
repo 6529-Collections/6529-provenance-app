@@ -236,3 +236,38 @@ describe("planActions", () => {
     expect(flat(txs)).toEqual(actions);
   });
 });
+
+describe("planRelease with input changed during measurement", () => {
+  it("returns the candidates it measured, not ones rebuilt from the caller's records", async () => {
+    const recs = records(30);
+    const original = structuredClone(recs);
+    const m = model();
+    const measured: string[] = [];
+    // A measurement that waits, during which the caller's records change.
+    const measure: Measure = async (prefix, candidate) => {
+      measured.push(
+        JSON.stringify(candidate.actions, (_k, v: unknown) => (typeof v === "bigint" ? `${v}n` : v)),
+      );
+      await new Promise((r) => setTimeout(r, 0));
+      recs.forEach((r) => (r.label = "changed while measuring"));
+      recs.push(...records(3, 7));
+      return m.measure(prefix, candidate);
+    };
+    const txs = await planRelease(
+      {
+        target: { kind: "existing", releaseId: 4, recordsSoFar: 0 },
+        records: recs,
+        seal: true,
+        budget: 6_000_000n,
+        sender: "key",
+      },
+      measure,
+    );
+    expect(published(txs)).toEqual(original);
+    for (const t of txs)
+      expect(measured).toContain(
+        JSON.stringify(t.actions, (_k, v: unknown) => (typeof v === "bigint" ? `${v}n` : v)),
+      );
+    expect(Object.isFrozen(txs[0]!.actions[0])).toBe(true);
+  });
+});

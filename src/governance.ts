@@ -322,6 +322,9 @@ export function safeTxTypedDataJson(chainId: number, safe: Address, tx: SafeTx):
 
 export interface Eip1193Provider {
   request(args: { method: string; params?: readonly unknown[] | object }): Promise<unknown>;
+  /** EIP-1193 events. `eip1193Sender` listens for `chainChanged` while it prepares a send. */
+  on?(event: string, listener: (...args: unknown[]) => void): unknown;
+  removeListener?(event: string, listener: (...args: unknown[]) => void): unknown;
 }
 
 /**

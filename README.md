@@ -13,13 +13,16 @@ permission. The package has no user interface and depends only on [viem](https:/
 **Status: pre-audit, on Sepolia only.** `ProvenanceRegistry` `v1.0.0-beta.1` runs on Sepolia at
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, owned by a 2-of-3 test Safe. It has registered the
 draft profile and holds the 6529 Network Museum's catalog as 589 profile V1.1 records in release 1
-([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)),
-and [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows that registry
-as a Sepolia test. The ABI is pinned to contract tag `v1.0.0-beta.1`. The package also reads three
-earlier Sepolia test registries, which run earlier test builds
-([development.md](docs/development.md#the-abi-pin)). This package is version 0.3.0. It is not
-published to npm and has not been audited, and the profile is a draft. None of it is ready to hold
-a public record.
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+The ABI is pinned to contract tag `v1.0.0-beta.1`. The package also reads three earlier Sepolia
+test registries, which run earlier test builds ([development.md](docs/development.md#the-abi-pin)).
+This package is version 0.3.1. It is not published to npm and has not been audited, and the profile
+is a draft. None of it is ready to hold a public record.
+
+**Demo:** [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows the Museum
+catalog from the earlier Sepolia test registry `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e` and
+checks each record in the browser before showing it. A later website release moves it to the
+`v1.0.0-beta.1` registry.
 
 ## What it does
 
@@ -150,6 +153,34 @@ when their canonical form hashes to the digest. A JSON record inside
 a wrapper is checked only when you ask for a member, and then gives `member-match`, which covers
 that member only. [docs/verifying.md](docs/verifying.md) has the rules.
 
+## Check the live release yourself
+
+[`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
+and IPFS alone. It reads the registry's build and the release header, and reconciles the manifest
+with the release. It then fetches every version's bytes by the version's own CID and checks them
+against its digest, canonical form and CID. With
+`--files` it also checks every file in the release's file index by size, SHA-256 and CID.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+node examples/verify-release.mjs --files
+```
+
+On 28 November 2026, at Sepolia block 12,230,559, it printed:
+
+```text
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12230559: build v1.0.0-beta.1
+release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
+manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
+versions: 589 of 589 match their digest, canonical form and CID
+files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
+OK
+```
+
+Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
+what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
+
 ## Govern and publish
 
 Governance calls go from the owner Safe as SafeTxs. `buildGovernanceSafeTxs` builds them,
@@ -189,7 +220,7 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 | `src/abi/`                     | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json` |
 | `vectors/`                     | Shared test vectors, plain JSON                                              |
 | `test/`                        | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork |
-| `examples/`                    | A locations file for the earlier Sepolia Museum catalog registry             |
+| `examples/`                    | The release check, and a locations file for an earlier test registry         |
 | `scripts/`                     | The ABI check and sync                                                       |
 | `profile/`                     | The draft provenance profile: specification, schemas, examples, checker      |
 | `tools/`                       | The writing check                                                            |

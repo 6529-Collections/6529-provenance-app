@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: Apache-2.0
+// Checks one release of a registry end to end, from the chain and IPFS alone, with the built package.
+//
+//   pnpm build
+//   node examples/verify-release.mjs                  # release 1 of the Sepolia Museum registry
+//   node examples/verify-release.mjs --files          # and every file its rootCid index lists
+//
+// Settings, all optional: SEPOLIA_RPC_URL (default: PublicNode's public Sepolia endpoint), REGISTRY
+// (default: the package's registry pin), RELEASE (default 1) and BLOCK (default: the latest block;
+// a past block needs an endpoint that serves its state). Every read uses one block.
+//
+// It prints the registry's build, the release, the manifest reconciliation, and for every version
+// in the release whether the bytes fetched by its own CID match the digest, the canonical form and
+// the CID. With --files it fetches the file index the release names in rootCid and checks each
+// file's size, SHA-256 and CID. It exits 1 on any mismatch or failed fetch.
+import { createHash } from "node:crypto";
+import {
+  canonicalizationAliasesFor,
+  canonicalizationKindFor,
+  checkRegistry,
+  cidToString,
+  fetchContent,
+  hex,
+  makeClient,
+  parseCidV1,
+  provenanceRegistryAbi,
+  readAllVersions,
+  readOverview,
+  readRegistrations,
+  reconcileRelease,
+  registryPins,
+  unixfsFileCidV1,
+  verifyBytes,
+} from "../dist/index.js";
+
+const CHAIN_ID = 11155111;
+const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+const registry = process.env.REGISTRY ?? registryPins[0].registry;
+const releaseId = Number(process.env.RELEASE ?? 1);
+const withFiles = process.argv.includes("--files");
+
+const client = makeClient(CHAIN_ID, rpc);
+const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await client.getBlockNumber();
+const at = { chainId: CHAIN_ID, blockNumber };
+
+// Runs `work` on each item, `width` at a time.
+async function eachLimited(items, width, work) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(width, items.length) }, async () => {
+      while (next < items.length) await work(items[next++]);
+    }),
+  );
+}
+
+const build = await checkRegistry(client, registry, at);
+console.log(`registry ${registry} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`);
+const overview = await readOverview(client, registry, at);
+const regs = await readRegistrations(client, registry, overview, blockNumber);
+const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
+const header = await client.readContract({
+  address: registry,
+  abi: provenanceRegistryAbi,
+  functionName: "getRelease",
+  args: [releaseId],
+  blockNumber,
+});
+console.log(
+  `release ${releaseId}: ${header.recordCount} records, sealed ${header.isSealed}, manifest ${cidToString(header.manifestCid)}`,
+);
+
+const manifest = await fetchContent({ cid: header.manifestCid, arweaveId: header.arweaveId });
+const release = await reconcileRelease(client, registry, releaseId, manifest.bytes, { blockNumber });
+const members = release.rows.filter((r) => r.member).length;
+const located = release.rows.filter((r) => r.locator === "match").length;
+console.log(
+  `manifest: committed ${release.manifestCommitted}, header CID ${release.headerCid}, reconciled ${release.reconciled}, ` +
+    `${members} member rows, ${located} matching locators, ${release.problems.length} problems`,
+);
+for (const p of release.problems) console.log(`  problem: ${p}`);
+
+const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
+  (v) => v.releaseId === releaseId,
+);
+const issues = [];
+let matches = 0;
+await eachLimited(versions, 8, async (v) => {
+  const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
+  try {
+    if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
+    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
+    const result = verifyBytes(
+      bytes,
+      { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
+      { kind: canonicalizationKindFor(canon, aliases) },
+    );
+    if (result.verdict === "match" && result.cid.status === "match") matches++;
+    else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
+  } catch (e) {
+    issues.push(`sequence ${v.sequence}: ${e.message}`);
+  }
+});
+console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
+
+if (withFiles) {
+  const index = await fetchContent({ cid: header.rootCid });
+  const files = Object.entries(JSON.parse(new TextDecoder().decode(index.bytes)).files);
+  let ok = 0;
+  let total = 0;
+  await eachLimited(files, 8, async ([path, entry]) => {
+    try {
+      const cid = hex(parseCidV1(entry.cid));
+      const { bytes } = await fetchContent({ cid }, { maxBytes: 174 * 1024 * 1024 });
+      const sha = createHash("sha256").update(bytes).digest("hex");
+      if (bytes.length !== entry.bytes) throw new Error(`${bytes.length} bytes, the index says ${entry.bytes}`);
+      if (sha !== entry.sha256) throw new Error(`SHA-256 ${sha}, the index says ${entry.sha256}`);
+      if (hex(unixfsFileCidV1(bytes)) !== cid) throw new Error("the bytes do not give the index's CID");
+      ok++;
+      total += bytes.length;
+    } catch (e) {
+      issues.push(`${path}: ${e.message}`);
+    }
+  });
+  console.log(`files: ${ok} of ${files.length} match their size, SHA-256 and CID (${total} bytes)`);
+}
+
+for (const i of issues) console.log(`  issue: ${i}`);
+const good =
+  header.isSealed &&
+  release.reconciled &&
+  release.headerCid === "match" &&
+  matches === header.recordCount &&
+  versions.length === header.recordCount &&
+  issues.length === 0;
+console.log(good ? "OK" : "NOT OK");
+if (!good) process.exitCode = 1;

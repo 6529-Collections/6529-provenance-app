@@ -33,7 +33,10 @@ const config = tseslint.config(
       ],
     },
   },
-  { files: ["scripts/**/*.mjs"], languageOptions: { globals: { process: "readonly", console: "readonly" } } },
+  {
+    files: ["scripts/**/*.mjs", "examples/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly", TextDecoder: "readonly" } },
+  },
   { ignores: ["dist/**", "node_modules/**", "coverage/**"] },
 );
 

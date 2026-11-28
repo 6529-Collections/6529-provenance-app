@@ -215,6 +215,30 @@ export function parseCid(text: string): Uint8Array {
   throw new Error("CID: only base32 CIDv1 (b...), base58 CIDv0 (Qm...) or hex are read");
 }
 
+/** The longest CID text `parseCidV1` reads: `0x` and the hex of a `MAX_CID_BYTES` CID. */
+export const MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES;
+
+/**
+ * Reads a CID given as text, as a release manifest or a records file gives it, and returns the
+ * binary CIDv1 the registry would hold for it. The text is base32 CIDv1 (`b…`), base58btc CIDv0
+ * (`Qm…`) or `0x` hex, with no surrounding spaces. It must decode to a complete CID: version 1 with
+ * a codec and a multihash whose length is its digest's (a fixed-length hash at its length), or a
+ * CIDv0, which becomes the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare
+ * equal. The result must pass the registry's rule CID-1 (`cidProblem`). The length is checked before
+ * anything is decoded. Throws with the reason otherwise; empty text is not a CID.
+ */
+export function parseCidV1(text: string): Uint8Array {
+  if (text.length === 0) throw new Error("CID: the text is empty");
+  if (text.length > MAX_CID_TEXT)
+    throw new Error(`CID: ${text.length} characters is longer than any CID the registry holds`);
+  if (text.trim() !== text) throw new Error("CID: the text has spaces around it");
+  const decoded = decodeCidBytes(parseCid(text));
+  const v1 = decoded.version === 0 ? cidV0ToV1(decoded.bytes) : decoded.bytes;
+  const problem = cidProblem(v1);
+  if (problem) throw new Error(problem);
+  return v1;
+}
+
 /** Binary CIDv1 of a single raw IPFS block holding exactly these bytes: 0x01 0x55 0x12 0x20 ‖ SHA-256. */
 export function rawCidV1(bytes: Uint8Array): Uint8Array {
   const digest = hexToBytes(sha256(bytes));

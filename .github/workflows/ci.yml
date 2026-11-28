@@ -61,7 +61,7 @@ jobs:
   dco:
     # The branch ruleset requires a check named DCO; this job is it, in place of the DCO app. It
     # fails unless every commit of the pull request, merge commits aside, has a Signed-off-by
-    # trailer with its author's or its committer's email.
+    # trailer with its author's email. On a push it runs only the checker's own tests.
     name: DCO
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -85,7 +85,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python tools/check_dco.py "$BASE" "$HEAD"
+          # Who opened the pull request, as GitHub records it. Only this admits Dependabot's own
+          # sign-off; a commit's name and email cannot.
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python tools/check_dco.py "$BASE" "$HEAD" --pr-author "$PR_AUTHOR"
 
   fork:
     name: fork

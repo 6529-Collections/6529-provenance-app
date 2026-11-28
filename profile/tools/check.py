@@ -51,7 +51,7 @@ from prv.crypto import (  # noqa: E402
     cid_string_to_bytes, ecrecover, hex0x, keccak256, raw_cid_bytes, raw_cid_from_sha256, raw_cid_string, sha256,
 )
 from prv.abi import encode_call  # noqa: E402
-from prv.schema import Validator, check_keywords, json_equal  # noqa: E402
+from prv.schema import Validator, check_keywords, child_path, json_equal, show  # noqa: E402
 
 ROOT = build.ROOT
 SEPOLIA = ROOT / "examples/sepolia"
@@ -68,6 +68,13 @@ UINT64_MAX = (1 << 64) - 1
 # The deepest arrays and objects may nest in a payload, the payload object being depth 1
 # (docs/core.md, Nesting).
 MAX_DEPTH = 64
+# What one record's report can hold: at most MAX_DIAGNOSTICS entries of each kind and
+# MAX_DIAGNOSTIC_BYTES of text in all, each message cut to MAX_MESSAGE characters. The first error
+# of each code is always kept, so the verdict and the codes survive the cut; the report says how
+# many entries it left out.
+MAX_DIAGNOSTICS = 200
+MAX_DIAGNOSTIC_BYTES = 64 << 10
+MAX_MESSAGE = 1000
 
 
 def _no_duplicates(pairs):
@@ -117,7 +124,11 @@ class Result:
     - chain: facts only the registry can establish (`chain`), never established offline.
 
     errors are (code, message); not_checked are (code, message) for checks that could not run;
-    notes are what a reader should see."""
+    notes are what a reader should see.
+
+    Every list is bounded (MAX_DIAGNOSTICS, MAX_DIAGNOSTIC_BYTES, MAX_MESSAGE) and deduplicated
+    through a set, so a hostile record cannot make the report grow faster than the limits allow.
+    `omitted` counts the entries left out."""
 
     def __init__(self):
         self.errors: list[tuple[str, str]] = []
@@ -128,29 +139,45 @@ class Result:
         self.notes: list[str] = []
         self.info: dict = {}
         self.evidence_read = 0
+        self.omitted = 0
+        self._seen: set = set()
+        self._codes: set = set()
+        self._bytes = 0
+
+    def _keep(self, kind: str, entries: list, entry, text: str, always: bool = False) -> None:
+        key = (kind, entry)
+        if key in self._seen:
+            return
+        if not always and (len(entries) >= MAX_DIAGNOSTICS or self._bytes + len(text) > MAX_DIAGNOSTIC_BYTES):
+            self.omitted += 1
+            return
+        self._seen.add(key)
+        self._bytes += len(text)
+        entries.append(entry)
 
     def error(self, code: str, msg: str):
-        self.errors.append((code, msg))
+        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        first = code not in self._codes
+        self._codes.add(code)
+        self._keep("error", self.errors, (code, msg), msg, always=first)
 
     def did(self, what: str):
-        if what not in self.checked:
-            self.checked.append(what)
+        self._keep("did", self.checked, what, what)
 
     def compare(self, what: str):
-        if what not in self.compared:
-            self.compared.append(what)
+        self._keep("compare", self.compared, what, what)
 
     def unestablished(self, fact: str):
-        if fact not in self.chain:
-            self.chain.append(fact)
+        self._keep("chain", self.chain, fact, fact)
 
     def skip(self, code: str, msg: str):
-        if (code, msg) not in self.not_checked:
-            self.not_checked.append((code, msg))
+        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        first = ("skip", code) not in self._codes
+        self._codes.add(("skip", code))
+        self._keep("skip", self.not_checked, (code, msg), msg, always=first)
 
     def note(self, msg: str):
-        if msg not in self.notes:
-            self.notes.append(msg)
+        self._keep("note", self.notes, msg, msg)
 
 
 # The subject-ID preimage is ns + ".subject." + lower(record_type) + ".v1:" + local_id. An upper-case
@@ -171,11 +198,11 @@ def preimage_errors(ns: str, record_type: str, local_id: str) -> list[str]:
     """Why ns, record_type and local_id do not give an unambiguous preimage; empty when they do."""
     out = []
     if NS_SUBJECT_LABEL.search(ns):
-        out.append(f"namespace {ns!r} has a label 'subject' after its first label")
+        out.append(f"namespace {show(ns)} has a label 'subject' after its first label")
     if not RECORD_TYPE.fullmatch(record_type):
-        out.append(f"record type {record_type!r} is not upper-case ASCII letters, digits and underscores")
+        out.append(f"record type {show(record_type)} is not upper-case ASCII letters, digits and underscores")
     if not LOCAL_ID.fullmatch(local_id):
-        out.append(f"local ID {local_id!r} is not printable ASCII without spaces")
+        out.append(f"local ID {show(local_id)} is not printable ASCII without spaces")
     return out
 
 
@@ -240,21 +267,21 @@ def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
         for key in ("oneOf", "anyOf"):
             for sub in s.get(key, []):
                 n = _ref_name(sub)
-                fits = _ref_form_fits(n, v) if n in REF_FORMS else not v_.errors(v, sub, path)
+                fits = _ref_form_fits(n, v) if n in REF_FORMS else v_.valid(v, sub, path)
                 if fits:
                     visit(sub, v, path, depth + 1)
-        if "if" in s and "then" in s and not v_.errors(v, s["if"], path):
+        if "if" in s and "then" in s and v_.valid(v, s["if"], path):
             visit(s["then"], v, path, depth + 1)
         if isinstance(v, dict):
             props = s.get("properties", {})
             for k, x in v.items():
                 if k in props:
-                    visit(props[k], x, f"{path}.{k}", depth + 1)
+                    visit(props[k], x, child_path(path, k), depth + 1)
                 elif isinstance(s.get("additionalProperties"), dict):
-                    visit(s["additionalProperties"], x, f"{path}.{k}", depth + 1)
+                    visit(s["additionalProperties"], x, child_path(path, k), depth + 1)
         elif isinstance(v, list) and isinstance(s.get("items"), dict):
             for i, x in enumerate(v):
-                visit(s["items"], x, f"{path}[{i}]", depth + 1)
+                visit(s["items"], x, child_path(path, i), depth + 1)
 
     visit(schema, value, "$", 0)
     # A ref the walk reached both through its own $ref and a branch is reported once.
@@ -273,10 +300,10 @@ def walk_all(v, path="$"):
     yield path, v
     if isinstance(v, dict):
         for k, x in v.items():
-            yield from walk_all(x, f"{path}.{k}")
+            yield from walk_all(x, child_path(path, k))
     elif isinstance(v, list):
         for i, x in enumerate(v):
-            yield from walk_all(x, f"{path}[{i}]")
+            yield from walk_all(x, child_path(path, i))
 
 
 def subject_refs(p: dict, nodes):
@@ -335,7 +362,7 @@ def number_errors(p) -> list[tuple[str, str]]:
         if isinstance(v, float):
             errs.append(("NUMBER", f"{path}: a number with a fraction or an exponent; the profile allows integers only"))
         elif isinstance(v, int) and not isinstance(v, bool) and abs(v) > MAX_SAFE_INTEGER:
-            errs.append(("NUMBER", f"{path}: {v} is outside ±(2^53 - 1); write it as a string"))
+            errs.append(("NUMBER", f"{path}: {show(v)} is outside ±(2^53 - 1); write it as a string"))
     return errs
 
 
@@ -373,11 +400,11 @@ def envelope_errors(env) -> list[tuple[str, str]]:
         if key not in env:
             errs.append(("ENVELOPE", f"{key} is missing"))
         elif not ok(env[key]):
-            errs.append(("ENVELOPE", f"{key} {env[key]!r} is not {what}"))
+            errs.append(("ENVELOPE", f"{key} {show(env[key])} is not {what}"))
 
     def may(key, ok, what):
         if key in env and not ok(env[key]):
-            errs.append(("ENVELOPE", f"{key} {env[key]!r} is not {what}"))
+            errs.append(("ENVELOPE", f"{key} {show(env[key])} is not {what}"))
 
     def is_int(lo, hi):
         return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
@@ -398,7 +425,7 @@ def envelope_errors(env) -> list[tuple[str, str]]:
     known = {"registry", "recordType", "schema", "version", "effectiveAt", "subjectId", "contentHash",
              "publisher", "owner", "label"}
     for k in sorted(set(env) - known):
-        errs.append(("ENVELOPE", f"unknown envelope field {k}"))
+        errs.append(("ENVELOPE", f"unknown envelope field {show(k)}"))
     return errs
 
 
@@ -434,8 +461,24 @@ def eip712_statement_hash(statement: dict) -> bytes:
     return keccak256(b"\x19\x01" + domain + struct)
 
 
+def unsafe_evidence_path(rel: str) -> str | None:
+    """Why a files entry may not be resolved at all, or None. Checked before the filesystem is
+    touched: an absolute path, a Windows drive (C:, C:foo), a rooted path (\\foo) and a network
+    share (\\\\host\\share, //host/share) never name a file under the record's directory, and on
+    Windows resolving a share path would make the system contact that host."""
+    if "\x00" in rel:
+        return "contains a NUL character"
+    w = pathlib.PureWindowsPath(rel)
+    if w.drive or w.root or pathlib.PurePosixPath(rel).is_absolute():
+        return "is absolute, or names a drive or a network share"
+    return None
+
+
 def evidence_path(rel: str, base: pathlib.Path, root: pathlib.Path) -> pathlib.Path | None:
-    """rel resolved against base, symbolic links followed, when the result stays inside root."""
+    """rel resolved against base, symbolic links followed, when the result stays inside root.
+    None for a path `unsafe_evidence_path` refuses, which is never resolved."""
+    if unsafe_evidence_path(rel):
+        return None
     try:
         p = (base / rel).resolve(strict=True)
     except (OSError, RuntimeError):
@@ -475,9 +518,13 @@ def check_content(ref: dict, files: dict, base: pathlib.Path, root: pathlib.Path
     if not isinstance(rel, str):
         r.error("CONTENT_PATH", f"{where}: the files entry is not a path")
         return
+    unsafe = unsafe_evidence_path(rel)
+    if unsafe:
+        r.error("CONTENT_PATH", f"{where}: {show(rel)} {unsafe}; a files entry is relative to the record")
+        return
     path = evidence_path(rel, base, root)
     if path is None or not path.is_file():
-        r.error("CONTENT_PATH", f"{where}: {rel!r} is not a file inside the evidence directory {root}")
+        r.error("CONTENT_PATH", f"{where}: {show(rel)} is not a file inside the evidence directory {root}")
         return
     room = min(MAX_EVIDENCE_BYTES, MAX_EVIDENCE_TOTAL - r.evidence_read)
     with path.open("rb") as fh:
@@ -683,8 +730,11 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
     sealed_checks(p, env, ex.get("disclosed"), files, base, root, r, depth)
     if SCHEMAS[lit]["recordType"] != env["recordType"]:
         r.error("SCHEMA_LITERAL", f"{lit} is for {SCHEMAS[lit]['recordType']}, not {env['recordType']}")
-    for e in Validator(schema).errors(p):
+    schema_errors = Validator(schema).errors(p, limit=MAX_DIAGNOSTICS + 1)
+    for e in schema_errors[:MAX_DIAGNOSTICS]:
         r.error("SCHEMA", e)
+    if len(schema_errors) > MAX_DIAGNOSTICS:
+        r.note(f"the schema check stopped after {MAX_DIAGNOSTICS} errors")
     r.did(f"schema {lit}")
     if r.errors:
         return r  # the remaining checks assume a payload of the right shape
@@ -910,6 +960,54 @@ def check_hostile_files() -> list[str]:
         if buf.getvalue().count("error CHECKER:") != 2 or code != 1:
             out.append("untrusted input: a check that raises did not fail each file with CHECKER")
         out += check_evidence_budget(d)
+        out += check_bounded_report(d)
+        out += check_unsafe_paths(d)
+    return out
+
+
+def check_bounded_report(d: pathlib.Path) -> list[str]:
+    """A record with 20,000 members the schema refuses, each with a 200-character name, fails with
+    a report held to the limits, which says how much it left out."""
+    import contextlib
+    import io
+
+    out = []
+    ex = load(ROOT / "examples/valid/entity.century-31.json")
+    ex.pop("expect", None)
+    for i in range(20_000):
+        ex["payload"][f"x{i:05d}" + "y" * 194] = i
+    f = d / "many-errors.json"
+    f.write_text(json.dumps(ex), encoding="utf-8")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = validate([f], None)
+    text = buf.getvalue()
+    if code != 1 or f"FAIL {display(f)}" not in text:
+        out.append("bounded report: a record with 20,000 refused members did not fail")
+    cut = "more entries not shown" in text or f"the schema check stopped after {MAX_DIAGNOSTICS} errors" in text
+    if not cut or len(text.encode("utf-8")) > 2 * MAX_DIAGNOSTIC_BYTES:
+        out.append(f"bounded report: {len(text)} characters of report, or no count of the entries left out")
+    return out
+
+
+def check_unsafe_paths(d: pathlib.Path) -> list[str]:
+    """files entries that are absolute, name a drive or a network share each fail CONTENT_PATH with
+    the reason, before any of them is resolved."""
+    out = []
+    ex = load(ROOT / "examples/valid/entity.century-31.v1-1.json")
+    ex.pop("expect", None)
+    text = b"alpha\n"
+    sha = hex0x(sha256(text))
+    ex["payload"]["evidence"].append({"class": "C", "content": {
+        "cid": raw_cid_string(text), "sha256": sha, "bytes": len(text),
+        "media_type": "text/plain", "canonicalization": "RAW_BYTES_LF"}})
+    for rel in ("/etc/passwd", "C:\\x.txt", "C:x.txt", "\\x.txt", "\\\\203.0.113.7\\share\\x.txt",
+                "//203.0.113.7/share/x.txt"):
+        ex["files"] = {sha: rel}
+        r = check_record(ex, d, d)
+        if not any(c == "CONTENT_PATH" and "is absolute, or names a drive or a network share" in m
+                   for c, m in r.errors):
+            out.append(f"unsafe paths: files entry {rel!r} did not fail CONTENT_PATH before resolution")
     return out
 
 
@@ -1089,6 +1187,9 @@ def report(f: pathlib.Path, r: Result) -> list[str]:
     out += [f"     not established offline: {m}" for m in r.chain]
     out += [f"     not checked {c}: {m}" for c, m in r.not_checked]
     out += [f"     note: {m}" for m in r.notes]
+    if r.omitted:
+        out.append(f"     {r.omitted} more entries not shown (limits: {MAX_DIAGNOSTICS} per kind, "
+                   f"{MAX_DIAGNOSTIC_BYTES} bytes per record)")
     return out
 
 
