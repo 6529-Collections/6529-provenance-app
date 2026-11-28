@@ -50,7 +50,7 @@ jobs:
 
       - name: Writing
         # The rules that are never right in this repository; docs/WRITING.md has the rest.
-        run: python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why
+        run: python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close
 
       - name: Writing check tests
         run: python tools/test_check_writing.py
