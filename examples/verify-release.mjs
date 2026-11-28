@@ -103,13 +103,26 @@ await eachLimited(versions, 8, async (v) => {
 console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
 
 if (withFiles) {
+  // The index is untrusted input: its shape is checked before anything in it is used.
   const index = await fetchContent({ cid: header.rootCid });
-  const files = Object.entries(JSON.parse(new TextDecoder().decode(index.bytes)).files);
+  const parsed = JSON.parse(new TextDecoder().decode(index.bytes));
+  const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!isObject(parsed) || !isObject(parsed.files)) throw new Error("the file index has no files object");
+  const files = Object.entries(parsed.files);
   let ok = 0;
   let total = 0;
   await eachLimited(files, 8, async ([path, entry]) => {
     try {
+      if (
+        !isObject(entry) ||
+        typeof entry.cid !== "string" ||
+        !Number.isSafeInteger(entry.bytes) ||
+        typeof entry.sha256 !== "string"
+      )
+        throw new Error("the index entry is not {cid, bytes, sha256}");
       const cid = hex(parseCidV1(entry.cid));
+      // fetchContent's own size limit is the guard; 174 MiB is the largest file a single UnixFS
+      // root addresses, and the bytes are checked against the index's size after the fetch.
       const { bytes } = await fetchContent({ cid }, { maxBytes: 174 * 1024 * 1024 });
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (bytes.length !== entry.bytes) throw new Error(`${bytes.length} bytes, the index says ${entry.bytes}`);
@@ -124,7 +137,8 @@ if (withFiles) {
   console.log(`files: ${ok} of ${files.length} match their size, SHA-256 and CID (${total} bytes)`);
 }
 
-for (const i of issues) console.log(`  issue: ${i}`);
+// Sorted, so two runs over the same state print the same lines whatever order the fetches finished in.
+for (const i of issues.sort()) console.log(`  issue: ${i}`);
 const good =
   header.isSealed &&
   release.reconciled &&
