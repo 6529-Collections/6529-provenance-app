@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
+- README.md opens with what the toolkit gives the people who read and keep a record, and puts the
+  live-release check first. No audit is planned for the contract or the package.
 - The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests
   and its CI job are gone.
 
