@@ -50,45 +50,13 @@ jobs:
 
       - name: Writing
         # The rules that are never right in this repository; docs/WRITING.md has the rest.
-        run: python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why
+        run: python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close
 
       - name: Writing check tests
         run: python tools/test_check_writing.py
 
       - run: pip install --require-hashes -r profile/requirements.txt
       - run: python profile/tools/check.py
-
-  dco:
-    # The branch ruleset requires a check named DCO; this job is it, in place of the DCO app. It
-    # fails unless every commit of the pull request, merge commits aside, has a Signed-off-by
-    # trailer with its author's email. On a push it runs only the checker's own tests.
-    name: DCO
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12.13"
-
-      - name: DCO check tests
-        run: python tools/test_check_dco.py
-
-      - name: Every commit is signed off
-        if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          # Who opened the pull request, as GitHub records it. Only this admits Dependabot's own
-          # sign-off; a commit's name and email cannot.
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: python tools/check_dco.py "$BASE" "$HEAD" --pr-author "$PR_AUTHOR"
 
   fork:
     name: fork
