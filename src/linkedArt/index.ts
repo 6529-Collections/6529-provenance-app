@@ -699,7 +699,12 @@ class Exporter {
     const b = v.payload.body ?? {};
     const target = this.target(v, undefined);
     if (!target) return this.skip(v, "the thing it is about is not in the export");
-    const licence = isObject(b["licence"]) ? (b["licence"] as { name: string; uri?: string }) : undefined;
+    const raw = isObject(b["licence"]) ? b["licence"] : undefined;
+    const licence =
+      raw && typeof raw["name"] === "string"
+        ? { name: raw["name"], uri: typeof raw["uri"] === "string" ? raw["uri"] : undefined }
+        : undefined;
+    if (raw && !licence) this.note(v, "licence has no name and is not mapped");
     const types: LinkedArtType[] = [];
     if (licence?.uri) types.push({ id: licence.uri, type: "Type", _label: licence.name });
     types.push(this.term(`families/PRV_RIGHTS.md#status-${String(b["status"])}`, words(String(b["status"]))));
@@ -772,7 +777,10 @@ class Exporter {
     if (v.publishedAt !== undefined)
       node["created_by"] = {
         type: "Creation",
-        timespan: instantTimeSpan(new Date(v.publishedAt * 1000).toISOString().replace(".000Z", "Z")),
+        // Block times are whole seconds; any fraction is dropped.
+        timespan: instantTimeSpan(
+          new Date(Math.trunc(v.publishedAt) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+        ),
       };
     return node;
   }

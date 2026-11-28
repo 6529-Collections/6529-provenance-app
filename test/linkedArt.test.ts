@@ -62,6 +62,9 @@ describe("edtfToTimeSpan", () => {
     ["1938-11~", "1938-11-01T00:00:00Z", "1938-11-30T23:59:59Z"],
     ["1890/1899", "1890-01-01T00:00:00Z", "1899-12-31T23:59:59Z"],
     ["-0500/-0450", "-0500-01-01T00:00:00Z", "-0450-12-31T23:59:59Z"],
+    ["2026-04-3X", "2026-04-30T00:00:00Z", "2026-04-30T23:59:59Z"],
+    ["2024-02-2X", "2024-02-20T00:00:00Z", "2024-02-29T23:59:59Z"],
+    ["2026-XX-31", "2026-01-31T00:00:00Z", "2026-12-31T23:59:59Z"],
   ])("%s spans %s to %s and keeps its text", (edtf, begin, end) => {
     expect(edtfToTimeSpan(edtf)).toEqual({
       type: "TimeSpan",
@@ -81,12 +84,18 @@ describe("edtfToTimeSpan", () => {
     expect(edtfToTimeSpan("1950/..")?.end_of_the_end).toBeUndefined();
   });
 
-  it.each(["2026-13", "2026-02-30", "1999/1990", "nineteen fifty", "1952-01-01/1952/1953", "2026-1"])(
-    "refuses %s",
-    (edtf) => {
-      expect(edtfToTimeSpan(edtf)).toBeUndefined();
-    },
-  );
+  it.each([
+    "2026-13",
+    "2026-02-30",
+    "2026-02-3X",
+    "2026-04-31",
+    "1999/1990",
+    "nineteen fifty",
+    "1952-01-01/1952/1953",
+    "2026-1",
+  ])("refuses %s", (edtf) => {
+    expect(edtfToTimeSpan(edtf)).toBeUndefined();
+  });
 });
 
 describe("exportLinkedArt on Museum records", () => {

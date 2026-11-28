@@ -47,8 +47,9 @@ function bounds(edtf: string): { begin: string; end: string } | undefined {
     if (mo === undefined) return undefined;
     firstD = Math.max(1, Number(d.replace(/X/g, "0")));
     lastD = Math.min(daysIn(lastY, lastM), Number(d.replace(/X/g, "9")));
-    if (!d.includes("X") && firstD > daysIn(firstY, firstM)) return undefined;
-    if (firstD > lastD && !d.includes("X")) return undefined;
+    // A day the first month does not have, such as 30 or 3X in February, names no date.
+    if (firstD > daysIn(firstY, firstM)) return undefined;
+    if (firstY === lastY && firstM === lastM && firstD > lastD) return undefined;
   }
   const day = (yy: number, mm: number, dd: number): string => `${year(yy)}-${pad(mm, 2)}-${pad(dd, 2)}`;
   if (time !== undefined) {
@@ -62,7 +63,10 @@ function bounds(edtf: string): { begin: string; end: string } | undefined {
   };
 }
 
-/** A number that orders two bounds, years before 0000 included: the year, then the rest as text. */
+/**
+ * A number that orders two bounds, years before 0000 included. The profile's EDTF pattern allows
+ * four-digit years only, so the year's weight of 1e10 never overlaps the month's.
+ */
 function order(bound: string): number {
   const neg = bound.startsWith("-");
   const [y, m, rest] = (neg ? bound.slice(1) : bound).split("-");
