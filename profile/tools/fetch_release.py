@@ -13,11 +13,13 @@ the manifest's order, so a different manifest gives different names. A row witho
 
 The manifest CID comes from the release header on chain; for the Sepolia Museum registry it is in
 the contract repository's docs/deployments.md. This tool reads no chain state: that the manifest
-is the release's is what the package's reconcileRelease checks. Standard library only."""
+is the release's is what the package's reconcileRelease checks. OUT_DIR must hold no .json file
+yet, so the records of two releases never mix. Standard library only."""
 
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import pathlib
 import re
@@ -50,7 +52,8 @@ def fetch(gateway: str, cid: str, limit: int, tries: int = 3) -> bytes:
             if 400 <= e.code < 500:
                 raise RuntimeError(f"{cid}: {e}") from None
             last = e
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
+            # A connection that drops mid-response raises IncompleteRead, an HTTPException.
             last = e
         else:
             if len(b) > limit:
@@ -80,6 +83,10 @@ def main(argv: list[str]) -> int:
         print("the manifest has no records array; nothing written")
         return 1
 
+    if a.out.exists() and any(a.out.glob("*.json")):
+        print(f"{a.out} already holds .json files; give an empty or new folder, so no other release's"
+              " records are checked with this one")
+        return 1
     a.out.mkdir(parents=True, exist_ok=True)
     kept = skipped = 0
     width = max(4, len(str(len(rows))))

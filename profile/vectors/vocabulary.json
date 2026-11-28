@@ -1,90 +1,815 @@
 {
   "description": "The optional vocabulary checks (docs/vocabularies.md). shapes: whether a value has the form of its scheme. policies: a policy, payloads, and the finding codes expected for each payload in order. bad_policies: policies the checker refuses, with a fragment of the message. profile/tools/check.py runs these in its self-test. The Getty IDs are real: ULAN 500012368 is Mary Cassatt, AAT 300025103 is artists (visual artists), TGN 7007567 is New York.",
   "shapes": [
-    {"scheme": "ulan", "value": "500012368", "ok": true},
-    {"scheme": "ulan", "value": "http://vocab.getty.edu/ulan/500012368", "ok": true},
-    {"scheme": "ulan", "value": "https://vocab.getty.edu/page/ulan/500012368", "ok": true},
-    {"scheme": "ulan", "value": "300025103", "ok": false},
-    {"scheme": "ulan", "value": "50001236", "ok": false},
-    {"scheme": "ulan", "value": "http://vocab.getty.edu/aat/500012368", "ok": false},
-    {"scheme": "aat", "value": "300025103", "ok": true},
-    {"scheme": "aat", "value": "http://vocab.getty.edu/aat/300025103", "ok": true},
-    {"scheme": "aat", "value": "aat:300025103", "ok": false},
-    {"scheme": "tgn", "value": "7007567", "ok": true},
-    {"scheme": "tgn", "value": "http://vocab.getty.edu/tgn/7007567", "ok": true},
-    {"scheme": "tgn", "value": "07007567", "ok": false},
-    {"scheme": "wikidata", "value": "Q42", "ok": true},
-    {"scheme": "wikidata", "value": "http://www.wikidata.org/entity/Q42", "ok": true},
-    {"scheme": "wikidata", "value": "https://www.wikidata.org/wiki/Q42", "ok": true},
-    {"scheme": "wikidata", "value": "Q042", "ok": false},
-    {"scheme": "wikidata", "value": "P31", "ok": false},
-    {"scheme": "caip19", "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031", "ok": true},
-    {"scheme": "caip19", "value": "eip155:1/erc1155:0x495f947276749ce646f68ac8c248420045cb7b5e", "ok": true},
-    {"scheme": "caip19", "value": "eip155:1:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270", "ok": false},
-    {"scheme": "caip19", "value": "erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1", "ok": false}
+    {
+      "scheme": "ulan",
+      "value": "500012368",
+      "ok": true
+    },
+    {
+      "scheme": "ulan",
+      "value": "http://vocab.getty.edu/ulan/500012368",
+      "ok": true
+    },
+    {
+      "scheme": "ulan",
+      "value": "https://vocab.getty.edu/page/ulan/500012368",
+      "ok": true
+    },
+    {
+      "scheme": "ulan",
+      "value": "300025103",
+      "ok": false
+    },
+    {
+      "scheme": "ulan",
+      "value": "50001236",
+      "ok": false
+    },
+    {
+      "scheme": "ulan",
+      "value": "http://vocab.getty.edu/aat/500012368",
+      "ok": false
+    },
+    {
+      "scheme": "aat",
+      "value": "300025103",
+      "ok": true
+    },
+    {
+      "scheme": "aat",
+      "value": "http://vocab.getty.edu/aat/300025103",
+      "ok": true
+    },
+    {
+      "scheme": "aat",
+      "value": "aat:300025103",
+      "ok": false
+    },
+    {
+      "scheme": "tgn",
+      "value": "7007567",
+      "ok": true
+    },
+    {
+      "scheme": "tgn",
+      "value": "http://vocab.getty.edu/tgn/7007567",
+      "ok": true
+    },
+    {
+      "scheme": "tgn",
+      "value": "07007567",
+      "ok": false
+    },
+    {
+      "scheme": "wikidata",
+      "value": "Q42",
+      "ok": true
+    },
+    {
+      "scheme": "wikidata",
+      "value": "http://www.wikidata.org/entity/Q42",
+      "ok": true
+    },
+    {
+      "scheme": "wikidata",
+      "value": "https://www.wikidata.org/wiki/Q42",
+      "ok": true
+    },
+    {
+      "scheme": "wikidata",
+      "value": "Q042",
+      "ok": false
+    },
+    {
+      "scheme": "wikidata",
+      "value": "P31",
+      "ok": false
+    },
+    {
+      "scheme": "caip19",
+      "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      "ok": true
+    },
+    {
+      "scheme": "caip19",
+      "value": "eip155:1/erc1155:0x495f947276749ce646f68ac8c248420045cb7b5e",
+      "ok": true
+    },
+    {
+      "scheme": "caip19",
+      "value": "eip155:1:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+      "ok": false
+    },
+    {
+      "scheme": "caip19",
+      "value": "erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
+      "ok": false
+    }
   ],
   "policies": [
     {
       "name": "authority, token and shape findings",
       "policy": {
         "policy": "PRV_VOCABULARY_POLICY_V1",
-        "authority": {"agent": ["ulan", "wikidata"], "place": ["tgn", "wikidata"]},
-        "token": {"kinds": ["work"]}
+        "authority": {
+          "agent": [
+            "ulan",
+            "wikidata"
+          ],
+          "place": [
+            "tgn",
+            "wikidata"
+          ]
+        },
+        "token": {
+          "kinds": [
+            "work"
+          ]
+        }
       },
       "payloads": [
-        {"record_type": "PRV_ENTITY", "kind": "agent", "subject": {"local_id": "A1"}, "body": {"label": {"en": "Mary Cassatt"}, "identifiers": [{"scheme": "ulan", "value": "500012368"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "agent", "subject": {"local_id": "A2"}, "body": {"label": {"en": "No authority"}}},
-        {"record_type": "PRV_ENTITY", "kind": "agent", "subject": {"local_id": "A3"}, "body": {"label": {"en": "Bad ULAN"}, "identifiers": [{"scheme": "ulan", "value": "12345"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "place", "subject": {"local_id": "P1"}, "body": {"label": {"en": "New York"}, "identifiers": [{"scheme": "tgn", "value": "7007567"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W1"}, "body": {"label": {"en": "Token work"}, "identifiers": [{"scheme": "caip19", "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W2"}, "body": {"label": {"en": "No token"}, "created_by": [{"agent": "http://vocab.getty.edu/ulan/12", "role": "artist"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "group", "subject": {"local_id": "G1"}, "body": {"label": {"en": "Kind not in the policy"}}},
-        {"record_type": "PRV_ENTITY", "kind": "agent", "subject": {"local_id": "S1"}, "visibility": "sealed", "sealed": {}}
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "local_id": "A1"
+          },
+          "body": {
+            "label": {
+              "en": "Mary Cassatt"
+            },
+            "identifiers": [
+              {
+                "scheme": "ulan",
+                "value": "500012368"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "local_id": "A2"
+          },
+          "body": {
+            "label": {
+              "en": "No authority"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "local_id": "A3"
+          },
+          "body": {
+            "label": {
+              "en": "Bad ULAN"
+            },
+            "identifiers": [
+              {
+                "scheme": "ulan",
+                "value": "12345"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "place",
+          "subject": {
+            "local_id": "P1"
+          },
+          "body": {
+            "label": {
+              "en": "New York"
+            },
+            "identifiers": [
+              {
+                "scheme": "tgn",
+                "value": "7007567"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W1"
+          },
+          "body": {
+            "label": {
+              "en": "Token work"
+            },
+            "identifiers": [
+              {
+                "scheme": "caip19",
+                "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W2"
+          },
+          "body": {
+            "label": {
+              "en": "No token"
+            },
+            "created_by": [
+              {
+                "agent": "http://vocab.getty.edu/ulan/12",
+                "role": "artist"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "group",
+          "subject": {
+            "local_id": "G1"
+          },
+          "body": {
+            "label": {
+              "en": "Kind not in the policy"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "local_id": "S1"
+          },
+          "visibility": "sealed",
+          "sealed": {}
+        }
       ],
-      "expect": [[], ["VOCAB_AUTHORITY"], ["VOCAB_ID_SHAPE", "VOCAB_AUTHORITY"], [], [], ["VOCAB_ID_SHAPE", "VOCAB_TOKEN"], [], []]
+      "expect": [
+        [],
+        [
+          "VOCAB_AUTHORITY"
+        ],
+        [
+          "VOCAB_ID_SHAPE",
+          "VOCAB_AUTHORITY"
+        ],
+        [],
+        [],
+        [
+          "VOCAB_ID_SHAPE",
+          "VOCAB_TOKEN"
+        ],
+        [],
+        []
+      ]
     },
     {
       "name": "accession numbers across records",
-      "policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "accession_number": {"pattern": "M\\.\\d{4}\\.\\d{3}(\\.\\d{2})?"}},
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "accession_number": {
+          "pattern": "M\\.\\d{4}\\.\\d{3}(\\.\\d{2})?"
+        }
+      },
       "payloads": [
-        {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"local_id": "ACC-1"}, "about": [{"role": "primary", "ref": {"record_type": "PRV_ENTITY", "local_id": "LOT-1"}}, {"role": "object", "ref": {"record_type": "PRV_ENTITY", "local_id": "OUTSIDE"}}], "body": {"outcome": "accessioned"}},
-        {"record_type": "PRV_ENTITY", "kind": "set", "subject": {"local_id": "LOT-1"}, "body": {"label": {"en": "Lot"}, "identifiers": [{"scheme": "accession_number", "value": "M.2026.001"}], "members": [{"record_type": "PRV_ENTITY", "local_id": "W1"}, {"record_type": "PRV_ENTITY", "local_id": "W2"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W1"}, "body": {"label": {"en": "Numbered"}, "identifiers": [{"scheme": "accession_number", "value": "M.2026.001.01"}]}},
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W2"}, "body": {"label": {"en": "Unnumbered"}}},
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W3"}, "body": {"label": {"en": "Wrong pattern"}, "identifiers": [{"scheme": "accession_number", "value": "2026-1"}]}},
-        {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"local_id": "ACC-2"}, "about": [{"role": "primary", "ref": {"record_type": "PRV_ENTITY", "local_id": "W3"}}], "body": {"outcome": "declined"}},
-        {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"local_id": "ACC-3"}, "about": [{"role": "primary", "ref": {"record_type": "PRV_ENTITY", "local_id": "W4"}}], "body": {"outcome": "accessioned"}},
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W4"}, "body": {"label": {"en": "Bad number"}, "identifiers": [{"scheme": "accession_number", "value": "2026-4"}]}}
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "local_id": "ACC-1"
+          },
+          "about": [
+            {
+              "role": "primary",
+              "ref": {
+                "record_type": "PRV_ENTITY",
+                "local_id": "LOT-1"
+              }
+            },
+            {
+              "role": "object",
+              "ref": {
+                "record_type": "PRV_ENTITY",
+                "local_id": "OUTSIDE"
+              }
+            }
+          ],
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "set",
+          "subject": {
+            "local_id": "LOT-1"
+          },
+          "body": {
+            "label": {
+              "en": "Lot"
+            },
+            "identifiers": [
+              {
+                "scheme": "accession_number",
+                "value": "M.2026.001"
+              }
+            ],
+            "members": [
+              {
+                "record_type": "PRV_ENTITY",
+                "local_id": "W1"
+              },
+              {
+                "record_type": "PRV_ENTITY",
+                "local_id": "W2"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W1"
+          },
+          "body": {
+            "label": {
+              "en": "Numbered"
+            },
+            "identifiers": [
+              {
+                "scheme": "accession_number",
+                "value": "M.2026.001.01"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W2"
+          },
+          "body": {
+            "label": {
+              "en": "Unnumbered"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W3"
+          },
+          "body": {
+            "label": {
+              "en": "Wrong pattern"
+            },
+            "identifiers": [
+              {
+                "scheme": "accession_number",
+                "value": "2026-1"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "local_id": "ACC-2"
+          },
+          "about": [
+            {
+              "role": "primary",
+              "ref": {
+                "record_type": "PRV_ENTITY",
+                "local_id": "W3"
+              }
+            }
+          ],
+          "body": {
+            "outcome": "declined"
+          }
+        },
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "local_id": "ACC-3"
+          },
+          "about": [
+            {
+              "role": "primary",
+              "ref": {
+                "record_type": "PRV_ENTITY",
+                "local_id": "W4"
+              }
+            }
+          ],
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W4"
+          },
+          "body": {
+            "label": {
+              "en": "Bad number"
+            },
+            "identifiers": [
+              {
+                "scheme": "accession_number",
+                "value": "2026-4"
+              }
+            ]
+          }
+        }
       ],
-      "expect": [[], [], [], ["VOCAB_ACCESSION"], [], [], [], ["VOCAB_ACCESSION"]],
-      "missing": [["PRV_ENTITY", "OUTSIDE"]]
+      "expect": [
+        [],
+        [],
+        [],
+        [
+          "VOCAB_ACCESSION"
+        ],
+        [],
+        [],
+        [],
+        [
+          "VOCAB_ACCESSION"
+        ]
+      ],
+      "missing": [
+        [
+          "PRV_ENTITY",
+          "OUTSIDE"
+        ]
+      ]
     },
     {
       "name": "roles and licences",
       "policy": {
         "policy": "PRV_VOCABULARY_POLICY_V1",
-        "roles": {"artist": "http://vocab.getty.edu/aat/300025103", "author": "300025492", "donor": null},
-        "licence": ["https://creativecommons.org/", "http://rightsstatements.org/vocab/"]
+        "roles": {
+          "artist": "http://vocab.getty.edu/aat/300025103",
+          "author": "300025492",
+          "donor": null
+        },
+        "licence": [
+          "https://creativecommons.org/",
+          "http://rightsstatements.org/vocab/"
+        ]
       },
       "payloads": [
-        {"record_type": "PRV_ENTITY", "kind": "work", "subject": {"local_id": "W1"}, "body": {"label": {"en": "w"}, "created_by": [{"agent": "http://vocab.getty.edu/ulan/500012368", "role": "artist"}]}},
-        {"record_type": "PRV_DOCUMENT", "kind": "essay", "subject": {"local_id": "D1"}, "body": {"authors": [{"agent": "x:y", "role": "writer"}]}},
-        {"record_type": "PRV_RIGHTS", "kind": "licence", "subject": {"local_id": "R1"}, "body": {"licence": {"name": "CC0 1.0", "uri": "https://creativecommons.org/publicdomain/zero/1.0/"}}},
-        {"record_type": "PRV_RIGHTS", "kind": "licence", "subject": {"local_id": "R2"}, "body": {"licence": {"name": "Custom"}}},
-        {"record_type": "PRV_RIGHTS", "kind": "licence", "subject": {"local_id": "R3"}, "body": {"licence": {"name": "Elsewhere", "uri": "https://example.org/licence"}}},
-        {"record_type": "PRV_RIGHTS", "kind": "restriction", "subject": {"local_id": "R4"}, "body": {"scope": "display", "status": "restricted"}}
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W1"
+          },
+          "body": {
+            "label": {
+              "en": "w"
+            },
+            "created_by": [
+              {
+                "agent": "http://vocab.getty.edu/ulan/500012368",
+                "role": "artist"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_DOCUMENT",
+          "kind": "essay",
+          "subject": {
+            "local_id": "D1"
+          },
+          "body": {
+            "authors": [
+              {
+                "agent": "x:y",
+                "role": "writer"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_RIGHTS",
+          "kind": "licence",
+          "subject": {
+            "local_id": "R1"
+          },
+          "body": {
+            "licence": {
+              "name": "CC0 1.0",
+              "uri": "https://creativecommons.org/publicdomain/zero/1.0/"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_RIGHTS",
+          "kind": "licence",
+          "subject": {
+            "local_id": "R2"
+          },
+          "body": {
+            "licence": {
+              "name": "Custom"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_RIGHTS",
+          "kind": "licence",
+          "subject": {
+            "local_id": "R3"
+          },
+          "body": {
+            "licence": {
+              "name": "Elsewhere",
+              "uri": "https://example.org/licence"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_RIGHTS",
+          "kind": "restriction",
+          "subject": {
+            "local_id": "R4"
+          },
+          "body": {
+            "scope": "display",
+            "status": "restricted"
+          }
+        }
       ],
-      "expect": [[], ["VOCAB_ROLE"], [], ["VOCAB_LICENCE"], ["VOCAB_LICENCE"], []]
+      "expect": [
+        [],
+        [
+          "VOCAB_ROLE"
+        ],
+        [],
+        [
+          "VOCAB_LICENCE"
+        ],
+        [
+          "VOCAB_LICENCE"
+        ],
+        []
+      ]
+    },
+    {
+      "name": "malformed payloads give no findings and stop nothing",
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "authority": {
+          "agent": [
+            "ulan"
+          ]
+        },
+        "token": {
+          "kinds": [
+            "work"
+          ]
+        },
+        "accession_number": {},
+        "roles": {
+          "artist": null
+        },
+        "licence": [
+          "https://creativecommons.org/"
+        ]
+      },
+      "payloads": [
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "M1"
+          },
+          "body": {
+            "identifiers": 7
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "local_id": "M2"
+          },
+          "body": {
+            "identifiers": [
+              {
+                "scheme": [],
+                "value": "500012368"
+              },
+              {
+                "scheme": "ulan",
+                "value": 500012368
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": [],
+          "subject": {
+            "local_id": []
+          },
+          "body": {
+            "label": {
+              "en": "x"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "local_id": "M4"
+          },
+          "about": "x",
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "local_id": "M5"
+          },
+          "about": [
+            {
+              "ref": {
+                "record_type": "PRV_ENTITY",
+                "local_id": "M6"
+              }
+            }
+          ],
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "set",
+          "subject": {
+            "local_id": "M6"
+          },
+          "body": {
+            "members": 5,
+            "identifiers": [
+              {
+                "scheme": "accession_number",
+                "value": "A-1"
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_RIGHTS",
+          "kind": "licence",
+          "subject": {
+            "local_id": "M7"
+          },
+          "body": {
+            "licence": "CC0"
+          }
+        }
+      ],
+      "expect": [
+        [
+          "VOCAB_TOKEN"
+        ],
+        [
+          "VOCAB_AUTHORITY"
+        ],
+        [],
+        [],
+        [],
+        [],
+        [
+          "VOCAB_LICENCE"
+        ]
+      ]
     }
   ],
   "bad_policies": [
-    {"policy": {"authority": {"agent": ["ulan"]}}, "error": "PRV_VOCABULARY_POLICY_V1"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "authorities": {}}, "error": "unknown policy keys"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "authority": {"artist": ["ulan"]}}, "error": "not a PRV_ENTITY kind"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "authority": {"agent": ["orcid"]}}, "error": "authority.agent"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "token": {"kinds": []}}, "error": "token"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "accession_number": {"pattern": "("}}, "error": "accession_number.pattern"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "roles": {"artist": "500012368"}}, "error": "not an AAT ID"},
-    {"policy": {"policy": "PRV_VOCABULARY_POLICY_V1", "licence": ["creativecommons.org"]}, "error": "URI prefixes"}
+    {
+      "policy": {
+        "authority": {
+          "agent": [
+            "ulan"
+          ]
+        }
+      },
+      "error": "PRV_VOCABULARY_POLICY_V1"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "authorities": {}
+      },
+      "error": "unknown policy keys"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "authority": {
+          "artist": [
+            "ulan"
+          ]
+        }
+      },
+      "error": "not a PRV_ENTITY kind"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "authority": {
+          "agent": [
+            "orcid"
+          ]
+        }
+      },
+      "error": "authority.agent"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "token": {
+          "kinds": []
+        }
+      },
+      "error": "token"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "accession_number": {
+          "pattern": "("
+        }
+      },
+      "error": "accession_number.pattern"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "roles": {
+          "artist": "500012368"
+        }
+      },
+      "error": "not an AAT ID"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "licence": [
+          "creativecommons.org"
+        ]
+      },
+      "error": "URI prefixes"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "authority": {
+          "agent": [
+            {}
+          ]
+        }
+      },
+      "error": "authority.agent"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "token": {
+          "kinds": [
+            [
+              "work"
+            ]
+          ]
+        }
+      },
+      "error": "token"
+    }
   ]
 }

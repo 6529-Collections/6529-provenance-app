@@ -70,12 +70,12 @@ def load_policy(doc) -> dict:
     for kind, schemes in auth.items():
         if kind not in ENTITY_KINDS:
             raise PolicyError(f"authority: {kind!r} is not a PRV_ENTITY kind")
-        if not isinstance(schemes, list) or not schemes or any(s not in SHAPES for s in schemes):
+        if not isinstance(schemes, list) or not schemes or any(not isinstance(s, str) or s not in SHAPES for s in schemes):
             raise PolicyError(f"authority.{kind}: a non-empty list of {sorted(SHAPES)}")
     tok = doc.get("token")
     if tok is not None:
         if not isinstance(tok, dict) or set(tok) != {"kinds"} or not isinstance(tok["kinds"], list) \
-                or not tok["kinds"] or any(k not in ENTITY_KINDS for k in tok["kinds"]):
+                or not tok["kinds"] or any(not isinstance(k, str) or k not in ENTITY_KINDS for k in tok["kinds"]):
             raise PolicyError('token is {"kinds": [PRV_ENTITY kinds]}')
     acc = doc.get("accession_number")
     if acc is not None:
@@ -127,6 +127,15 @@ def _agent_roles(body: dict):
                 yield field, item["role"]
 
 
+def _own_key(p) -> tuple | None:
+    """A payload's own (record_type, local_id), when both are strings."""
+    if isinstance(p, dict) and isinstance(p.get("subject"), dict):
+        rt, lid = p.get("record_type"), p["subject"].get("local_id")
+        if isinstance(rt, str) and isinstance(lid, str):
+            return rt, lid
+    return None
+
+
 def _key(ref) -> tuple | None:
     """A subject reference as (record_type, local_id), the key a release uses for its records."""
     if isinstance(ref, dict) and isinstance(ref.get("record_type"), str) and isinstance(ref.get("local_id"), str):
@@ -139,8 +148,8 @@ def accessioned(payloads: list) -> tuple[set, set]:
     members of any set it names, and the names the given payloads do not hold."""
     by_key = {}
     for p in payloads:
-        if isinstance(p, dict) and isinstance(p.get("subject"), dict):
-            k = (p.get("record_type"), p["subject"].get("local_id"))
+        k = _own_key(p)
+        if k is not None:
             by_key[k] = p
     named, missing = set(), set()
     for p in payloads:
@@ -149,7 +158,8 @@ def accessioned(payloads: list) -> tuple[set, set]:
         body = p.get("body") if isinstance(p.get("body"), dict) else {}
         if body.get("outcome") != "accessioned":
             continue
-        for a in p.get("about") or []:
+        about = p.get("about")
+        for a in about if isinstance(about, list) else []:
             k = _key(a.get("ref")) if isinstance(a, dict) else None
             if k is None or k[0] != "PRV_ENTITY":
                 continue
@@ -157,8 +167,9 @@ def accessioned(payloads: list) -> tuple[set, set]:
             target = by_key.get(k)
             if target is None:
                 missing.add(k)
-            elif target.get("kind") == "set" and isinstance(target.get("body"), dict):
-                for m in target["body"].get("members") or []:
+            elif target.get("kind") == "set" and isinstance(target.get("body"), dict) \
+                    and isinstance(target["body"].get("members"), list):
+                for m in target["body"]["members"]:
                     mk = _key(m)
                     if mk is not None and mk[0] == "PRV_ENTITY":
                         named.add(mk)
@@ -174,15 +185,19 @@ def check_payload(p, policy: dict, accessioned_keys: set | None = None) -> list[
     if not isinstance(p, dict) or not isinstance(p.get("body"), dict):
         return out
     body, rt, kind = p["body"], p.get("record_type"), p.get("kind")
-    ids = [i for i in body.get("identifiers") or [] if isinstance(i, dict)]
+    if not isinstance(kind, str):
+        kind = None
+    raw = body.get("identifiers")
+    # Only {scheme, value} pairs of strings count; the schema check reports anything else.
+    ids = [i for i in (raw if isinstance(raw, list) else [])
+           if isinstance(i, dict) and isinstance(i.get("scheme"), str) and isinstance(i.get("value"), str)]
     # A scheme counts only with a well-formed value: a malformed ULAN ID is no ULAN ID.
-    schemes = {i.get("scheme") for i in ids
-               if i.get("scheme") not in SHAPES or (isinstance(i.get("value"), str) and shape_ok(i["scheme"], i["value"]))}
+    schemes = {i["scheme"] for i in ids if i["scheme"] not in SHAPES or shape_ok(i["scheme"], i["value"])}
 
     # Shapes: every identifier and authority URI of a recognized scheme.
     for i in ids:
         s, v = i.get("scheme"), i.get("value")
-        if s in SHAPES and isinstance(v, str) and not shape_ok(s, v):
+        if s in SHAPES and not shape_ok(s, v):
             out.append(("VOCAB_ID_SHAPE", f"identifier {s} {v!r} is not a {s} ID"))
     for field, uri in _refs(body):
         for s, host in URI_SCHEMES:
@@ -197,14 +212,14 @@ def check_payload(p, policy: dict, accessioned_keys: set | None = None) -> list[
         if tok and kind in tok["kinds"] and "caip19" not in schemes:
             out.append(("VOCAB_TOKEN", f"{kind} has no caip19 token identifier"))
         acc = policy.get("accession_number")
-        key = (rt, p["subject"].get("local_id")) if isinstance(p.get("subject"), dict) else None
+        key = _own_key(p)
         if acc is not None and accessioned_keys and key in accessioned_keys:
-            numbers = [i.get("value") for i in ids if i.get("scheme") == "accession_number"]
+            numbers = [i["value"] for i in ids if i["scheme"] == "accession_number"]
             if not numbers:
                 out.append(("VOCAB_ACCESSION", f"accessioned {kind} has no accession_number identifier"))
             elif "pattern" in acc:
                 for n in numbers:
-                    if not (isinstance(n, str) and re.fullmatch(acc["pattern"], n)):
+                    if not re.fullmatch(acc["pattern"], n):
                         out.append(("VOCAB_ACCESSION", f"accession number {n!r} does not match the policy's pattern"))
 
     roles = policy.get("roles")

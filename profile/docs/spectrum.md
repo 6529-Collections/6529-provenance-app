@@ -20,9 +20,9 @@ records in release 1 of the Sepolia Museum registry, `0x10e1c00D13c9281d9aed0c85
 | Object entry | A `PRV_EVENT` of kind `transfer` for a change of custody, and a `PRV_RELATION` of kind `held_by`. Partly: no kind records a deposit's entry receipt. | `6529NM-REL-0001`, the Museum's collection held by the Museum |
 | Acquisition and accessioning | `PRV_DECISION` of kind `gift_acceptance` and of kind `accession` with outcome `accessioned`; a `PRV_ENTITY` set as the accession lot; `accession_number` identifiers; `PRV_EVENT` `transfer` or `sale`; supporting `PRV_DOCUMENT`s | `6529NM.2026.001.GAA-01` accepts the gift, `6529NM-ACC-2026-001` accessions lot `6529NM.2026.001`, and `6529NM-DOC-0038` is the accession certificate |
 | Location and movement control | Partly. A token's location is its holder on chain, which a `PRV_OBSERVATION` of kind `chain_state` records at a time. No kind records a physical location or a move. | |
-| Inventory | Partly, for tokens: `PRV_OBSERVATION` `chain_state` confirms a token is still held. No kind records a physical inventory check. | |
+| Inventory | Partly, for tokens: a `PRV_OBSERVATION` `chain_state` confirms a token was held at the time it observes; a later transfer is not in it. No kind records a physical inventory check. | |
 | Cataloguing | `PRV_ENTITY` for works, objects, agents, groups, places and sets; `PRV_RELATION` of kinds `created_by`, `member_of`, `documents`; `PRV_DOCUMENT` of kinds `catalogue_entry` and `essay` | 29 works, 44 agents and 36 catalogue entries, such as `6529NM-DOC-0031` on CENTURY #31 |
-| Object exit | `PRV_DECISION` `deaccession`, and `PRV_EVENT` `transfer` or `sale` | |
+| Object exit | `PRV_DECISION` `deaccession`, and `PRV_EVENT` `transfer` or `sale`. Partly for loans: the return of a borrowed object or of a lent one has no kind of its own; the `loan` event's `when` interval gives the loan's end ([Loans in and Loans out](#the-primary-procedures)). | |
 | Loans in (borrowing objects) | `PRV_DECISION` `loan_approval`, `PRV_EVENT` `loan`, a lender's `PRV_ATTESTATION` of kind `lender_confirmation`, and `PRV_RIGHTS` `permission` for what the loan allows | |
 | Loans out (lending objects) | The same families, with the museum as lender | |
 | Documentation planning | `PRV_DOCUMENT` `policy_text`, and `PRV_DECISION` `policy_adoption` when a body adopts it | 12 policy texts, such as `6529NM-DOC-0002` on contributing to the Museum |
@@ -42,15 +42,19 @@ records in release 1 of the Sepolia Museum registry, `0x10e1c00D13c9281d9aed0c85
 | Rights management | `PRV_RIGHTS` of kinds `copyright_status`, `licence`, `permission`, `consent`, `restriction` and `takedown`; a rights holder's `PRV_ATTESTATION` `rights_grant` | 8 licence records, such as `6529NM.2026.001.RIGHTS.01` |
 | Reproduction | `PRV_RIGHTS` with scope `image_reproduction`, and an entity's `media` with role `derivative` | |
 | Collections review | `PRV_DOCUMENT` `report`, and `PRV_DECISION` `selection` or `governance` | 30 reports, such as `6529NM-DOC-0041`, the curatorial accession review |
-| Audit | `PRV_OBSERVATION` `fixity` and `chain_state`. The registry adds its own audit trail: every version, deletion and key change is dated on chain, and a release's manifest lists what it published. | |
+| Audit | Partly. `PRV_OBSERVATION` `fixity` and `chain_state` record checks of files and tokens, and the registry dates every version, deletion and key change on chain. No kind records a check of records against physical objects and their locations. | |
 
 ## What the profile does not cover
 
 - Valuation, and insurance and indemnity: the profile carries no price, value or insurance field.
-- Physical location and movement, and physical inventory checks.
+- Physical location and movement, physical inventory checks, and audits against physical objects.
+- The return of a loaned object, beyond the end of the loan event's interval.
 - An object entry receipt for a deposit that is not a change of custody.
 - An emergency and the response to it, beyond the plan as a document.
 - The procedures' workflow: forms, task states and approval steps. A record states the outcome.
 
-A museum that needs one of these can keep it in `ext` under its own namespace. The core rules do not
-read inside `ext`, so no other reader relies on it.
+A museum that needs to publish one of these can keep it in `ext` under its own namespace. The core
+rules do not read inside `ext`, so no other reader relies on it. `ext` in a public payload is
+public: a value, an insurance figure or anything else confidential goes only into a sealed
+record's full payload, held off-chain, and stays out of the public stub
+([gaps.md](gaps.md#sealed-records)).

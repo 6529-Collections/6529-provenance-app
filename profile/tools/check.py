@@ -1287,7 +1287,10 @@ def _vocabulary_context(paths: list[pathlib.Path], policy: dict) -> set:
             payloads.append(_payload_of(read_record(f)))
         except (OSError, ValueError, OverflowError, RecursionError):
             continue
-    named, _ = vocab.accessioned([x for x in payloads if x is not None])
+    try:
+        named, _ = vocab.accessioned([x for x in payloads if x is not None])
+    except Exception:  # noqa: BLE001 - an optional check never stops the run
+        return set()
     return named
 
 
@@ -1335,7 +1338,11 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
         if isinstance(ex, dict) and "expect" in ex:
             r.note("the file's expect field was ignored; it applies only to the repository's own examples")
         if policy:
-            found = vocab.check_payload(_payload_of(ex), policy, named)
+            try:
+                found = vocab.check_payload(_payload_of(ex), policy, named)
+            except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+                found = []
+                r.note(f"the vocabulary checks stopped on this file ({type(e).__name__}); none reported")
             for c, m in found:
                 r.vocab(c, m)
                 counts[c] = counts.get(c, 0) + 1
@@ -1361,15 +1368,28 @@ def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
             unread += 1
             payloads.append(None)
             print(f"SKIP {display(f)}: {str(e)[:200]}")
-    results, missing = vocab.check_payloads(payloads, policy)
+    try:
+        named, missing = vocab.accessioned([x for x in payloads if x is not None]) \
+            if policy.get("accession_number") is not None else (set(), set())
+    except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+        named, missing = set(), set()
+        print(f"note: the accession check stopped ({type(e).__name__}); it is not reported")
     counts: dict = {}
     records: dict = {}
-    for f, found in zip(paths, results):
+    for f, x in zip(paths, payloads):
+        try:
+            found = vocab.check_payload(x, policy, named)
+        except Exception as e:  # noqa: BLE001 - one file's fault never stops the others
+            print(f"{display(f)}\n     note: the vocabulary checks stopped on this file ({type(e).__name__})")
+            continue
         if not found:
             continue
         print(display(f))
         for c, m in found[:MAX_DIAGNOSTICS]:
             print(f"     vocabulary {c}: {m[:MAX_MESSAGE]}")
+        if len(found) > MAX_DIAGNOSTICS:
+            print(f"     {len(found) - MAX_DIAGNOSTICS} more findings not shown (limit {MAX_DIAGNOSTICS} per file)")
+        for c, _ in found:
             counts[c] = counts.get(c, 0) + 1
         for c in {c for c, _ in found}:
             records[c] = records.get(c, 0) + 1
