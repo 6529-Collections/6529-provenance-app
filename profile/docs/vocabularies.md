@@ -43,8 +43,9 @@ python profile/tools/check.py --vocabulary-only profile/vocabularies/authorities
 `--vocabulary POLICY` adds the vocabulary findings to each record's usual report, as lines that
 start with `vocabulary`, and prints a count by code at the end. `--vocabulary-only POLICY` runs only
 these checks, on record files or bare payloads, and lists only the files with findings. A folder
-stands for the `.json` files in it. Neither changes a `PASS` or `FAIL`, or the exit status. The
-accession check reads all the files given together, so pass a whole release to check it.
+stands for the `.json` files in it. A finding never changes a `PASS` or `FAIL`, or the exit
+status. `--vocabulary-only` exits with status 1 only when a file cannot be read. The accession
+check reads all the files given together, so pass a whole release to check it.
 
 The checker refuses a policy with an unknown key, an unknown scheme or kind, a pattern that is not
 a regular expression, or a role mapped to something other than an AAT ID, and exits with status 2.

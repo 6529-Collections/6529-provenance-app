@@ -43,8 +43,9 @@ ENTITY_KINDS = ("work", "object", "edition", "token", "agent", "group", "place",
 POLICY_KEYS = {"policy", "description", "authority", "token", "accession_number", "roles", "licence"}
 # Fields whose items are {agent, role} pairs, wherever a family's body has them.
 AGENT_ROLE_FIELDS = ("created_by", "participants", "decided_by", "authors", "holders", "observer")
-# The references a body may give as an authority URI.
-REF_FIELDS = ("agent", "where", "source", "target", "ref", "objects", "members")
+# The references a body may give as a URI, and so as an authority URI. A set's `members` are
+# subject references, never URIs, so they are not among them.
+REF_FIELDS = ("agent", "where", "source", "target", "ref", "objects")
 
 
 class PolicyError(ValueError):

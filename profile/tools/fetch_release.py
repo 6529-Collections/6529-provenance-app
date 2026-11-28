@@ -6,8 +6,10 @@
 It fetches the release manifest by its CID (docs/release-manifest.md in the repository root),
 keeps it only if its bytes hash to that CID, then fetches each row's record by the row's CID and
 keeps it only if its bytes hash to that CID and their Keccak-256 equals the row's digest. Each kept
-record is written to OUT_DIR as SEQUENCE-LOCAL_ID.json, in the manifest's order. A row without a
-raw CID (`bafkrei...`), or whose bytes do not match, is reported and skipped.
+record is written to OUT_DIR as INDEX-NAME.json: INDEX is the row's position in the manifest,
+counting from 0, and NAME the row's local_id, or its subject_id when it has none. The names follow
+the manifest's order, so a different manifest gives different names. A row without a raw CID
+(`bafkrei...`), or whose bytes do not match, is reported and skipped.
 
 The manifest CID comes from the release header on chain; for the Sepolia Museum registry it is in
 the contract repository's docs/deployments.md. This tool reads no chain state: that the manifest
@@ -21,6 +23,7 @@ import pathlib
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -35,18 +38,25 @@ SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
 
 
 def fetch(gateway: str, cid: str, limit: int, tries: int = 3) -> bytes:
+    """The bytes a gateway returns for a CID. A network error or a server error is retried; a
+    client error such as 404 and an oversized response are not, since a retry gives the same."""
     last = None
     for attempt in range(tries):
         try:
             req = urllib.request.Request(gateway + cid, headers={"User-Agent": "prv-fetch-release"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 b = r.read(limit + 1)
-            if len(b) > limit:
-                raise ValueError(f"more than {limit} bytes")
-            return b
-        except (OSError, ValueError) as e:
+        except urllib.error.HTTPError as e:
+            if 400 <= e.code < 500:
+                raise RuntimeError(f"{cid}: {e}") from None
             last = e
-            time.sleep(2 * (attempt + 1))
+        except OSError as e:
+            last = e
+        else:
+            if len(b) > limit:
+                raise RuntimeError(f"{cid}: more than {limit} bytes")
+            return b
+        time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"{cid}: {last}")
 
 

@@ -50,7 +50,9 @@ def _iri_problem(value: str, prefixes: dict, where: str) -> str | None:
 
 
 def context_problems(doc, fields: set | None = None) -> list[str]:
-    """What is wrong with a context document `{"@context": {...}}`; empty when nothing is."""
+    """What is wrong with a context document `{"@context": {...}}`; empty when nothing is. Every
+    field in `fields` needs a term at the top of the context, even one a scoped context redefines,
+    so a field name means something wherever it appears."""
     if not isinstance(doc, dict) or set(doc) != {"@context"} or not isinstance(doc["@context"], dict):
         return ['the document is {"@context": {...}} and nothing else']
     ctx = doc["@context"]
