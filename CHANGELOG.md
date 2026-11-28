@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
+- The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests
+  and its CI job are gone.
 
 ## 0.3.1 (2026-11-28)
 
