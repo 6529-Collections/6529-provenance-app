@@ -62,11 +62,12 @@ A policy is a JSON object. Each key turns one check on; leave a key out to leave
 | `authority` | `PRV_ENTITY` kinds, each mapped to the schemes that satisfy it: `{"agent": ["ulan", "wikidata"]}` | `VOCAB_AUTHORITY`: an entity of a listed kind has no identifier from its schemes |
 | `token` | `{"kinds": ["work", "object"]}` | `VOCAB_TOKEN`: an entity of a listed kind has no `caip19` identifier |
 | `accession_number` | `{}`, or `{"pattern": REGEX}` | `VOCAB_ACCESSION`: an accessioned entity has no `accession_number` identifier, or one the pattern does not match |
-| `roles` | Each allowed role mapped to its AAT ID or URI, or to `null` when AAT has no concept for it | `VOCAB_ROLE`: a role in `created_by`, `participants`, `decided_by`, `authors`, `holders` or `observer` is not in the list |
+| `classification` | `PRV_ENTITY` kinds, each mapped to the term schemes that satisfy it: `aat`, `wikidata` or `uri`, any other URI. `{"work": ["aat"]}` | `VOCAB_CLASSIFICATION`: an entity of a listed kind has no `classified_as` term of those schemes (V1.2) |
+| `roles` | Each allowed role mapped to its AAT ID or URI, or to `null` when AAT has no concept for it | `VOCAB_ROLE`: a role in `created_by`, `participants`, `decided_by`, `authors`, `holders` or `observer` is not in the list, or a V1.2 role whose `role_classified_as` lacks the AAT concept the policy maps it to |
 | `licence` | URI prefixes: `["https://creativecommons.org/"]` | `VOCAB_LICENCE`: a `PRV_RIGHTS` record of kind `licence` has no `licence.uri`, or one under none of the prefixes |
 
 With any policy, `VOCAB_ID_SHAPE` reports an identifier of a recognized scheme, or a reference URI
-on Getty's or Wikidata's host, that does not have its scheme's form. A malformed ID does not count
+or V1.2 term on Getty's or Wikidata's host, that does not have its scheme's form. A malformed ID does not count
 towards `authority` or `token`.
 
 An entity is accessioned when a `PRV_DECISION` of kind `accession` with outcome `accessioned` names

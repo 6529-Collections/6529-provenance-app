@@ -921,8 +921,8 @@ def check_vocabulary_vectors() -> list[str]:
     return out
 
 
-def schema_fields() -> set:
-    """Every property name the V1.1 schemas use, at any depth."""
+def schema_fields(version: str = "1.1") -> set:
+    """Every property name the schemas of one version use, at any depth."""
     names: set = set()
 
     def walk(o):
@@ -935,16 +935,16 @@ def schema_fields() -> set:
             for v in o:
                 walk(v)
 
-    for f in sorted((ROOT / "schemas").glob("PRV_*_V1.1.schema.json")):
+    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{version}.schema.json")):
         walk(load(f))
     return names
 
 
 def check_jsonld_context() -> list[str]:
-    """context/prv-v1.1.context.jsonld is a well-formed JSON-LD 1.1 context with a term for every
-    field of the V1.1 schemas (docs/json-ld.md)."""
-    return [f"JSON-LD context: {m}" for m in
-            jsonld.context_problems(load(ROOT / "context/prv-v1.1.context.jsonld"), schema_fields())]
+    """context/prv-v1.1.context.jsonld and context/prv-v1.2.context.jsonld are well-formed JSON-LD
+    1.1 contexts, each with a term for every field of its version's schemas (docs/json-ld.md)."""
+    return [f"JSON-LD context V{v}: {m}" for v in ("1.1", "1.2") for m in
+            jsonld.context_problems(load(ROOT / f"context/prv-v{v}.context.jsonld"), schema_fields(v))]
 
 
 RECORD_VECTORS = ROOT / "vectors/records.json"
