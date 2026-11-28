@@ -1,0 +1,18 @@
+{
+  "policy": "PRV_VOCABULARY_POLICY_V1",
+  "description": "The checks the 6529 Network Museum's catalog is measured against: authorities.json, plus its accession-number pattern, its agent roles mapped to Getty AAT where AAT has the role, and licences named by a Creative Commons or RightsStatements.org URI.",
+  "authority": {
+    "agent": ["ulan", "wikidata"],
+    "group": ["ulan", "wikidata"],
+    "place": ["tgn", "wikidata"]
+  },
+  "token": {"kinds": ["work", "object"]},
+  "accession_number": {"pattern": "6529NM\\.\\d{4}\\.\\d{3}(\\.\\d{2})?"},
+  "roles": {
+    "artist": "http://vocab.getty.edu/aat/300025103",
+    "author": "http://vocab.getty.edu/aat/300025492",
+    "accessioning_institution": null,
+    "accepting_institution": null
+  },
+  "licence": ["https://creativecommons.org/", "http://rightsstatements.org/vocab/"]
+}
