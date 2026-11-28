@@ -91,6 +91,40 @@ describe("imageSize", () => {
     expect(imageSize(jpeg)).toEqual({ width: 3, height: 2, format: "image/jpeg" });
   });
 
+  it("reads an extended WebP's 24-bit canvas size", () => {
+    // VP8X: flags and 3 reserved bytes, then width - 1 = 70,000 and height - 1 = 300 in 24 bits each.
+    const w = 70_000;
+    const h = 300;
+    const vp8x = new Uint8Array([
+      ...Buffer.from("RIFF"),
+      0,
+      0,
+      0,
+      0,
+      ...Buffer.from("WEBPVP8X"),
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      w & 0xff,
+      (w >> 8) & 0xff,
+      (w >> 16) & 0xff,
+      h & 0xff,
+      (h >> 8) & 0xff,
+      (h >> 16) & 0xff,
+    ]);
+    expect(imageSize(vp8x)).toEqual({ width: 70_001, height: 301, format: "image/webp" });
+  });
+
+  it("stops at a JPEG that ends in a lone 0xFF", () => {
+    expect(imageSize(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff]))).toBeUndefined();
+    expect(imageSize(new Uint8Array([0xff, 0xd8, 0xff, 0xff, 0xff, 0xff]))).toBeUndefined();
+  });
+
   it("returns undefined for other formats and broken headers", () => {
     expect(imageSize(new Uint8Array())).toBeUndefined();
     expect(imageSize(new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'/>"))).toBeUndefined();
@@ -357,10 +391,50 @@ describe("buildIiif rules", () => {
     expect(b.manifests.map((m) => m.json.label)).toEqual([{ en: ["New"] }]);
   });
 
+  it("lists each container once when membership loops, with the nested Collection's thumbnail", () => {
+    // A is a member of B and B of A.
+    const a = entity("A", { label: { en: "A" }, media: [media("component", "bafka")] }, { kind: "set" });
+    const b = entity("B", { label: { en: "B" } }, { kind: "set" });
+    const memberOf = (localId: string, source: string, target: string): ProfilePayload => ({
+      profile: "PRV_PROFILE_V1.1",
+      record_type: "PRV_RELATION",
+      kind: "member_of",
+      subject: { ns: "example", local_id: localId },
+      status: "active",
+      visibility: "public",
+      body: {
+        source: { record_type: "PRV_ENTITY", local_id: source },
+        target: { record_type: "PRV_ENTITY", local_id: target },
+      },
+    });
+    const built = buildIiif(
+      [
+        rec(a, "0x0a"),
+        rec(b, "0x0b"),
+        rec(memberOf("R1", "A", "B"), "0xa1"),
+        rec(memberOf("R2", "B", "A"), "0xa2"),
+      ],
+      opts([["bafka", 4, 3]]),
+    );
+    const byLabel = Object.fromEntries(built.collections.map((c) => [c.json.label["en"]![0]!, c.json]));
+    expect(Object.keys(byLabel).sort()).toEqual(["A", "B"]);
+    // A is built first and lists B's Collection. B, built inside A, lists A's Manifest and stops there.
+    expect(byLabel["A"]!.items.map((i) => i.type)).toEqual(["Collection"]);
+    expect(byLabel["B"]!.items.map((i) => i.type)).toEqual(["Manifest"]);
+    // A's first item is B's Collection, so A shows B's thumbnail.
+    expect(byLabel["A"]!.thumbnail?.[0]?.id).toBe("https://media.6529.io/ipfs/bafka");
+  });
+
   it("refuses a base URI that is not http(s) or does not end in a slash", () => {
     expect(() => buildIiif([], { ...opts([]), baseUri: "https://example.org/iiif" })).toThrow(
       /ending in "\/"/,
     );
     expect(() => buildIiif([], { ...opts([]), baseUri: "ipfs://x/" })).toThrow(/http\(s\) URI/);
+    expect(() => buildIiif([], { ...opts([]), baseUri: "https://example.org/?q=/" })).toThrow(
+      /http\(s\) URI/,
+    );
+    expect(() => buildIiif([], { ...opts([]), baseUri: "https://example.org/a\u0001/" })).toThrow(
+      /http\(s\) URI/,
+    );
   });
 });

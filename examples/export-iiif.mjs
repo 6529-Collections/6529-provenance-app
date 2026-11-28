@@ -41,6 +41,10 @@ const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
 const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
 const outAt = process.argv.indexOf("--out");
 const outDir = outAt > 0 ? process.argv[outAt + 1] : "iiif-out";
+if (!outDir || outDir.startsWith("--")) {
+  console.error("usage: node examples/export-iiif.mjs [--out <folder>]");
+  process.exit(2);
+}
 
 const client = makeClient(CHAIN_ID, rpc);
 const blockNumber = await client.getBlockNumber();

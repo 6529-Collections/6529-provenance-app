@@ -374,6 +374,15 @@
             }
           }
         ],
+        "thumbnail": [
+          {
+            "id": "https://media.6529.io/ipfs/bafkreiaifvuq5udss6qvqpx2oalh7ultlzqrvfjqzudffwxjz6xossbno4",
+            "type": "Image",
+            "format": "image/png",
+            "width": 1600,
+            "height": 1600
+          }
+        ],
         "seeAlso": [
           {
             "id": "https://media.6529.io/ipfs/bafkreiaz5niy2hnyrrm5m6jno7s3tx7scb3bifsxpstozdopxooqi4i2e4",

@@ -130,6 +130,8 @@ paths under their Manifest's. Images and record payloads are at the gateway URL 
 - A licence URI outside Creative Commons and RightsStatements.org stays in `metadata` only, since
   IIIF's `rights` takes only those or a registered extension.
 - EDTF dates are shown as written. No `navDate` is derived from them.
+- A creator named by a reference to a record in another registry shows as that registry's CAIP-10
+  ID and the subject ID. Its name is in the other registry's record, which the build does not read.
 - The provider's `id` is a CAIP-10 ID, such as `eip155:11155111:0x10e1…`. It is a valid URI, which
   is what IIIF asks for, but it is not an `http` address, and a client that expects one finds no page
   there.

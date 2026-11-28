@@ -258,7 +258,9 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
 const active = (e: Entry): boolean => e.rec.payload.status === "active";
 
 function endsInSlash(uri: string, what: string): string {
-  if (!/^https?:\/\/[^\s]+\/$/.test(uri))
+  // No whitespace, control characters, query or fragment: every id is this prefix plus a path.
+  const control = [...uri].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
+  if (control || !/^https?:\/\/[^\s?#]+\/$/.test(uri))
     throw new Error(`${what} must be an http(s) URI ending in "/", got "${uri}"`);
   return uri;
 }
@@ -631,7 +633,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     }
     const subjectId = e.rec.subjectId.toLowerCase();
     const path = `collection/${subjectId}.json`;
-    const thumbnail = [...manifestByKey.values()].find((f) => f.json.id === items[0]?.id)?.json.thumbnail;
+    // The first item's thumbnail, whether that item is a Manifest or a nested Collection.
+    const firstId = items[0]?.id;
+    const thumbnail = [...manifestByKey.values(), ...collectionByKey.values()].find(
+      (f) => f?.json.id === firstId,
+    )?.json.thumbnail;
     const seeAlso = recordLink(e);
     const file: IiifFile<IiifCollection> = {
       path,
