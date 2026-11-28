@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Optional entry point `@6529-collections/provenance-core/iiif`: IIIF Presentation API 3.0 manifests
-// and collections built from profile V1.1 records. Nothing here fetches or checks bytes; the caller
+// and collections built from profile V1.1 and V1.2 records. Nothing here fetches or checks bytes; the caller
 // passes payloads whose bytes already matched their registry digest, and the pixel size of each
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
 export { imageSize, type ImageSize } from "./imageSize.js";
@@ -172,7 +172,8 @@ export interface IiifImageNeed {
 // painted (profile/docs/families/PRV_ENTITY.md).
 const PAINTED_ROLES = new Set(["component", "manifestation", "derivative"]);
 const DOCUMENTATION_ROLE = "documentation";
-const PROFILE = "PRV_PROFILE_V1.1";
+// The profile versions the manifests read. V1.2 adds vocabulary terms, listed in the metadata.
+const PROFILES = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -243,11 +244,11 @@ interface Entry {
 }
 
 function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
-  // The latest public V1.1 version of each subject; a reader gives older versions no say here.
+  // The latest public V1.1 or V1.2 version of each subject; a reader gives older versions no say here.
   const out = new Map<string, Entry>();
   for (const rec of records) {
     const p = rec.payload;
-    if (p.profile !== PROFILE || p.visibility !== "public" || !isRec(p.body)) continue;
+    if (!PROFILES.has(p.profile) || p.visibility !== "public" || !isRec(p.body)) continue;
     const key = keyOf(p.subject.ns, p.record_type, p.subject.local_id);
     const seen = out.get(key);
     if (!seen || rec.version > seen.rec.version) out.set(key, { rec, key, body: p.body });
@@ -296,7 +297,7 @@ export function iiifImageNeeds(records: readonly IiifSourceRecord[]): IiifImageN
 }
 
 /**
- * Builds IIIF Presentation 3.0 Manifests and Collections from profile V1.1 records:
+ * Builds IIIF Presentation 3.0 Manifests and Collections from profile V1.1 and V1.2 records:
  *
  * - a Manifest for each active `PRV_ENTITY` whose own `media` holds an image to paint (role
  *   `component`, `manifestation` or `derivative`), one Canvas per image;
@@ -434,6 +435,16 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         )
         .filter((s): s is string => s !== undefined);
       if (values.length > 0) md.push({ label: field("Identifier"), value: { none: values } });
+    }
+    // V1.2: the institution's classification, materials and techniques, as their vocabulary URIs.
+    for (const [key, name] of [
+      ["classified_as", "Classification"],
+      ["materials", "Material"],
+      ["techniques", "Technique"],
+    ] as const) {
+      const list = e.body[key];
+      const uris = Array.isArray(list) ? list.filter((t): t is string => typeof t === "string") : [];
+      if (uris.length > 0) md.push({ label: field(name), value: { none: uris } });
     }
     const documented: LanguageMap = {};
     for (const t of documents.get(e.key) ?? [])

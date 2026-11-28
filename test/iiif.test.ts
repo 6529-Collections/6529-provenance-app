@@ -438,3 +438,45 @@ describe("buildIiif rules", () => {
     );
   });
 });
+
+describe("buildIiif on profile V1.2 vocabulary terms", () => {
+  it("reads a V1.2 work and lists its classification, materials and techniques", () => {
+    const payload = {
+      profile: "PRV_PROFILE_V1.2",
+      record_type: "PRV_ENTITY",
+      kind: "work",
+      subject: { ns: "example", local_id: "W-12" },
+      status: "active",
+      visibility: "public",
+      body: {
+        label: { en: "Classified" },
+        classified_as: ["http://vocab.getty.edu/aat/300266042"],
+        materials: ["http://vocab.getty.edu/aat/300028566"],
+        techniques: ["http://vocab.getty.edu/aat/300054641"],
+        media: [
+          {
+            role: "component",
+            content: {
+              cid: "bafkreidd",
+              sha256: "0x" + "00".repeat(32),
+              bytes: 10,
+              media_type: "image/png",
+              canonicalization: "RAW_BYTES",
+            },
+          },
+        ],
+      },
+    } as unknown as ProfilePayload;
+    const out = buildIiif([{ payload, subjectId: "0x" + "12".repeat(32), version: 1 }], {
+      baseUri: BASE,
+      registry: REGISTRY,
+      imageSizes: new Map([["bafkreidd", { width: 10, height: 20 }]]),
+    });
+    expect(out.manifests).toHaveLength(1);
+    const md = out.manifests[0]!.json.metadata;
+    const row = (label: string) => md.find((m) => Object.values(m.label).flat().includes(label))?.value;
+    expect(row("Classification")).toEqual({ none: ["http://vocab.getty.edu/aat/300266042"] });
+    expect(row("Material")).toEqual({ none: ["http://vocab.getty.edu/aat/300028566"] });
+    expect(row("Technique")).toEqual({ none: ["http://vocab.getty.edu/aat/300054641"] });
+  });
+});
