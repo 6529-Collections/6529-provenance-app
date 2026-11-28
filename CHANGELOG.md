@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `@6529-collections/provenance-core/iiif`, an optional entry point: `buildIiif` builds IIIF
+  Presentation 3.0 Manifests and Collections from profile V1.1 records, `imageSize` reads PNG, GIF,
+  WebP and JPEG sizes, and `examples/export-iiif.mjs` writes them for a live release
+  ([docs/standards/iiif.md](docs/standards/iiif.md)).
 - Optional LIDO 1.1 and PREMIS 3 exports, `toLido` and `toPremis`, from the entry points
   `@6529-collections/provenance-core/lido` and `/premis`, with `examples/export-lido.mjs` and
   `examples/export-premis.mjs`.

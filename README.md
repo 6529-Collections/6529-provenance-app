@@ -76,6 +76,9 @@ then decides only where bytes come from.
   the Safe Transaction Service.
 - Splits a release into transactions for a publisher key and hands them to a sender you inject.
   Each transaction fits the sending wallet's calldata limit and a gas limit simulated on the chain.
+- Optionally, from `@6529-collections/provenance-core/iiif`, builds IIIF Presentation 3.0 Manifests
+  and Collections from profile records: each image a record names becomes a Canvas, with the
+  record's label, creators and licence beside it ([docs/standards/iiif.md](docs/standards/iiif.md)).
 - Exports records to museum and archive standards, from optional entry points that the main one
   leaves out. `@6529-collections/provenance-core/lido` writes LIDO 1.1 for aggregators
   ([lido.md](docs/standards/lido.md)). `@6529-collections/provenance-core/premis` writes PREMIS 3
