@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-11-28)
+
+Optional exports to museum and archive standards, and the profile's vocabulary and linked-data
+work. Not published to npm; the git tag `v0.4.0` is the release. The contract, the ABI pin and
+the registry pin are unchanged from 0.3.1, and the main entry point's functions keep their
+signatures.
 
 - `@6529-collections/provenance-core/iiif`, an optional entry point: `buildIiif` builds IIIF
   Presentation 3.0 Manifests and Collections from profile V1.1 records, `imageSize` reads PNG, GIF,
@@ -18,6 +23,13 @@
   ([vocabularies.md](profile/docs/vocabularies.md), [json-ld.md](profile/docs/json-ld.md),
   [spectrum.md](profile/docs/spectrum.md)).
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
+- [profile/docs/museum-standards.md](profile/docs/museum-standards.md): what CIDOC CRM, Linked Art,
+  the Getty vocabularies, Wikidata, LIDO, Spectrum, PREMIS, IIIF, EDTF and Dublin Core are, who
+  maintains and uses each, and how a record uses it, with a table from every family and kind to
+  CIDOC CRM and Linked Art. The contract repository keeps the same page. README.md's Museum
+  standards section links it.
+- Docs: AGENTS.md, SECURITY.md, REVIEWING.md and the glossary cover the optional exports and the
+  V1.2 vocabulary terms.
 - README.md opens with what the toolkit gives the people who read and keep a record, and puts the
   live-release check first. No audit is planned for the contract or the package.
 - The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests

@@ -2,15 +2,15 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.3.1 and has not been audited.
+signer means to approve. The package is version 0.4.0. It has not been audited, and no audit is
+planned.
 
 ## Report a vulnerability
 
 Report it privately, by either route:
 
 - GitHub's private vulnerability reporting: the **Report a vulnerability** button on this
-  repository's Security tab. GitHub offers it only on a public repository, so it appears when the
-  repository is public.
+  repository's Security tab.
 - A direct message to the owner, `@punk6529`, on 6529.io. This route works at all times, and is the
   one to use if the GitHub form is missing or fails.
 
@@ -22,6 +22,12 @@ real keys or seed phrases. Use throwaway Sepolia keys.
 
 Governance SafeTxs are signed in the signer's own wallet through EIP-1193. Publishing transactions
 are sent by a sender the caller injects. The package holds no key for either.
+
+The optional exports, from the entry points `/linked-art`, `/iiif`, `/lido` and `/premis`, read
+neither the chain nor the network, and check no digest. The caller passes payloads whose bytes
+already matched their registry digests, and each export writes documents from them. A flaw in an
+export misstates a record in the document it writes; it cannot change a record or sign anything.
+The examples in `examples/` that drive them read the chain and IPFS and verify every version first.
 
 ## Known limits
 

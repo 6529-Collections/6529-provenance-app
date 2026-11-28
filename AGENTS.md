@@ -9,6 +9,10 @@ contributor, and the rules below as well.
   and the draft provenance profile in `profile/`: schemas, specification pages, examples and its
   Python checker, which uses the standard library plus `rfc8785` only. The package never imports
   the profile.
+- The package's optional exports are part of it: Linked Art (`src/linkedArt/`, entry point
+  `/linked-art`), IIIF (`src/iiif.ts`, `/iiif`), LIDO (`src/lido.ts`, `/lido`) and PREMIS
+  (`src/premis.ts`, `/premis`). The main entry point does not load them. Each has a page in
+  `docs/standards/`, and none adds a dependency.
 - Screens live in `6529seize-frontend` and 6529 Desktop. Do not add React, Next.js, wagmi or other
   UI code here. The contract and its specification live in `6529-Collections/6529-provenance`.
 - **Maturity: not audited, no audit planned.** The registry is deployed only on Sepolia. The
@@ -33,11 +37,12 @@ contributor, and the rules below as well.
 ## Rules for the profile
 
 - `python profile/tools/build.py` generates `profile/profile.json` and
-  `profile/schemas/PRV_*_V1.1.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
+  `profile/schemas/PRV_*_V1.2.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
   the exact bytes of the schemas and spec pages, so Prettier skips `profile/`.
-- `profile/schemas/PRV_*_V1.0.schema.json` and `profile/docs/canonicalization/*.md` are frozen: a
-  Sepolia registry registered their hashes, and a registration cannot change. A change to a
-  registered schema gets a new literal, such as `_V1.2`; `check.py` fails if a frozen file changes.
+- `profile/schemas/PRV_*_V1.0.schema.json`, `profile/schemas/PRV_*_V1.1.schema.json` and
+  `profile/docs/canonicalization/*.md` are frozen: Sepolia registries registered their hashes, and a
+  registration cannot change. A change to a registered schema gets a new literal, such as `_V1.3`;
+  `check.py` fails if a frozen file changes.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
 
 ## Rules for text

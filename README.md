@@ -12,8 +12,8 @@ The first record is the 6529 Network Museum's catalog: 589 records on the Sepoli
 which [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows after your
 browser checks each one.
 
-**Status:** version 0.3.1 is not on npm and has not been audited, with no audit planned, and the
-record profile in [profile/](profile/README.md) is a draft. The registry it reads,
+**Status:** version 0.4.0 is not on npm and has not been audited, with no audit planned. The
+record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
@@ -234,18 +234,20 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 
 ## Repository layout
 
-| Path                           | What it holds                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `src/`                         | The package. `src/index.ts` exports everything but the optional exports                               |
-| `src/linkedArt/`               | The Linked Art export, entry point `/linked-art`                                                      |
-| `src/abi/`                     | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                          |
-| `vectors/`                     | Shared test vectors, plain JSON                                                                       |
-| `test/`                        | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                          |
-| `examples/`                    | The release check, the Linked Art and IIIF exports, and a locations file for an earlier test registry |
-| `scripts/`                     | The ABI check and sync                                                                                |
-| `profile/`                     | The draft provenance profile: specification, schemas, examples, checker                               |
-| `tools/`                       | The writing check                                                                                     |
-| [`REVIEWING.md`](REVIEWING.md) | A reading order through the package and the profile for a reviewer                                    |
+| Path                                          | What it holds                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/`                                        | The package. `src/index.ts` exports everything but the optional exports                                             |
+| `src/linkedArt/`                              | The Linked Art export, entry point `/linked-art`                                                                    |
+| `src/iiif.ts`, `src/lido.ts`, `src/premis.ts` | The IIIF, LIDO and PREMIS exports, entry points `/iiif`, `/lido` and `/premis`                                      |
+| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                                        |
+| `vectors/`                                    | Shared test vectors, plain JSON                                                                                     |
+| `test/`                                       | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                                        |
+| `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |
+| `docs/standards/`                             | One page per optional export                                                                                        |
+| `scripts/`                                    | The ABI check and sync                                                                                              |
+| `profile/`                                    | The draft provenance profile: specification, schemas, examples, checker                                             |
+| `tools/`                                      | The writing check                                                                                                   |
+| [`REVIEWING.md`](REVIEWING.md)                | A reading order through the package and the profile for a reviewer                                                  |
 
 ## License
 

@@ -3,24 +3,25 @@
 6529 Provenance supports the cataloging conventions museums already share, all of them optional. A
 work can carry your accession number and its token. An artist or a place can carry a Getty ULAN,
 TGN or Wikidata ID, which helps readers find the same person or place across museum and library
-collections. Dates can use EDTF, and labels can carry BCP 47 language tags. Because these names are
-shared, records connect to Getty and Wikidata data. The nine record families line up with CIDOC CRM
-and Linked Art, so an exporter can turn a registry into Linked Art or LIDO.
+collections. Under profile V1.2, a work's type, materials and techniques and a creator's role can
+carry Getty AAT terms, and dates can use EDTF, seasons included. Labels can carry BCP 47 language
+tags. Because these names are shared, records connect to Getty and Wikidata data, and the toolkit's
+optional exports write a registry as Linked Art, LIDO, PREMIS or IIIF.
 
-| Standard | 6529 Provenance today |
+| Standard | What 6529 Provenance offers |
 | --- | --- |
-| [CIDOC CRM](#cidoc-crm) | The family mapping in [Families and CIDOC CRM classes](#families-and-cidoc-crm-classes). No exporter. |
-| [Linked Art](#linked-art) | The same mapping, with Linked Art's types. No exporter. |
-| [Getty AAT, ULAN and TGN](#getty-vocabularies) | ULAN and TGN IDs and URIs in identifier and reference fields. No field for an AAT term. The checker does not look terms up. |
-| [Wikidata](#wikidata) | Wikidata IDs and URIs in identifier and reference fields. The checker does not look them up. |
-| [LIDO](#lido) | The correspondence in [LIDO](#lido). No exporter. |
-| [Spectrum](#spectrum) | The correspondence in [Spectrum](#spectrum). |
-| [PREMIS](#premis) | The correspondence in [PREMIS](#premis). No exporter. |
-| [IIIF](#iiif) | The correspondence in [IIIF](#iiif). No manifest builder. |
-| JSON-LD | Records are plain JSON with no `@context`. |
-| [EDTF](#edtf) | The schemas check the form of every EDTF date. |
-| BCP 47 | The schemas check the form of every language tag. |
-| [Dublin Core](#dublin-core) | The correspondence in [Dublin Core](#dublin-core). |
+| [CIDOC CRM](#cidoc-crm) | Every family maps to CRM classes ([Families and CIDOC CRM classes](#families-and-cidoc-crm-classes)). The optional [JSON-LD context](json-ld.md) reads a payload as CRM-based linked data. |
+| [Linked Art](#linked-art) | An optional export, `exportLinkedArt`, from `@6529-collections/provenance-core/linked-art` ([linked-art.md](../../docs/standards/linked-art.md)) |
+| [Getty AAT, ULAN and TGN](#getty-vocabularies) | ULAN and TGN IDs and URIs in identifier and reference fields, and AAT terms in V1.2's `classified_as`, `materials`, `techniques` and `role_classified_as`. Optional checks against a vocabulary policy, `check.py --vocabulary POLICY` ([vocabularies.md](vocabularies.md)). |
+| [Wikidata](#wikidata) | IDs and URIs in identifier and reference fields, which the optional [vocabulary checks](vocabularies.md) recognize |
+| [LIDO](#lido) | An optional LIDO 1.1 export, `toLido`, from `@6529-collections/provenance-core/lido` ([lido.md](../../docs/standards/lido.md)) |
+| [Spectrum](#spectrum) | A guide from each Spectrum 5.1 procedure to the family that records its outcome ([spectrum.md](spectrum.md)) |
+| [PREMIS](#premis) | An optional PREMIS 3 export, `toPremis`, from `@6529-collections/provenance-core/premis` ([premis.md](../../docs/standards/premis.md)) |
+| [IIIF](#iiif) | Optional Presentation 3.0 manifests and collections, `buildIiif`, from `@6529-collections/provenance-core/iiif` ([iiif.md](../../docs/standards/iiif.md)) |
+| JSON-LD | Optional contexts for V1.1 and V1.2 payloads, which read a payload as linked data without changing its bytes ([json-ld.md](json-ld.md)) |
+| [EDTF](#edtf) | The schemas check the form of every EDTF date, and V1.2 adds seasons |
+| BCP 47 | The schemas check the form of every language tag |
+| [Dublin Core](#dublin-core) | The JSON-LD context maps a document's title, language and format to Dublin Core terms ([json-ld.md](json-ld.md)) |
 
 ## Identifiers, dates and languages
 
@@ -29,7 +30,8 @@ and Linked Art, so an exporter can turn a registry into Linked Art or LIDO.
 | Accession numbers, catalogue numbers | The institution mints one as each entity's `local_id` ([subject-ids.md](subject-ids.md)) and can list it in `body.identifiers` |
 | [CAIP-19](https://chainagnostic.org/CAIPs/caip-19) | A token, as `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031`, in `body.identifiers` or in any reference |
 | Getty ULAN and TGN | An agent's or place's ID in `body.identifiers`, or its URI wherever a reference is allowed, such as `created_by`, an event's `participants` and `where` |
-| Wikidata | The same two places: a `Q` ID in `body.identifiers`, or the entity URI as a reference |
+| Getty AAT | Under V1.2, an entity's `classified_as`, `materials` and `techniques`, and an agent role's `role_classified_as`, each a list of terms such as `http://vocab.getty.edu/aat/300033618` |
+| Wikidata | The same places as ULAN: a `Q` ID in `body.identifiers`, or the entity URI as a reference |
 | DOI, ISBN | `body.identifiers`, a reference (`doi:10.1000/182`), or a `local_id` where the subject is the published thing |
 | EDTF | Every date the record describes: an entity's `date`, an event's `when`, a relation's `when`, a rights record's `valid` |
 | [BCP 47](https://www.rfc-editor.org/info/bcp47) | `lang`, a document's `content_lang`, and the keys of every language map, such as `label`, `title` and `text` |
@@ -71,8 +73,8 @@ D1 Digital Object, which born-digital works need.
 
 Each record family corresponds to a CRM class, as
 [Families and CIDOC CRM classes](#families-and-cidoc-crm-classes) shows, so a museum never writes CRM
-itself. Its records carry what a CRM graph needs, which helps them join the research data of the
-institutions above.
+itself. The optional [JSON-LD context](json-ld.md) reads a payload, unchanged, as linked data in CRM
+terms, which helps the records join the research data of the institutions above.
 
 ## Linked Art
 
@@ -104,8 +106,10 @@ this object:
 }
 ```
 
-A Linked Art export of a registry would turn each record into a document like this one, with the
-type from the table below. That puts your catalog in the format the museums above publish theirs in.
+The toolkit's optional [Linked Art export](../../docs/standards/linked-art.md), `exportLinkedArt`
+from `@6529-collections/provenance-core/linked-art`, turns each work, object, artist, collection,
+text and decision in profile V1.1 records into a document like this one. Every document cites the
+registry record it came from, so a reader can check each statement against the chain.
 
 ## Families and CIDOC CRM classes
 
@@ -148,9 +152,14 @@ in, Linked Art's `documented_in`. Its `assertion.mode` and `certainty` map to an
 Assignment with a type. An EDTF date maps to an E52 Time-Span, whose begin and end an exporter
 computes from the string: `1938-11~` gives the start and end of November 1938, marked approximate.
 
-The profile has no field for an AAT term. Its kinds and roles are its own lowercase words, which an
-exporter maps to AAT, and an institution that classifies with AAT keeps the terms in `ext`
-([core.md](core.md#extensions)).
+The four V1.2 vocabulary fields map as the [JSON-LD context](json-ld.md) maps them:
+
+| V1.2 field | CIDOC CRM | Linked Art |
+| --- | --- | --- |
+| `classified_as` | `P2` has type | `classified_as` |
+| `materials` | `P45` consists of | `made_of` |
+| `techniques` | `P32` used general technique | `technique` |
+| `role_classified_as` | `P14.1` in the role of | None |
 
 ## Getty vocabularies
 
@@ -172,10 +181,14 @@ to ULAN, AAT and TGN IDs ([Wikidata](#wikidata)).
 Every term, name and place has a numeric ID and a URI. The AAT concept "Painting" is
 `http://vocab.getty.edu/aat/300033618` in the [Linked Art example](https://linked.art/model/base/).
 
-A record can carry an artist's ULAN ID or a place's TGN ID in `body.identifiers`, or use its URI as a
-reference, such as a `created_by` agent or an event's `where`. That helps readers find everything
-else filed under the same name. The profile has no field for an AAT term today
-([Families and CIDOC CRM classes](#families-and-cidoc-crm-classes)).
+A record can carry an artist's ULAN ID or a place's TGN ID in `body.identifiers`, or use its URI as
+a reference, such as a `created_by` agent or an event's `where`. That helps readers find everything
+else filed under the same name. Under V1.2, an entity's `classified_as`, `materials` and
+`techniques` and an agent role's `role_classified_as` hold AAT terms as URIs, and the schema refuses
+an AAT URI that is not `http://vocab.getty.edu/aat/` and a number. The optional
+[vocabulary checks](vocabularies.md), `check.py --vocabulary POLICY`, measure a set of records
+against the institution's own policy: which entities must name an authority record, which works
+must name their token, and which roles and licences it uses.
 
 ## Wikidata
 
@@ -194,7 +207,9 @@ vocabularies through three properties:
 | [`P1667`](https://www.wikidata.org/wiki/Property:P1667) | A TGN ID |
 
 A record can carry a Wikidata ID in `body.identifiers`, or use the entity URI as a reference. A
-reader can follow it to the artist's ULAN record and the reverse, so one ID reaches both.
+reader can follow it to the artist's ULAN record and the reverse, so one ID reaches both. The
+optional [vocabulary checks](vocabularies.md) recognize Wikidata IDs and URIs alongside the Getty
+ones.
 
 ## LIDO
 
@@ -232,20 +247,12 @@ An abbreviated record:
 </lido:lido>
 ```
 
-Its parts map to the families:
-
-| LIDO | Profile |
-| --- | --- |
-| `objectIdentificationWrap`: titles, repository, work ID | An entity's `label`, `description` and `identifiers` |
-| `eventWrap`: production, acquisition, exhibition | An entity's `created_by`, `PRV_EVENT`, an `accession` decision |
-| `objectRelationWrap`: related works, subjects | `PRV_RELATION` |
-| `rightsWorkWrap`, `rightsResource` | `PRV_RIGHTS` |
-| `resourceWrap` | An entity's `media` |
-| `recordWrap`: record ID and source | The version's subject, registry and digest |
-
-LIDO's `objectClassificationWrap`, object type and classification, needs terms the profile does
-not hold. A museum can keep them in `ext` or in its own system. A LIDO exporter would let it send a
-registry to the portals that take LIDO without keeping a second catalog.
+The toolkit's optional [LIDO export](../../docs/standards/lido.md), `toLido` from
+`@6529-collections/provenance-core/lido`, writes one such record per work, with its title, token,
+creators, accession, rights and images from profile V1.1 records. A museum can then send its
+registry to the portals that take LIDO without keeping a second catalog. Its
+[field mapping](../../docs/standards/lido.md#field-mapping) leaves out exhibitions, condition
+reports and texts, which LIDO would hold in its relation sections.
 
 ## Spectrum
 
@@ -263,22 +270,10 @@ or a collections management system
 ([introduction](https://collectionstrust.org.uk/spectrum/spectrum-5/)).
 
 A registry can record what the procedures produce, which helps a reader outside the museum see each
-accession, loan and deaccession as the dated act it was:
-
-| Spectrum procedure | Profile record |
-| --- | --- |
-| Acquisition and accessioning | `PRV_DECISION` `gift_acceptance` and `accession`, a `PRV_EVENT` `transfer` |
-| Cataloguing | `PRV_ENTITY`, a `PRV_DOCUMENT` `catalogue_entry` |
-| Loans in, loans out | `PRV_DECISION` `loan_approval`, `PRV_EVENT` `loan` |
-| Condition checking and technical assessment | `PRV_OBSERVATION` `condition` and `technical_analysis` |
-| Collections care and conservation | `PRV_EVENT` `treatment` |
-| Damage and loss | `PRV_EVENT` `loss` |
-| Rights management | `PRV_RIGHTS` |
-| Deaccessioning and disposal | `PRV_DECISION` `deaccession`, `PRV_EVENT` `transfer` |
-
-Valuation and insurance stay out of the profile, because they are confidential. The workflow
-itself, its states and approval steps, stays in the museum's own system
-([uses-and-generalization.md](../history/uses-and-generalization.md#47-what-the-profile-leaves-to-the-institution)).
+accession, loan and deaccession as the dated act it was. The profile's
+[Spectrum guide](spectrum.md) names, for each of the 21 procedures, the family that records its
+outcome, with examples from the Museum's Sepolia catalog. Valuation and insurance stay out of the
+profile, because they are confidential, and the workflow itself stays in the museum's own system.
 
 ## PREMIS
 
@@ -309,10 +304,12 @@ names carries the same facts, plus the CID that locates the bytes:
 
 `sha256` is the PREMIS message digest under algorithm SHA-256, `bytes` its size, and `media_type`
 its format. A `PRV_OBSERVATION` of kind `fixity` can record a file check as a PREMIS fixity-check
-Event, with its method and interval, so a preservation team reads the same facts it reads in its
-own repository. `PRV_RIGHTS` covers PREMIS Rights, and the agents a record names cover PREMIS Agents. The
-registry adds what PREMIS records as an ingest Event: the account that published each version, and
-the block time.
+Event, with its method and interval.
+
+The toolkit's optional [PREMIS export](../../docs/standards/premis.md), `toPremis` from
+`@6529-collections/provenance-core/premis`, writes each record version and each file of a release as
+a PREMIS Object with its fixity, and each publication as an Event with its transaction. A
+preservation system can then check every byte of a release against the hashes the registry holds.
 
 ## IIIF
 
@@ -339,10 +336,11 @@ are language maps, as the profile's are:
 }
 ```
 
-An entity's `media` lists its files by CID, SHA-256, size and media type, with a role that tells
-the work from its documentation. That is what a manifest's canvases need: once a tool builds the
-manifest, any IIIF viewer can show the works with deep zoom and side-by-side comparison. The profile
-has no IIIF field, and no 6529 Provenance tool builds one yet.
+The toolkit's optional [IIIF module](../../docs/standards/iiif.md), `buildIiif` from
+`@6529-collections/provenance-core/iiif`, builds those manifests and collections from profile V1.1
+records. Each image a record names becomes a canvas painted from its IPFS CID through a gateway,
+with the record's label, creators, identifiers and licence beside it. Any IIIF viewer can then show
+the works with deep zoom and side-by-side comparison.
 
 ## EDTF
 
@@ -352,15 +350,15 @@ levels: level 0 is a subset of ISO 8601-1, and levels 1 and 2 add features of IS
 is a month and `1985` a year; `?` marks a date as uncertain, `~` as approximate, and `%` as both.
 
 Dates can use the EDTF forms the profile's schemas accept. A date runs to the day, with an optional
-UTC time, and takes `?`, `~` or `%`, and `X` for an unspecified digit. An interval can have
-an open end (`..`). `1938-11~` is about November 1938, and `1890/1899` a decade. The schemas do not
-accept EDTF's seasons or level 2 features.
+UTC time, and takes `?`, `~` or `%`, and `X` for an unspecified digit. An interval can have an open
+end (`..`). `1938-11~` is about November 1938, and `1890/1899` a decade. Under V1.2 a date can also
+be a season, so spring 2021 is `2021-21`, and the schemas check each month and day, so `2021-13`
+fails.
 
 ## Dublin Core
 
 [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) is the Dublin Core
 Metadata Initiative's set of terms for describing resources. Its original fifteen elements are ISO
 15836-1:2017. An essay or catalogue entry published as a `PRV_DOCUMENT` carries the terms a text
-needs: `title` is `dc:title`, `authors` is
-`dc:creator`, `content_lang` is `dc:language`, and the content reference's `media_type` is
-`dc:format`.
+needs. The optional [JSON-LD context](json-ld.md) reads its `title` as `dcterms:title`, its
+`content_lang` as `dcterms:language` and its content reference's `media_type` as `dcterms:format`.

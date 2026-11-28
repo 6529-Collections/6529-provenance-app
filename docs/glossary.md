@@ -44,23 +44,28 @@ reason. Terms for the registry follow the contract repository's
 | Plan              | The transactions a release is split into, each within the calldata limit and the gas limit.                                                                                                            |
 | Vector            | A JSON input and output in `vectors/` that a second implementation checks itself against.                                                                                                              |
 | Locations file    | A JSON file that says where to fetch content that is not on IPFS. It decides where bytes come from, never whether they match.                                                                          |
+| Export            | An optional module that writes profile records in a museum or archive standard: Linked Art, IIIF, LIDO or PREMIS. It reads payloads the caller has already checked.                                    |
+| Entry point       | A path the package can be imported from. The main one is `@6529-collections/provenance-core`; each export has its own, such as `/linked-art`.                                                          |
 
 ## The profile
 
-| Term            | Meaning                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Profile         | The draft set of record types, schemas, canonicalizations and rules in `profile/`.                                    |
-| Family          | One of the profile's nine record types, such as `PRV_ENTITY`, with its schema and its list of kinds.                  |
-| Kind            | A value from a family's list, such as `work` or `condition`. A subject's kind does not change.                        |
-| Payload         | The JSON a profile record hashes and publishes.                                                                       |
-| Namespace, `ns` | The institution's prefix in every subject-ID preimage, such as `6529networkmuseum`.                                   |
-| Preimage        | The string a subject ID is the Keccak-256 of: `ns`, `.subject.`, the lowercased record type, `.v1:` and the local ID. |
-| Local ID        | The institution's own identifier for a subject, such as an accession number. Never reused.                            |
-| Sealed record   | A record whose body is held off-chain. It has a full payload and a stub.                                              |
-| Full payload    | A sealed record's complete payload, with its body and a secret salt. It stays off-chain.                              |
-| Stub            | The public payload of a sealed record. It carries `sealed.digest`, the SHA-256 of the full payload, and no salt.      |
-| Salt            | 16 random bytes inside a payload, so that its digest cannot be confirmed by guessing the rest.                        |
-| Disclosure      | The institution showing a sealed record's full payload to someone, who checks it against `sealed.digest`.             |
+| Term              | Meaning                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile           | The draft set of record types, schemas, canonicalizations and rules in `profile/`.                                                                  |
+| Family            | One of the profile's nine record types, such as `PRV_ENTITY`, with its schema and its list of kinds.                                                |
+| Kind              | A value from a family's list, such as `work` or `condition`. A subject's kind does not change.                                                      |
+| Payload           | The JSON a profile record hashes and publishes.                                                                                                     |
+| Namespace, `ns`   | The institution's prefix in every subject-ID preimage, such as `6529networkmuseum`.                                                                 |
+| Preimage          | The string a subject ID is the Keccak-256 of: `ns`, `.subject.`, the lowercased record type, `.v1:` and the local ID.                               |
+| Local ID          | The institution's own identifier for a subject, such as an accession number. Never reused.                                                          |
+| Sealed record     | A record whose body is held off-chain. It has a full payload and a stub.                                                                            |
+| Full payload      | A sealed record's complete payload, with its body and a secret salt. It stays off-chain.                                                            |
+| Stub              | The public payload of a sealed record. It carries `sealed.digest`, the SHA-256 of the full payload, and no salt.                                    |
+| Salt              | 16 random bytes inside a payload, so that its digest cannot be confirmed by guessing the rest.                                                      |
+| Disclosure        | The institution showing a sealed record's full payload to someone, who checks it against `sealed.digest`.                                           |
+| Vocabulary term   | A URI from a controlled vocabulary, such as a Getty AAT concept, in a V1.2 `classified_as`, `materials`, `techniques` or `role_classified_as` list. |
+| Vocabulary policy | The JSON file the optional vocabulary checks measure records against: which authorities, roles and licences the institution uses.                   |
+| JSON-LD context   | An optional file that lets a JSON-LD processor read a payload as linked data, without changing its bytes.                                           |
 
 ## Words we do not use
 
