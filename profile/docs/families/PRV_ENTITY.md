@@ -1,8 +1,8 @@
 # PRV_ENTITY
 
 A `PRV_ENTITY` record says what a thing is: a work, an object, a person, a place, a set. The schema
-is `PRV_ENTITY_V1.1`.
-Records under `PRV_ENTITY_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+is `PRV_ENTITY_V1.2`.
+Records under `PRV_ENTITY_V1.1` and `PRV_ENTITY_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
 
 The kinds are `work`, `object`, `edition`, `token`, `agent`, `group`, `place`, `collection`, `set`,
 `program`, `exhibition`, `publication`, `digital_object`, `component`, `environment` and
@@ -19,6 +19,9 @@ Each thing is one subject, under a minted local ID. A new version revises the de
 | `label` | yes | The preferred name, as a language map |
 | `description` | no | A language map |
 | `identifiers` | no | `{scheme, value}` items: a CAIP-19 token, an accession number, a ULAN or Wikidata ID |
+| `classified_as` | no | What the thing is, as vocabulary terms ([core.md](../core.md#vocabulary-terms)): `http://vocab.getty.edu/aat/300033618` for a painting. From V1.2. |
+| `materials` | no | What it is made of, as vocabulary terms. From V1.2. |
+| `techniques` | no | How it was made, as vocabulary terms. From V1.2. |
 | `created_by` | no | Creators, each an agent with a role |
 | `date` | no | An EDTF date for the thing's creation or existence |
 | `media` | no | Files, each with a role: `component` (part of the work), `manifestation`, `documentation` or `derivative`. A reader never treats a documentation image as the work. |

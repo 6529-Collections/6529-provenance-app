@@ -1,8 +1,8 @@
 # PRV_EVENT
 
 A `PRV_EVENT` record reports that something happened, with its sources. The schema is
-`PRV_EVENT_V1.1`.
-Records under `PRV_EVENT_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+`PRV_EVENT_V1.2`.
+Records under `PRV_EVENT_V1.1` and `PRV_EVENT_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
 
 The kinds are `creation`, `mint`, `transfer`, `sale`, `loan`, `exhibition_showing`, `treatment`,
 `loss`, `seizure` and `restitution`.

@@ -1,8 +1,8 @@
 # PRV_RIGHTS
 
 A `PRV_RIGHTS` record states the institution's rights position on a thing. The schema is
-`PRV_RIGHTS_V1.1`.
-Records under `PRV_RIGHTS_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+`PRV_RIGHTS_V1.2`.
+Records under `PRV_RIGHTS_V1.1` and `PRV_RIGHTS_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
 
 The kinds are `copyright_status`, `licence`, `permission`, `consent`, `restriction` and
 `takedown`.

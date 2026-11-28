@@ -10,7 +10,7 @@ The third party signs a statement, and the institution publishes a
 [PRV_ATTESTATION](families/PRV_ATTESTATION.md) that contains it. The statement says everything the
 signature vouches for, so it means the same in every registry and on every chain that holds it.
 
-A V1.1 statement has the format `PRV_STATEMENT_V2`:
+From V1.1, a statement has the format `PRV_STATEMENT_V2`:
 
 | Field | Meaning |
 | --- | --- |
@@ -22,7 +22,7 @@ A V1.1 statement has the format `PRV_STATEMENT_V2`:
 
 `about` names each referent absolutely. A reference such as `{record_type, local_id}` means a
 subject only inside the registry that holds it. Read in two registries that each hold that local
-ID, the same signed bytes name two different works, so the V1.1 schema refuses it in a
+ID, the same signed bytes name two different works, so the V1.1 and V1.2 schemas refuse it in a
 statement. When the signature concerns what
 one version says, such as a rights grant for a catalogue entry as written, the reference pins
 `version` and `digest`. `claim` is signed too, so a declaration that recognizes a signer only for
@@ -73,7 +73,7 @@ The other schemes:
 | `jws`, `cose`, `c2pa` | Per their own specifications | Per the scheme |
 | `document_scan` | Nothing machine-checkable: a scan of a wet-ink signature | Evidence without a checkable signature; the result is `not_verifiable` |
 
-The V1.1 schema requires `not_verifiable` for a `document_scan`; the V1.0 schema allows any
+The V1.1 and V1.2 schemas require `not_verifiable` for a `document_scan`; the V1.0 schema allows any
 result. The checker in this repository verifies `eip712` signatures and checks
 `verification.result` against them. It reports the other schemes as not checked, and their `verification.result` with
 them ([gaps.md](gaps.md#attestation-signatures)).

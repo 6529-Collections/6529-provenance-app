@@ -1,0 +1,263 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@vocab": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/json-ld.md#",
+    "prv": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/json-ld.md#",
+    "crm": "http://www.cidoc-crm.org/cidoc-crm/",
+    "la": "https://linked.art/ns/terms/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "sdo": "https://schema.org/",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "edtf": "http://id.loc.gov/datatypes/edtf/",
+    "about": "prv:about",
+    "abstain": "prv:abstain",
+    "against": "prv:against",
+    "agent": {
+      "@id": "prv:agent",
+      "@type": "@id"
+    },
+    "aliases": {
+      "@id": "prv:aliases",
+      "@type": "@json"
+    },
+    "asserted_by": "prv:asserted_by",
+    "assertion": "prv:assertion",
+    "at_block": "prv:at_block",
+    "authority": {
+      "@id": "prv:authority",
+      "@type": "@id"
+    },
+    "authors": "prv:authors",
+    "body": "prv:body",
+    "bytes": "prv:bytes",
+    "canonicalization": "prv:canonicalization",
+    "canonicalization_aliases": {
+      "@id": "prv:canonicalization_aliases",
+      "@type": "@json"
+    },
+    "certainty": "prv:certainty",
+    "cid": "prv:cid",
+    "claim": "prv:claim",
+    "class": "prv:class",
+    "classified_as": {
+      "@id": "crm:P2_has_type",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "content": "prv:content",
+    "content_lang": {
+      "@id": "dcterms:language"
+    },
+    "corrects": "prv:corrects",
+    "created_by": "prv:created_by",
+    "date": {
+      "@id": "dcterms:date",
+      "@type": "edtf:EDTF"
+    },
+    "decided_by": "prv:decided_by",
+    "description": {
+      "@id": "dcterms:description",
+      "@container": "@language"
+    },
+    "digest": "prv:digest",
+    "effective_at": {
+      "@id": "prv:effective_at",
+      "@type": "xsd:dateTime"
+    },
+    "environment": {
+      "@id": "prv:environment",
+      "@type": "@json"
+    },
+    "evidence": "prv:evidence",
+    "ext": {
+      "@id": "prv:ext",
+      "@type": "@json"
+    },
+    "family": "prv:family",
+    "for": "prv:for",
+    "format": "prv:format",
+    "holders": "prv:holders",
+    "identifiers": {
+      "@id": "crm:P1_is_identified_by",
+      "@context": {
+        "value": "crm:P190_has_symbolic_content"
+      }
+    },
+    "issued_at": {
+      "@id": "prv:issued_at",
+      "@type": "xsd:dateTime"
+    },
+    "jurisdiction": "prv:jurisdiction",
+    "key": {
+      "@id": "prv:key",
+      "@type": "@id"
+    },
+    "keys": "prv:keys",
+    "kind": "prv:kind",
+    "kinds": "prv:kinds",
+    "label": {
+      "@id": "rdfs:label",
+      "@container": "@language"
+    },
+    "label_lang": "prv:label_lang",
+    "lang": {
+      "@id": "dcterms:language"
+    },
+    "licence": {
+      "@id": "dcterms:license",
+      "@context": {
+        "uri": "@id",
+        "name": "sdo:name"
+      }
+    },
+    "local_id": "prv:local_id",
+    "materials": {
+      "@id": "crm:P45_consists_of",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "media": "prv:media",
+    "media_type": {
+      "@id": "dcterms:format"
+    },
+    "members": {
+      "@id": "la:has_member",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "method": "prv:method",
+    "mode": "prv:mode",
+    "name": {
+      "@id": "sdo:name",
+      "@container": "@language"
+    },
+    "ns": "prv:ns",
+    "objects": {
+      "@id": "prv:objects",
+      "@type": "@id"
+    },
+    "observed_at": {
+      "@id": "prv:observed_at",
+      "@type": "xsd:dateTime"
+    },
+    "observed_from": {
+      "@id": "prv:observed_from",
+      "@type": "xsd:dateTime"
+    },
+    "observed_to": {
+      "@id": "prv:observed_to",
+      "@type": "xsd:dateTime"
+    },
+    "observer": "prv:observer",
+    "outcome": "prv:outcome",
+    "participants": "prv:participants",
+    "predecessor": {
+      "@id": "prv:predecessor",
+      "@type": "@id"
+    },
+    "profile": "prv:profile",
+    "profile_version": "prv:profile_version",
+    "public": "prv:public",
+    "qualifier": {
+      "@id": "prv:qualifier",
+      "@type": "@json"
+    },
+    "reason": "prv:reason",
+    "recognized_signers": "prv:recognized_signers",
+    "record_type": "@type",
+    "ref": {
+      "@id": "prv:ref",
+      "@type": "@id"
+    },
+    "registry": {
+      "@id": "prv:registry",
+      "@type": "@id"
+    },
+    "result": {
+      "@id": "prv:result",
+      "@type": "@json"
+    },
+    "revision": "prv:revision",
+    "role": "prv:role",
+    "role_classified_as": {
+      "@id": "crm:P14.1_in_the_role_of",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "salt": "prv:salt",
+    "schema": "prv:schema",
+    "scheme": "prv:scheme",
+    "scope": "prv:scope",
+    "sealed": "prv:sealed",
+    "sha256": "prv:sha256",
+    "signature": "prv:signature",
+    "signer": {
+      "@id": "prv:signer",
+      "@type": "@id"
+    },
+    "source": {
+      "@id": "prv:source",
+      "@type": "@id"
+    },
+    "statement": "prv:statement",
+    "statement_digest": "prv:statement_digest",
+    "status": "prv:status",
+    "subject": "prv:subject",
+    "subject_derivation": "prv:subject_derivation",
+    "subject_prefix": "prv:subject_prefix",
+    "successor": {
+      "@id": "prv:successor",
+      "@type": "@id"
+    },
+    "summary": {
+      "@id": "prv:summary",
+      "@container": "@language"
+    },
+    "superseded_by": {
+      "@id": "dcterms:isReplacedBy",
+      "@type": "@id"
+    },
+    "supports": "prv:supports",
+    "target": {
+      "@id": "prv:target",
+      "@type": "@id"
+    },
+    "techniques": {
+      "@id": "crm:P32_used_general_technique",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "terms": {
+      "@id": "prv:terms",
+      "@container": "@language"
+    },
+    "text": {
+      "@id": "prv:text",
+      "@container": "@language"
+    },
+    "title": {
+      "@id": "dcterms:title",
+      "@container": "@language"
+    },
+    "translation_of": "prv:translation_of",
+    "uri": "prv:uri",
+    "valid": {
+      "@id": "prv:valid",
+      "@type": "edtf:EDTF"
+    },
+    "value": "prv:value",
+    "verification": "prv:verification",
+    "version": "prv:version",
+    "visibility": "prv:visibility",
+    "vote": "prv:vote",
+    "when": {
+      "@id": "prv:when",
+      "@type": "edtf:EDTF"
+    },
+    "where": {
+      "@id": "crm:P7_took_place_at",
+      "@type": "@id"
+    }
+  }
+}

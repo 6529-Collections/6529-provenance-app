@@ -1,8 +1,8 @@
 # PRV_OBSERVATION
 
 A `PRV_OBSERVATION` record gives a measurement by a stated method over a stated interval. The
-schema is `PRV_OBSERVATION_V1.1`.
-Records under `PRV_OBSERVATION_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+schema is `PRV_OBSERVATION_V1.2`.
+Records under `PRV_OBSERVATION_V1.1` and `PRV_OBSERVATION_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
 
 The kinds are `condition`, `fixity`, `render_capture`, `chain_state`, `api_status`,
 `publication_capture`, `market_data` and `technical_analysis`.

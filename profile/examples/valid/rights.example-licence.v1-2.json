@@ -1,0 +1,77 @@
+{
+  "$comment": "An invented example: an image licence, version 1. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_RIGHTS",
+    "schema": "PRV_RIGHTS_V1.2",
+    "subjectId": "0x6330e95aa7ee2bae3806f78f70107aee0911c37453e684ed2953ea75a0a9737d",
+    "version": 1,
+    "effectiveAt": 1793491200
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_RIGHTS",
+    "kind": "licence",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-W-0001/image_reproduction"
+    },
+    "effective_at": "2026-11-01T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "rights_manager"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "B",
+        "ref": "https://example.org/agreements/EX-AGR-0007",
+        "supports": "licence"
+      }
+    ],
+    "body": {
+      "scope": "image_reproduction",
+      "status": "licensed",
+      "holders": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0001"
+          },
+          "role": "copyright_holder"
+        }
+      ],
+      "licence": {
+        "name": "CC BY-NC 4.0",
+        "uri": "https://creativecommons.org/licenses/by-nc/4.0/"
+      },
+      "valid": "2026-11-01/2031-10-31",
+      "jurisdiction": "international"
+    }
+  }
+}

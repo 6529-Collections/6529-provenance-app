@@ -1,6 +1,6 @@
 {
-  "profile": "PRV_PROFILE_V1.1",
-  "previousProfile": "PRV_PROFILE_V1.0",
+  "profile": "PRV_PROFILE_V1.2",
+  "previousProfile": "PRV_PROFILE_V1.1",
   "status": "draft for review; registry not audited; Sepolia test deployments only",
   "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
   "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). Its CID is the raw CIDv1 of the same bytes.",
@@ -333,7 +333,7 @@
       "id": "0xa4c57cdc31c5d19b4e1aee4f5a8ff4d2f6244e934ef6fe59b2d6e71b495b1d14",
       "recordType": "PRV_REGISTRY",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_REGISTRY_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -350,7 +350,7 @@
       "id": "0x4ddf339444ee6f3ccdcb50e0acfed1119f0d486444c9395055eefcd3c6ad463c",
       "recordType": "PRV_ENTITY",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_ENTITY_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -367,7 +367,7 @@
       "id": "0x1148db7a5e26b5191ef72cde5a90296dd5155f528061dd5468318f7eb787d727",
       "recordType": "PRV_RELATION",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_RELATION_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -384,7 +384,7 @@
       "id": "0xbd778ddf710254124de780b8f66f58bbccbcd7b5585e6693eabebec89a248a54",
       "recordType": "PRV_EVENT",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_EVENT_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -401,7 +401,7 @@
       "id": "0x6a18e6418d87fc49cf739c571a1efd28b4006c3eb549c45215ae1095696864fa",
       "recordType": "PRV_DECISION",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_DECISION_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -418,7 +418,7 @@
       "id": "0x7a42b5630aa14159b36c7c0fd16af88d52e1db3f508aa29b2f6045d2777fe401",
       "recordType": "PRV_OBSERVATION",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_OBSERVATION_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -435,7 +435,7 @@
       "id": "0xb506b4403886b023e0a341e4c813f4441f3c002a717e8c60d245ae3ac8f36bcb",
       "recordType": "PRV_RIGHTS",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_RIGHTS_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -452,7 +452,7 @@
       "id": "0xc655f692b5cea337409ebf061c5e424bd09dd0877e0fe2a4bbf72b3fb5ffc091",
       "recordType": "PRV_DOCUMENT",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_DOCUMENT_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -469,7 +469,7 @@
       "id": "0x2b13af5c8a90d6c6c8138c3b9231e6419bf02e16f9916961337b7dd86967504e",
       "recordType": "PRV_ATTESTATION",
       "profile": "PRV_PROFILE_V1.1",
-      "status": "current draft",
+      "status": "frozen: registered on the beta.1 Sepolia registry",
       "file": "schemas/PRV_ATTESTATION_V1.1.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -480,6 +480,159 @@
       "documentCid": "bafkreidwr3kjmal5sv63u7kvna67fshkmuycfqq6tqmnylvmuhz6lpbqri",
       "documentCidHex": "0x01551220768ed496017d957dba7d55683df2c8ea653022c21e9c18dc2eaca1f3e5bc308a",
       "documentBytes": 9120
+    },
+    {
+      "literal": "PRV_REGISTRY_V1.2",
+      "id": "0x0a4b078109d0d02c54c75922990d8a69595b8f1ae94674060c56046d09762125",
+      "recordType": "PRV_REGISTRY",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_REGISTRY_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x4341d46fc7469cb47251e1f2fb489c7d300e94cb4979e175c0bf0c0c88c42530",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreih4ohrs4hdcvh4asa64memsvqsd2qcixabfdo5n3ajerihgvlycua",
+      "documentCidHex": "0x01551220fc71e32e1c62a9f80903dc61192ac243d4048b80251bbadd81248a0e6aaf02a0",
+      "documentBytes": 9021
+    },
+    {
+      "literal": "PRV_ENTITY_V1.2",
+      "id": "0xe211c3ff9859ed32caa2d96251c1153cb3f297f23d034b57a70e2668ce9ac999",
+      "recordType": "PRV_ENTITY",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_ENTITY_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0xa3d3f28888769091609f21c01b83905c3c661e82fd5e4758bf4a89b912bfbc32",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreibblwlf2nwpgagi6lsou53cjzgvty45ytb4mfa3xv34zkfpwo47ee",
+      "documentCidHex": "0x01551220215d965d36cf300c8f2e4ea77624e4d59e39dc4c3c6141bbd77cca8afb3b9f21",
+      "documentBytes": 8630
+    },
+    {
+      "literal": "PRV_RELATION_V1.2",
+      "id": "0x7a0e07ed1349bde6fb237c57fd8ff36dd5a714ccd49fae23fd37f1d7611b77a6",
+      "recordType": "PRV_RELATION",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_RELATION_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0xd64136d81eadbf3d7483ba72c6fc906fb4e40933452ecc0a83c11dc3031b86f9",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreidmlrvseh7cbxblvifzb6xlgkzh5dpqd67jyg4gts3bxxmt4femgy",
+      "documentCidHex": "0x015512206c5c6b221fe20dc2baa0b90faeb32b27e8df01fbe9c1b869cb61bdd93e148c36",
+      "documentBytes": 7714
+    },
+    {
+      "literal": "PRV_EVENT_V1.2",
+      "id": "0x4e059f1c9a2b00671c9d5458725aa737619c287f8cd266235ff609cce2e2e88b",
+      "recordType": "PRV_EVENT",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_EVENT_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x3dc5f1d3afbde7c2b2955b9a1f6a36e574223aec1578fbd16d4d1dccabf463be",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreihhxozwvf4qm7bgucrdljbnegmocrsqjj2mgafqfilqlvf6evxxru",
+      "documentCidHex": "0x01551220e7bbb36a979067c26a0a235a42d2198e146504a74c300b02a1705d4be256f78d",
+      "documentBytes": 7799
+    },
+    {
+      "literal": "PRV_DECISION_V1.2",
+      "id": "0x9c0c8888fcbf1f2c36ffe199f7eaa0aed8d8cf92ad8554421312eb1f23a33049",
+      "recordType": "PRV_DECISION",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_DECISION_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x7d5f37738462ea273b44557594fe557741e89e13b5ba80eafa973a5ab6eae272",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreiapcvzkfrndx7eswziegp27gkujdjcbkkr752nbgpwm3u4gwddrsy",
+      "documentCidHex": "0x015512200f1572a2c5a3bfc92b650433f5f32a891a44152a3fee9a133eccdd386b0c7196",
+      "documentBytes": 7999
+    },
+    {
+      "literal": "PRV_OBSERVATION_V1.2",
+      "id": "0x8035a1637fd3ab22f6608a40fba047561a7428294c91b2aac655cf06a8320903",
+      "recordType": "PRV_OBSERVATION",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_OBSERVATION_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x5424f6766250311c5cf8e8765ca958788522fccdc3db005e2f1389cb6b554e27",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreifksaru46ba6rcqsukek2wmcjw72oxr7inkcmcqhg3h2xmks3y2uu",
+      "documentCidHex": "0x01551220aa90234e7820f44509514456acc126dfd3af1fa1aa1305039b67d5d8a96f1aa5",
+      "documentBytes": 8073
+    },
+    {
+      "literal": "PRV_RIGHTS_V1.2",
+      "id": "0xc6134bd10a5b203d51d103ae37f9a427cb2f7fa2a87ed743d8f86e14098ac31f",
+      "recordType": "PRV_RIGHTS",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_RIGHTS_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x6796fba18ac09175aaf69d74356c1d680ad5183952e2dbe751404a06299270f5",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreifo6lgcf5ddyaebjlj2tfgfc3ra63kjnj6fqs5zvc4ppgsdccfjty",
+      "documentCidHex": "0x01551220aef2cc22f463c00814ad3a994c516e20f6d496a7c584bb9a8b8f79a43108a99e",
+      "documentBytes": 7807
+    },
+    {
+      "literal": "PRV_DOCUMENT_V1.2",
+      "id": "0xdd03b3bd5ddfa68b23747c23b799eb17bc05b8649c51aab25e102c2aa8427e08",
+      "recordType": "PRV_DOCUMENT",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_DOCUMENT_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x45a259df8380cca64f00a7f304f23bf6ffa288ada8f4b3121e0c5d0d3b7634fd",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreigtzy5c3a5w2onlnnbdd3oqaummwzq7f43jby5kdtd6hhrrkv4hye",
+      "documentCidHex": "0x01551220d3ce3a2d83b6d39ab6b4231edd00518cb661f2f3690e3aa1cc7e39e3155787c1",
+      "documentBytes": 7896
+    },
+    {
+      "literal": "PRV_ATTESTATION_V1.2",
+      "id": "0xd70fa8d2f7403969e7d21dbbfd6a5799cdecdce971cfb16c724606b717f481ff",
+      "recordType": "PRV_ATTESTATION",
+      "profile": "PRV_PROFILE_V1.2",
+      "status": "current draft",
+      "file": "schemas/PRV_ATTESTATION_V1.2.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x02810d6ed473358ab187e1a2ca32516217ac1c55b306e061a3779846bf8320ab",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreiccdgahlhosmpv4qf5p2mhzixzbuphgkjmkm6yjv36edxkau6wvvi",
+      "documentCidHex": "0x01551220421980759dd263ebc817afd30f945f21a3ce65258a67b09aefc41dd40a7ad5aa",
+      "documentBytes": 9583
     }
   ]
 }

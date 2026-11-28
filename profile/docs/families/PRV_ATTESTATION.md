@@ -1,7 +1,7 @@
 # PRV_ATTESTATION
 
 A `PRV_ATTESTATION` record carries a third party's signed statement, which the institution holds and
-has verified. The schema is `PRV_ATTESTATION_V1.1`; `PRV_ATTESTATION_V1.0` statements are
+has verified. The schema is `PRV_ATTESTATION_V1.2`, which keeps V1.1's statements; `PRV_ATTESTATION_V1.0` statements are
 described in [attestations.md](../attestations.md#v10-statements).
 
 The kinds are `artist_statement`, `authentication`, `rights_grant`, `lender_confirmation`, `claim`

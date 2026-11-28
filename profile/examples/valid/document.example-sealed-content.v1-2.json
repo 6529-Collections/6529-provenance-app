@@ -1,0 +1,111 @@
+{
+  "$comment": "A sealed document: the stub withholds its body. The disclosed payload names the policies README by content reference, and the record's files map supplies the copy, which the checker reads for the disclosed payload's checks.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_DOCUMENT",
+    "schema": "PRV_DOCUMENT_V1.2",
+    "subjectId": "0x15de6e3d6d3c333bac3361fdf4c9b33baf2f19485346d340a9b3cdee3a6275ca",
+    "version": 1,
+    "effectiveAt": 1785599053
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DOCUMENT",
+    "kind": "finding_aid",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-DOC-sealed-0001"
+    },
+    "effective_at": "2026-08-01T15:44:13Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "sealed",
+    "sealed": {
+      "digest": "sha256:0xa96f551ab42ab62b092d188eec4212bde0a2929b50311ed7567c6e697e6ef9ef",
+      "schema": "PRV_DOCUMENT_V1.2",
+      "reason": "rights_review"
+    }
+  },
+  "files": {
+    "0x4cc032249a64ae9bc9fb0cfe91342c7c444122c0bd5ae526c1f118dfe4cf2da8": "../sepolia/policies-README.md"
+  },
+  "disclosed": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_DOCUMENT",
+    "kind": "finding_aid",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-DOC-sealed-0001"
+    },
+    "effective_at": "2026-08-01T15:44:13Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "6529NM-I-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "C",
+        "ref": {
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0xe629d0b87f238f7e9b6753729aa8d099922b11e54320a6a711a203cedf5538e2",
+          "version": 1,
+          "digest": "sha256:0x4cc032249a64ae9bc9fb0cfe91342c7c444122c0bd5ae526c1f118dfe4cf2da8"
+        },
+        "supports": "content",
+        "label": "PUBLIC_DOCUMENT policies/README.md"
+      }
+    ],
+    "body": {
+      "title": {
+        "en": "Policies and governing sources"
+      },
+      "content": {
+        "cid": "bafkreicmyazcjgtev2n4t6ym72itild4irasfqf5llssnqprddp6jtznva",
+        "sha256": "0x4cc032249a64ae9bc9fb0cfe91342c7c444122c0bd5ae526c1f118dfe4cf2da8",
+        "bytes": 681,
+        "media_type": "text/markdown",
+        "canonicalization": "RAW_BYTES_LF"
+      },
+      "content_lang": "en"
+    },
+    "salt": "0x5be1c0a8d2f34e6b9a07c1d2e3f4a5b6"
+  }
+}

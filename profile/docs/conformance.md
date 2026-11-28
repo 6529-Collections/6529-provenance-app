@@ -136,10 +136,12 @@ reads on that registry.
 With no files, or with `--self-test`, the checker runs these, and exits with status 1 on any
 failure:
 
-1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.1.schema.json` equal what
+1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.2.schema.json` equal what
    `tools/build.py` makes from `schemas/src/` and the canonicalization pages.
 2. **Frozen schemas.** Each of the nine `schemas/PRV_*_V1.0.schema.json` still hashes to the
-   document hash the earlier Sepolia Museum profile registry registered, listed in `tools/build.py`. That
+   document hash the earlier Sepolia Museum profile registry registered. Each of the nine
+   `schemas/PRV_*_V1.1.schema.json` still hashes to the one the beta.1 Sepolia registry registered.
+   `tools/build.py` lists both. That
    hash covers the document's RFC 8785 form, which a whitespace or member-order edit keeps, so each
    file's own bytes are pinned by SHA-256 too.
 3. **Schema keywords.** Every schema uses only the keywords the checker's validator enforces,
@@ -174,17 +176,18 @@ failure:
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
    and each policy there gives the findings it lists. The policies it marks as bad are refused, and
    the example policies under `vocabularies/` load ([vocabularies.md](vocabularies.md)).
-10. **JSON-LD context.** `context/prv-v1.1.context.jsonld` is JSON-LD 1.1 syntax and has a term for
-    every field of the V1.1 schemas ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+10. **JSON-LD contexts.** `context/prv-v1.1.context.jsonld` and `context/prv-v1.2.context.jsonld` are
+    JSON-LD 1.1 syntax, and each has a term for every field of its version's schemas
+    ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
-   nine families have examples under both V1.0 and V1.1.
+   nine families have examples under V1.0, V1.1 and V1.2.
 
 ## Record files
 
 ```json
 {
-  "envelope": {"registry": "eip155:...", "recordType": "PRV_ENTITY", "schema": "PRV_ENTITY_V1.1",
+  "envelope": {"registry": "eip155:...", "recordType": "PRV_ENTITY", "schema": "PRV_ENTITY_V1.2",
                "subjectId": "0x...", "version": 1, "effectiveAt": 1785652200,
                "publisher": "eip155:...", "owner": "eip155:..."},
   "payload": {},
@@ -200,7 +203,7 @@ before using it, and takes its values as given:
 | --- | --- | --- |
 | `registry` | yes | The registry, as a lower-case CAIP-10 account ID |
 | `recordType` | yes | The record type literal |
-| `schema` | yes | The schema literal, such as `PRV_ENTITY_V1.1` |
+| `schema` | yes | The schema literal, such as `PRV_ENTITY_V1.2` |
 | `version` | yes | The version number, from 1 to 2^32 - 1 |
 | `effectiveAt` | yes | The Unix time, from 1 to 2^64 - 1 |
 | `subjectId` | no | Checked against the subject's derivation when present |
@@ -229,7 +232,7 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `SUBJECT_ID` | The subject ID does not derive from `subject` and `record_type` |
 | `SUBJECT_PREIMAGE` | An `ns` with a label `subject` after its first, or a record type outside `^[A-Z][A-Z0-9_]*$`, in the subject, a subject reference or the envelope |
 | `SEALED_SALT` | A sealed stub carries a `salt` |
-| `SEALED_STUB` | A V1.1 sealed stub carries an optional field `sealed.public` does not list, or lacks one it lists |
+| `SEALED_STUB` | A V1.1 or V1.2 sealed stub carries an optional field `sealed.public` does not list, or lacks one it lists |
 | `SEALED_SCHEMA` | `sealed.schema` is a schema for another record type |
 | `SEALED_DIGEST` | The `disclosed` full payload does not hash to `sealed.digest`, lacks a salt or a body, or differs from the stub in a field the stub carries. Values compare as JSON, so `true` and `1` differ at any depth, extensions included. |
 | `EFFECTIVE_AT` | `effective_at` differs from the envelope's `effectiveAt` |
@@ -268,10 +271,11 @@ with `PARSE`.
 
 `tools/bootstrap.py` prints the 21 registration calls as JSON: three `registerCanonicalization`,
 nine `registerRecordType` and nine `registerSchema`, each with its literal, ID and calldata. It
-registers the V1.1 schemas by default; `--schema-version 1.0` gives the V1.0 calls instead, which
-match byte for byte the calls the earlier Sepolia Museum profile registry received. A schema is registered
+registers the V1.2 schemas by default. `--schema-version 1.1` gives the V1.1 calls instead, which
+the beta.1 Sepolia registry received, and `--schema-version 1.0` the V1.0 calls, which match byte
+for byte the calls the earlier Sepolia Museum profile registry received. A schema is registered
 by hash and CID, with no document bytes. `--documents` stores each document on-chain too, which
-takes 68,223 bytes of documents for the nine V1.1 schemas. `--skip LITERAL` leaves out a literal
+takes 74,522 bytes of documents for the nine V1.2 schemas, and 70,179 for the V1.1 ones. `--skip LITERAL` leaves out a literal
 the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test registry that
 registered it before the profile.
 

@@ -1,8 +1,8 @@
 # PRV_DOCUMENT
 
 A `PRV_DOCUMENT` record publishes an authored text or media publication, such as an essay, a
-catalogue entry or a policy text. The schema is `PRV_DOCUMENT_V1.1`.
-Records under `PRV_DOCUMENT_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+catalogue entry or a policy text. The schema is `PRV_DOCUMENT_V1.2`.
+Records under `PRV_DOCUMENT_V1.1` and `PRV_DOCUMENT_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
 
 The kinds are `essay`, `catalogue_entry`, `policy_text`, `program_text`, `report`, `dossier`,
 `finding_aid`, `translation` and `errata`.

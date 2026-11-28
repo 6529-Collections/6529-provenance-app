@@ -26,6 +26,33 @@
   `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](docs/WRITING.md#the-check)
   describes each. An irregular past tense, such as "made", now counts as a verb in an opening.
 
+### Profile V1.2 (draft)
+
+- The nine `PRV_*_V1.2` schemas add optional vocabulary terms: `classified_as`, `materials` and
+  `techniques` on an entity, and `role_classified_as` on every agent role. A Getty AAT term is
+  `http://vocab.getty.edu/aat/` and its numeric ID; another vocabulary's term is any `http` or
+  `https` URI ([core.md](profile/docs/core.md#vocabulary-terms)).
+- V1.2 states EDTF dates exactly: a month from 01 to 12, a day from 01 to 31, `X` digits, and the
+  seasons 21 to 24, so spring 2021 is `2021-21` and `2021-13` fails.
+- `profile` and a declaration's `profile_version` are `PRV_PROFILE_V1.2`. V1.1 records stay valid
+  under their own schemas, which are now frozen as the beta.1 Sepolia registry registered them.
+- The vocabulary checks take a `classification` policy (`VOCAB_CLASSIFICATION`), check a classified
+  role against its AAT concept, and check every term's shape. `context/prv-v1.2.context.jsonld`
+  maps the new fields to CIDOC CRM. `tools/bootstrap.py` registers the V1.2 schemas by default.
+- No registry has registered V1.2 yet. Its schema documents hash as follows:
+
+| Schema                 | Document hash (Keccak-256 of the RFC 8785 bytes)                     | Raw CID                                                       | Bytes |
+| ---------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- | ----: |
+| `PRV_REGISTRY_V1.2`    | `0x4341d46fc7469cb47251e1f2fb489c7d300e94cb4979e175c0bf0c0c88c42530` | `bafkreih4ohrs4hdcvh4asa64memsvqsd2qcixabfdo5n3ajerihgvlycua` | 9,021 |
+| `PRV_ENTITY_V1.2`      | `0xa3d3f28888769091609f21c01b83905c3c661e82fd5e4758bf4a89b912bfbc32` | `bafkreibblwlf2nwpgagi6lsou53cjzgvty45ytb4mfa3xv34zkfpwo47ee` | 8,630 |
+| `PRV_RELATION_V1.2`    | `0xd64136d81eadbf3d7483ba72c6fc906fb4e40933452ecc0a83c11dc3031b86f9` | `bafkreidmlrvseh7cbxblvifzb6xlgkzh5dpqd67jyg4gts3bxxmt4femgy` | 7,714 |
+| `PRV_EVENT_V1.2`       | `0x3dc5f1d3afbde7c2b2955b9a1f6a36e574223aec1578fbd16d4d1dccabf463be` | `bafkreihhxozwvf4qm7bgucrdljbnegmocrsqjj2mgafqfilqlvf6evxxru` | 7,799 |
+| `PRV_DECISION_V1.2`    | `0x7d5f37738462ea273b44557594fe557741e89e13b5ba80eafa973a5ab6eae272` | `bafkreiapcvzkfrndx7eswziegp27gkujdjcbkkr752nbgpwm3u4gwddrsy` | 7,999 |
+| `PRV_OBSERVATION_V1.2` | `0x5424f6766250311c5cf8e8765ca958788522fccdc3db005e2f1389cb6b554e27` | `bafkreifksaru46ba6rcqsukek2wmcjw72oxr7inkcmcqhg3h2xmks3y2uu` | 8,073 |
+| `PRV_RIGHTS_V1.2`      | `0x6796fba18ac09175aaf69d74356c1d680ad5183952e2dbe751404a06299270f5` | `bafkreifo6lgcf5ddyaebjlj2tfgfc3ra63kjnj6fqs5zvc4ppgsdccfjty` | 7,807 |
+| `PRV_DOCUMENT_V1.2`    | `0x45a259df8380cca64f00a7f304f23bf6ffa288ada8f4b3121e0c5d0d3b7634fd` | `bafkreigtzy5c3a5w2onlnnbdd3oqaummwzq7f43jby5kdtd6hhrrkv4hye` | 7,896 |
+| `PRV_ATTESTATION_V1.2` | `0x02810d6ed473358ab187e1a2ca32516217ac1c55b306e061a3779846bf8320ab` | `bafkreiccdgahlhosmpv4qf5p2mhzixzbuphgkjmkm6yjv36edxkau6wvvi` | 9,583 |
+
 ## 0.3.1 (2026-11-28)
 
 Fixes from the independent review of 28 November. Not published to npm; the git tag `v0.3.1` is the
