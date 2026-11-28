@@ -75,6 +75,25 @@ and text inside double quotes, so a page can quote a fault to describe it:
                      "A, B and C"
   filler             phrases that sound precise and carry nothing: "rule by
                      rule", "at a glance", "in one place", "in detail"
+  opening-caveat     the opening paragraph spends a third or more of its
+                     sentences, and at least two, on limits: "cannot",
+                     "does not", "only while", "unless", "another matter"
+  slogan-opener      two paragraphs in a row open with a slogan, a sentence of
+                     7 words or fewer with no code, number or colon, before
+                     the sentences that explain it: "Nobody grants access."
+  pointer-ending     two or more paragraphs in one section end on a sentence
+                     that sends the reader to another page: "[x.md](x.md)
+                     lists every limit.", "Read [x.md](x.md) before you
+                     rely on it." A paragraph that is only the pointer is a
+                     link line and does not count.
+  disclaimer-pile    one paragraph stacks three kinds of disclaimer: audit,
+                     deployment, reliance ("do not rely", "not ready") and
+                     denial ("it is not the Museum's record")
+  negative-close     a section or the opening ends on a paragraph made of
+                     negations: more than two thirds of its claims, with
+                     three or more in all ("has no", "makes no", "cannot").
+                     Pointers and instructions ("Do not post ...") are not
+                     claims.
 
 To keep a line that a rule hits, say why in a comment on that line, or on its
 own line just before the paragraph:
@@ -308,7 +327,8 @@ class Fences:
 CODE_SPAN = re.compile(r"`[^`]*`")
 
 STRUCTURAL = ("opening", "opening-fragment", "defensive-heading", "mind-reading", "self-reference", "what-why", "opt-out",
-              "section-opening", "rebuttal", "parallel", "triplet", "filler")
+              "section-opening", "rebuttal", "parallel", "triplet", "filler", "opening-caveat",
+              "slogan-opener", "pointer-ending", "disclaimer-pile", "negative-close")
 KNOWN = {r for r, _, _ in RULES} | {"long", "cell"} | set(STRUCTURAL)
 SENTENCE = re.compile(r"(?<=[.!?])\s+")
 LIST_ITEM = re.compile(r"^([-*]|[0-9]+\.) ")
@@ -517,6 +537,7 @@ def structure(lines: list[str], rel: str) -> list[dict]:
         if not text.strip(" `"):
             continue
         opening(text, where, raw, title, hit)
+        caveat(text, where, hit)
         break
 
     # Each section's first sentence.
@@ -565,6 +586,7 @@ def structure(lines: list[str], rel: str) -> list[dict]:
             links = ANY_LINK.findall(s)
             if len(links) >= 3:
                 hit(raw_where[off], "triplet", f"{len(links)} links in one sentence: " + LINK.sub(r"\1", s))
+    rhythm(seq, hit)
     if len(rebuttals) >= 3 and len(rebuttals) * 1000 > REBUTTAL_PER_1000 * max(words, 1):
         hit(rebuttals[0], "rebuttal", f"{len(rebuttals)} of 'why not', 'instead of', 'rather than', 'unlike' "
             f"in {words} words (lines {', '.join(map(str, rebuttals))})")
@@ -612,10 +634,29 @@ IMPERATIVE = set("thank use run read see deploy publish install follow check cal
                  "write pin sign send create make verify keep give take find choose copy clone report contact "
                  "email look put note skip try ask tell let".split())
 PRONOUN = set("you we they it i he she".split())
+# Past-tense verbs that do not end in -ed: "NFTs made digital art permanent." Most are nouns
+# too ("a clean cut", "the set"), so one counts only between a subject and an object.
+IRREGULAR = set("made kept held put set gave took ran wrote built found got left lost became began brought bought "
+                "chose came did drew fell felt grew had heard knew led meant met paid said sent sold spent stood "
+                "told thought understood went won broke caught cut rose shut sat saw spoke taught threw wore".split())
 # A word, or a code span standing for a name.
 WORD = r"[A-Za-z][A-Za-z'-]*|``"
 # Where the main clause ends: a relative clause, a prepositional phrase, a colon or a semicolon.
 CLAUSE_END = re.compile(r"\b(what|that|which|who|whom|whose|how|why|where|when|with|for|from|to)\b|[:;(]", I)
+
+
+def subject_before(head: list[str], i: int) -> bool:
+    """A subject ends at head[i - 1]: a pronoun, a plural, or a noun after a determiner or at the
+    start of the sentence."""
+    prev = head[i - 1]
+    if prev in PRONOUN or (len(prev) > 3 and prev.endswith("s") and not prev.endswith("ss")):
+        return True
+    return prev not in FUNCTION and (i == 1 or head[i - 2] in DET)
+
+
+def object_after(head: list[str], i: int) -> bool:
+    """An object starts at head[i + 1]: any word but a preposition or conjunction."""
+    return i + 1 < len(head) and head[i + 1] not in FUNCTION - DET
 
 
 def has_verb(sentence: str) -> bool:
@@ -630,6 +671,8 @@ def has_verb(sentence: str) -> bool:
         prev = head[i - 1] if i else ""
         plural = len(prev) > 3 and prev.endswith("s") and not prev.endswith("ss")
         if w in AUX or (prev in PRONOUN and w not in FUNCTION):
+            return True
+        if i and w in IRREGULAR and subject_before(head, i) and object_after(head, i):
             return True
         if (i and len(w) > 3 and ((w.endswith("s") and not w.endswith("ss")) or w.endswith("ed"))
                 and prev not in FUNCTION and not plural):
@@ -654,6 +697,107 @@ def parallel(sentence: str) -> bool:
     left, right = (re.findall(r"[a-z]+", side.lower())[:6] for side in sentence.split(";"))
     shared = {w for w in left[1:] if VERB_LIKE.match(w) and w not in NOT_VERB and not w.endswith("ss")}
     return bool(shared & set(right[1:]))
+
+
+# Words that limit or deny a claim, read in the opening paragraph.
+LIMIT = re.compile(
+    r"\b(another matter|only (while|if|when|until|as long as|for as long as)|cannot|can['’]?t|does not|"
+    r"do not|doesn['’]?t|don['’]?t|is not|are not|isn['’]?t|aren['’]?t|unless|except|no longer|"
+    r"never)\b", I)
+# Negations, read in the last paragraph of a section.
+NEGATION = re.compile(
+    r"\b(has no|have no|holds? no|makes? no|calls? no|takes? no|needs? no|cannot|can['’]?t|does not|"
+    r"do not|doesn['’]?t|don['’]?t|is not|are not|isn['’]?t|aren['’]?t|never|no longer|nothing|"
+    r"nobody)\b", I)
+# A sentence whose job is to send the reader to another page, read with its links in.
+POINT_TO = re.compile(
+    r"^\W*(read|see|start with|go to|follow)\b.*?\]\(|"
+    r"\]\([^)]*\)\s*(lists?|gives?|explains?|has|have|describes?|covers?|shows?|records?|defines?|sets? out|"
+    r"holds?|names?|documents?|tells?|says|ends)\b|"
+    r"\b(is|are) (in|on|at) \[[^\]]*\]\([^)]*\)\W*$", I)
+# Four kinds of disclaimer. A paragraph with three kinds piles them up. The threshold is three on
+# purpose: an honest status line names two (audit and deployment), and a third is the pile.
+DISCLAIMERS = {
+    "audit": re.compile(
+        r"\bpre-audit\b|\bunaudited\b|\bnot (been |yet )?audited\b|\bno (external )?audit\b|"
+        r"\bhas not had an? (external )?audit\b", I),
+    "deployment": re.compile(
+        r"\bnot (deployed|published|live|released) (on|to)\b|\bnot on (ethereum )?(mainnet|npm)\b|"
+        r"\b(sepolia|test) only\b|\bonly on sepolia\b|\btest (registr(y|ies)|network|deployments?)\b|\btestnet\b", I),
+    "reliance": re.compile(
+        r"\b(do not|don['’]?t|never) rely\b|\bbefore you rely\b|\bnot ready\b|\bat your own risk\b|"
+        r"\bnot for (production|real)\b", I),
+    "denial": re.compile(r"\bit is not the\b|\bis not (the|a|an) [^.]{0,30}\b(record|product|release|version)\b", I),
+}
+SLOGAN_WORDS = 7
+INSTRUCTION = re.compile(rf"(do not|don['’]?t|never|{'|'.join(sorted(IMPERATIVE))})\b", I)
+
+
+def caveat(text: str, where: list[int], hit) -> None:
+    """opening-caveat: the opening paragraph spends itself on limits."""
+    said = list(sentences(text))
+    limits = [(off, s) for off, s in said if LIMIT.search(s)]
+    if len(limits) >= 2 and 3 * len(limits) >= len(said):
+        hit(where[limits[0][0]], "opening-caveat",
+            f"{len(limits)} of {len(said)} sentences limit the claim: {limits[0][1]}")
+
+
+def slogan(sentence: str) -> bool:
+    """A short statement with no code, number or colon: "Nobody grants access."."""
+    s = sentence.strip().strip("*_ ")
+    if not s.endswith(".") or "``" in s or ":" in s or re.search(r"[0-9]", s):
+        return False
+    said = re.findall(WORD, s)
+    return 0 < len(said) <= SLOGAN_WORDS and said[0].lower() not in IMPERATIVE
+
+
+def rhythm(seq, hit) -> None:
+    """The paragraph rules: slogan-opener, pointer-ending, disclaimer-pile and negative-close.
+    A paragraph here is prose that is not a list item; disclaimer-pile reads list items too."""
+    runs: list[list[tuple[int, str]]] = [[]]
+    # Pointer endings by section: one is a link line, two in one section is the tell.
+    pointers: list[list[tuple[int, str]]] = [[]]
+    for i, (k, block) in enumerate(seq):
+        if k == "heading":
+            pointers.append([])
+        if k != "prose":
+            runs.append([])
+            continue
+        text, where = joined(block)
+        text = unquoted(text)
+        kinds = [name for name, pattern in DISCLAIMERS.items() if pattern.search(text)]
+        if len(kinds) >= 3:
+            hit(where[0], "disclaimer-pile", f"{', '.join(kinds)}: {text.strip()[:60]}")
+        if LIST_ITEM.match(block[0][1]):
+            runs.append([])
+            continue
+        said = list(sentences(text))
+        if len(said) >= 2 and slogan(said[0][1]):
+            runs[-1].append((where[said[0][0]], said[0][1]))
+        else:
+            runs.append([])
+        raw, raw_where = joined(block, lambda line: CODE_SPAN.sub("``", COMMENT.sub("", line)))
+        raw = unquoted(raw)
+        told = list(sentences(raw))
+        if len(told) >= 2 and POINT_TO.search(told[-1][1].strip()):
+            pointers[-1].append((raw_where[told[-1][0]], LINK.sub(r"\1", told[-1][1])))
+        last = i + 1 == len(seq) or seq[i + 1][0] == "heading"
+        if last:
+            # Pointers and instructions ("Do not post details") are not claims.
+            rest = [LINK.sub(r"\1", s) for _, s in told
+                    if not POINT_TO.search(s.strip()) and not INSTRUCTION.match(s.strip(" *_"))]
+            negative = [s for s in rest if NEGATION.search(s)]
+            count = sum(len(NEGATION.findall(s)) for s in rest)
+            if rest and 3 * len(negative) > 2 * len(rest) and count >= 3:
+                hit(where[0], "negative-close", f"{count} negations: {negative[0].strip()}")
+    for run in runs:
+        if len(run) >= 2:
+            for line, s in run:
+                hit(line, "slogan-opener", s)
+    for section in pointers:
+        if len(section) >= 2:
+            for line, s in section:
+                hit(line, "pointer-ending", s)
 
 
 def check(path: pathlib.Path, rel: str) -> list[dict]:

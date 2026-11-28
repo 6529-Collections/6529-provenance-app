@@ -44,7 +44,7 @@ contributor, and the rules below as well.
 
 - Follow [WRITING.md](docs/WRITING.md) and use the words of [glossary.md](docs/glossary.md). The
   writing check reads every Markdown page, `profile/` included. Run
-  `python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why` and read
+  `python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close` and read
   each hit.
 - Numbers come from a run, with the network, date and tool. Run a command before you write it down.
 
