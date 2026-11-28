@@ -6,6 +6,9 @@
   Presentation 3.0 Manifests and Collections from profile V1.1 records, `imageSize` reads PNG, GIF,
   WebP and JPEG sizes, and `examples/export-iiif.mjs` writes them for a live release
   ([docs/standards/iiif.md](docs/standards/iiif.md)).
+- `@6529-collections/provenance-core/linked-art`: an optional Linked Art JSON-LD export of profile
+  V1.1 records, and `examples/export-linked-art.mjs`, which exports a release from the chain and IPFS
+  ([docs/standards/linked-art.md](docs/standards/linked-art.md)).
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
 - README.md opens with what the toolkit gives the people who read and keep a record, and puts the
   live-release check first. No audit is planned for the contract or the package.

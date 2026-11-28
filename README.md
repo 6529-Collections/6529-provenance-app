@@ -79,6 +79,9 @@ then decides only where bytes come from.
 - Optionally, from `@6529-collections/provenance-core/iiif`, builds IIIF Presentation 3.0 Manifests
   and Collections from profile records: each image a record names becomes a Canvas, with the
   record's label, creators and licence beside it ([docs/standards/iiif.md](docs/standards/iiif.md)).
+- Exports an institution's records as [Linked Art](https://linked.art/) JSON-LD, the museum data
+  format built on CIDOC CRM, from its own entry point, `@6529-collections/provenance-core/linked-art`
+  ([docs/standards/linked-art.md](docs/standards/linked-art.md)).
 - Ships plain JSON test vectors in [vectors/](vectors/): inputs and expected outputs that a second
   implementation, such as the 6529-client Rust core, checks itself against.
 
@@ -212,17 +215,18 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 
 ## Repository layout
 
-| Path                           | What it holds                                                                |
-| ------------------------------ | ---------------------------------------------------------------------------- |
-| `src/`                         | The package. `src/index.ts` exports everything                               |
-| `src/abi/`                     | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json` |
-| `vectors/`                     | Shared test vectors, plain JSON                                              |
-| `test/`                        | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork |
-| `examples/`                    | The release check, and a locations file for an earlier test registry         |
-| `scripts/`                     | The ABI check and sync                                                       |
-| `profile/`                     | The draft provenance profile: specification, schemas, examples, checker      |
-| `tools/`                       | The writing check                                                            |
-| [`REVIEWING.md`](REVIEWING.md) | A reading order through the package and the profile for a reviewer           |
+| Path                           | What it holds                                                                                         |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `src/`                         | The package. `src/index.ts` exports everything but the optional exports                               |
+| `src/linkedArt/`               | The Linked Art export, entry point `/linked-art`                                                      |
+| `src/abi/`                     | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                          |
+| `vectors/`                     | Shared test vectors, plain JSON                                                                       |
+| `test/`                        | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                          |
+| `examples/`                    | The release check, the Linked Art and IIIF exports, and a locations file for an earlier test registry |
+| `scripts/`                     | The ABI check and sync                                                                                |
+| `profile/`                     | The draft provenance profile: specification, schemas, examples, checker                               |
+| `tools/`                       | The writing check                                                                                     |
+| [`REVIEWING.md`](REVIEWING.md) | A reading order through the package and the profile for a reviewer                                    |
 
 ## License
 
