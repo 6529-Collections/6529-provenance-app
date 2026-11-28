@@ -17,6 +17,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./iiif": {
+      "types": "./dist/iiif.d.ts",
+      "import": "./dist/iiif.js"
+    },
+    "./linked-art": {
+      "types": "./dist/linkedArt/index.d.ts",
+      "import": "./dist/linkedArt/index.js"
+    },
     "./vectors/*": "./vectors/*",
     "./package.json": "./package.json"
   },
