@@ -1,0 +1,11 @@
+{
+  "policy": "PRV_VOCABULARY_POLICY_V1",
+  "description": "Every agent, group and place points to a Getty or Wikidata authority record, every work and object to its token, and every accessioned entity carries an accession number.",
+  "authority": {
+    "agent": ["ulan", "wikidata"],
+    "group": ["ulan", "wikidata"],
+    "place": ["tgn", "wikidata"]
+  },
+  "token": {"kinds": ["work", "object"]},
+  "accession_number": {}
+}

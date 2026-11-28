@@ -52,6 +52,10 @@ Lines starting `not checked CODE:` are checks the checker could not run on this 
 [code](#not-checked-codes). An `expect` field in your file is ignored and noted: it applies only to
 the repository's own examples.
 
+With `--vocabulary POLICY`, lines starting `vocabulary CODE:` list what a record lacks against a
+vocabulary policy, such as an agent with no ULAN or Wikidata ID. They never change `PASS`, `FAIL` or
+the exit status ([vocabularies.md](vocabularies.md)).
+
 Every file gets `PASS` or `FAIL`, whatever it holds, and the files named after it are still
 checked. A file over the [input limit](#limits) fails with `INPUT_SIZE`. A file that is not UTF-8
 JSON, or nests too deep for Python's parser, fails with `PARSE`. A payload nested past the
@@ -166,7 +170,13 @@ failure:
    the codes of the checks the checker could not run. The self-test recomputes the file and fails
    if it differs. A second implementation can compare its own results with it.
    `python profile/tools/check.py --write-vectors` rewrites it after a deliberate change.
-9. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
+9. **Vocabulary vectors and policies.** Each form in
+   [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
+   and each policy there gives the findings it lists. The policies it marks as bad are refused, and
+   the example policies under `vocabularies/` load ([vocabularies.md](vocabularies.md)).
+10. **JSON-LD context.** `context/prv-v1.1.context.jsonld` is JSON-LD 1.1 syntax and has a term for
+    every field of the V1.1 schemas ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+11. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
    nine families have examples under both V1.0 and V1.1.
 
