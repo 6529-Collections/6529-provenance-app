@@ -69,12 +69,13 @@ E12 Production   P108 has produced    E22 Human-Made Object   "Jeanne (Spring)"
 E12 Production   P14 carried out by   E21 Person              "Édouard Manet"
 ```
 
-Extensions add classes for other fields. [CRMdig](https://cidoc-crm.org/crmdig/) adds D1 Digital
-Object, which born-digital works need.
+The CRM's extensions add classes for other fields: [CRMdig](https://cidoc-crm.org/crmdig/) adds
+D1 Digital Object, which born-digital works need.
 
-You do not write CRM yourself. Each of your record families corresponds to a CRM class, as
-[Families and CIDOC CRM classes](#families-and-cidoc-crm-classes) shows. Your records therefore carry
-what a CRM graph needs, and can join the research data of the institutions above.
+Each of your record families corresponds to a CRM class, as
+[Families and CIDOC CRM classes](#families-and-cidoc-crm-classes) shows, so you never write CRM
+yourself. Your records carry what a CRM graph needs, and can join the research data of the
+institutions above.
 
 ## Linked Art
 
