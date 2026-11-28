@@ -17,9 +17,9 @@ A FILE may be a folder; it stands for the .json files directly inside it.
 
 The self-test checks, in order:
 
-1. The generated files (profile.json, schemas/PRV_*_V1.1.schema.json) match their sources, and
-   the frozen V1.0 schemas still have the hashes the earlier Sepolia Museum profile registry
-   registered.
+1. The generated files (profile.json, schemas/PRV_*_V1.2.schema.json) match their sources, and
+   the frozen V1.0 and V1.1 schemas still have the hashes their registries registered: V1.0 the
+   earlier Sepolia Museum profile registry, V1.1 the beta.1 Sepolia registry.
 2. Every schema uses only the JSON Schema keywords this checker enforces.
 3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
    against the subject-ID rules; each digest and CID from the local copy of its content; the
@@ -834,13 +834,13 @@ def check_generated() -> list[str]:
         f = ROOT / rel
         if not f.exists() or f.read_text(encoding="utf-8") != text:
             out.append(f"{rel} is out of date; run python tools/build.py")
-    for lit, digest in build.REGISTERED_V1_0.items():
+    for lit, digest in build.REGISTERED.items():
         f = ROOT / f"schemas/{lit}.schema.json"
         got = hex0x(keccak256(rfc8785.dumps(load(f)))) if f.exists() else "missing"
         if got != digest:
             out.append(f"{f.name} is frozen but its document hash is {got}, not the registered {digest}")
         file_sha = hex0x(sha256(f.read_bytes())) if f.exists() else "missing"
-        if file_sha != build.FROZEN_V1_0_FILES[lit]:
+        if file_sha != build.FROZEN_FILES[lit]:
             out.append(f"{f.name} is frozen but its bytes changed (SHA-256 {file_sha}); a formatting edit "
                        f"keeps the registered hash, so the file's own bytes are pinned too")
     for t in PROFILE["recordTypes"]:
@@ -921,8 +921,8 @@ def check_vocabulary_vectors() -> list[str]:
     return out
 
 
-def schema_fields() -> set:
-    """Every property name the V1.1 schemas use, at any depth."""
+def schema_fields(version: str = "1.1") -> set:
+    """Every property name the schemas of one version use, at any depth."""
     names: set = set()
 
     def walk(o):
@@ -935,16 +935,16 @@ def schema_fields() -> set:
             for v in o:
                 walk(v)
 
-    for f in sorted((ROOT / "schemas").glob("PRV_*_V1.1.schema.json")):
+    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{version}.schema.json")):
         walk(load(f))
     return names
 
 
 def check_jsonld_context() -> list[str]:
-    """context/prv-v1.1.context.jsonld is a well-formed JSON-LD 1.1 context with a term for every
-    field of the V1.1 schemas (docs/json-ld.md)."""
-    return [f"JSON-LD context: {m}" for m in
-            jsonld.context_problems(load(ROOT / "context/prv-v1.1.context.jsonld"), schema_fields())]
+    """context/prv-v1.1.context.jsonld and context/prv-v1.2.context.jsonld are well-formed JSON-LD
+    1.1 contexts, each with a term for every field of its version's schemas (docs/json-ld.md)."""
+    return [f"JSON-LD context V{v}: {m}" for v in ("1.1", "1.2") for m in
+            jsonld.context_problems(load(ROOT / f"context/prv-v{v}.context.jsonld"), schema_fields(v))]
 
 
 RECORD_VECTORS = ROOT / "vectors/records.json"
@@ -1401,7 +1401,7 @@ def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
 
 def self_test() -> int:
     problems = check_generated()
-    print(f"generated files, frozen V1.0 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
+    print(f"generated files, frozen V1.0 and V1.1 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
     sepolia = [f"sepolia: {m}" for m in check_sepolia()]
     n_records = len(ONCHAIN["records"])
     print(f"Sepolia snapshot ({n_records} records, 1 schema, 3 registration calls, release 3 file index): "

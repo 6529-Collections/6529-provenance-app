@@ -208,6 +208,11 @@ describe("edtfRange", () => {
     ["2020-XX", { earliest: "2020-01", latest: "2020-12" }],
     ["2020-02-XX", { earliest: "2020-02-01", latest: "2020-02-29" }],
     ["2026-08-02T06:30:00Z", { earliest: "2026-08-02", latest: "2026-08-02" }],
+    ["2021-21", { earliest: "2021", latest: "2021" }],
+    ["2023-24", { earliest: "2023", latest: "2024-02" }],
+    ["2021-1X", { earliest: "2021-10", latest: "2021-12" }],
+    ["2021-0X", { earliest: "2021-01", latest: "2021-09" }],
+    ["2021-04-3X", { earliest: "2021-04-30", latest: "2021-04-30" }],
     ["../2001", { latest: "2001" }],
     ["2001/..", { earliest: "2001" }],
     ["not a date", {}],
@@ -245,5 +250,59 @@ describe("identifierUri", () => {
     expect(recordOf(out.xml, W0001)).toContain(
       `<lido:actorID lido:type="${LIDO_TERMS.uri}">http://vocab.getty.edu/ulan/500115493</lido:actorID>`,
     );
+  });
+});
+
+describe("toLido on profile V1.2 vocabulary terms", () => {
+  const work = records.find((r) => r.subjectId === W0001)!;
+  const classified: CatalogRecord = {
+    ...work,
+    payload: {
+      ...work.payload,
+      profile: "PRV_PROFILE_V1.2",
+      body: {
+        ...work.payload.body,
+        classified_as: ["http://vocab.getty.edu/aat/300266042"],
+        materials: ["http://vocab.getty.edu/aat/300028566"],
+        techniques: ["http://vocab.getty.edu/aat/300054641"],
+        created_by: [
+          {
+            agent: { record_type: "PRV_ENTITY", local_id: "6529NM-ART-0001" },
+            role: "artist",
+            role_classified_as: ["http://vocab.getty.edu/aat/300025103"],
+          },
+        ],
+      },
+    },
+  };
+  const x = recordOf(
+    toLido(
+      records.map((r) => (r === work ? classified : r)),
+      { registry: chain.registry },
+    ).xml,
+    W0001,
+  );
+
+  it("classifies the work by its terms", () => {
+    const workTypes = x
+      .split("<lido:objectWorkType>")
+      .slice(1)
+      .map((s) => s.split("</lido:objectWorkType>")[0]!);
+    expect(workTypes.some((t) => t.includes(">http://vocab.getty.edu/aat/300266042<"))).toBe(true);
+  });
+
+  it("lists its materials and techniques in the production", () => {
+    expect(x).toContain('<lido:termMaterialsTech lido:type="material">');
+    expect(x).toContain('<lido:termMaterialsTech lido:type="technique">');
+    expect(x).toContain(">http://vocab.getty.edu/aat/300028566<");
+    expect(x).toContain(">http://vocab.getty.edu/aat/300054641<");
+  });
+
+  it("gives the creator's role its term", () => {
+    const roles = x
+      .split("<lido:roleActor>")
+      .slice(1)
+      .map((s) => s.split("</lido:roleActor>")[0]!);
+    expect(roles.some((t) => t.includes(">http://vocab.getty.edu/aat/300025103<"))).toBe(true);
   });
 });

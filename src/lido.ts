@@ -145,6 +145,8 @@ interface Actor {
   ref: ProfileRef;
   agent: CatalogRecord | undefined;
   roles: string[];
+  /** V1.2 vocabulary terms for the roles, such as Getty AAT URIs. */
+  roleTerms: string[];
   /** Names the agent whatever the reference's form: `RecordCatalog.refKey`. */
   key: string;
 }
@@ -166,8 +168,32 @@ function eventActor(a: Actor, ctx: Ctx, lang: string): XmlElement {
           : el(lido("nameActorSet"), undefined, el(lido("appellationValue"), undefined, name)),
       ),
       a.roles.map((role) => concept("roleActor", undefined, role)),
+      a.roleTerms.map((uri) => concept("roleActor", uri, undefined)),
     ),
   );
+}
+
+/** A V1.2 list of vocabulary term URIs, such as `classified_as`; empty when absent or not a list. */
+function terms(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((t): t is string => typeof t === "string") : [];
+}
+
+/** The distinct V1.2 terms that a body field holds across the records of one thing. */
+function termsOf(things: CatalogRecord[], field: string): string[] {
+  return [...new Set(things.flatMap((t) => terms(t.payload.body[field])))];
+}
+
+/** The production's materials and techniques (V1.2), as LIDO's `eventMaterialsTech`. */
+function materialsTech(things: CatalogRecord[]): XmlElement | undefined {
+  const term = (type: string) => (uri: string) =>
+    el(lido("termMaterialsTech"), { "lido:type": type }, identifier("conceptID", uri, LIDO_TERMS.uri));
+  const items = [
+    ...termsOf(things, "materials").map(term("material")),
+    ...termsOf(things, "techniques").map(term("technique")),
+  ];
+  return items.length === 0
+    ? undefined
+    : el(lido("eventMaterialsTech"), undefined, el(lido("materialsTech"), undefined, items));
 }
 
 function dateSet(display: string, range: { earliest?: string; latest?: string }): XmlElement {
@@ -188,14 +214,27 @@ function dateSet(display: string, range: { earliest?: string; latest?: string })
 /** Creators from the entities' `body.created_by` and from `created_by` relations, merged by agent. */
 function creators(things: CatalogRecord[], ctx: Ctx): Actor[] {
   const byKey = new Map<string, Actor>();
-  const add = (ref: ProfileRef, from: CatalogRecord, role: string | undefined): void => {
+  const add = (
+    ref: ProfileRef,
+    from: CatalogRecord,
+    role: string | undefined,
+    roleTerms: string[] = [],
+  ): void => {
     const key = ctx.catalog.refKey(ref, from);
-    const seen = byKey.get(key) ?? { ref, agent: ctx.catalog.resolve(ref, from), roles: [], key };
+    const seen = byKey.get(key) ?? {
+      ref,
+      agent: ctx.catalog.resolve(ref, from),
+      roles: [],
+      roleTerms: [],
+      key,
+    };
     if (role !== undefined && !seen.roles.includes(role)) seen.roles.push(role);
+    for (const t of roleTerms) if (!seen.roleTerms.includes(t)) seen.roleTerms.push(t);
     byKey.set(key, seen);
   };
   for (const t of things) {
-    for (const c of (t.payload.body["created_by"] as AgentRole[] | undefined) ?? []) add(c.agent, t, c.role);
+    for (const c of (t.payload.body["created_by"] as AgentRole[] | undefined) ?? [])
+      add(c.agent, t, c.role, terms(c.role_classified_as));
     for (const rel of ctx.catalog.relations("created_by", "source", t)) {
       const target = rel.payload.body["target"] as ProfileRef;
       const qualifier = rel.payload.body["qualifier"] as { role?: unknown } | undefined;
@@ -221,6 +260,7 @@ function decidedBy(decision: CatalogRecord, ctx: Ctx): Actor[] {
     ref: d.agent,
     agent: ctx.catalog.resolve(d.agent, decision),
     roles: [d.role],
+    roleTerms: terms(d.role_classified_as),
     key: ctx.catalog.refKey(d.agent, decision),
   }));
 }
@@ -234,7 +274,8 @@ function eventWrap(
   const sets: XmlElement[] = [];
   const made = creators(things, ctx);
   const date = work.payload.body["date"] as string | undefined;
-  if (made.length > 0 || date !== undefined) {
+  const madeOf = materialsTech(things);
+  if (made.length > 0 || date !== undefined || madeOf !== undefined) {
     sets.push(
       el(
         lido("eventSet"),
@@ -245,6 +286,7 @@ function eventWrap(
           concept("eventType", LIDO_TERMS.production, "Production", "en"),
           made.map((a) => eventActor(a, ctx, lang)),
           date !== undefined && dateSet(date, edtfRange(date)),
+          madeOf,
         ),
       ),
     );
@@ -403,6 +445,9 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
     else if (i.scheme === "caip19")
       published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "CAIP-19"));
   }
+  // V1.2: the institution's own classification of the work.
+  for (const uri of termsOf(things, "classified_as"))
+    workTypes.push(concept("objectWorkType", uri, undefined));
   if (workTypes.length === 0) workTypes.push(concept("objectWorkType", undefined, p.kind));
   const asserted = (p as { assertion?: { asserted_by?: AgentRole[] } }).assertion?.asserted_by?.[0];
   const source = asserted === undefined ? undefined : ctx.catalog.resolve(asserted.agent, work);

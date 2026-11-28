@@ -709,6 +709,124 @@
           "VOCAB_LICENCE"
         ]
       ]
+    },
+    {
+      "name": "classification and classified roles (V1.2)",
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "classification": {
+          "work": [
+            "aat"
+          ],
+          "agent": [
+            "aat",
+            "wikidata"
+          ]
+        },
+        "roles": {
+          "artist": "300025103"
+        }
+      },
+      "payloads": [
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W1"
+          },
+          "body": {
+            "label": {
+              "en": "A classified work"
+            },
+            "classified_as": [
+              "http://vocab.getty.edu/aat/300133025"
+            ],
+            "created_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "A1"
+                },
+                "role": "artist",
+                "role_classified_as": [
+                  "http://vocab.getty.edu/aat/300025103"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W2"
+          },
+          "body": {
+            "label": {
+              "en": "A work classified only by another vocabulary"
+            },
+            "classified_as": [
+              "https://example.org/terms/generative"
+            ],
+            "created_by": [
+              {
+                "agent": {
+                  "record_type": "PRV_ENTITY",
+                  "local_id": "A1"
+                },
+                "role": "artist",
+                "role_classified_as": [
+                  "http://vocab.getty.edu/aat/300024987"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "local_id": "A1"
+          },
+          "body": {
+            "label": {
+              "en": "An agent classified by Wikidata"
+            },
+            "classified_as": [
+              "http://www.wikidata.org/entity/Q483501"
+            ]
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "local_id": "W3"
+          },
+          "body": {
+            "label": {
+              "en": "A malformed AAT term"
+            },
+            "classified_as": [
+              "http://vocab.getty.edu/aat/300133025"
+            ],
+            "materials": [
+              "https://vocab.getty.edu/aat/software"
+            ]
+          }
+        }
+      ],
+      "expect": [
+        [],
+        [
+          "VOCAB_CLASSIFICATION",
+          "VOCAB_ROLE"
+        ],
+        [],
+        [
+          "VOCAB_ID_SHAPE"
+        ]
+      ]
     }
   ],
   "bad_policies": [
@@ -810,6 +928,37 @@
         }
       },
       "error": "token"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "classification": {
+          "painting": [
+            "aat"
+          ]
+        }
+      },
+      "error": "not a PRV_ENTITY kind"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "classification": {
+          "work": [
+            "ulan"
+          ]
+        }
+      },
+      "error": "classification.work"
+    },
+    {
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "classification": {
+          "work": []
+        }
+      },
+      "error": "classification.work"
     }
   ]
 }

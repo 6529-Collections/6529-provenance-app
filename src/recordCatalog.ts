@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The record model the LIDO and PREMIS exports read: profile V1.1 payloads, each with the chain facts
+// The record model the LIDO and PREMIS exports read: profile V1.1 and V1.2 payloads, each with the chain facts
 // of the version it came from, and an index that resolves the references between them. The package
 // never imports the profile, so the payload types here hold only the fields the exports use.
 import type { Address, Hex } from "viem";
@@ -30,6 +30,8 @@ export type ProfileRef = string | LocalRef | ChainRef;
 export interface AgentRole {
   agent: ProfileRef;
   role: string;
+  /** V1.2: vocabulary terms for the role, such as a Getty AAT URI. */
+  role_classified_as?: string[];
 }
 
 /** A file a record names by content: `body.media[].content` in `PRV_ENTITY`. */
@@ -41,7 +43,7 @@ export interface ContentRef {
   canonicalization: string;
 }
 
-/** The fields of a profile V1.1 payload the exports read. Other fields are carried and ignored. */
+/** The fields of a profile V1.1 or V1.2 payload the exports read. Other fields are carried and ignored. */
 export interface ProfileRecord {
   profile: string;
   record_type: string;
@@ -301,14 +303,26 @@ function edtfBound(text: string, side: "low" | "high"): string | undefined {
     digits.includes("X") ? (side === "low" ? digits.replace(/X/g, low) : digits.replace(/X/g, high)) : digits;
   const year = `${m[1]}${fill(m[2]!, "0", "9")}`;
   if (m[3] === undefined) return year;
-  const month = m[3] === "XX" ? (side === "low" ? "01" : "12") : fill(m[3], "0", "9");
+  // A season, 21 to 24 in the month's place (profile V1.2), fixes no months, since they depend on
+  // the hemisphere: its range is its year, and winter's runs on to the next February.
+  if (/^2[1-4]$/.test(m[3])) {
+    if (m[4] !== undefined) return undefined;
+    if (side === "low" || m[3] !== "24") return year;
+    const next = Number(year) + 1;
+    return `${next < 0 ? "-" : ""}${String(Math.abs(next)).padStart(4, "0")}-02`;
+  }
+  // An unspecified digit widens the month and day to the calendar's limits, never past them.
+  const month = String(
+    Math.min(12, Math.max(1, Number(m[3] === "XX" ? (side === "low" ? "01" : "12") : fill(m[3], "0", "9")))),
+  ).padStart(2, "0");
   if (m[4] === undefined) return `${year}-${month}`;
-  const day =
-    m[4] === "XX"
-      ? side === "low"
-        ? "01"
-        : String(daysIn(Number(year), Number(month))).padStart(2, "0")
-      : fill(m[4], "0", "9");
+  const last = daysIn(Number(year), Number(month));
+  const day = String(
+    Math.min(
+      last,
+      Math.max(1, Number(m[4] === "XX" ? (side === "low" ? "01" : String(last)) : fill(m[4], "0", "9"))),
+    ),
+  ).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 

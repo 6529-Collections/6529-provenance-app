@@ -25,6 +25,8 @@ export type ProfileRef = string | RecordRef | SubjectRef;
 export interface AgentRole {
   agent: ProfileRef;
   role: string;
+  /** V1.2: vocabulary terms for the role, such as a Getty AAT URI. */
+  role_classified_as?: string[];
 }
 
 export interface ContentRef {

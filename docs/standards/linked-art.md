@@ -104,7 +104,13 @@ Every document also has:
   becomes an `equivalent` URI.
 - EDTF dates as a TimeSpan in the creation, the event or the right. `begin_of_the_begin` and
   `end_of_the_end` are the outer limits of what the date can mean, and the TimeSpan's Name keeps the
-  date as written, qualifier included: `1938-11~` spans 1 to 30 November 1938.
+  date as written, qualifier included: `1938-11~` spans 1 to 30 November 1938. A season fixes no
+  months, since they depend on the hemisphere: `2021-21`, spring 2021, spans the year 2021, and a
+  winter, `24`, runs on to the end of the next February.
+- A V1.2 record's vocabulary terms. `classified_as` joins the kind's Type in `classified_as`.
+  `materials` becomes `made_of` on a `HumanMadeObject`, one `Material` per term. `techniques`
+  becomes the creation's `technique`. A role's `role_classified_as` classifies that agent's part of
+  the creation, next to the profile's term for the role.
 - The profile's kinds, roles, outcomes and identifier schemes as Types under
   `https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/`, such as
   `families/PRV_ENTITY.md#kind-work`. The `termBase` option moves them. The fragment names the term;

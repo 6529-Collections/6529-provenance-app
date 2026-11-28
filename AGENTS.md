@@ -41,8 +41,9 @@ contributor, and the rules below as well.
   the exact bytes of the schemas and spec pages, so Prettier skips `profile/`.
 - `profile/schemas/PRV_*_V1.0.schema.json`, `profile/schemas/PRV_*_V1.1.schema.json` and
   `profile/docs/canonicalization/*.md` are frozen: Sepolia registries registered their hashes, and a
-  registration cannot change. A change to a registered schema gets a new literal, such as `_V1.3`;
-  `check.py` fails if a frozen file changes.
+  registration cannot change. The beta.1 registry has registered the V1.2 schemas too, so
+  `build.py` pins their hashes and bytes: a source change that alters a V1.2 file fails `check.py`.
+  A change to a registered schema gets a new literal, such as `_V1.3`.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
 
 ## Rules for text

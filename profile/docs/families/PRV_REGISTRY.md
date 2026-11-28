@@ -1,8 +1,8 @@
 # PRV_REGISTRY
 
 A `PRV_REGISTRY` record is the registry declaration: who runs the registry and how to read it. The
-schema is `PRV_REGISTRY_V1.1`, which the Sepolia Museum registry's declaration follows. The
-earlier Sepolia Museum profile registry's declaration follows `PRV_REGISTRY_V1.0`.
+schema is `PRV_REGISTRY_V1.2`. The Sepolia Museum registry's declaration follows
+`PRV_REGISTRY_V1.1`, and the earlier Sepolia Museum profile registry's follows `PRV_REGISTRY_V1.0`.
 
 The only kind is `declaration`.
 
@@ -18,7 +18,7 @@ Each registry has one subject, with local ID `declaration`. A new version replac
 | `registry` | yes | This registry, as a CAIP-10 account ID. The checker compares it with the registry the version is read from. |
 | `ns` | yes | The subject namespace. Equals `subject.ns`. |
 | `subject_derivation` | yes | `v1` ([subject-ids.md](../subject-ids.md)) |
-| `profile_version` | yes | `PRV_PROFILE_V1.1` (`PRV_PROFILE_V1.0` under the V1.0 schema) |
+| `profile_version` | yes | `PRV_PROFILE_V1.2`, the version the declaration follows (`PRV_PROFILE_V1.1` and `PRV_PROFILE_V1.0` under the earlier schemas) |
 | `label_lang` | yes | The language of the registry's on-chain labels, which carry no language tag |
 | `keys` | no | Which owner and publisher keys belong to which agents |
 | `aliases` | no | The institution's own record types, each mapped to a family, a kind and its subject prefix |

@@ -12,7 +12,8 @@ export interface LinkedArtTimeSpan {
 }
 
 // One EDTF date as the profile's `edtf` schema pattern allows it: a year of four digits (with an
-// optional minus), month and day, a UTC time, X for an unspecified digit, and a ?, ~ or % qualifier.
+// optional minus), month or season and day, a UTC time, X for an unspecified digit, and a ?, ~ or %
+// qualifier.
 const DATE =
   /^(-?)([0-9X]{4})(?:-([0-9X]{2})(?:-([0-9X]{2})(?:T([0-2][0-9]:[0-5][0-9]:[0-6][0-9])Z)?)?)?([?~%]?)$/;
 
@@ -33,6 +34,18 @@ function bounds(edtf: string): { begin: string; end: string } | undefined {
   const lowY = neg * Number(y!.replace(/X/g, "0"));
   const highY = neg * Number(y!.replace(/X/g, "9"));
   const [firstY, lastY] = neg < 0 ? [highY, lowY] : [lowY, highY];
+  // A season, 21 to 24 in the month's place (profile V1.2), names part of a year without its months,
+  // which depend on the hemisphere. Its outer bounds are its year; winter runs on to the end of the
+  // next February.
+  if (mo !== undefined && /^2[1-4]$/.test(mo)) {
+    if (d !== undefined) return undefined;
+    const endY = mo === "24" ? lastY + 1 : lastY;
+    const endM = mo === "24" ? 2 : 12;
+    return {
+      begin: `${year(firstY)}-01-01T00:00:00Z`,
+      end: `${year(endY)}-${pad(endM, 2)}-${pad(daysIn(endY, endM), 2)}T23:59:59Z`,
+    };
+  }
   let firstM = 1;
   let lastM = 12;
   if (mo !== undefined) {

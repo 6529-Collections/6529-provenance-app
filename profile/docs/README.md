@@ -2,7 +2,7 @@
 
 Profile v1 gives every record in a `ProvenanceRegistry` a family, a JSON payload a reader can
 check against the registry's version, and a subject ID anyone can derive. Its current schemas are
-the nine `PRV_*_V1.1`. It is a draft for review. The registry it builds on is not audited and
+the nine `PRV_*_V1.2`. It is a draft for review. The registry it builds on is not audited and
 runs only on Sepolia as a test.
 
 ## Pages
@@ -52,9 +52,27 @@ departs from the proposal at nine points:
 | References as a registry reference or a URI | Also a subject reference `{record_type, local_id}` inside one registry | Most references point inside the same registry, and a reader derives the ID. A signed statement is read outside its registry, so from V1.1 it names its referent by registry and subject ID ([attestations.md](attestations.md)) |
 | No canonicalization aliases | `canonicalization_aliases` in the declaration | The Sepolia registry's `LF_NORMALIZED` is `RAW_BYTES_LF` under another literal |
 
+## V1.2
+
+V1.2 is the current draft. Its nine schemas, `PRV_*_V1.2`, add optional vocabulary terms and
+state EDTF dates exactly. A V1.1 record stays valid under its own schema, and every new field is
+optional:
+
+| V1.1 | V1.2 | Why |
+| --- | --- | --- |
+| An entity's kind, and every agent's role, are the profile's own words | An entity can also carry `classified_as`, `materials` and `techniques`, and every agent role `role_classified_as`, as vocabulary terms such as Getty AAT URIs ([core.md](core.md#vocabulary-terms)) | A museum describes work types, materials and roles in the terms its collection system and Linked Art already use |
+| Any two digits or `X` as an EDTF month or day | A month from 01 to 12, a day from 01 to 31, `X` digits, and the seasons 21 to 24 ([core.md](core.md#times)) | `2021-13` is no date, and `2021-21`, spring 2021, is |
+| `profile` and a declaration's `profile_version` are `PRV_PROFILE_V1.1` | `PRV_PROFILE_V1.2` | The payload says which version it follows |
+
+No registry has registered the V1.2 schemas yet, so no registry can take V1.2 records yet. A
+registry that takes them registers the nine V1.2 schemas with its owner account; its record types
+and canonicalizations stay as registered. Its declaration then names `PRV_PROFILE_V1.2` in a new
+version, so a reader knows the newest version the registry publishes.
+
 ## V1.1
 
-V1.1 is the current draft. Its nine schemas, `PRV_*_V1.1`, change seven things from V1.0:
+V1.1 is registered on the Sepolia Museum registry, which holds the catalog as V1.1 records. Its
+nine schemas, `PRV_*_V1.1`, change seven things from V1.0:
 
 | V1.0 | V1.1 | Why |
 | --- | --- | --- |
@@ -72,7 +90,8 @@ and the Sepolia records meet them.
 
 The earlier Sepolia Museum profile registry `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e`
 registered the nine V1.0 schemas, and its 589 records follow them. A registration cannot change, so the V1.0 schema files stay as registered, `tools/check.py`
-fails if one changes, and the checker reads V1.0 records under their own schemas. A registered
+fails if one changes, and the checker reads V1.0 records under their own schemas. The V1.1
+schema files are frozen the same way, because the Sepolia Museum registry registered them. A registered
 hash covers a document's RFC 8785 bytes, which an edit to whitespace or member order keeps, so the
 checker pins each V1.0 file's own bytes by SHA-256 as well. The rules that
 need no schema change hold for both versions: a declaration's trust policy counts only from the
