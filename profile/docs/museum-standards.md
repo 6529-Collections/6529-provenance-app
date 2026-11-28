@@ -345,7 +345,7 @@ are language maps, as the profile's are:
 Your entity's `media` lists its files by CID, SHA-256, size and media type, with a role that tells
 the work from its documentation. That is what a manifest's canvases need: once a tool builds the
 manifest, any IIIF viewer shows your works with deep zoom and side-by-side comparison. The profile
-has no IIIF field, and no tool here builds one.
+has no IIIF field, and no 6529 Provenance tool builds one yet.
 
 ## EDTF
 
