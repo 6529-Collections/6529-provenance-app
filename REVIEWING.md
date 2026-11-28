@@ -42,7 +42,7 @@ Read the rows below in order. Each one names the page or file that owns a fact.
 
 One Sepolia test registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of contract
 `v1.0.0-beta.1`, runs the profile and holds the 6529 Network Museum's catalog as 589 profile V1.1
-records
+records. It has registered the V1.2 schemas too
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of that
 release from the chain and IPFS

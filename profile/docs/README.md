@@ -64,10 +64,12 @@ optional:
 | Any two digits or `X` as an EDTF month or day | A month from 01 to 12, a day from 01 to 31, `X` digits, and the seasons 21 to 24 ([core.md](core.md#times)) | `2021-13` is no date, and `2021-21`, spring 2021, is |
 | `profile` and a declaration's `profile_version` are `PRV_PROFILE_V1.1` | `PRV_PROFILE_V1.2` | The payload says which version it follows |
 
-No registry has registered the V1.2 schemas yet, so no registry can take V1.2 records yet. A
-registry that takes them registers the nine V1.2 schemas with its owner account; its record types
-and canonicalizations stay as registered. Its declaration then names `PRV_PROFILE_V1.2` in a new
-version, so a reader knows the newest version the registry publishes.
+The Sepolia Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, registered the nine
+V1.2 schemas on 28 November 2026 in one Safe transaction
+([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f), block 12,233,078), so it can take V1.2 records. Its record types
+and canonicalizations stay as registered. Its declaration still names `PRV_PROFILE_V1.1`, the
+version of the records it holds; a later version of the declaration names `PRV_PROFILE_V1.2` once
+the registry publishes V1.2 records.
 
 ## V1.1
 

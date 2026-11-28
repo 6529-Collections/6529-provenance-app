@@ -8,8 +8,12 @@
 
 The V1.0 and V1.1 schema files are frozen, not generated. The earlier Sepolia Museum profile
 registry registered each V1.0 schema by its hash, and the beta.1 Sepolia registry registered each
-V1.1 schema; a registration cannot change (rule REG-3). Their bytes must keep the hashes in
-REGISTERED; `tools/check.py` fails if one changes. A change to a schema gets a new literal instead.
+V1.1 schema; a registration cannot change (rule REG-3). The beta.1 registry has registered the V1.2
+schemas too, in transaction
+0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f, so they are generated and
+pinned: a source change that alters a V1.2 file fails the check. Every registered file must keep
+the hashes in REGISTERED; `tools/check.py` fails if one changes. A change to a schema gets a new
+literal instead.
 
 Run it after changing a source. `tools/check.py` fails when a generated file is out of date.
 Standard library and rfc8785 only."""
@@ -82,14 +86,42 @@ FROZEN_V1_1_FILES = {
     "PRV_DOCUMENT_V1.1": "0x873b6d4c5939d4c2e7a87f43e4212a97c060caa6f4a897769b282a6b14f65759",
     "PRV_ATTESTATION_V1.1": "0xef722bf4d417448ae07423387629509e35ff52328f309e9a922125df62096b5e",
 }
-# Every frozen schema: its registered document hash, its file's SHA-256, the profile it belongs to
-# and where it was registered.
-REGISTERED = {**REGISTERED_V1_0, **REGISTERED_V1_1}
-FROZEN_FILES = {**FROZEN_V1_0_FILES, **FROZEN_V1_1_FILES}
+# The Keccak-256 of each V1.2 schema document's RFC 8785 bytes, as the beta.1 Sepolia registry
+# registered it in transaction 0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f
+# (block 12,233,078). V1.2 is the current draft, so build_schemas still writes these files; the
+# hashes below pin what it writes.
+REGISTERED_V1_2 = {
+    "PRV_REGISTRY_V1.2": "0x4341d46fc7469cb47251e1f2fb489c7d300e94cb4979e175c0bf0c0c88c42530",
+    "PRV_ENTITY_V1.2": "0xa3d3f28888769091609f21c01b83905c3c661e82fd5e4758bf4a89b912bfbc32",
+    "PRV_RELATION_V1.2": "0xd64136d81eadbf3d7483ba72c6fc906fb4e40933452ecc0a83c11dc3031b86f9",
+    "PRV_EVENT_V1.2": "0x3dc5f1d3afbde7c2b2955b9a1f6a36e574223aec1578fbd16d4d1dccabf463be",
+    "PRV_DECISION_V1.2": "0x7d5f37738462ea273b44557594fe557741e89e13b5ba80eafa973a5ab6eae272",
+    "PRV_OBSERVATION_V1.2": "0x5424f6766250311c5cf8e8765ca958788522fccdc3db005e2f1389cb6b554e27",
+    "PRV_RIGHTS_V1.2": "0x6796fba18ac09175aaf69d74356c1d680ad5183952e2dbe751404a06299270f5",
+    "PRV_DOCUMENT_V1.2": "0x45a259df8380cca64f00a7f304f23bf6ffa288ada8f4b3121e0c5d0d3b7634fd",
+    "PRV_ATTESTATION_V1.2": "0x02810d6ed473358ab187e1a2ca32516217ac1c55b306e061a3779846bf8320ab",
+}
+FROZEN_V1_2_FILES = {
+    "PRV_REGISTRY_V1.2": "0x182bb20350eb3c0db5c683f74db0623bb29ac08739f01dc40414a56999ae49a7",
+    "PRV_ENTITY_V1.2": "0xd7f9e50910f0b0595d473ace9bee3754f95ce34b517fa25f317b79459ed1c3f1",
+    "PRV_RELATION_V1.2": "0x32773348ad1cf066a9be6e2e628a0d61a95496d98d7da22d44a0139cca52b0f1",
+    "PRV_EVENT_V1.2": "0xa8cd408a45e47783efc43aecb594916eb31f98950979297a1357ef6f4cbb483c",
+    "PRV_DECISION_V1.2": "0x4216819d3f09d097609dd89366bf2f5565292669483c1bcab5869e9a3e5233ab",
+    "PRV_OBSERVATION_V1.2": "0x7830abc0c129755847cb35229cb8a1b7f628dc15cfd5bad2e7de93734d82bd87",
+    "PRV_RIGHTS_V1.2": "0x2f90d5dd2669d28fc00659701ba82b2ce5d46f3fc0fb0fb447f8a9b04d61e7ce",
+    "PRV_DOCUMENT_V1.2": "0xef8f754a1aa92730c0f71423089114f65bb8ca254ef25be9f8258b9c02fdfa0b",
+    "PRV_ATTESTATION_V1.2": "0xee2a471ededdc0a29389a3aad790d47ec40fc93f251d0ae2167ed1403504c3ea",
+}
+# Every registered schema: its registered document hash, its file's SHA-256, the profile it belongs
+# to and where it was registered.
+REGISTERED = {**REGISTERED_V1_0, **REGISTERED_V1_1, **REGISTERED_V1_2}
+FROZEN_FILES = {**FROZEN_V1_0_FILES, **FROZEN_V1_1_FILES, **FROZEN_V1_2_FILES}
 FROZEN_PROFILE = {**{lit: "PRV_PROFILE_V1.0" for lit in REGISTERED_V1_0},
-                  **{lit: "PRV_PROFILE_V1.1" for lit in REGISTERED_V1_1}}
+                  **{lit: "PRV_PROFILE_V1.1" for lit in REGISTERED_V1_1},
+                  **{lit: "PRV_PROFILE_V1.2" for lit in REGISTERED_V1_2}}
 FROZEN_STATUS = {**{lit: "frozen: registered on the Sepolia Museum profile registry" for lit in REGISTERED_V1_0},
-                 **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_1}}
+                 **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_1},
+                 **{lit: "current draft; frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_2}}
 CANONICALIZATIONS = {
     "RFC8785_JCS": "docs/canonicalization/RFC8785_JCS.md",
     "RAW_BYTES_LF": "docs/canonicalization/RAW_BYTES_LF.md",
@@ -140,9 +172,12 @@ def lf_bytes(path: pathlib.Path) -> bytes:
 
 
 def frozen_schemas() -> dict[str, dict]:
-    """The V1.0 and V1.1 schema documents, read from their frozen files."""
+    """The registered schema documents of earlier versions, read from their frozen files. The
+    current version's registered schemas come from build_schemas instead."""
     out = {}
     for lit in REGISTERED:
+        if lit.endswith(f"_V{CURRENT}"):
+            continue
         out[lit] = json.loads((ROOT / f"schemas/{lit}.schema.json").read_text(encoding="utf-8"))
     return out
 

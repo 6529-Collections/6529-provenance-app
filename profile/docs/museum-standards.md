@@ -3,8 +3,9 @@
 6529 Provenance supports the cataloging conventions museums already share, all of them optional. A
 work can carry your accession number and its token. An artist or a place can carry a Getty ULAN,
 TGN or Wikidata ID, which helps readers find the same person or place across museum and library
-collections. Under profile V1.2, a work's type, materials and techniques and a creator's role can
-carry Getty AAT terms, and dates can use EDTF, seasons included. Labels can carry BCP 47 language
+collections. Under profile V1.2, which the beta.1 Sepolia registry has registered, a work's type,
+materials and techniques and a creator's role can carry Getty AAT terms, and dates can use EDTF,
+seasons included. Labels can carry BCP 47 language
 tags. Because these names are shared, records connect to Getty and Wikidata data, and the toolkit's
 optional exports write a registry as Linked Art, LIDO, PREMIS or IIIF.
 
@@ -43,8 +44,8 @@ subject ID always derives from the ID the institution minted, and external IDs g
 because an external ID can turn out wrong or move. It is the same rule that keeps a museum from
 reusing an accession number.
 
-The 6529 Network Museum's catalog lists 26 accession numbers and 21 CAIP-19 tokens. It lists no
-ULAN or Wikidata ID yet.
+The 6529 Network Museum's catalog lists 26 accession numbers and 21 CAIP-19 tokens, and no ULAN or
+Wikidata ID.
 
 ## CIDOC CRM
 
@@ -108,8 +109,9 @@ this object:
 
 The toolkit's optional [Linked Art export](../../docs/standards/linked-art.md), `exportLinkedArt`
 from `@6529-collections/provenance-core/linked-art`, turns each work, object, artist, collection,
-text and decision in profile V1.1 records into a document like this one. Every document cites the
-registry record it came from, so a reader can check each statement against the chain.
+text and decision in profile V1.1 and V1.2 records into a document like this one. A V1.2 record's
+terms become `classified_as`, `made_of` and `technique`. Every document cites the registry record it
+came from, so a reader can check each statement against the chain.
 
 ## Families and CIDOC CRM classes
 
@@ -249,7 +251,8 @@ An abbreviated record:
 
 The toolkit's optional [LIDO export](../../docs/standards/lido.md), `toLido` from
 `@6529-collections/provenance-core/lido`, writes one such record per work, with its title, token,
-creators, accession, rights and images from profile V1.1 records. A museum can then send its
+creators, accession, rights and images from profile V1.1 and V1.2 records. A V1.2 record's terms
+become LIDO's work types, materials and techniques, and actor roles. A museum can then send its
 registry to the portals that take LIDO without keeping a second catalog. Its
 [field mapping](../../docs/standards/lido.md#field-mapping) leaves out exhibitions, condition
 reports and texts, which LIDO would hold in its relation sections.
@@ -338,7 +341,7 @@ are language maps, as the profile's are:
 
 The toolkit's optional [IIIF module](../../docs/standards/iiif.md), `buildIiif` from
 `@6529-collections/provenance-core/iiif`, builds those manifests and collections from profile V1.1
-records. Each image a record names becomes a canvas painted from its IPFS CID through a gateway,
+and V1.2 records. Each image a record names becomes a canvas painted from its IPFS CID through a gateway,
 with the record's label, creators, identifiers and licence beside it. Any IIIF viewer can then show
 the works with deep zoom and side-by-side comparison.
 

@@ -8,9 +8,10 @@ MultiSend. It sends nothing, reads no chain and holds no key.
     python tools/bootstrap.py --skip RFC8785_JCS
     python tools/bootstrap.py --schema-version 1.1   # the frozen V1.1 schemas instead of V1.2
 
-By default it registers the current draft's schemas, PRV_*_V1.2. The frozen V1.0 and V1.1 schemas
-are the ones earlier registries registered: V1.0 the earlier Sepolia Museum profile registry, V1.1
-the beta.1 Sepolia registry. A registry needs them only to hold records of those versions.
+By default it registers the current draft's schemas, PRV_*_V1.2, which the beta.1 Sepolia
+registry has registered. The frozen V1.0 and V1.1 schemas are the ones earlier registrations used:
+V1.0 the earlier Sepolia Museum profile registry, V1.1 the beta.1 Sepolia registry. A registry needs
+them only to hold records of those versions.
 
 A literal already registered on the target registry makes its call revert, and the whole Safe
 transaction with it (rule REG-3), so pass `--skip` for each literal the registry holds. Read the

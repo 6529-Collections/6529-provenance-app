@@ -8,11 +8,11 @@ the registry pin are unchanged from 0.3.1, and the main entry point's functions 
 signatures.
 
 - `@6529-collections/provenance-core/iiif`, an optional entry point: `buildIiif` builds IIIF
-  Presentation 3.0 Manifests and Collections from profile V1.1 records, `imageSize` reads PNG, GIF,
+  Presentation 3.0 Manifests and Collections from profile records, `imageSize` reads PNG, GIF,
   WebP and JPEG sizes, and `examples/export-iiif.mjs` writes them for a live release
   ([docs/standards/iiif.md](docs/standards/iiif.md)).
 - `@6529-collections/provenance-core/linked-art`: an optional Linked Art JSON-LD export of profile
-  V1.1 records, and `examples/export-linked-art.mjs`, which exports a release from the chain and IPFS
+  records, and `examples/export-linked-art.mjs`, which exports a release from the chain and IPFS
   ([docs/standards/linked-art.md](docs/standards/linked-art.md)).
 - Optional LIDO 1.1 and PREMIS 3 exports, `toLido` and `toPremis`, from the entry points
   `@6529-collections/provenance-core/lido` and `/premis`, with `examples/export-lido.mjs` and
@@ -44,7 +44,6 @@ signatures.
   terms: Linked Art's `classified_as`, `made_of` and `technique`, LIDO's `objectWorkType`,
   `eventMaterialsTech` and `roleActor` concepts, and IIIF `metadata`. Both EDTF readers take a
   season, which spans its year, and the LIDO range clamps an `X` month or day to the calendar.
-
 - The nine `PRV_*_V1.2` schemas add optional vocabulary terms: `classified_as`, `materials` and
   `techniques` on an entity, and `role_classified_as` on every agent role. A Getty AAT term is
   `http://vocab.getty.edu/aat/` and its numeric ID; another vocabulary's term is any `http` or
@@ -56,7 +55,11 @@ signatures.
 - The vocabulary checks take a `classification` policy (`VOCAB_CLASSIFICATION`), check a classified
   role against its AAT concept, and check every term's shape. `context/prv-v1.2.context.jsonld`
   maps the new fields to CIDOC CRM. `tools/bootstrap.py` registers the V1.2 schemas by default.
-- No registry has registered V1.2 yet. Its schema documents hash as follows:
+- The beta.1 Sepolia registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, registered the nine V1.2
+  schemas by hash and CID on 28 November 2026, in one Safe transaction
+  ([`0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f),
+  block 12,233,078, 8,175,156 gas); it now holds 18 schemas. `tools/build.py` pins their hashes
+  and bytes as it pins V1.1's. The documents are pinned on 6529's IPFS, and hash as follows:
 
 | Schema                 | Document hash (Keccak-256 of the RFC 8785 bytes)                     | Raw CID                                                       | Bytes |
 | ---------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- | ----: |
