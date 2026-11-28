@@ -17,6 +17,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./lido": {
+      "types": "./dist/lido.d.ts",
+      "import": "./dist/lido.js"
+    },
+    "./premis": {
+      "types": "./dist/premis.d.ts",
+      "import": "./dist/premis.js"
+    },
     "./vectors/*": "./vectors/*",
     "./package.json": "./package.json"
   },

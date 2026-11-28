@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from "node:fs";
+import { keccak256 } from "viem";
+import { describe, expect, it } from "vitest";
+import { cidToString, rawCidV1 } from "../src/cid.js";
+import * as core from "../src/index.js";
+import { LIDO_TERMS, toLido } from "../src/lido.js";
+import { type CatalogRecord, edtfRange, identifierUri } from "../src/recordCatalog.js";
+import { escapeAttr, escapeText } from "../src/xml.js";
+import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
+
+const GATEWAY = "https://media.6529.io/ipfs/";
+const { records, bytes } = loadRecords();
+const lido = toLido(records, { registry: chain.registry, gateway: GATEWAY });
+
+/** The `lido:lido` element of a subject, as text. */
+function recordOf(xml: string, subjectId: string): string {
+  const start = xml.indexOf(`>${subjectId}</lido:lidoRecID>`);
+  expect(start).toBeGreaterThan(0);
+  return xml.slice(xml.lastIndexOf("<lido:lido>", start), xml.indexOf("</lido:lido>", start));
+}
+
+const W0001 = chain.records.find((r) => r.file.endsWith("6529NM-W-0001.json"))!.subjectId;
+const W0022 = chain.records.find((r) => r.file.endsWith("6529NM-W-0022.json"))!.subjectId;
+const W0024 = chain.records.find((r) => r.file.endsWith("6529NM-W-0024.json"))!.subjectId;
+
+describe("the fixtures", () => {
+  it("are the bytes the registry published: each hashes to its digest and its raw CID", () => {
+    for (const row of chain.records) {
+      const raw = bytes.get(row.subjectId)!;
+      expect(keccak256(raw), row.file).toBe(row.digest);
+      expect(cidToString(rawCidV1(raw)), row.file).toBe(row.cid);
+      expect(raw.length, row.file).toBe(row.size);
+    }
+  });
+});
+
+describe("toLido", () => {
+  it("writes the expected document for the fixture records", () => {
+    expect(lido.xml).toBe(golden("lido.xml", lido.xml));
+  });
+
+  it("writes well-formed XML in the LIDO namespace", () => {
+    expect(wellFormedProblem(lido.xml)).toBeUndefined();
+    expect(lido.xml).toContain('<lido:lidoWrap xmlns:lido="http://www.lido-schema.org"');
+  });
+
+  it("writes one record per work, in the order given", () => {
+    expect(lido.subjects).toEqual([W0001, W0022, W0024]);
+    expect(lido.xml.split("<lido:lido>").length - 1).toBe(3);
+  });
+
+  it("joins the work with the accessioned object that names the same token", () => {
+    const x = recordOf(lido.xml, W0001);
+    expect(x).toContain(
+      `<lido:objectPublishedID lido:type="${LIDO_TERMS.local}" lido:source="CAIP-19">eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031</lido:objectPublishedID>`,
+    );
+    expect(x).toContain(
+      `<lido:workID lido:type="${LIDO_TERMS.accessionNumber}">6529NM.2026.001.01</lido:workID>`,
+    );
+    expect(x).toContain('<lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>');
+    expect(x).toContain(
+      `<lido:conceptID lido:type="${LIDO_TERMS.uri}">${LIDO_TERMS.changeOfLegalTitle}</lido:conceptID>`,
+    );
+    expect(x).toContain("<lido:displayDate>2026-08-02T06:30:00Z</lido:displayDate>");
+    expect(x).toContain("<lido:earliestDate>2026-08-02</lido:earliestDate>");
+    expect(x).toContain(
+      `<lido:conceptID lido:type="${LIDO_TERMS.uri}">https://creativecommons.org/licenses/by-nc/4.0/</lido:conceptID>`,
+    );
+    expect(x).toContain("<lido:term>CC BY-NC 4.0</lido:term>");
+  });
+
+  it("names the artist once, with the roles from the entity and from the relation", () => {
+    const x = recordOf(lido.xml, W0001);
+    const production = x.slice(
+      x.indexOf(LIDO_TERMS.production),
+      x.indexOf("</lido:eventSet>", x.indexOf(LIDO_TERMS.production)),
+    );
+    expect(production.split("<lido:eventActor>").length - 1).toBe(1);
+    expect(production).toContain('<lido:appellationValue xml:lang="en">Casey Reas</lido:appellationValue>');
+    expect(production).toContain("<lido:term>artist</lido:term>");
+    expect(production).toContain("<lido:term>creator</lido:term>");
+  });
+
+  it("dates production from the work's EDTF date", () => {
+    const x = recordOf(lido.xml, W0024);
+    expect(x).toContain("<lido:displayDate>1952</lido:displayDate>");
+    expect(x).toContain("<lido:earliestDate>1952</lido:earliestDate>");
+    expect(x).toContain("<lido:latestDate>1952</lido:latestDate>");
+  });
+
+  it("links the media of a digital object that documents the work, with its role", () => {
+    const x = recordOf(lido.xml, W0022);
+    expect(x).toMatch(
+      /<lido:linkResource lido:formatResource="image\/webp">https:\/\/media\.6529\.io\/ipfs\/bafkrei[a-z2-7]+<\/lido:linkResource>/,
+    );
+    expect(x).toContain("<lido:term>derivative</lido:term>");
+    expect(x).toContain("মুক্তিযুদ্ধ - Fight for Freedom");
+  });
+
+  it("links the record itself by its CID and publication time", () => {
+    const row = chain.records.find((r) => r.subjectId === W0001)!;
+    const x = recordOf(lido.xml, W0001);
+    expect(x).toContain(`>${GATEWAY}${row.cid}</lido:recordInfoLink>`);
+    expect(x).toContain(
+      `<lido:recordMetadataDate>${new Date(row.publishedAt * 1000).toISOString().replace(".000", "")}`,
+    );
+  });
+
+  it("exports other entity kinds on request", () => {
+    const objects = toLido(records, { registry: chain.registry, kinds: ["object"] });
+    expect(objects.subjects).toHaveLength(1);
+    expect(objects.xml).toContain("<lido:term>object</lido:term>");
+    expect(wellFormedProblem(objects.xml)).toBeUndefined();
+  });
+
+  it("uses ipfs:// links without a gateway", () => {
+    expect(toLido(records, { registry: chain.registry }).xml).toMatch(/>ipfs:\/\/bafkrei[a-z2-7]+</);
+  });
+
+  it("leaves out a deleted version and resolves to the newest live one", () => {
+    const w = records.find((r) => r.subjectId === W0024)!;
+    const newer: CatalogRecord = {
+      ...w,
+      version: 2,
+      payload: { ...w.payload, body: { ...w.payload.body, label: { en: "Version two" } } },
+    };
+    const deleted: CatalogRecord = { ...newer, version: 3, deleted: true };
+    const out = toLido([...records, newer, deleted], { registry: chain.registry });
+    expect(out.subjects.filter((s) => s === W0024)).toHaveLength(1);
+    expect(recordOf(out.xml, W0024)).toContain("Version two");
+  });
+
+  it("escapes markup and drops characters XML cannot hold", () => {
+    const w = records.find((r) => r.subjectId === W0024)!;
+    const odd: CatalogRecord = {
+      ...w,
+      payload: { ...w.payload, body: { ...w.payload.body, label: { en: `A & B <C> "D" 'E'\u0001￾` } } },
+    };
+    const out = toLido([odd], { registry: chain.registry });
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
+    expect(out.xml).toContain(`A &amp; B &lt;C&gt; "D" 'E'</lido:appellationValue>`);
+    expect(escapeAttr(`a"b'c<d>&\n`)).toBe("a&quot;b&apos;c&lt;d&gt;&amp;&#10;");
+    expect(escapeText("x\u0000y\uD800z")).toBe("xyz");
+  });
+
+  it("is not part of the main entry point", () => {
+    expect("toLido" in core).toBe(false);
+    expect("toPremis" in core).toBe(false);
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      exports: Record<string, { import?: string; types?: string }>;
+    };
+    expect(pkg.exports["./lido"]).toEqual({ types: "./dist/lido.d.ts", import: "./dist/lido.js" });
+    expect(pkg.exports["./premis"]).toEqual({ types: "./dist/premis.d.ts", import: "./dist/premis.js" });
+  });
+});
+
+describe("edtfRange", () => {
+  it.each([
+    ["1952", { earliest: "1952", latest: "1952" }],
+    ["1984?", { earliest: "1984", latest: "1984" }],
+    ["2021-03/2021-05", { earliest: "2021-03", latest: "2021-05" }],
+    ["199X", { earliest: "1990", latest: "1999" }],
+    ["2020-XX", { earliest: "2020-01", latest: "2020-12" }],
+    ["2020-02-XX", { earliest: "2020-02-01", latest: "2020-02-29" }],
+    ["2026-08-02T06:30:00Z", { earliest: "2026-08-02", latest: "2026-08-02" }],
+    ["../2001", { latest: "2001" }],
+    ["2001/..", { earliest: "2001" }],
+    ["not a date", {}],
+  ])("%s", (edtf, range) => {
+    expect(edtfRange(edtf)).toEqual(range);
+  });
+});
+
+describe("identifierUri", () => {
+  it.each([
+    ["ulan", "500115493", "http://vocab.getty.edu/ulan/500115493"],
+    ["aat", "300033618", "http://vocab.getty.edu/aat/300033618"],
+    ["wikidata", "Q5582", "http://www.wikidata.org/entity/Q5582"],
+    ["doi", "10.1000/182", "https://doi.org/10.1000/182"],
+    ["anything", "https://example.org/x", "https://example.org/x"],
+    ["ulan", "not-a-number", undefined],
+    ["accession_number", "6529NM.2026.001.01", undefined],
+  ])("%s %s", (scheme, value, uri) => {
+    expect(identifierUri(scheme, value)).toBe(uri);
+  });
+
+  it("feeds actor IDs from an agent's identifiers", () => {
+    const artist = records.find((r) => r.payload.subject.local_id === "6529NM-ART-0001")!;
+    const withUlan: CatalogRecord = {
+      ...artist,
+      payload: {
+        ...artist.payload,
+        body: { ...artist.payload.body, identifiers: [{ scheme: "ulan", value: "500115493" }] },
+      },
+    };
+    const out = toLido(
+      records.map((r) => (r === artist ? withUlan : r)),
+      { registry: chain.registry },
+    );
+    expect(recordOf(out.xml, W0001)).toContain(
+      `<lido:actorID lido:type="${LIDO_TERMS.uri}">http://vocab.getty.edu/ulan/500115493</lido:actorID>`,
+    );
+  });
+});

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Optional LIDO 1.1 and PREMIS 3 exports, `toLido` and `toPremis`, from the entry points
+  `@6529-collections/provenance-core/lido` and `/premis`, with `examples/export-lido.mjs` and
+  `examples/export-premis.mjs`.
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
 - README.md opens with what the toolkit gives the people who read and keep a record, and puts the
   live-release check first. No audit is planned for the contract or the package.
