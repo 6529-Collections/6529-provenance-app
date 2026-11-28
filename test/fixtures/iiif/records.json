@@ -1,0 +1,86 @@
+[
+  {
+    "local_id": "declaration",
+    "subjectId": "0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+    "version": 1,
+    "cid": "bafkreiakdts4sxvdxlta6eu5xo3om2aaosufg57grv2vuajomop2raonpi",
+    "payload": "payloads/declaration.json"
+  },
+  {
+    "local_id": "6529NM-MED-0004",
+    "subjectId": "0x204081e2d56c64528c28d8e985ce300594569c2e177119ec726cd53ed0066815",
+    "version": 1,
+    "cid": "bafkreid7zeat3ms6hisvemxem7qgfhdxdelxzydjnezxfkrkov5xeg3j6q",
+    "payload": "payloads/6529NM-MED-0004.json"
+  },
+  {
+    "local_id": "6529NM-CA-2026-003",
+    "subjectId": "0x24dce2aa60101a7ecb5e386ac3501d9bbf4ee68da6b55ca9b76e25140d7569a2",
+    "version": 1,
+    "cid": "bafkreibquxasqolpcehdairptmtst3r3pveno3vyo42y5jlwpgito56y4e",
+    "payload": "payloads/6529NM-CA-2026-003.json"
+  },
+  {
+    "local_id": "6529NM-AP-ENT-0001",
+    "subjectId": "0x34b4832d83054a33ee8a6aa72465ed33ddbd5abf103fc8aa37d7866865921a51",
+    "version": 1,
+    "cid": "bafkreiaz5niy2hnyrrm5m6jno7s3tx7scb3bifsxpstozdopxooqi4i2e4",
+    "payload": "payloads/6529NM-AP-ENT-0001.json"
+  },
+  {
+    "local_id": "6529NM-MED-0020",
+    "subjectId": "0x27ef6b7d3082c4ca26fc1cbab18ef8ba7066658bd07f7a482573d968fce4db88",
+    "version": 1,
+    "cid": "bafkreigrk55b3vptlohvoornuhdcnes5i2mxq7zhe73qtgldlxbdpm5zb4",
+    "payload": "payloads/6529NM-MED-0020.json"
+  },
+  {
+    "local_id": "6529NM-W-0008",
+    "subjectId": "0x65869cc503cc5fb4de77f15fd68b1c74515ec239b4f88cecc61eb6b820824817",
+    "version": 1,
+    "cid": "bafkreiccebuexdjcuu6ovx3ke7w6vhoriyifdlnoo6gopbynixfecojopu",
+    "payload": "payloads/6529NM-W-0008.json"
+  },
+  {
+    "local_id": "6529NM-ART-0002",
+    "subjectId": "0xd71540732fbbd88279de9f6866abda12da0b351ef956d3ae790977d594ff6863",
+    "version": 1,
+    "cid": "bafkreibpmpbykqeqszufn76ivoyfxdpoacdqxl7dnmh5fwbb5lmr7hg34i",
+    "payload": "payloads/6529NM-ART-0002.json"
+  },
+  {
+    "local_id": "6529NM-CA-2026-002",
+    "subjectId": "0x4b2952e683b69d5400e523ef75e29bdc6bf3a081b772da71789ae86889929e77",
+    "version": 1,
+    "cid": "bafkreibsrykrlaruiq4zcfajutj772bi46xg6xiy3jh4v22xpco5h7ldm4",
+    "payload": "payloads/6529NM-CA-2026-002.json"
+  },
+  {
+    "local_id": "6529NM-REL-0125",
+    "subjectId": "0xb9c38040ad38d7333d3fbf4862943bab931c4f812e9e078a0ecd18dab863e039",
+    "version": 1,
+    "cid": "bafkreigi5yzmnpebvtq2luzq2th3ll6h7phkcef5ho7re7y6g4a5fehu2a",
+    "payload": "payloads/6529NM-REL-0125.json"
+  },
+  {
+    "local_id": "6529NM-REL-0153",
+    "subjectId": "0xc2bc729665c0340c6e44d4759199220303e2d1c4c9312b879fa50976fcc49d02",
+    "version": 1,
+    "cid": "bafkreicycgmmccayilstxn326dbh25prkljpsmdcmifcib6du63g4g4dti",
+    "payload": "payloads/6529NM-REL-0153.json"
+  },
+  {
+    "local_id": "6529NM-REL-0133",
+    "subjectId": "0xfb700c800ad3df8e385d8476114864f9d5b4ba5608dc5f75ce7d764636a84637",
+    "version": 1,
+    "cid": "bafkreicr24w7aez47fm7pakwsojb5mg24pgu6xn7dctqkcru5siuxlvbve",
+    "payload": "payloads/6529NM-REL-0133.json"
+  },
+  {
+    "local_id": "6529NM-REL-0057",
+    "subjectId": "0xfc19205172ac9bb99541c27938538af2682fcf35680404ac8fbf49dfb33e8dbe",
+    "version": 1,
+    "cid": "bafkreicznufkgxjtfloap4vqtlbcil4lyg7ydege6af46pj4neun6zd4eu",
+    "payload": "payloads/6529NM-REL-0057.json"
+  }
+]
