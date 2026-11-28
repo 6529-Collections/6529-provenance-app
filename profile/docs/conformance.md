@@ -82,10 +82,23 @@ The work one record file can cause is bounded, so the checker can serve untruste
 | One content file, read only with `--evidence-dir` and only from inside it | 64 MiB | `CONTENT_PATH` |
 | All content files of one record, its disclosed payload's included | 256 MiB | `CONTENT_PATH` |
 
-Duplicate member names are found in one pass over each object. With the nesting limit, these
-limits bound the memory and time a hostile file can cost. The checker's time grows linearly with a
-record's size. Most of it goes to Keccak-256, which `tools/prv/` computes in pure Python: a record
-of 16 MiB, its payload holding 85,000 references, took 45 seconds on Python 3.12.
+The report is bounded too. It holds at most 200 entries of each kind and 64 KiB of text for one
+record, each message cut to 1,000 characters. The first error of each code is always kept, so the
+verdict and the codes survive the cut, and the report says how many entries it left out. A path in
+a message keeps at most 240 characters, and a member name or a value it quotes at most 64. The
+schema check stops after 200 errors.
+
+Duplicate member names are found in one pass over each object. Building a value's path costs a
+bounded amount, whatever its member names. Where a schema offers a choice (`anyOf`, `oneOf`, `not`,
+`if`), the checker tests the value against each branch and stops each test at its first error. With
+the limits above, the time a record costs therefore grows linearly with its size, times a factor
+the schema fixes. Most of the time goes to Keccak-256, which `tools/prv/` computes in pure Python:
+a record of 16 MiB, its payload holding 85,000 references, took 45 seconds on Python 3.12.
+
+A `files` entry is a path relative to the record file. These entries fail with `CONTENT_PATH`
+before the checker resolves them: an absolute path, a drive (`C:`), a path from a root (`\x`) and a
+network share (`\\host\share`, `//host/share`). Checking a record therefore never makes the
+system contact another host.
 
 ## Checking against the chain
 
@@ -95,15 +108,18 @@ each reader takes `B` as its block number:
 
 1. `checkRegistry(client, registry, {chainId, blockNumber: B})`: the registry's code is a known
    build, by code hash.
-2. `readVersions(client, registry, subjectId, count, B)`: the version's content hash, record type,
-   schema ID, effective time, publisher, release and deletion state.
-3. `readRegistrations(client, registry, overview, B)`: the document hash the registry registered
+2. `readSubjectSummaries(client, registry, [subjectId], B)`: the subject's record type and its
+   version count. The registry stores the record type once, on the subject, not on each version.
+3. `readVersions(client, registry, subjectId, count, B)`: the version's content hash, schema ID,
+   effective time, publisher, release and deletion state. `readAllVersions` returns the same
+   fields with each subject's record type already joined.
+4. `readRegistrations(client, registry, overview, B)`: the document hash the registry registered
    for the schema literal. Compare it with `profile.json`.
-4. `readOwnerLog(client, registry, count, B)`: the owners and when each took over. For a
+5. `readOwnerLog(client, registry, count, B)`: the owners and when each took over. For a
    declaration, an owner change in the same block as the declaration is ordered by the block's
    `RecordPublished` and `OwnerChanged` logs, by transaction index and then log index
    ([PRV_REGISTRY](families/PRV_REGISTRY.md#who-may-set-trust-policy)).
-5. `reconcileRelease(client, registry, releaseId, manifestBytes, B)`: the release that holds the
+6. `reconcileRelease(client, registry, releaseId, manifestBytes, B)`: the release that holds the
    version is sealed, and its members match its manifest.
 
 Then build the envelope from those values, with `publisher` and the owner at the version's event,

@@ -10,7 +10,7 @@ import {
 } from "viem";
 import { provenanceRegistryAbi } from "../src/abi/provenanceRegistry.js";
 import { literalId } from "../src/actions.js";
-import { rawCidV1 } from "../src/cid.js";
+import { cidToString, rawCidV1 } from "../src/cid.js";
 import { jcsOfValue } from "../src/jcs.js";
 import { RELEASE_MANIFEST_KIND, reconcileRelease } from "../src/reconcile.js";
 import { PROFILE_CANONICALIZATIONS } from "../src/verify.js";
@@ -27,15 +27,18 @@ const JCS_REGISTRATION = {
   specCid: PROFILE_CANONICALIZATIONS["RFC8785_JCS"]!.specCid,
 };
 
-/** Release 3 holds sequences 10 and 11: S1 version 1 and S2 version 2 (deleted). */
-function chain(manifest: Uint8Array, manifestCid?: Hex) {
+/**
+ * Release 3 holds sequences 10 and 11: S1 version 1 and S2 version 2 (deleted). Each live version's
+ * CID is a raw CIDv1 whose digest is the subject ID, or a dag-pb CIDv1 with `dagPb`.
+ */
+function chain(manifest: Uint8Array, manifestCid?: Hex, dagPb = false) {
   const version = (subject: Hex, v: number, sequence: number, digest: Hex, deleted = false) => ({
     version: v,
     sequence,
     releaseId: 3,
     contentHash: { algorithm: 1, digest, canonicalizationId: JCS },
     deleted,
-    cid: deleted ? "0x" : `0x01551220${subject.slice(2)}`,
+    cid: deleted ? "0x" : `0x01${dagPb ? "70" : "55"}1220${subject.slice(2)}`,
   });
   const versions: Record<string, unknown[]> = {
     [S1]: [version(S1, 1, 10, D1)],
@@ -182,6 +185,35 @@ describe("reconcileRelease", () => {
     const g = await reconcileRelease(chain(good), REG, 3, good);
     expect(g.rows.map((x) => x.locator)).toEqual(["match", "unavailable"]);
     expect(g.reconciled).toBe(true);
+  });
+
+  it("fails a row whose CID is not a CID, even when its version is deleted", async () => {
+    // 36 bytes starting 0x01, so the registry's length rule would take it, but its multihash
+    // claims a 33-byte SHA-256 digest: it is not a CID.
+    const notACid = `0x01551221${S2.slice(2)}`;
+    for (const cid of ["", notACid, "bafkqaaa", ` 0x01551220${S2.slice(2)}`]) {
+      const m = manifestOf([
+        { subject_id: S1, digest: D1 },
+        { subject_id: S2, digest: D2, cid },
+      ]);
+      const r = await reconcileRelease(chain(m), REG, 3, m);
+      expect(r.rows[1]).toMatchObject({ member: false, ok: false, locator: "not-checked" });
+      expect(r.rows[1]!.problem).toMatch(/not a CID the registry could hold/);
+      expect(r.reconciled).toBe(false);
+    }
+  });
+
+  it("compares a CIDv0 row with the CIDv1 the registry holds", async () => {
+    // S1's version is held as the dag-pb CIDv1 0x0170 1220 ‖ S1; its CIDv0 is 0x1220 ‖ S1.
+    const v0 = cidToString(`0x1220${S1.slice(2)}`);
+    expect(v0.startsWith("Qm")).toBe(true);
+    const m = manifestOf([
+      { subject_id: S1, digest: D1, cid: v0 },
+      { subject_id: S2, digest: D2 },
+    ]);
+    const r = await reconcileRelease(chain(m, undefined, true), REG, 3, m);
+    expect(r.rows.map((x) => x.locator)).toEqual(["match", "absent"]);
+    expect(r.reconciled).toBe(true);
   });
 
   it("reports the header's manifest CID apart from what the release holds", async () => {

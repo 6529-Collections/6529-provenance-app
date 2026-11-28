@@ -117,6 +117,64 @@ describe("planPublish on a partly filled release", () => {
   });
 });
 
+describe("planPublish with a form edited while it plans", () => {
+  it("returns the calldata and target it simulated, byte for byte", async () => {
+    const { client } = stubClient();
+    // Every simulation waits for the test to release it, so the form can change mid-plan.
+    const candidates: { from: Address; to: Address; data: Hex }[] = [];
+    const request = client.request.bind(client);
+    let released!: () => void;
+    const gate = new Promise<void>((r) => (released = r));
+    client.request = (async (args: { method: string; params: unknown[] }) => {
+      await gate;
+      const blocks = (
+        args.params[0] as { blockStateCalls: { calls: { from: Address; to: Address; data: Hex }[] }[] }
+      ).blockStateCalls;
+      candidates.push(blocks.at(-1)!.calls[0]!);
+      return request(args as never);
+    }) as typeof client.request;
+    const records = [record(0), record(1)];
+    const form = input(client, { records });
+    const planning = planPublish(form);
+    // Change everything the plan is made of while the first simulation is pending.
+    const other: Address = "0x000000000000000000000000000000000000dEaD";
+    form.registry = other;
+    form.from = other;
+    records[0]!.label = "changed after planning began";
+    records.push(record(2));
+    (form.target as { releaseId: number }).releaseId = 9;
+    form.seal = false;
+    released();
+    const plan = await planning;
+    expect(plan.registry).toBe(REG);
+    expect(plan.from).toBe(FROM);
+    expect(plan.releaseId).toBe(4);
+    expect(plan.txs.map((t) => t.action.kind)).toEqual(["publish", "sealRelease"]);
+    for (const tx of plan.txs) expect(tx.to).toBe(REG);
+    // The returned publish calldata is the candidate the chain measured, byte for byte, from the
+    // plan's sender to the plan's registry.
+    const publishTx = plan.txs[0]!;
+    const measured = candidates.find((c) => c.data === publishTx.data);
+    expect(measured).toMatchObject({ from: FROM, to: REG, data: publishTx.data });
+    // The simulated seal carries the compact run's count (dryrun.ts, compactPrefix), so it is
+    // compared by release and sender.
+    const seals = candidates.filter((c) => decodeAction(c.data).kind === "sealRelease");
+    expect(seals.map((c) => [c.from, c.to, decodeAction(c.data)])).toStrictEqual([
+      [FROM, REG, { kind: "sealRelease", releaseId: 4, expectedRecordCount: 5 }],
+    ]);
+    expect(plan.txs[1]!.action).toEqual({ kind: "sealRelease", releaseId: 4, expectedRecordCount: 7 });
+    const published = plan.txs[0]!.action;
+    expect(published.kind === "publish" && published.records.map((r) => r.label)).toEqual([
+      "record 0",
+      "record 1",
+    ]);
+    // Changing the returned action afterwards does not change the calldata already returned.
+    const data = plan.txs[0]!.data;
+    if (published.kind === "publish") published.records[0]!.label = "edited";
+    expect(plan.txs[0]!.data).toBe(data);
+  });
+});
+
 describe("compactPrefix", () => {
   it("keeps each prefix transaction's boundary, so a key plan over one subject in two batches runs", async () => {
     // A new release: open it, publish version 1 of a subject, then version 2 of the same subject

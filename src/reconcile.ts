@@ -2,7 +2,7 @@
 import { bytesToHex, type Address, type Hex, type PublicClient } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry.js";
 import { legacyGetReleaseAbi } from "./abi/legacy.js";
-import { parseCid } from "./cid.js";
+import { parseCidV1 } from "./cid.js";
 import { decodeUtf8Strict, parseStrictJson, type JsonValue } from "./jcs.js";
 import { readBuild, releaseHasSealedBy, revertErrorName, type Version } from "./registry.js";
 import { canonicalizationAliasesFor } from "./config/registries.js";
@@ -367,13 +367,16 @@ export async function reconcileRelease(
         `version ${JSON.stringify(versionField)} is not a version number from 1 to ${MAX_VERSION}.`,
         at,
       );
+    // A present CID must be one the registry could hold, read as its CIDv1, before any comparison:
+    // an invalid locator fails its row even when the version is deleted and there is nothing to
+    // compare it with.
     let rowCid: Hex | undefined;
     if (cidField !== undefined) {
       if (typeof cidField !== "string") return fail(`cid ${JSON.stringify(cidField)} is not text.`, at);
       try {
-        rowCid = bytesToHex(parseCid(cidField));
+        rowCid = bytesToHex(parseCidV1(cidField));
       } catch (e) {
-        return fail(`The row's CID does not parse: ${(e as Error).message}`, at);
+        return fail(`The row's CID is not a CID the registry could hold: ${(e as Error).message}`, at);
       }
     }
     if (index >= release.recordCount)

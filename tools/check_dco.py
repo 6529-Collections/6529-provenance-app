@@ -4,13 +4,16 @@
 
 Standard library only (Python 3.10 or later). Usage:
 
-    python tools/check_dco.py BASE HEAD
+    python tools/check_dco.py BASE HEAD [--pr-author LOGIN]
 
 It reads the commits in BASE..HEAD, merge commits aside, and exits 1 unless each one has a
-`Signed-off-by:` trailer whose email is its author's or its committer's, in any letter case. A
-commit by GitHub's Dependabot passes with a sign-off by `dependabot[bot]`, which GitHub writes
-with the address support@github.com. CI runs it on each pull request as the check named DCO,
-with the pull request's base and head commits. It exits 2 when git cannot read the range.
+`Signed-off-by:` trailer, as git parses trailers, whose email is its author's, in any letter
+case. One exception: when the pull request was opened by GitHub's Dependabot, a commit authored
+by Dependabot passes with Dependabot's own sign-off (`dependabot[bot] <support@github.com>`).
+Commit names and emails are whatever the committer typed, so they cannot grant that exception
+alone: it needs `--pr-author dependabot[bot]`, which CI takes from the pull request event GitHub
+writes. CI runs the check on each pull request as the check named DCO, with the pull request's
+base and head commits. It exits 2 when git cannot read the range.
 """
 
 from __future__ import annotations
@@ -20,9 +23,11 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-# The author Dependabot's commits carry, and the name it signs off with.
+# The author Dependabot's commits carry, and the name and email it signs off with. DEPENDABOT_NAME
+# is also its GitHub login, as the pull request event names it.
 DEPENDABOT_EMAIL = "49699333+dependabot[bot]@users.noreply.github.com"
 DEPENDABOT_NAME = "dependabot[bot]"
+DEPENDABOT_SIGNOFF_EMAIL = "support@github.com"
 
 # Field and record separators git writes between the parts of each commit (%x1f, %x1e), and the
 # separator between sign-offs (%x1d).
@@ -58,23 +63,27 @@ def parse(log: str) -> list[Commit]:
     return out
 
 
-def problem(c: Commit) -> str | None:
-    """Why the commit fails the check, or None when a sign-off matches its author or committer."""
+def problem(c: Commit, pr_author: str | None = None) -> str | None:
+    """Why the commit fails the check, or None when a sign-off matches its author.
+
+    `pr_author` is the login of the pull request's author, from the platform; only it can admit a
+    Dependabot sign-off."""
     if not c.signoffs:
         return "no Signed-off-by trailer"
-    emails = {c.author_email.lower(), c.committer_email.lower()}
     for s in c.signoffs:
         m = SIGNOFF.match(s)
         if not m:
             continue
-        if m["email"].lower() in emails:
+        if m["email"].lower() == c.author_email.lower():
             return None
-        if c.author_email.lower() == DEPENDABOT_EMAIL and m["name"] == DEPENDABOT_NAME:
+        if (
+            pr_author == DEPENDABOT_NAME
+            and c.author_email.lower() == DEPENDABOT_EMAIL
+            and m["name"] == DEPENDABOT_NAME
+            and m["email"].lower() == DEPENDABOT_SIGNOFF_EMAIL
+        ):
             return None
-    return (
-        f"no Signed-off-by matches the author <{c.author_email}> or the committer "
-        f"<{c.committer_email}>; it has {', '.join(c.signoffs)}"
-    )
+    return f"no Signed-off-by matches the author <{c.author_email}>; it has {', '.join(c.signoffs)}"
 
 
 def commits(base: str, head: str) -> list[Commit]:
@@ -91,12 +100,16 @@ def commits(base: str, head: str) -> list[Commit]:
 
 
 def main(argv: list[str]) -> int:
+    pr_author = None
+    if len(argv) == 4 and argv[2] == "--pr-author":
+        pr_author = argv[3]
+        argv = argv[:2]
     if len(argv) != 2:
-        print("usage: python tools/check_dco.py BASE HEAD", file=sys.stderr)
+        print("usage: python tools/check_dco.py BASE HEAD [--pr-author LOGIN]", file=sys.stderr)
         return 2
     base, head = argv
     found = commits(base, head)
-    failed = [(c, p) for c in found if (p := problem(c))]
+    failed = [(c, p) for c in found if (p := problem(c, pr_author))]
     for c, p in failed:
         print(f"{c.sha[:12]} {c.subject}: {p}")
     print(f"{len(found)} commits in {base}..{head}, merges aside; {len(failed)} not signed off.")

@@ -363,6 +363,98 @@ describe("sendPlan when it opens a release", () => {
   });
 });
 
+describe("sendPlan when an observer throws", () => {
+  it("keeps the hash when onSubmitted throws, waits for the receipt and stops after that transaction", async () => {
+    const m = mockProvider();
+    const sender = eip1193Sender(m.provider, STANDARD_SENDER, {
+      pollMs: 1,
+      onSubmitted: () => {
+        throw new Error("storage full");
+      },
+    });
+    const err = (await sendPlan(plan(), sender).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err.message).toMatch(/is mined as 0xabab.*onSubmitted callback threw: storage full/);
+    expect(err.steps).toEqual([
+      { index: 0, description: "Publish 1 record to release 3", hash: `0x${"ab".repeat(32)}` },
+    ]);
+    expect(err).toMatchObject({ failedIndex: 1, releaseId: 3 });
+    expect(m.calls.filter((c) => c.method === "eth_sendTransaction")).toHaveLength(1);
+    expect(m.calls.some((c) => c.method === "eth_getTransactionReceipt")).toBe(true);
+  });
+
+  it("reads the opened release's ID before onSent runs, and carries it when onSent throws", async () => {
+    const m = mockProvider({ logs: [releaseOpenedLog(3)] });
+    const err = (await sendPlan(opening(), eip1193Sender(m.provider, STANDARD_SENDER, 1), {
+      onSent: () => {
+        throw new Error("UI gone");
+      },
+    }).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ failedIndex: 1, releaseId: 3, hash: undefined });
+    expect(err.steps.map((s) => s.hash)).toEqual([`0x${"ab".repeat(32)}`]);
+    expect(err.message).toMatch(/onSent callback threw: UI gone/);
+  });
+});
+
+describe("eip1193Sender and the wallet's chain", () => {
+  // A wallet that answers eth_chainId from `chains` in turn and can emit chainChanged.
+  function wallet(chains: number[], emitDuringEstimate?: number) {
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    let k = 0;
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_chainId") {
+          m.calls.push(a);
+          return `0x${chains[Math.min(k++, chains.length - 1)]!.toString(16)}`;
+        }
+        if (a.method === "eth_estimateGas" && emitDuringEstimate !== undefined)
+          for (const l of [...listeners]) l(`0x${emitDuringEstimate.toString(16)}`);
+        return m.provider.request(a);
+      },
+    };
+    return { calls: m.calls, provider, listeners };
+  }
+
+  it("names the plan's chain in each transaction, except through Desktop forwarding", async () => {
+    const w = wallet([11155111]);
+    await sendPlan(plan(), eip1193Sender(w.provider, STANDARD_SENDER, 1));
+    const sent = (w.calls.find((c) => c.method === "eth_sendTransaction")!.params as object[])[0];
+    expect(sent).toMatchObject({ chainId: "0xaa36a7" });
+    expect(w.listeners).toHaveLength(0);
+    const d = wallet([11155111]);
+    await sendPlan(plan(DESKTOP_FORWARDED_SENDER), eip1193Sender(d.provider, DESKTOP_FORWARDED_SENDER, 1));
+    expect(
+      (d.calls.find((c) => c.method === "eth_sendTransaction")!.params as object[])[0],
+    ).not.toHaveProperty("chainId");
+  });
+
+  it("sends nothing when the wallet is on another chain after gas estimation", async () => {
+    const w = wallet([11155111, 1]);
+    await expect(sendPlan(plan(), eip1193Sender(w.provider, STANDARD_SENDER, 1))).rejects.toThrow(
+      /on chain 1 after gas estimation/,
+    );
+    expect(w.calls.some((c) => c.method === "eth_sendTransaction")).toBe(false);
+  });
+
+  it("sends nothing when the wallet announces a chain change during estimation", async () => {
+    // The wallet reports the plan's chain both times, but announced a change in between.
+    const w = wallet([11155111], 1);
+    await expect(sendPlan(plan(), eip1193Sender(w.provider, STANDARD_SENDER, 1))).rejects.toThrow(
+      /changed chain to 0x1 after gas estimation; nothing was sent/,
+    );
+    expect(w.calls.some((c) => c.method === "eth_sendTransaction")).toBe(false);
+    expect(w.listeners).toHaveLength(0);
+  });
+});
+
 describe("readSenderCapability", () => {
   const wallet = (answer: unknown) => ({
     request: async ({ method }: { method: string }) => {

@@ -41,8 +41,11 @@ One Sepolia test registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of contr
 `v1.0.0-beta.1`, runs the profile and holds the 6529 Network Museum's catalog as 589 profile V1.1
 records
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
-[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads it in a browser and
-checks each record before showing it.
+`node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of that
+release from the chain and IPFS
+([README](README.md#check-the-live-release-yourself)). The demo at
+[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) still reads the earlier
+test registry `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e` until a later website release moves it.
 
 ## Run it
 

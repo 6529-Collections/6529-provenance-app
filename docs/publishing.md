@@ -12,8 +12,12 @@ repository's
 
 `buildGovernanceSafeTxs(pin, actions, nonce)` turns governance calls into SafeTxs for one pinned
 registry, in order, with consecutive nonces. It refuses a first nonce below 0 and a run whose last
-nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it. `registryPins`
-lists the three Sepolia registries.
+nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it.
+`registryPins` holds one pin, the Sepolia Museum registry (`v1.0.0-beta.1`), and `findPin` returns
+only it. The earlier Sepolia test registries are in `legacyRegistries`, which the package reads
+but builds no SafeTx for; the contract repository's
+[deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#earlier-test-registries)
+lists them.
 
 | Call                                                                  | Risk   | Batchable |
 | --------------------------------------------------------------------- | ------ | --------- |
@@ -157,9 +161,19 @@ before any publish.
   600,000 ms by default, counted from submission, or when `signal` aborts, it throws a
   `ReceiptError` with the transaction hash. The deadline holds while a receipt request is still
   outstanding, so a provider that never answers does not extend it. `onSubmitted` receives the hash
-  as soon as the wallet returns it; store it there. The transaction can still be mined, dropped or
-  replaced, so read the subjects' version counts before you plan again; a repeated `publish`
-  reverts on `expectedVersion`.
+  as soon as the wallet returns it; store it there. If it throws, the send still waits for the
+  receipt and returns the error with the hash, and `sendPlan` stops after that transaction. The
+  transaction can still be mined, dropped or replaced, so read the subjects' version counts before
+  you plan again; a repeated `publish` reverts on `expectedVersion`.
+
+  The sender reads `eth_chainId` before gas estimation and again immediately before `eth_sendTransaction`,
+  and a `chainChanged` event in between cancels the send, when the provider has `on` and
+  `removeListener`. A provider that emits no `chainChanged` event is covered by the two reads only.
+  When the capability's `setsChainId` is not `false`, the transaction also carries the plan's
+  chain as `chainId`, so a wallet that checks that field refuses it on another chain.
+  `DESKTOP_FORWARDED_SENDER` sets it to `false`, since Desktop forwarding documents no `chainId`
+  field.
+
 - `callbackSender(capability, fn)` wraps a function a UI layer already has, such as wagmi's
   `sendTransaction`.
 - `exportForScript(plan)` gives the calldata and simulated gas of each transaction as JSON, for a
@@ -176,6 +190,11 @@ Any failure after `sendPlan` starts sending throws a `PublishError`:
 - `hash` is that transaction's hash when the wallet returned one, including a transaction whose
   receipt the sender failed to read (a `ReceiptError` underneath, in `cause`);
 - `releaseId` is the release the records were going to, or the one the registry opened instead.
+
+`onSent` and a sender's `onSubmitted` are observers. `sendPlan` records each mined step, and reads
+an opener's release ID, before it calls `onSent`. An observer that throws stops sending after the
+transaction it observed, with a `PublishError` whose `steps` include that transaction and its
+hash, whose `failedIndex` is the next transaction, and whose `cause` is the observer's error.
 
 A transaction with a `hash` can still be mined, dropped or replaced. Look it up before you plan
 again. Then:

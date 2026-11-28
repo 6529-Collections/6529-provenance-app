@@ -2,15 +2,21 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.3.0 and has not been audited.
+signer means to approve. The package is version 0.3.1 and has not been audited.
 
 ## Report a vulnerability
 
-Report it privately to the owner, `@punk6529`, by direct message on 6529.io. Do not open a public
-issue or pull request, and do not post details in a wave. Include what you found, how to reproduce
-it, the commit you tested and what it lets an attacker do. Never include real keys or seed phrases. Use throwaway Sepolia keys.
+Report it privately, by either route:
 
-GitHub's private vulnerability reporting works only on a public repository, so it is not available here yet. Once the repository is public, its Security tab (Report a vulnerability) becomes the route.
+- GitHub's private vulnerability reporting: the **Report a vulnerability** button on this
+  repository's Security tab. GitHub offers it only on a public repository, so it appears when the
+  repository is public.
+- A direct message to the owner, `@punk6529`, on 6529.io. This route works at all times, and is the
+  one to use if the GitHub form is missing or fails.
+
+Do not open a public issue or pull request, and do not post details in a wave. Include what you
+found, how to reproduce it, the commit you tested and what it lets an attacker do. Never include
+real keys or seed phrases. Use throwaway Sepolia keys.
 
 ## What the package is trusted with
 
@@ -81,6 +87,11 @@ package's are these:
   revert. `sendPlan` sends only a validated, frozen copy of the plan, to the plan's registry, and
   stops before any publish when the registry opens another release than the plan's. The Safe dry run sets the threshold to 1 inside the simulation only, so it says nothing
   about whether enough signers approve.
+- `eip1193Sender` reads the wallet's chain before gas estimation and again immediately before each send,
+  and a `chainChanged` event in between cancels the send. A wallet can still change chain after
+  that last read and before it signs. Except through 6529 Desktop forwarding, the transaction names
+  the plan's chain in `chainId`, so a wallet that checks that field refuses it; through Desktop
+  forwarding nothing guards that last interval but the wallet's own prompt.
 - `decodeGovernanceSafeTx` decodes a SafeTx into named calls for the signing screen, and
   `checkBeforeSigning` decides from that decoding, not from the calls listed with the SafeTx.
   `signCheckedSafeTx` signs only after those checks pass. A front end that shows something else,

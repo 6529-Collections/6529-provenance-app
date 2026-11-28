@@ -54,13 +54,14 @@ class RepoTest(unittest.TestCase):
         message = subject if signoff is None else f"{subject}\n\nSigned-off-by: {signoff[0]} <{signoff[1]}>"
         self.git("commit", "-q", "--allow-empty", "-m", message, author=author, committer=committer)
 
-    def check(self):
+    def check(self, pr_author=None):
         out = io.StringIO()
         old = os.getcwd()
         os.chdir(self.repo)
         try:
             with contextlib.redirect_stdout(out):
-                code = check_dco.main([self.base, "HEAD"])
+                extra = [] if pr_author is None else ["--pr-author", pr_author]
+                code = check_dco.main([self.base, "HEAD", *extra])
         finally:
             os.chdir(old)
         return code, out.getvalue()
@@ -69,9 +70,12 @@ class RepoTest(unittest.TestCase):
         self.commit("feature", signoff=ME)
         self.assertEqual(self.check()[0], 0)
 
-    def test_signed_off_by_the_committer_passes(self):
+    def test_a_sign_off_by_the_committer_alone_fails(self):
+        # The sign-off certifies the author's contribution, so it must be the author's.
         self.commit("feature", signoff=OTHER, author=ME, committer=OTHER)
-        self.assertEqual(self.check()[0], 0)
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("no Signed-off-by matches the author <ada@example.org>", out)
 
     def test_email_case_does_not_matter(self):
         self.commit("feature", signoff=(ME[0], ME[1].upper()))
@@ -101,10 +105,22 @@ class RepoTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("2 commits", out)
 
-    def test_dependabot_signs_off_with_its_support_address(self):
+    def test_dependabot_signs_off_with_its_support_address_on_its_own_pull_request(self):
         self.commit("deps: bump", signoff=("dependabot[bot]", "support@github.com"), author=DEPENDABOT)
-        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(self.check(pr_author="dependabot[bot]")[0], 0)
         self.commit("deps: bump", signoff=("someone", "support@github.com"), author=DEPENDABOT)
+        self.assertEqual(self.check(pr_author="dependabot[bot]")[0], 1)
+
+    def test_a_dependabot_identity_without_the_platform_s_word_fails(self):
+        # Anyone can write Dependabot's name and email into a commit; only the pull request event
+        # says who opened the pull request.
+        self.commit("deps: bump", signoff=("dependabot[bot]", "support@github.com"), author=DEPENDABOT)
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.check(pr_author="ada")[0], 1)
+
+    def test_a_sign_off_outside_the_trailer_block_does_not_count(self):
+        message = "feature\n\nSigned-off-by: Ada Lovelace <ada@example.org>\n\nA closing paragraph."
+        self.git("commit", "-q", "--allow-empty", "-m", message)
         self.assertEqual(self.check()[0], 1)
 
     def test_only_the_signed_off_by_key_counts(self):

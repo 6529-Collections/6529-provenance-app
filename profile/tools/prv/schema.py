@@ -77,6 +77,47 @@ def json_equal(a, b) -> bool:
     return _json_key(a) == _json_key(b)
 
 
+# Diagnostics name a place and a value in untrusted input, so both are shortened before they are
+# built into a message: a path keeps at most MAX_PATH characters and a member name or a shown value
+# at most MAX_SHOWN. Building a child's path then costs a bounded amount whatever the input holds.
+MAX_PATH = 240
+MAX_SHOWN = 64
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    head = limit * 2 // 3
+    return f"{text[:head]}…{text[len(text) - (limit - head - 1):]}"
+
+
+def child_path(path: str, key) -> str:
+    """The path of member `key` (a string) or item `key` (an int) of the value at `path`, shortened
+    to MAX_PATH characters with the member name shortened to MAX_SHOWN."""
+    seg = f"[{key}]" if isinstance(key, int) else f".{_clip(key, MAX_SHOWN)}"
+    return _clip(path + seg, MAX_PATH)
+
+
+def show(v) -> str:
+    """A short, bounded rendering of a JSON value for a diagnostic. A long string is cut, an object
+    or array is named by its size, and an integer too long to print is named by its bit length."""
+    if isinstance(v, str):
+        if len(v) <= MAX_SHOWN:
+            return repr(v)
+        return f"{repr(v[:MAX_SHOWN])}… ({len(v)} characters)"
+    if isinstance(v, dict):
+        return f"an object of {len(v)} members"
+    if isinstance(v, list):
+        return f"an array of {len(v)} items"
+    if isinstance(v, int) and not isinstance(v, bool) and v.bit_length() > 200:
+        return f"an integer of {v.bit_length()} bits"
+    return _clip(repr(v), MAX_SHOWN)
+
+
+class _Enough(Exception):
+    """Raised inside a validation once it has collected the errors it was asked for."""
+
+
 def check_keywords(schema, path="#") -> list[str]:
     """Every keyword the validator would ignore, as a list of paths."""
     bad = []
@@ -96,6 +137,12 @@ def check_keywords(schema, path="#") -> list[str]:
 
 
 class Validator:
+    """Validates a JSON value against a schema of the SUPPORTED keywords.
+
+    `errors` lists at most `limit` messages and stops collecting there. Where only the verdict
+    counts (a branch of anyOf, oneOf, not or if), the validation stops at the first error, so a
+    branch costs at most one walk of the value."""
+
     def __init__(self, root: dict):
         self.root = root
 
@@ -107,74 +154,89 @@ class Validator:
             node = node[part]
         return node
 
-    def errors(self, inst, schema=None, path="$") -> list[str]:
-        s = self.root if schema is None else schema
-        if s is True:
-            return []
-        if s is False:
-            return [f"{path}: not allowed"]
+    def errors(self, inst, schema=None, path="$", limit: int | None = None) -> list[str]:
         out: list[str] = []
+        try:
+            self._errs(inst, self.root if schema is None else schema, path, out, limit)
+        except _Enough:
+            pass
+        return out
+
+    def valid(self, inst, schema=None, path="$") -> bool:
+        return not self.errors(inst, schema, path, limit=1)
+
+    def _errs(self, inst, s, path, out: list[str], limit: int | None):
+        def add(msg: str):
+            out.append(msg)
+            if limit is not None and len(out) >= limit:
+                raise _Enough
+
+        if s is True:
+            return
+        if s is False:
+            add(f"{path}: not allowed")
+            return
         if "$ref" in s:
-            out += self.errors(inst, self._resolve(s["$ref"]), path)
+            self._errs(inst, self._resolve(s["$ref"]), path, out, limit)
         if "type" in s:
             types = s["type"] if isinstance(s["type"], list) else [s["type"]]
             if not any(_TYPES[t](inst) for t in types):
-                return out + [f"{path}: expected {'/'.join(types)}"]
+                add(f"{path}: expected {'/'.join(types)}")
+                return
         if "const" in s and not json_equal(inst, s["const"]):
-            out.append(f"{path}: must be {s['const']!r}")
+            add(f"{path}: must be {s['const']!r}")
         if "enum" in s and not any(json_equal(inst, e) for e in s["enum"]):
-            out.append(f"{path}: {inst!r} is not one of {s['enum']}")
+            add(f"{path}: {show(inst)} is not one of {s['enum']}")
         if isinstance(inst, str):
             if "pattern" in s and not _matches(s["pattern"], inst):
-                out.append(f"{path}: {inst!r} does not match {s['pattern']}")
+                add(f"{path}: {show(inst)} does not match {s['pattern']}")
             if len(inst) < s.get("minLength", 0):
-                out.append(f"{path}: shorter than {s['minLength']}")
+                add(f"{path}: shorter than {s['minLength']}")
             if "maxLength" in s and len(inst) > s["maxLength"]:
-                out.append(f"{path}: longer than {s['maxLength']}")
+                add(f"{path}: longer than {s['maxLength']}")
         if _TYPES["number"](inst):
             if "minimum" in s and inst < s["minimum"]:
-                out.append(f"{path}: below {s['minimum']}")
+                add(f"{path}: below {s['minimum']}")
             if "maximum" in s and inst > s["maximum"]:
-                out.append(f"{path}: above {s['maximum']}")
+                add(f"{path}: above {s['maximum']}")
         if isinstance(inst, dict):
             for r in s.get("required", []):
                 if r not in inst:
-                    out.append(f"{path}: missing {r}")
+                    add(f"{path}: missing {r}")
             if len(inst) < s.get("minProperties", 0):
-                out.append(f"{path}: fewer than {s['minProperties']} properties")
+                add(f"{path}: fewer than {s['minProperties']} properties")
             props = s.get("properties", {})
             for k, v in inst.items():
                 if k in props:
-                    out += self.errors(v, props[k], f"{path}.{k}")
+                    self._errs(v, props[k], child_path(path, k), out, limit)
                 elif "additionalProperties" in s:
-                    out += self.errors(v, s["additionalProperties"], f"{path}.{k}")
+                    self._errs(v, s["additionalProperties"], child_path(path, k), out, limit)
                 if "propertyNames" in s:
-                    out += self.errors(k, s["propertyNames"], f"{path}[{k!r}]")
+                    self._errs(k, s["propertyNames"], _clip(f"{path}[{show(k)}]", MAX_PATH), out, limit)
             for k, deps in s.get("dependentRequired", {}).items():
                 if k in inst:
                     for d in deps:
                         if d not in inst:
-                            out.append(f"{path}: {k} requires {d}")
+                            add(f"{path}: {k} requires {d}")
         if isinstance(inst, list):
             if len(inst) < s.get("minItems", 0):
-                out.append(f"{path}: fewer than {s['minItems']} items")
+                add(f"{path}: fewer than {s['minItems']} items")
             if "maxItems" in s and len(inst) > s["maxItems"]:
-                out.append(f"{path}: more than {s['maxItems']} items")
+                add(f"{path}: more than {s['maxItems']} items")
             if s.get("uniqueItems") and len({_json_key(i) for i in inst}) != len(inst):
-                out.append(f"{path}: items are not unique")
+                add(f"{path}: items are not unique")
             if "items" in s:
                 for i, v in enumerate(inst):
-                    out += self.errors(v, s["items"], f"{path}[{i}]")
+                    self._errs(v, s["items"], child_path(path, i), out, limit)
         for sub in s.get("allOf", []):
-            out += self.errors(inst, sub, path)
-        if "anyOf" in s and not any(not self.errors(inst, sub, path) for sub in s["anyOf"]):
-            out.append(f"{path}: matches none of anyOf")
+            self._errs(inst, sub, path, out, limit)
+        if "anyOf" in s and not any(self.valid(inst, sub, path) for sub in s["anyOf"]):
+            add(f"{path}: matches none of anyOf")
         if "oneOf" in s:
-            n = sum(1 for sub in s["oneOf"] if not self.errors(inst, sub, path))
+            n = sum(1 for sub in s["oneOf"] if self.valid(inst, sub, path))
             if n != 1:
-                out.append(f"{path}: matches {n} of oneOf, expected 1")
-        if "not" in s and not self.errors(inst, s["not"], path):
-            out.append(f"{path}: matches a forbidden form")
-        if "if" in s and not self.errors(inst, s["if"], path) and "then" in s:
-            out += self.errors(inst, s["then"], path)
-        return out
+                add(f"{path}: matches {n} of oneOf, expected 1")
+        if "not" in s and self.valid(inst, s["not"], path):
+            add(f"{path}: matches a forbidden form")
+        if "if" in s and "then" in s and self.valid(inst, s["if"], path):
+            self._errs(inst, s["then"], path, out, limit)

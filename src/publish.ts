@@ -2,6 +2,7 @@
 import {
   isAddress,
   isAddressEqual,
+  numberToHex,
   parseEventLogs,
   size,
   type Address,
@@ -40,6 +41,12 @@ export interface SenderCapability extends CallLimits {
   maxOpenReleaseBytes: number;
   /** False when the wallet refuses gas fields from the page and estimates gas itself. */
   setsGas: boolean;
+  /**
+   * False when the wallet may refuse a `chainId` field in eth_sendTransaction. When true or absent,
+   * `eip1193Sender` names the plan's chain in every transaction it sends, so a wallet that has moved
+   * to another chain refuses it.
+   */
+  setsChainId?: boolean | undefined;
 }
 
 /** A browser or phone wallet, or a script: 64 KiB and 100 records per publish call. */
@@ -48,18 +55,22 @@ export const STANDARD_SENDER: SenderCapability = {
   maxRecordsPerCall: 100,
   maxOpenReleaseBytes: 4 * 1024,
   setsGas: true,
+  setsChainId: true,
 };
 
 /**
  * A browser wallet forwarded by 6529 Desktop: at most 10 KiB of calldata and 20 records per
- * publish call, and no gas, fee or nonce fields (the wallet estimates gas). Desktop reports its
- * calldata cap through wallet_getCapabilities; readSenderCapability reads it.
+ * publish call, and no gas, fee or nonce fields (the wallet estimates gas). No `chainId` field is
+ * sent either, since the forwarding does not document one; the sender reads the wallet's chain
+ * again just before each send instead. Desktop reports its calldata cap through
+ * wallet_getCapabilities; readSenderCapability reads it.
  */
 export const DESKTOP_FORWARDED_SENDER: SenderCapability = {
   maxCalldataBytes: 10 * 1024,
   maxRecordsPerCall: 20,
   maxOpenReleaseBytes: 4 * 1024,
   setsGas: false,
+  setsChainId: false,
 };
 
 /**
@@ -129,6 +140,31 @@ export interface PlanPublishInput {
   onProgress?: ((message: string) => void) | undefined;
 }
 
+// A frozen copy of everything planPublish plans from, taken synchronously. The client and the
+// progress callback are kept as they are: they are services, not plan data.
+function snapshotPlanInput(p: PlanPublishInput): Readonly<PlanPublishInput> {
+  const { client, onProgress } = p;
+  const data = freezeDeep(
+    structuredClone({
+      chainId: p.chainId,
+      registry: p.registry,
+      from: p.from,
+      target: p.target,
+      records: p.records,
+      seal: p.seal,
+      gasLimit: p.gasLimit,
+      capability: {
+        maxCalldataBytes: p.capability.maxCalldataBytes,
+        maxRecordsPerCall: p.capability.maxRecordsPerCall,
+        maxOpenReleaseBytes: p.capability.maxOpenReleaseBytes,
+        setsGas: p.capability.setsGas,
+        ...(p.capability.setsChainId === undefined ? {} : { setsChainId: p.capability.setsChainId }),
+      },
+    }),
+  );
+  return Object.freeze({ ...data, client, onProgress });
+}
+
 /**
  * Throws unless `from` is an authorized publisher key or the owner (rule REL-1), at `blockNumber`
  * or the latest block.
@@ -156,8 +192,13 @@ export async function checkPublisher(
  * sender's calldata and record limits, then within the gas limit, measured with eth_simulateV1
  * after the calls it depends on. Under Glamsterdam a transaction can fail at a limit above its gas
  * used, so a call fits only when it succeeds at the limit.
+ *
+ * The input is copied and frozen before the first await, and every read, simulation and returned
+ * transaction comes from that copy: a form edited while planning runs changes nothing in the plan.
+ * Each returned transaction carries the exact actions the simulation measured.
  */
-export async function planPublish(p: PlanPublishInput): Promise<PublishPlan> {
+export async function planPublish(input: PlanPublishInput): Promise<PublishPlan> {
+  const p = snapshotPlanInput(input);
   const chainId = await p.client.getChainId();
   if (chainId !== p.chainId)
     throw new PlanError(`The client is on chain ${chainId}; the plan is for chain ${p.chainId}.`);
@@ -239,6 +280,8 @@ export async function planPublish(p: PlanPublishInput): Promise<PublishPlan> {
       block,
     ),
   );
+  // `packed` holds the frozen actions each simulation measured; the calldata is their encoding,
+  // and the returned action is a copy the caller may change without touching the plan's calldata.
   return {
     chainId: p.chainId,
     registry: p.registry,
@@ -246,16 +289,16 @@ export async function planPublish(p: PlanPublishInput): Promise<PublishPlan> {
     releaseId,
     block,
     gasLimit: p.gasLimit,
-    capability: p.capability,
+    capability: { ...p.capability },
     txs: packed.map((t, index) => {
-      const action = t.actions[0] as PublishAction;
+      const measured = t.actions[0] as PublishAction;
       return {
         index,
         to: p.registry,
-        data: encodeAction(action),
+        data: encodeAction(measured),
         value: 0n,
-        action,
-        description: describeAction(action),
+        action: structuredClone(measured) as PublishAction,
+        description: describeAction(measured),
         records: t.records,
         simulatedGasUsed: t.gasUsed,
       };
@@ -267,6 +310,11 @@ export async function planPublish(p: PlanPublishInput): Promise<PublishPlan> {
 export interface SentTx {
   hash: Hex;
   logs?: readonly Log[] | undefined;
+  /**
+   * What a sender's own observer, such as `ReceiptWait.onSubmitted`, threw after the hash existed.
+   * `sendPlan` records the mined step, then stops with a PublishError that carries it.
+   */
+  observerError?: unknown;
 }
 
 /**
@@ -295,7 +343,9 @@ export interface ReceiptWait {
   signal?: AbortSignal;
   /**
    * Called with the hash as soon as the wallet returns it, before the receipt wait. Store it here:
-   * if the wait then fails, the hash is the way to find what happened to the transaction.
+   * if the wait then fails, the hash is the way to find what happened to the transaction. If the
+   * callback throws, the send still waits for the receipt and returns the error with the hash
+   * (`SentTx.observerError`), and `sendPlan` stops after that transaction.
    */
   onSubmitted?: (hash: Hex, tx: PublishTx) => void;
 }
@@ -394,24 +444,59 @@ export function eip1193Sender(
     }
   }
 
+  // Throws unless the wallet is on the plan's chain and has not announced a change since `moved`
+  // started listening.
+  async function checkChain(planChain: number, moved: { to?: unknown }, when: string) {
+    const chain = Number(await provider.request({ method: "eth_chainId" }));
+    if (chain !== planChain)
+      throw new Error(`The wallet is on chain ${chain}${when}; the plan is for chain ${planChain}.`);
+    if ("to" in moved)
+      throw new Error(
+        `The wallet changed chain to ${String(moved.to)}${when}; nothing was sent. Return the wallet to chain ${planChain} and send again.`,
+      );
+  }
+
   return {
     capability,
     returnsLogs: true,
     async send(tx, plan) {
-      const chain = Number(await provider.request({ method: "eth_chainId" }));
-      if (chain !== plan.chainId)
-        throw new Error(`The wallet is on chain ${chain}; the plan is for chain ${plan.chainId}.`);
-      const base = { from: plan.from, to: tx.to, data: tx.data, value: "0x0" };
-      const gas = capability.setsGas
-        ? ((await provider.request({ method: "eth_estimateGas", params: [base] })) as Hex)
-        : undefined;
-      const hash = (await provider.request({
-        method: "eth_sendTransaction",
-        params: [gas ? { ...base, gas } : base],
-      })) as Hex;
-      w.onSubmitted?.(hash, tx);
+      // The chain is checked before gas estimation and again just before the send, and a
+      // chainChanged event in between cancels the send. Where the wallet takes it, the transaction
+      // also names the plan's chain, so the wallet refuses it on any other chain.
+      const moved: { to?: unknown } = {};
+      const onChainChanged = (id: unknown) => {
+        moved.to = id;
+      };
+      provider.on?.("chainChanged", onChainChanged);
+      let hash: Hex;
       try {
-        return await waitForReceipt(hash, tx.index);
+        await checkChain(plan.chainId, moved, "");
+        const base = { from: plan.from, to: tx.to, data: tx.data, value: "0x0" };
+        const gas = capability.setsGas
+          ? ((await provider.request({ method: "eth_estimateGas", params: [base] })) as Hex)
+          : undefined;
+        await checkChain(plan.chainId, moved, " after gas estimation");
+        const request = {
+          ...base,
+          ...(gas ? { gas } : {}),
+          ...(capability.setsChainId === false ? {} : { chainId: numberToHex(plan.chainId) }),
+        };
+        hash = (await provider.request({ method: "eth_sendTransaction", params: [request] })) as Hex;
+      } finally {
+        provider.removeListener?.("chainChanged", onChainChanged);
+      }
+      // The hash exists from here on: an onSubmitted that throws does not lose it. The send waits
+      // for the receipt as usual and returns the callback's error with the hash, and sendPlan
+      // stops with a PublishError that carries both.
+      let observerError: unknown;
+      try {
+        w.onSubmitted?.(hash, tx);
+      } catch (e) {
+        observerError = e;
+      }
+      let sent: SentTx;
+      try {
+        sent = await waitForReceipt(hash, tx.index);
       } catch (e) {
         if (e instanceof ReceiptError) throw e;
         throw new ReceiptError(
@@ -421,6 +506,7 @@ export function eip1193Sender(
           { cause: e },
         );
       }
+      return observerError === undefined ? sent : { ...sent, observerError };
     },
   };
 }
@@ -659,6 +745,10 @@ function releaseOpenedId(logs: readonly Log[], registry: Address): number | unde
  * Any failure after the first transaction was sent throws a PublishError that carries the mined
  * steps and, when the wallet returned it, the failed transaction's hash.
  *
+ * An observer that throws, `onSent` or a sender's `onSubmitted`, stops sending after the
+ * transaction it observed. That transaction is already a step of the PublishError, with its hash,
+ * and for an opener the error's release ID is the one read from the receipt.
+ *
  * The third argument may also be just an `onSent` callback.
  */
 export async function sendPlan(
@@ -695,10 +785,11 @@ export async function sendPlan(
         { cause: e },
       );
     }
+    // The mined step and, for an opener, the release ID the registry gave are recorded before any
+    // observer runs, so an observer that throws cannot lose them.
     const hash = typeof sent === "string" ? sent : sent?.hash;
     hashes.push(hash);
     steps.push({ index: tx.index, description: tx.description, hash });
-    o.onSent?.(tx, hash);
     if (tx.action.kind === "openRelease" && hash !== undefined) {
       let logs = typeof sent === "object" ? sent.logs : undefined;
       if (!logs && o.client) {
@@ -734,6 +825,27 @@ export async function sendPlan(
         );
       }
       releaseId = opened;
+    }
+    let observerError = typeof sent === "object" ? sent.observerError : undefined;
+    let observer = "the sender's onSubmitted callback";
+    if (observerError === undefined) {
+      try {
+        o.onSent?.(tx, hash);
+      } catch (e) {
+        observerError = e;
+        observer = "the onSent callback";
+      }
+    }
+    if (observerError !== undefined) {
+      const why = observerError instanceof Error ? observerError.message : String(observerError);
+      throw new PublishError(
+        `Transaction ${tx.index + 1} (${tx.description}) is mined${hash ? ` as ${hash}` : ""}, but ${observer} threw: ${why}. Nothing more was sent; this error carries every mined step and the release ID.`,
+        steps,
+        tx.index + 1,
+        undefined,
+        releaseId,
+        { cause: observerError },
+      );
     }
   }
   return { hashes, steps, releaseId };

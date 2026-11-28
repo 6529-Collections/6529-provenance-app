@@ -46,6 +46,14 @@ A member of this table that is present with a value of another type or syntax ma
 invalid; a reader does not skip it. Other members are allowed and ignored. The release 1 manifest
 adds `local_id` and `record_type` to each row.
 
+A valid `cid` is text of at most 130 characters with no spaces around it. It decodes to a complete
+CID: version 1 with a codec and a multihash whose length is its digest's, or a CIDv0. Read as a
+CIDv1 (a CIDv0 becomes the dag-pb CIDv1 with the same multihash), it is also a CID the registry
+accepts: 34 to 64 bytes, starting with `0x01` (the contract's rule CID-1). Empty text
+is not a CID. A row with an invalid `cid` is invalid even when its version is deleted and there is
+no CID in state to compare it with. A CIDv0 and the CIDv1 it reads as name the same location. The
+package's `parseCidV1` applies this rule, and `vectors/cid.json` lists valid and invalid texts.
+
 A row states two things, which a reader checks apart:
 
 - **Membership.** The version at the row's sequence is a version of `subject_id`, published in
