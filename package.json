@@ -17,6 +17,22 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./iiif": {
+      "types": "./dist/iiif.d.ts",
+      "import": "./dist/iiif.js"
+    },
+    "./lido": {
+      "types": "./dist/lido.d.ts",
+      "import": "./dist/lido.js"
+    },
+    "./linked-art": {
+      "types": "./dist/linkedArt/index.d.ts",
+      "import": "./dist/linkedArt/index.js"
+    },
+    "./premis": {
+      "types": "./dist/premis.d.ts",
+      "import": "./dist/premis.js"
+    },
     "./vectors/*": "./vectors/*",
     "./package.json": "./package.json"
   },
@@ -53,12 +69,12 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "22.20.5",
+    "@types/node": "22.20.7",
     "eslint": "10.15.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "viem": "2.58.6",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

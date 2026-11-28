@@ -7,6 +7,13 @@ Two modes:
     python tools/check.py --self-test          the same
     python tools/check.py [--evidence-dir DIR] FILE...
                                                validate records you supply
+    python tools/check.py --vocabulary POLICY [--evidence-dir DIR] FILE...
+                                               the same, plus the optional vocabulary checks
+    python tools/check.py --vocabulary-only POLICY FILE...
+                                               the vocabulary checks alone, on record files or
+                                               bare payloads (docs/vocabularies.md)
+
+A FILE may be a folder; it stands for the .json files directly inside it.
 
 The self-test checks, in order:
 
@@ -31,6 +38,9 @@ PASS or FAIL with every error, every check that could not be performed, and note
 is 1 when any file fails. A file that cannot be parsed fails with PARSE, and one a check fails on
 with CHECKER, so no file stops the run. Content files are read only with --evidence-dir, and
 only from inside it.
+
+The vocabulary checks are off unless a policy is given. Their findings are reported under their
+own codes and never change a verdict or the exit code (docs/vocabularies.md).
 """
 
 from __future__ import annotations
@@ -52,6 +62,7 @@ from prv.crypto import (  # noqa: E402
 )
 from prv.abi import encode_call  # noqa: E402
 from prv.schema import Validator, check_keywords, child_path, json_equal, show  # noqa: E402
+from prv import jsonld, vocab  # noqa: E402
 
 ROOT = build.ROOT
 SEPOLIA = ROOT / "examples/sepolia"
@@ -137,6 +148,7 @@ class Result:
         self.chain: list[str] = []
         self.not_checked: list[tuple[str, str]] = []
         self.notes: list[str] = []
+        self.vocabulary: list[tuple[str, str]] = []
         self.info: dict = {}
         self.evidence_read = 0
         self.omitted = 0
@@ -178,6 +190,11 @@ class Result:
 
     def note(self, msg: str):
         self._keep("note", self.notes, msg, msg)
+
+    def vocab(self, code: str, msg: str):
+        """A vocabulary finding (docs/vocabularies.md). It never changes the verdict."""
+        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        self._keep("vocab", self.vocabulary, (code, msg), msg)
 
 
 # The subject-ID preimage is ns + ".subject." + lower(record_type) + ".v1:" + local_id. An upper-case
@@ -872,6 +889,64 @@ def check_depth_vectors() -> list[str]:
     return out
 
 
+def check_vocabulary_vectors() -> list[str]:
+    """The vocabulary checks against vectors/vocabulary.json, and the example policies in
+    vocabularies/ load (docs/vocabularies.md)."""
+    out = []
+    vec = load(ROOT / "vectors/vocabulary.json")
+    for c in vec["shapes"]:
+        if vocab.shape_ok(c["scheme"], c["value"]) != c["ok"]:
+            out.append(f"vocabulary shape {c['scheme']} {c['value']!r}: expected {'ok' if c['ok'] else 'refused'}")
+    for case in vec["policies"]:
+        policy = vocab.load_policy(case["policy"])
+        results, missing = vocab.check_payloads(case["payloads"], policy)
+        got = [[c for c, _ in r] for r in results]
+        if got != case["expect"]:
+            out.append(f"vocabulary policy {case['name']!r}: findings {got}, expected {case['expect']}")
+        want_missing = {tuple(m) for m in case.get("missing", [])}
+        if missing != want_missing:
+            out.append(f"vocabulary policy {case['name']!r}: unresolved {sorted(missing)}, expected {sorted(want_missing)}")
+    for case in vec["bad_policies"]:
+        try:
+            vocab.load_policy(case["policy"])
+            out.append(f"vocabulary bad policy {case['policy']}: accepted")
+        except vocab.PolicyError as e:
+            if case["error"] not in str(e):
+                out.append(f"vocabulary bad policy {case['policy']}: {e!s}, expected {case['error']!r}")
+    for f in sorted((ROOT / "vocabularies").glob("*.json")):
+        try:
+            vocab.load_policy(load(f))
+        except (vocab.PolicyError, ValueError) as e:
+            out.append(f"{display(f)}: {e}")
+    return out
+
+
+def schema_fields() -> set:
+    """Every property name the V1.1 schemas use, at any depth."""
+    names: set = set()
+
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("properties"), dict):
+                names.update(o["properties"])
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    for f in sorted((ROOT / "schemas").glob("PRV_*_V1.1.schema.json")):
+        walk(load(f))
+    return names
+
+
+def check_jsonld_context() -> list[str]:
+    """context/prv-v1.1.context.jsonld is a well-formed JSON-LD 1.1 context with a term for every
+    field of the V1.1 schemas (docs/json-ld.md)."""
+    return [f"JSON-LD context: {m}" for m in
+            jsonld.context_problems(load(ROOT / "context/prv-v1.1.context.jsonld"), schema_fields())]
+
+
 RECORD_VECTORS = ROOT / "vectors/records.json"
 
 
@@ -1187,18 +1262,56 @@ def report(f: pathlib.Path, r: Result) -> list[str]:
     out += [f"     not established offline: {m}" for m in r.chain]
     out += [f"     not checked {c}: {m}" for c, m in r.not_checked]
     out += [f"     note: {m}" for m in r.notes]
+    out += [f"     vocabulary {c}: {m}" for c, m in r.vocabulary]
     if r.omitted:
         out.append(f"     {r.omitted} more entries not shown (limits: {MAX_DIAGNOSTICS} per kind, "
                    f"{MAX_DIAGNOSTIC_BYTES} bytes per record)")
     return out
 
 
-def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=None) -> int:
+def _payload_of(ex):
+    """The payload of a record file, or the file itself when it is a bare payload."""
+    if isinstance(ex, dict) and isinstance(ex.get("payload"), dict):
+        return ex["payload"]
+    return ex if isinstance(ex, dict) and "record_type" in ex else None
+
+
+def _vocabulary_context(paths: list[pathlib.Path], policy: dict) -> set:
+    """The accessioned entities named across all the files, for the accession check. A file that
+    cannot be read adds nothing here; the main pass reports it."""
+    if policy.get("accession_number") is None:
+        return set()
+    payloads = []
+    for f in paths:
+        try:
+            payloads.append(_payload_of(read_record(f)))
+        except (OSError, ValueError, OverflowError, RecursionError):
+            continue
+    try:
+        named, _ = vocab.accessioned([x for x in payloads if x is not None])
+    except Exception:  # noqa: BLE001 - an optional check never stops the run
+        return set()
+    return named
+
+
+def _vocabulary_summary(counts: dict, records: dict, n: int) -> str:
+    if not counts:
+        return f"vocabulary: no findings in {n} files"
+    parts = ", ".join(f"{c} {counts[c]} in {records[c]} files" for c in sorted(counts))
+    return f"vocabulary: {sum(counts.values())} findings: {parts}"
+
+
+def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=None,
+             policy: dict | None = None) -> int:
     """Records a caller supplies, as untrusted input. Every file gets PASS or FAIL, whatever it
     holds: a file the checker cannot read or check fails with INPUT_SIZE, PARSE or CHECKER, and the
-    files after it are still checked. `check` replaces check_record, for the self-test."""
+    files after it are still checked. `check` replaces check_record, for the self-test. With a
+    vocabulary policy, each report also lists the vocabulary findings, which never change it."""
     check = check or check_record
     failed = 0
+    named = _vocabulary_context(paths, policy) if policy else set()
+    counts: dict = {}
+    records: dict = {}
     for f in paths:
         try:
             ex = read_record(f)
@@ -1224,10 +1337,66 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
             continue
         if isinstance(ex, dict) and "expect" in ex:
             r.note("the file's expect field was ignored; it applies only to the repository's own examples")
+        if policy:
+            try:
+                found = vocab.check_payload(_payload_of(ex), policy, named)
+            except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+                found = []
+                r.note(f"the vocabulary checks stopped on this file ({type(e).__name__}); none reported")
+            for c, m in found:
+                r.vocab(c, m)
+                counts[c] = counts.get(c, 0) + 1
+            for c in {c for c, _ in found}:
+                records[c] = records.get(c, 0) + 1
         if r.errors:
             failed += 1
         print("\n".join(report(f, r)))
+    if policy:
+        print(_vocabulary_summary(counts, records, len(paths)))
     return 1 if failed else 0
+
+
+def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
+    """The vocabulary checks alone, on record files or bare payloads. Each file with findings is
+    listed with them, and a summary counts each code. The exit code is 0 unless a file cannot be
+    read; findings never fail a file."""
+    payloads, unread = [], 0
+    for f in paths:
+        try:
+            payloads.append(_payload_of(read_record(f)))
+        except (OSError, ValueError, OverflowError, RecursionError) as e:
+            unread += 1
+            payloads.append(None)
+            print(f"SKIP {display(f)}: {str(e)[:200]}")
+    try:
+        named, missing = vocab.accessioned([x for x in payloads if x is not None]) \
+            if policy.get("accession_number") is not None else (set(), set())
+    except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+        named, missing = set(), set()
+        print(f"note: the accession check stopped ({type(e).__name__}); it is not reported")
+    counts: dict = {}
+    records: dict = {}
+    for f, x in zip(paths, payloads):
+        try:
+            found = vocab.check_payload(x, policy, named)
+        except Exception as e:  # noqa: BLE001 - one file's fault never stops the others
+            print(f"{display(f)}\n     note: the vocabulary checks stopped on this file ({type(e).__name__})")
+            continue
+        if not found:
+            continue
+        print(display(f))
+        for c, m in found[:MAX_DIAGNOSTICS]:
+            print(f"     vocabulary {c}: {m[:MAX_MESSAGE]}")
+        if len(found) > MAX_DIAGNOSTICS:
+            print(f"     {len(found) - MAX_DIAGNOSTICS} more findings not shown (limit {MAX_DIAGNOSTICS} per file)")
+        for c, _ in found:
+            counts[c] = counts.get(c, 0) + 1
+        for c in {c for c, _ in found}:
+            records[c] = records.get(c, 0) + 1
+    for k in sorted(missing):
+        print(f"note: an accession decision names {k[0]} {k[1]}, which is not among the files")
+    print(_vocabulary_summary(counts, records, len(paths)))
+    return 1 if unread else 0
 
 
 def self_test() -> int:
@@ -1245,7 +1414,11 @@ def self_test() -> int:
     print(f"untrusted input that is hostile or malformed: {'ok' if not hostile else 'FAIL'}")
     records = check_record_vectors()
     print(f"record vectors: {'ok' if not records else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records
+    vocabulary = check_vocabulary_vectors()
+    print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
+    context = check_jsonld_context()
+    print(f"JSON-LD context: {'ok' if not context else 'FAIL'}")
+    problems += sepolia + vectors + depth + hostile + records + vocabulary + context
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))
@@ -1264,8 +1437,28 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--evidence-dir", type=pathlib.Path, metavar="DIR",
                     help="allow reading content files named in a record's files map, from inside DIR only")
     ap.add_argument("--write-vectors", action="store_true", help="rewrite vectors/records.json from the examples")
-    ap.add_argument("files", nargs="*", type=pathlib.Path, metavar="FILE")
+    ap.add_argument("--vocabulary", type=pathlib.Path, metavar="POLICY",
+                    help="also run the optional vocabulary checks of this policy (docs/vocabularies.md)")
+    ap.add_argument("--vocabulary-only", type=pathlib.Path, metavar="POLICY",
+                    help="run only the vocabulary checks, on record files or bare payloads")
+    ap.add_argument("files", nargs="*", type=pathlib.Path, metavar="FILE",
+                    help="a record file, or a folder of them")
     a = ap.parse_args(argv)
+    # A folder stands for the .json files directly inside it, in name order, so a whole release
+    # fits on one command line.
+    a.files = [g for f in a.files for g in (sorted(f.glob("*.json")) if f.is_dir() else [f])]
+    policy = None
+    if a.vocabulary and a.vocabulary_only:
+        ap.error("give --vocabulary or --vocabulary-only, not both")
+    if a.vocabulary or a.vocabulary_only:
+        try:
+            policy = vocab.load_policy_file(a.vocabulary or a.vocabulary_only)
+        except (OSError, ValueError) as e:
+            ap.error(f"policy {a.vocabulary or a.vocabulary_only}: {e}")
+        if not a.files:
+            ap.error("a vocabulary policy needs files to check")
+    if a.vocabulary_only:
+        return vocabulary_only([f.resolve() for f in a.files], policy)
     if a.write_vectors:
         RECORD_VECTORS.write_text(json.dumps(record_vectors(), indent=2, ensure_ascii=False) + "\n",
                                   encoding="utf-8", newline="\n")
@@ -1278,7 +1471,7 @@ def main(argv: list[str]) -> int:
     evidence = a.evidence_dir.resolve() if a.evidence_dir else None
     if evidence is not None and not evidence.is_dir():
         ap.error(f"--evidence-dir {a.evidence_dir} is not a directory")
-    return validate([f.resolve() for f in a.files], evidence)
+    return validate([f.resolve() for f in a.files], evidence, policy=policy)
 
 
 if __name__ == "__main__":

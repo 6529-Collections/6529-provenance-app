@@ -84,7 +84,11 @@ fit is partial.
 | [`vectors/integers.json`](vectors/integers.json) | Number tokens and whether a payload may hold them, shared with the TypeScript package |
 | [`vectors/depth.json`](vectors/depth.json) | Payloads at the nesting limit and past it, shared with the TypeScript package |
 | [`vectors/records.json`](vectors/records.json) | What the checker concludes for every example: subject ID, digests, CID, error codes and the checks it could not run |
-| [`tools/check.py`](tools/check.py) | The conformance checker ([conformance.md](docs/conformance.md)) |
+| [`vectors/vocabulary.json`](vectors/vocabulary.json) | The forms of Getty, Wikidata and CAIP-19 IDs, and the findings of the optional vocabulary checks on small policies |
+| [`vocabularies/`](vocabularies) | Example vocabulary policies for the optional checks ([vocabularies.md](docs/vocabularies.md)) |
+| [`context/`](context) | The optional JSON-LD context for V1.1 payloads ([json-ld.md](docs/json-ld.md)) |
+| [`tools/check.py`](tools/check.py) | The conformance checker ([conformance.md](docs/conformance.md)), with the optional vocabulary checks ([vocabularies.md](docs/vocabularies.md)) |
+| [`tools/fetch_release.py`](tools/fetch_release.py) | Downloads a release's records by the CIDs its manifest lists, keeping each only if its bytes match |
 | [`tools/bootstrap.py`](tools/bootstrap.py) | Prints the registration calls as calldata; sends nothing |
 | [`tools/build.py`](tools/build.py) | Regenerates `profile.json` and the schemas |
 
@@ -105,6 +109,11 @@ With no files, `check.py` tests this repository. With files, it validates each o
 input. It reports what it checked locally, what it compared with the envelope and what only the
 chain can establish, and exits 1 when a file fails. [conformance.md](docs/conformance.md) lists
 what it tests and its error codes. CI runs it on Python 3.10 and 3.12.
+
+Three additions are optional. The vocabulary checks measure records against a policy of Getty,
+Wikidata, token and accession-number IDs ([vocabularies.md](docs/vocabularies.md)). The JSON-LD
+context reads a payload as linked data ([json-ld.md](docs/json-ld.md)). The Spectrum guide maps
+collections-management procedures to the families ([spectrum.md](docs/spectrum.md)).
 
 ## License
 

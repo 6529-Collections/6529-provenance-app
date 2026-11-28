@@ -1,0 +1,118 @@
+# LIDO export
+
+`toLido` writes a registry's works as LIDO 1.1, the XML format that museum aggregators such as
+Europeana harvest. Each work becomes one `lido:lido` record with its title, token, creators,
+accession, rights and images, built from profile V1.1 records and the chain facts of their versions.
+It is an optional entry point, `@6529-collections/provenance-core/lido`, outside the package's main
+entry point. It reads no chain and fetches nothing: the caller passes records whose payloads already
+match their versions' digests.
+
+## Run it
+
+[`examples/export-lido.mjs`](../../examples/export-lido.mjs) reads a release, checks every version
+against the registry, and writes the LIDO file:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+node examples/export-lido.mjs museum-lido.xml
+```
+
+On 28 November 2026, at Sepolia block 12,232,891, it read release 1 of the Museum registry
+`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`. All 589 versions matched their digest, canonical form
+and CID, and it wrote 29 LIDO records, one per work, in 163,938 bytes:
+
+| The records that carry                          | Count |
+| ----------------------------------------------- | ----: |
+| A production event with its creators            |    29 |
+| A production date                               |     6 |
+| A CAIP-19 token in `objectPublishedID`          |    13 |
+| A `repositoryWrap` with an accession number     |    13 |
+| An acquisition event from an accession decision |     8 |
+| A rights statement                              |     8 |
+| An image, in `resourceWrap`                     |    16 |
+
+`GATEWAY` sets the prefix of file links (default `https://media.6529.io/ipfs/`), and `KINDS` the
+entity kinds exported, comma-separated (default `work`).
+[`examples/read-release.mjs`](../../examples/read-release.mjs) lists the network settings.
+
+In code:
+
+```ts
+import { toLido } from "@6529-collections/provenance-core/lido";
+
+const { xml, subjects } = toLido(records, {
+  registry: "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
+  gateway: "https://media.6529.io/ipfs/",
+});
+```
+
+Each item of `records` holds a version's `subjectId`, `version` and parsed `payload`, and the chain
+facts the export uses when they are present: `cid`, `publishedAt`, `publisher` and `contentHash`.
+`subjects` lists the subject IDs exported, in document order.
+
+## Which records it reads
+
+The entities of the `kinds` given, `work` by default, become LIDO records, in the order the records
+were given. A deleted version is skipped, and each subject reads as its newest live version. For each
+work, the export also reads:
+
+- the other entities that name the same thing: they share a CAIP-19 token or an accession number.
+  The Museum describes CENTURY #31 both as a work and as the accessioned object
+  `6529NM.2026.001.01`, and the LIDO record joins the two;
+- the `created_by` relations whose source is one of them;
+- the `documents` relations whose target is one of them, for their sources' files;
+- the `accession` decisions with outcome `accessioned` about one of them;
+- the `PRV_RIGHTS` records about one of them.
+
+## Field mapping
+
+LIDO Terminology terms are written as `lido:conceptID` URIs under
+`http://terminology.lido-schema.org/`, with their English label as `lido:term`.
+
+| LIDO element                                                    | Written from                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lidoRecID`, `recordID`                                         | The work's subject ID, of type Local identifier (`lido00100`), with the registry's CAIP-10 ID as `lido:source`                                                                                                            |
+| `objectPublishedID`                                             | Each identifier that is a URI or names one (Wikidata, ULAN, VIAF, DOI), of type URI (`lido00099`); a CAIP-19 token, of type Local identifier with source `CAIP-19`                                                        |
+| `category`                                                      | Human-made object (`lido00096`)                                                                                                                                                                                           |
+| `objectWorkType`                                                | Each Getty AAT identifier, as its AAT URI; otherwise the entity's kind, such as `work`, as a term                                                                                                                         |
+| `titleSet`                                                      | `body.label`, one `appellationValue` per language                                                                                                                                                                         |
+| `repositorySet`                                                 | Of type Current repository (`lido00475`). `repositoryName` is the institution that decided the accession, and each `workID`, of type Accession number (`lido00189`), is an `accession_number` identifier                  |
+| `objectDescriptionSet`                                          | `body.description`, one value per language                                                                                                                                                                                |
+| Production event (`lido00007`)                                  | `eventActor`: the agents of `body.created_by` and of the `created_by` relations, one per agent with every role it holds. `eventDate`: `body.date` as `displayDate`, and its EDTF range as `earliestDate` and `latestDate` |
+| Change of legal title event (`lido00001`, labelled Acquisition) | One per accession decision: `eventID` is the decision's subject ID, `eventActor` its `decided_by`, `eventDate` its `effective_at`, and `eventDescriptionSet` its `body.text`                                              |
+| `rightsWorkSet`                                                 | One per rights record: `rightsType` is the licence URI and name, or the status when there is no licence; `rightsDate` is `valid`; each `rightsHolder` is one of `holders`                                                 |
+| `recordType`                                                    | Item-level record (`lido00141`)                                                                                                                                                                                           |
+| `recordSource`                                                  | The first agent in the work record's `assertion.asserted_by`                                                                                                                                                              |
+| `recordInfoSet`                                                 | Of type Metadata (`lido00913`): the subject ID and version, a link to the record's own CID, and the version's `publishedAt`                                                                                               |
+| `resourceSet`                                                   | One per file in `body.media` of the work, of entities that name the same thing, and of `documents` sources: its CID, a gateway link of type Provided representation (`lido00481`), media type and role                    |
+
+An actor's or legal body's IDs are the URIs its identifiers name (ULAN, Wikidata, VIAF, DOI, or any
+`http` URI), then its subject ID.
+
+## What it does not map
+
+- `PRV_EVENT`, `PRV_OBSERVATION` and `PRV_DOCUMENT` records: exhibitions, condition reports and
+  texts. LIDO's `objectRelationWrap` and `relatedWorksWrap` are not written.
+- `member_of` relations, so collections and sets do not appear.
+- Decisions other than accessions with outcome `accessioned`: gift acceptances, deaccessions,
+  attributions.
+- A rights record's `terms`, `scope` and `jurisdiction`.
+- Relation qualifiers, such as display order or media context.
+- Evidence, assertion modes and revisions.
+- Measurements, materials, techniques, culture, places and subjects, which the profile has no fields
+  for.
+
+## Limits
+
+- The element names, order and cardinality follow the LIDO v1.1 documentation published on
+  20 December 2021 at [lido-schema.org](https://lido-schema.org/schema/latest/lido.html), and the
+  term IDs the LIDO Terminology lists. The tests check well-formed XML, the expected output for 15
+  Museum records, and each mapping above. They do not validate against the LIDO XML Schema.
+- A work type without an AAT identifier is the profile's kind, which is not an AAT or LIDO term.
+- Role terms are the profile's tokens, such as `artist`, `creator` and
+  `accessioning_institution`, not AAT role URIs.
+- `lidoRecID` is unique within one registry. A harvester that merges registries reads
+  `lido:source` with it.
+- Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the
+  document. The records themselves are not changed.
