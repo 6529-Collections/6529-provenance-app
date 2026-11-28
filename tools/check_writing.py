@@ -634,7 +634,8 @@ IMPERATIVE = set("thank use run read see deploy publish install follow check cal
                  "write pin sign send create make verify keep give take find choose copy clone report contact "
                  "email look put note skip try ask tell let".split())
 PRONOUN = set("you we they it i he she".split())
-# Past-tense verbs that do not end in -ed: "NFTs made digital art permanent."
+# Past-tense verbs that do not end in -ed: "NFTs made digital art permanent." Most are nouns
+# too ("a clean cut", "the set"), so one counts only between a subject and an object.
 IRREGULAR = set("made kept held put set gave took ran wrote built found got left lost became began brought bought "
                 "chose came did drew fell felt grew had heard knew led meant met paid said sent sold spent stood "
                 "told thought understood went won broke caught cut rose shut sat saw spoke taught threw wore".split())
@@ -642,6 +643,20 @@ IRREGULAR = set("made kept held put set gave took ran wrote built found got left
 WORD = r"[A-Za-z][A-Za-z'-]*|``"
 # Where the main clause ends: a relative clause, a prepositional phrase, a colon or a semicolon.
 CLAUSE_END = re.compile(r"\b(what|that|which|who|whom|whose|how|why|where|when|with|for|from|to)\b|[:;(]", I)
+
+
+def subject_before(head: list[str], i: int) -> bool:
+    """A subject ends at head[i - 1]: a pronoun, a plural, or a noun after a determiner or at the
+    start of the sentence."""
+    prev = head[i - 1]
+    if prev in PRONOUN or (len(prev) > 3 and prev.endswith("s") and not prev.endswith("ss")):
+        return True
+    return prev not in FUNCTION and (i == 1 or head[i - 2] in DET)
+
+
+def object_after(head: list[str], i: int) -> bool:
+    """An object starts at head[i + 1]: any word but a preposition or conjunction."""
+    return i + 1 < len(head) and head[i + 1] not in FUNCTION - DET
 
 
 def has_verb(sentence: str) -> bool:
@@ -657,7 +672,7 @@ def has_verb(sentence: str) -> bool:
         plural = len(prev) > 3 and prev.endswith("s") and not prev.endswith("ss")
         if w in AUX or (prev in PRONOUN and w not in FUNCTION):
             return True
-        if i and w in IRREGULAR and prev not in FUNCTION:
+        if i and w in IRREGULAR and subject_before(head, i) and object_after(head, i):
             return True
         if (i and len(w) > 3 and ((w.endswith("s") and not w.endswith("ss")) or w.endswith("ed"))
                 and prev not in FUNCTION and not plural):
@@ -686,19 +701,22 @@ def parallel(sentence: str) -> bool:
 
 # Words that limit or deny a claim, read in the opening paragraph.
 LIMIT = re.compile(
-    r"\b(another matter|only (while|if|when|until|as long as|for as long as)|cannot|can.?t|does not|do not|"
-    r"doesn.?t|don.?t|is not|are not|isn.?t|aren.?t|unless|except|no longer|never)\b", I)
+    r"\b(another matter|only (while|if|when|until|as long as|for as long as)|cannot|can['’]?t|does not|"
+    r"do not|doesn['’]?t|don['’]?t|is not|are not|isn['’]?t|aren['’]?t|unless|except|no longer|"
+    r"never)\b", I)
 # Negations, read in the last paragraph of a section.
 NEGATION = re.compile(
-    r"\b(has no|have no|holds? no|makes? no|calls? no|takes? no|needs? no|cannot|can.?t|does not|do not|"
-    r"doesn.?t|don.?t|is not|are not|isn.?t|aren.?t|never|no longer|nothing|nobody)\b", I)
+    r"\b(has no|have no|holds? no|makes? no|calls? no|takes? no|needs? no|cannot|can['’]?t|does not|"
+    r"do not|doesn['’]?t|don['’]?t|is not|are not|isn['’]?t|aren['’]?t|never|no longer|nothing|"
+    r"nobody)\b", I)
 # A sentence whose job is to send the reader to another page, read with its links in.
 POINT_TO = re.compile(
     r"^\W*(read|see|start with|go to|follow)\b.*?\]\(|"
     r"\]\([^)]*\)\s*(lists?|gives?|explains?|has|have|describes?|covers?|shows?|records?|defines?|sets? out|"
     r"holds?|names?|documents?|tells?|says|ends)\b|"
     r"\b(is|are) (in|on|at) \[[^\]]*\]\([^)]*\)\W*$", I)
-# Four kinds of disclaimer. A paragraph with three kinds piles them up.
+# Four kinds of disclaimer. A paragraph with three kinds piles them up. The threshold is three on
+# purpose: an honest status line names two (audit and deployment), and a third is the pile.
 DISCLAIMERS = {
     "audit": re.compile(
         r"\bpre-audit\b|\bunaudited\b|\bnot (been |yet )?audited\b|\bno (external )?audit\b|"
@@ -707,12 +725,12 @@ DISCLAIMERS = {
         r"\bnot (deployed|published|live|released) (on|to)\b|\bnot on (ethereum )?(mainnet|npm)\b|"
         r"\b(sepolia|test) only\b|\bonly on sepolia\b|\btest (registr(y|ies)|network|deployments?)\b|\btestnet\b", I),
     "reliance": re.compile(
-        r"\b(do not|don.?t|never) rely\b|\bbefore you rely\b|\bnot ready\b|\bat your own risk\b|"
+        r"\b(do not|don['’]?t|never) rely\b|\bbefore you rely\b|\bnot ready\b|\bat your own risk\b|"
         r"\bnot for (production|real)\b", I),
     "denial": re.compile(r"\bit is not the\b|\bis not (the|a|an) [^.]{0,30}\b(record|product|release|version)\b", I),
 }
 SLOGAN_WORDS = 7
-INSTRUCTION = re.compile(rf"(do not|don.?t|never|{'|'.join(sorted(IMPERATIVE))})\b", I)
+INSTRUCTION = re.compile(rf"(do not|don['’]?t|never|{'|'.join(sorted(IMPERATIVE))})\b", I)
 
 
 def caveat(text: str, where: list[int], hit) -> None:

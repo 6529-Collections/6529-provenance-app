@@ -279,6 +279,10 @@ class StructureTest(unittest.TestCase):
                  "## B\n\nA key publishes versions. Read [publishing.md](publishing.md) before you sign.\n\n"
                  "## C\n\n[gas.md](gas.md) gives the costs.\n\n[testing.md](testing.md) lists the tests.\n")
         self.assertNotIn("pointer-ending", self._rules(apart))
+        # A paragraph that is only the pointer is a link line, however many a section has.
+        links = ("# T\n\nThe registry stores a hash.\n\n## A\n\n[gas.md](gas.md) gives the costs.\n\n"
+                 "Read [testing.md](testing.md) before you run the suite.\n")
+        self.assertNotIn("pointer-ending", self._rules(links))
 
     def test_disclaimer_pile(self):
         page = self._page("The registry stores a hash.", ["A"])
@@ -298,10 +302,19 @@ class StructureTest(unittest.TestCase):
         instructions = ("# T\n\nThe registry stores a hash.\n\n## Report\n\nDo not open a public issue, and do not "
                         "post details. Never include real keys or seed phrases.\n")
         self.assertNotIn("negative-close", self._rules(instructions))
+        # A code block after the paragraph is skipped, so the paragraph still closes the section; a
+        # list after it closes the section instead.
+        fenced = negative.replace("upgraded.\n\n## B", "upgraded.\n\n```text\nforge test\n```\n\n## B")
+        self.assertIn("negative-close", self._rules(fenced))
+        listed = negative.replace("upgraded.\n\n## B", "upgraded.\n\n- It stores hashes.\n\n## B")
+        self.assertNotIn("negative-close", self._rules(listed))
 
     def test_irregular_past_tense_is_a_verb(self):
         for opening in ("NFTs made digital art permanent.", "The registry kept every version."):
             self.assertNotIn("opening-fragment", self._rules(self._page(opening, ["A"])), opening)
+        # The same words as nouns: no subject before them, or no object after.
+        for opening in ("A clean cut.", "The salt and the set.", "A clean cut of the record."):
+            self.assertIn("opening-fragment", self._rules(self._page(opening, ["A"])), opening)
 
     def test_opt_out_with_a_reason(self):
         page = self._page("The registry stores a hash.", ["What it does", "Alternatives", "Deletion", "Gas"])
