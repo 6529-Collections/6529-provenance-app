@@ -72,8 +72,8 @@ These do not:
   each role to its AAT concept for the checker; the context does not.
 - Creators and participants are `{agent, role}` pairs. `created_by`, `participants`, `authors`,
   `holders` and `decided_by` hold them. CIDOC CRM and Linked Art put the agent on an activity, as
-  in `E12 Production` carried out by the artist. A context only renames fields, so that
-  restructuring is a converter's job.
+  in `E12 Production` carried out by the artist. A context only renames fields. The package's
+  [Linked Art export](../../docs/standards/linked-art.md) does that restructuring.
 - Opaque JSON stays opaque. `ext`, `result`, `qualifier`, `environment` and the declaration's
   alias maps hold keys chosen by the institution, so they expand as JSON literals.
 - `record_type` types reference objects too. A subject reference carries `record_type`, so the
