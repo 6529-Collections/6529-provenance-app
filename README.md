@@ -1,9 +1,9 @@
 # @6529-collections/provenance-core
 
-[6529 Provenance](https://github.com/6529-Collections/6529-provenance) keeps the record around a
-work of art on Ethereum, beside the art: the collection that holds it, who made it, the texts about
-it and every change to them. A museum, a collection or the artist publishes it. This package is its
-TypeScript toolkit. A wallet, a marketplace, a museum site or a script uses it to read that record
+[6529 Provenance](https://github.com/6529-Collections/6529-provenance) keeps what gives a work of
+art its meaning on Ethereum, beside the art: why a museum collected it, what its curators wrote,
+where it sits in the artist's work, and every change to that record. A museum, a
+collection or the artist publishes it. This package is its TypeScript toolkit. A wallet, a marketplace, a museum site or a script uses it to read that record
 straight from the chain and check every file against the hash its owner published, with no 6529
 server involved. The owner uses it to run its registry from a Safe and to publish releases. It
 depends only on [viem](https://viem.sh) and has no user interface.
