@@ -44,8 +44,8 @@ records
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of that
 release from the chain and IPFS
 ([README](README.md#check-the-live-release-yourself)). The demo at
-[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) still reads the earlier
-test registry `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e` until a later website release moves it.
+[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads this registry and
+checks each record and image in the browser before showing it.
 
 ## Run it
 
