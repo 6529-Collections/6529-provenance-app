@@ -7,9 +7,6 @@ collections. Dates can use EDTF, and labels can carry BCP 47 language tags. Beca
 shared, records connect to Getty and Wikidata data. The nine record families line up with CIDOC CRM
 and Linked Art, so an exporter can turn a registry into Linked Art or LIDO.
 
-The table says what 6529 Provenance does with each standard today. Each section after it says what
-the standard is, who maintains and uses it, how it works, and how a record can use it.
-
 | Standard | 6529 Provenance today |
 | --- | --- |
 | [CIDOC CRM](#cidoc-crm) | The family mapping in [Families and CIDOC CRM classes](#families-and-cidoc-crm-classes). No exporter. |
