@@ -140,7 +140,7 @@ subject as a profile record.
 
 The V1.0 `ns` pattern, `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$`, accepts an empty label (`a..b`) and a
 label that starts or ends with a hyphen (`a.-b`). Each such `ns` still gives one subject ID per
-preimage, so no two subjects collide. The V1.1 schemas require each label to start and end with a
+preimage, so no two subjects collide. From V1.1, the schemas require each label to start and end with a
 letter or digit. The V1.0 schemas keep the looser pattern, because the Sepolia Museum profile
 registry registered them as they are.
 

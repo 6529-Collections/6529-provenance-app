@@ -1,8 +1,8 @@
 # PRV_DECISION
 
 A `PRV_DECISION` record states that the institution decided something, which makes it so within the
-institution's authority. The schema is `PRV_DECISION_V1.1`.
-Records under `PRV_DECISION_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+institution's authority. The schema is `PRV_DECISION_V1.2`.
+Records under `PRV_DECISION_V1.1` and `PRV_DECISION_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
 
 The kinds are `accession`, `deaccession`, `gift_acceptance`, `governance`, `selection`,
 `attribution`, `approval`, `loan_approval`, `policy_adoption`, `claim_resolution`, `grant_award`,

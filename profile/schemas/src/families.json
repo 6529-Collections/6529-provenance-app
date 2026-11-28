@@ -9,7 +9,7 @@
         "registry": {"$ref": "#/$defs/caip10"},
         "ns": {"$ref": "#/$defs/ns"},
         "subject_derivation": {"const": "v1"},
-        "profile_version": {"const": "PRV_PROFILE_V1.1"},
+        "profile_version": {"const": "PRV_PROFILE_V1.2"},
         "label_lang": {"$ref": "#/$defs/lang_tag"},
         "keys": {
           "type": "array",
@@ -67,7 +67,7 @@
     ]
   },
   "PRV_ENTITY": {
-    "description": "What a thing is: its label, description, identifiers, creators, media and, for a set, its ordered members. One subject per thing, under a minted local ID; a new version is a revision of the description.",
+    "description": "What a thing is: its label, description, identifiers, classification, materials and techniques, creators, media and, for a set, its ordered members. One subject per thing, under a minted local ID; a new version is a revision of the description.",
     "kinds": ["work", "object", "edition", "token", "agent", "group", "place", "collection", "set", "program", "exhibition", "publication", "digital_object", "component", "environment", "physical_tag"],
     "body": {
       "type": "object",
@@ -86,6 +86,9 @@
             "additionalProperties": false
           }
         },
+        "classified_as": {"$ref": "#/$defs/vocab_terms"},
+        "materials": {"$ref": "#/$defs/vocab_terms"},
+        "techniques": {"$ref": "#/$defs/vocab_terms"},
         "created_by": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
         "date": {"$ref": "#/$defs/edtf"},
         "media": {

@@ -1,0 +1,99 @@
+{
+  "$comment": "An observation whose free-form result and environment, and whose extension, use member names the core uses for times, references and content. The schema types none of them, so the checker reads none of them as such.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_OBSERVATION",
+    "schema": "PRV_OBSERVATION_V1.2",
+    "subjectId": "0xa99c2e631b7f201ae9127e2b29c7a15900649aa1b1d09b92ad25aaf22598285c",
+    "version": 1,
+    "effectiveAt": 1795381800
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_OBSERVATION",
+    "kind": "fixity",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-OBS-2026-0001"
+    },
+    "effective_at": "2026-11-22T21:10:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "observed",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "digital_preservation"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-SET-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "C",
+        "ref": "ipfs://bafkreigocjegxscyuusqjsk53nfo6ae4ngiwucukgvhg2dnaiabe2pj2rm",
+        "supports": "file_list",
+        "label": "File index"
+      }
+    ],
+    "body": {
+      "method": {
+        "name": "sha256_refetch",
+        "version": "1"
+      },
+      "observed_from": "2026-11-22T20:40:00Z",
+      "observed_to": "2026-11-22T21:10:00Z",
+      "target": {
+        "ns": "example.org",
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-SET-0001"
+      },
+      "result": {
+        "status": "ok",
+        "effective_at": "not a time",
+        "issued_at": "2026-02-30T10:00:00Z",
+        "agent": {
+          "record_type": "not upper case",
+          "local_id": "has spaces"
+        },
+        "media": {
+          "cid": "bnot",
+          "sha256": "0xzz",
+          "canonicalization": "none",
+          "bytes": 3
+        }
+      },
+      "environment": {
+        "observed_at": "2026-13-45T99:00:00Z"
+      }
+    },
+    "ext": {
+      "example.org": {
+        "issued_at": "2026-02-30T10:00:00Z",
+        "ref": {
+          "ns": "bad..ns",
+          "record_type": "x",
+          "local_id": "y z"
+        }
+      }
+    }
+  }
+}

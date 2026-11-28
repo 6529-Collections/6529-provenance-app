@@ -33,11 +33,13 @@ contributor, and the rules below as well.
 ## Rules for the profile
 
 - `python profile/tools/build.py` generates `profile/profile.json` and
-  `profile/schemas/PRV_*_V1.1.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
+  `profile/schemas/PRV_*_V1.2.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
   the exact bytes of the schemas and spec pages, so Prettier skips `profile/`.
-- `profile/schemas/PRV_*_V1.0.schema.json` and `profile/docs/canonicalization/*.md` are frozen: a
-  Sepolia registry registered their hashes, and a registration cannot change. A change to a
-  registered schema gets a new literal, such as `_V1.2`; `check.py` fails if a frozen file changes.
+- `profile/schemas/PRV_*_V1.0.schema.json`, `profile/schemas/PRV_*_V1.1.schema.json` and
+  `profile/docs/canonicalization/*.md` are frozen: a Sepolia registry registered their hashes, and a
+  registration cannot change. A change to a registered schema gets a new literal, such as `_V1.3`;
+  `check.py` fails if a frozen file changes. The V1.2 schemas are generated until a registry
+  registers them; then they freeze too.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
 
 ## Rules for text

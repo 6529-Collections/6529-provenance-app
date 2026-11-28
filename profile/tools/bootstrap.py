@@ -6,10 +6,11 @@ MultiSend. It sends nothing, reads no chain and holds no key.
     python tools/bootstrap.py                 # schema documents by hash and CID only
     python tools/bootstrap.py --documents     # also store each schema document on-chain
     python tools/bootstrap.py --skip RFC8785_JCS
-    python tools/bootstrap.py --schema-version 1.0   # the frozen V1.0 schemas instead of V1.1
+    python tools/bootstrap.py --schema-version 1.1   # the frozen V1.1 schemas instead of V1.2
 
-By default it registers the current draft's schemas, PRV_*_V1.1. The V1.0 schemas are the ones the
-earlier Sepolia Museum profile registry registered; a new registry needs them only to hold V1.0 records.
+By default it registers the current draft's schemas, PRV_*_V1.2. The frozen V1.0 and V1.1 schemas
+are the ones earlier registries registered: V1.0 the earlier Sepolia Museum profile registry, V1.1
+the beta.1 Sepolia registry. A registry needs them only to hold records of those versions.
 
 A literal already registered on the target registry makes its call revert, and the whole Safe
 transaction with it (rule REG-3), so pass `--skip` for each literal the registry holds. Read the
@@ -37,7 +38,7 @@ SIG_TYPE = "registerRecordType(string)"
 SIG_SCHEMA = "registerSchema(string,(uint16,bytes32,bytes32),bytes,bytes)"
 
 
-def calls(documents: bool, skip: set[str], schema_version: str = "1.1") -> list[dict]:
+def calls(documents: bool, skip: set[str], schema_version: str = "1.2") -> list[dict]:
     profile = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))
     out = []
     for c in profile["canonicalizations"]:
@@ -64,8 +65,8 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--documents", action="store_true", help="store each schema document's bytes on-chain")
     ap.add_argument("--skip", action="append", default=[], metavar="LITERAL", help="leave out a literal already registered")
-    ap.add_argument("--schema-version", choices=["1.0", "1.1"], default="1.1",
-                    help="which schemas to register: the current draft (1.1, the default) or the frozen 1.0")
+    ap.add_argument("--schema-version", choices=["1.0", "1.1", "1.2"], default="1.2",
+                    help="which schemas to register: the current draft (1.2, the default) or a frozen 1.0 or 1.1")
     a = ap.parse_args(argv)
     print(json.dumps(calls(a.documents, set(a.skip), a.schema_version), indent=2))
     return 0

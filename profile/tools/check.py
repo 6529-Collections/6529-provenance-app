@@ -10,9 +10,9 @@ Two modes:
 
 The self-test checks, in order:
 
-1. The generated files (profile.json, schemas/PRV_*_V1.1.schema.json) match their sources, and
-   the frozen V1.0 schemas still have the hashes the earlier Sepolia Museum profile registry
-   registered.
+1. The generated files (profile.json, schemas/PRV_*_V1.2.schema.json) match their sources, and
+   the frozen V1.0 and V1.1 schemas still have the hashes their registries registered: V1.0 the
+   earlier Sepolia Museum profile registry, V1.1 the beta.1 Sepolia registry.
 2. Every schema uses only the JSON Schema keywords this checker enforces.
 3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
    against the subject-ID rules; each digest and CID from the local copy of its content; the
@@ -817,13 +817,13 @@ def check_generated() -> list[str]:
         f = ROOT / rel
         if not f.exists() or f.read_text(encoding="utf-8") != text:
             out.append(f"{rel} is out of date; run python tools/build.py")
-    for lit, digest in build.REGISTERED_V1_0.items():
+    for lit, digest in build.REGISTERED.items():
         f = ROOT / f"schemas/{lit}.schema.json"
         got = hex0x(keccak256(rfc8785.dumps(load(f)))) if f.exists() else "missing"
         if got != digest:
             out.append(f"{f.name} is frozen but its document hash is {got}, not the registered {digest}")
         file_sha = hex0x(sha256(f.read_bytes())) if f.exists() else "missing"
-        if file_sha != build.FROZEN_V1_0_FILES[lit]:
+        if file_sha != build.FROZEN_FILES[lit]:
             out.append(f"{f.name} is frozen but its bytes changed (SHA-256 {file_sha}); a formatting edit "
                        f"keeps the registered hash, so the file's own bytes are pinned too")
     for t in PROFILE["recordTypes"]:
@@ -1232,7 +1232,7 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
 
 def self_test() -> int:
     problems = check_generated()
-    print(f"generated files, frozen V1.0 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
+    print(f"generated files, frozen V1.0 and V1.1 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
     sepolia = [f"sepolia: {m}" for m in check_sepolia()]
     n_records = len(ONCHAIN["records"])
     print(f"Sepolia snapshot ({n_records} records, 1 schema, 3 registration calls, release 3 file index): "

@@ -26,6 +26,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/attestation.example-artist-statement.v1-2.json",
+      "schema": "PRV_ATTESTATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0x00e54c1c7c029ffe479f797acb3d839f4b744a132601d1a9ee15ce2804281471",
+      "digest": "keccak256:0x32313c9db39aef41806db259d24c520db1b58ba932085a1fdd1929a6b49a98d1",
+      "canonicalSha256": "0x3c87dcaf510dfcae373a7ae5779e0a6e83421488e824d2b2d8d5de97f5b80c0e",
+      "bytes": 1294,
+      "cid": "bafkreib4q7ok6uin7sxdoot24v3z4ctoqnbbjchietjlfwgv32l7loamby",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/attestation.example-document-scan.v1-1.json",
       "schema": "PRV_ATTESTATION_V1.1",
       "expect": "valid",
@@ -34,6 +45,19 @@
       "canonicalSha256": "0x224ae2d42f0915b768d7c893e8f95629d8c7405aab7baf138987585c7214685c",
       "bytes": 1182,
       "cid": "bafkreibcjlrnilyjcw3wrv6ispupsvrj3dduawvlpoxrhcmhlbohefdilq",
+      "notChecked": [
+        "SIGNATURE_SCHEME"
+      ]
+    },
+    {
+      "file": "examples/valid/attestation.example-document-scan.v1-2.json",
+      "schema": "PRV_ATTESTATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0x00e54c1c7c029ffe479f797acb3d839f4b744a132601d1a9ee15ce2804281471",
+      "digest": "keccak256:0xf5afe19ce48475dc8c556fe88ad164c2ee48e78f5ef6a7b5fd3d917eb0c72de9",
+      "canonicalSha256": "0x17209cfd2d648e6873a04ef830f451d9effc3de47fe6b585affa61a02c98b4a8",
+      "bytes": 1182,
+      "cid": "bafkreiaxecop2llerzuhhico7aypiuoz576d3zd7422yll72mgqczgfuva",
       "notChecked": [
         "SIGNATURE_SCHEME"
       ]
@@ -61,6 +85,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/decision.accession-2026-001.v1-2.json",
+      "schema": "PRV_DECISION_V1.2",
+      "expect": "valid",
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "digest": "keccak256:0xb295986da92e3046b1e5b772912a462f61bb07548978a18eea39be5d85ec3e82",
+      "canonicalSha256": "0x7cf0155b91ad0fc79a6cf204ca010c52ff09244dbf2a0628de612690f2d3d237",
+      "bytes": 1102,
+      "cid": "bafkreid46akvxennb7dzu3hsatfacdcs74esitn7fidcrxtbe2ipfu6sg4",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/document.example-sealed-content.v1-1.json",
       "schema": "PRV_DOCUMENT_V1.1",
       "expect": "valid",
@@ -69,6 +104,17 @@
       "canonicalSha256": "0xadeaa9da74414078ec443c1be1d8b18b01bb87ff8e990c5dc9df6565f92b0acb",
       "bytes": 548,
       "cid": "bafkreifn5ku5u5cbib4oyrb4dpq5rmmlag5yp74otegf3so7mvs7skykzm",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/document.example-sealed-content.v1-2.json",
+      "schema": "PRV_DOCUMENT_V1.2",
+      "expect": "valid",
+      "subjectId": "0x15de6e3d6d3c333bac3361fdf4c9b33baf2f19485346d340a9b3cdee3a6275ca",
+      "digest": "keccak256:0x35dcade06aa6e5163975be8fc6f4870546438e42fdac7bb7a039a22164d2e971",
+      "canonicalSha256": "0xd6fa82a43dd73167b8509f23a88c9d3b1c91dabf6051ac0fa9b674865560a939",
+      "bytes": 548,
+      "cid": "bafkreigw7kbkipoxgft3que7eouizhj3dsi5vp3akgwa7knwosdfkyfjhe",
       "notChecked": []
     },
     {
@@ -94,6 +140,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/document.policies-readme.v1-2.json",
+      "schema": "PRV_DOCUMENT_V1.2",
+      "expect": "valid",
+      "subjectId": "0xa516672333a1a47ec53e2556502e6f84dff3751dba6df4ed90d85d3108709a48",
+      "digest": "keccak256:0xb2ae62d74ebfa7554535efdf91c5119e639820f19278d0436f10ce1160c1b505",
+      "canonicalSha256": "0x8a61da412046c2f1ea43715f3b6f5d9abd2511a7e6ee97592451e4371ca31f46",
+      "bytes": 1151,
+      "cid": "bafkreiekmhnecicgyly6uq3rl45w6xm2xusrdj7g52lvsjcr4q3rziy7iy",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/entity.century-31.json",
       "schema": "PRV_ENTITY_V1.0",
       "expect": "valid",
@@ -116,6 +173,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/entity.century-31.v1-2.json",
+      "schema": "PRV_ENTITY_V1.2",
+      "expect": "valid",
+      "subjectId": "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "digest": "keccak256:0x18484992108dd1a67f4f79c91340e8d8977c5be0a17481a5717c26c2c5ff6269",
+      "canonicalSha256": "0x9517dcbef6e3c2d5cf19fb32c2fa884ce8c18bd27b70e56901abc2b33588faa6",
+      "bytes": 1585,
+      "cid": "bafkreievc7ol55xdylk46gp3glbpvccm5dayxut3odswsanlykztlch2uy",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/event.example-ext-opaque.json",
       "schema": "PRV_EVENT_V1.1",
       "expect": "valid",
@@ -124,6 +192,17 @@
       "canonicalSha256": "0x694984edbba051c072eaf4f9314b650e2ce97d3ce080339bc81849a632fd00d3",
       "bytes": 1228,
       "cid": "bafkreidjjgco3o5akhahf2xu7eyuwzioftux2phaqazzxsayjgtdf7ia2m",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/event.example-sale-season.v1-2.json",
+      "schema": "PRV_EVENT_V1.2",
+      "expect": "valid",
+      "subjectId": "0xa992de1d97a4352481d41062491f5044036b777d8baf5b19459b187acb4ed525",
+      "digest": "keccak256:0x1cb84e6305fe29296b43396a62836d43a48582a191c28c0d23837d7e105636a8",
+      "canonicalSha256": "0xcbfb8c6d8817076d6efe1d07b766e3cd13a0adfd6e591e51c6082fee8a2dab0e",
+      "bytes": 882,
+      "cid": "bafkreigl7ogg3caxa5ww57q5a63wny6ncoqk37lolepfdrqif7xiulnlby",
       "notChecked": []
     },
     {
@@ -149,6 +228,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/event.example-sale.v1-2.json",
+      "schema": "PRV_EVENT_V1.2",
+      "expect": "valid",
+      "subjectId": "0xa992de1d97a4352481d41062491f5044036b777d8baf5b19459b187acb4ed525",
+      "digest": "keccak256:0x48d099adb81bff61a67c975df70e531c3b33b130d90f527dc87b7385eaf0ec7e",
+      "canonicalSha256": "0x47c14feb20cafcc1197fc5f681b43736196a62e8ff3e461a400802755821afa1",
+      "bytes": 883,
+      "cid": "bafkreichyfh6wigk7tars76f62a3inzwdfvgf2h7hzdbuqaiaj2vqinpue",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/observation.example-fixity.json",
       "schema": "PRV_OBSERVATION_V1.0",
       "expect": "valid",
@@ -171,6 +261,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/observation.example-fixity.v1-2.json",
+      "schema": "PRV_OBSERVATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0xa99c2e631b7f201ae9127e2b29c7a15900649aa1b1d09b92ad25aaf22598285c",
+      "digest": "keccak256:0xa5ebd1fe15418ccd6dad6df2a8d36e447839d7c650f4674b484ecdaf8da542ad",
+      "canonicalSha256": "0x0b6a402e0b72995f612996e00e8ecf91708b4027615d0ed8b54b48c98cdd984a",
+      "bytes": 967,
+      "cid": "bafkreialnjac4c3stfpwckmw4ahi5t4rocfuaj3bluhnrnkljdeyzxmyji",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/observation.example-free-form.v1-1.json",
       "schema": "PRV_OBSERVATION_V1.1",
       "expect": "valid",
@@ -179,6 +280,17 @@
       "canonicalSha256": "0xb34ab058b89f47783ddb39732bf0614b4d2799c4ef5a71b1f562abc423bf3575",
       "bytes": 1288,
       "cid": "bafkreiftjkyfroe7i54d3wzzomv7aykljutztrhpljy3d5lcvpcchpzvou",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/observation.example-free-form.v1-2.json",
+      "schema": "PRV_OBSERVATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0xa99c2e631b7f201ae9127e2b29c7a15900649aa1b1d09b92ad25aaf22598285c",
+      "digest": "keccak256:0x19d4516576c42d6df31aa942f3da3d10ef473c118b81c66dc7a7149f78b99567",
+      "canonicalSha256": "0x440a3b0d04b72d1fc94fee2148698f64c78556cd8c8ec6a50b750e39abaf4bef",
+      "bytes": 1288,
+      "cid": "bafkreicebi5q2bfxfup4st7oefegtd3ey6cvntmmr3dkkc3vby42xl2l54",
       "notChecked": []
     },
     {
@@ -215,6 +327,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/observation.example-sealed-public-ext.v1-2.json",
+      "schema": "PRV_OBSERVATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0x02a28607675d5a2307184bf2d94f4c5e573f3988500498cf199f074a21ce6714",
+      "digest": "keccak256:0xc5819069faa9215cedd1027c234290eb916b27f37641fb353cfecaf880882147",
+      "canonicalSha256": "0xe6df0bf8fb516c30a8403ebd05350ee46438c2130160e2674c00594798184bc2",
+      "bytes": 773,
+      "cid": "bafkreihg34f7r62rnqykqqb6xuctkdxemq4meeybmdrgotaalfdzqgclyi",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/observation.example-sealed.json",
       "schema": "PRV_OBSERVATION_V1.0",
       "expect": "valid",
@@ -248,6 +371,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/registry-declaration.sepolia-museum.v1-2.json",
+      "schema": "PRV_REGISTRY_V1.2",
+      "expect": "valid",
+      "subjectId": "0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "digest": "keccak256:0x9179f95f8262f145142cfed9bd981a77fa8d6aff91932597901536e526afd31c",
+      "canonicalSha256": "0x152350dbee4fc51aa7db394ad7bac05079b33e258a66b8f9fb56d6242b03338a",
+      "bytes": 1868,
+      "cid": "bafkreiaveninx3spyunkpwzzjll3vqcqpgzt4jmkm24pt62w2yscwaztri",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/relation.same-as-sepolia.json",
       "schema": "PRV_RELATION_V1.0",
       "expect": "valid",
@@ -270,6 +404,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/relation.same-as-sepolia.v1-2.json",
+      "schema": "PRV_RELATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0xd9fd389cb91818da783f5a6ae2e360de05a8b665925e8acf3a67bd71e23a41e7",
+      "digest": "keccak256:0x4eccdb81d0cca570ef56ff407a0f286682cdc6a656d846626050b107293b6d29",
+      "canonicalSha256": "0x3fa1748117dc912d17b29eb75a8eaae87a89697eca43cdc1bc694e085430363b",
+      "bytes": 1172,
+      "cid": "bafkreib7uf2icf64sewrpmu6w5ni5kxipkews7wkipg4dpdjjyefimbwhm",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/rights.example-licence.json",
       "schema": "PRV_RIGHTS_V1.0",
       "expect": "valid",
@@ -289,6 +434,17 @@
       "canonicalSha256": "0x09212436ce36da2209761f2caf91856cc91a26a3ca76a29deb2266195a8d3038",
       "bytes": 957,
       "cid": "bafkreiajeesdntrw3iras5q7fsxzdblmzencni6ko2rj32zcmymvvdjqha",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/rights.example-licence.v1-2.json",
+      "schema": "PRV_RIGHTS_V1.2",
+      "expect": "valid",
+      "subjectId": "0x6330e95aa7ee2bae3806f78f70107aee0911c37453e684ed2953ea75a0a9737d",
+      "digest": "keccak256:0xc0bb32451e17ce11a83d698ed6c12a71dfdcf1aedf4ec1ebcb8c1233c6638987",
+      "canonicalSha256": "0x5975d522a94cff7f900fd4b3a3b916fce9ad2d4d0d7fdb8f47a0d8d8d82bf957",
+      "bytes": 957,
+      "cid": "bafkreiczoxksfkkm757zad6uwor3sfx45gws2tinp7ny6r5a3dmnqk7zk4",
       "notChecked": []
     },
     {
@@ -318,6 +474,19 @@
       ]
     },
     {
+      "file": "examples/valid/rights.example-licence.v2.v1-2.json",
+      "schema": "PRV_RIGHTS_V1.2",
+      "expect": "valid",
+      "subjectId": "0x6330e95aa7ee2bae3806f78f70107aee0911c37453e684ed2953ea75a0a9737d",
+      "digest": "keccak256:0xe39149be2a416774a1c63e9cf4d5c7b7b898db2e59fe492b4f73a2441cdc25c8",
+      "canonicalSha256": "0xb31da9b74ea6d9655dc9e5dfda6b79bdbad1b5eb44f9841da312b0213ffd5bdb",
+      "bytes": 1283,
+      "cid": "bafkreiftdwu3otvg3fsv3spf37ngw6n5xli3l22e7gcb3iyswaqt77k33m",
+      "notChecked": [
+        "PINNED_REF"
+      ]
+    },
+    {
       "file": "examples/invalid/attestation-claim-mismatch.json",
       "schema": "PRV_ATTESTATION_V1.1",
       "expect": {
@@ -342,6 +511,17 @@
     {
       "file": "examples/invalid/attestation-relative-about.json",
       "schema": "PRV_ATTESTATION_V1.1",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/classified-as-aat-label.json",
+      "schema": "PRV_ENTITY_V1.2",
       "expect": {
         "error": "SCHEMA"
       },
@@ -426,6 +606,28 @@
       },
       "errorCodes": [
         "CONTENT"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-not-a-month.json",
+      "schema": "PRV_ENTITY_V1.2",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-season-with-day.json",
+      "schema": "PRV_ENTITY_V1.2",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
       ],
       "notChecked": []
     },

@@ -17,7 +17,7 @@ repeats the parts a reader checks against the registry:
 | --- | --- | --- |
 | `subjectId` | `subject.ns`, `subject.local_id`, `record_type` | The subject ID derives from them ([subject-ids.md](subject-ids.md)) |
 | `recordType` | `record_type` | Equal literals |
-| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.1`, or `<record_type>_V1.0` for a payload whose `profile` is `PRV_PROFILE_V1.0`; [`profile.json`](../profile.json) lists both |
+| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.2`, or the V1.1 or V1.0 schema for a payload whose `profile` is `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0`; [`profile.json`](../profile.json) lists all three |
 | `effectiveAt` | `effective_at` | The RFC 3339 time equals the Unix time |
 | `version` | `revision.reason` | Version 1 has reason `initial` or `migration`; no later version has `initial` |
 
@@ -28,7 +28,7 @@ cannot reject it, because it does not read content.
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `profile` | yes | `PRV_PROFILE_V1.1`; `PRV_PROFILE_V1.0` under the V1.0 schemas |
+| `profile` | yes | `PRV_PROFILE_V1.2`; `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0` under the earlier schemas |
 | `record_type` | yes | The family literal |
 | `kind` | yes | One value from the family's list. A subject's kind does not change across its versions; the registry cannot enforce this, so readers check it. |
 | `subject` | yes | `{ns, local_id}`, the preimage parts of the subject ID |
@@ -113,7 +113,7 @@ A `ref` takes one of three forms:
   outside it, uses the other two forms ([attestations.md](attestations.md)).
 
 A content reference names bytes: `{cid, sha256, bytes, media_type, canonicalization}`. Text
-(`text/*`) uses `RAW_BYTES_LF`, everything else `RAW_BYTES`; the V1.1 schemas enforce both, the
+(`text/*`) uses `RAW_BYTES_LF`, everything else `RAW_BYTES`; the V1.1 and V1.2 schemas enforce both, the
 V1.0 schemas only the first. Content of at most 1 MiB is one raw block, so its `cid` is the raw
 CIDv1 of its `sha256`, and the checker compares the two without the bytes. Content over 1 MiB
 has a chunked CID ([file-index.md](file-index.md)), which only the bytes confirm.
@@ -128,6 +128,27 @@ seconds from 00 to 59. The schema pattern checks the form, and the checker repor
 
 A date the record describes, such as a 1938 sale, lives in the body as an
 [EDTF](https://www.loc.gov/standards/datetime/) string (`1938-11~`, `1890/1899`, `../1999`).
+Under V1.2 the month is 01 to 12, `0X`, `1X` or `XX`, and the day 01 to 31, a digit and `X`, or
+`XX`. A season takes the month's place, with no day: `2021-21` is spring 2021, then 22 summer,
+23 autumn and 24 winter. The V1.1 and V1.0 schemas take any two digits or `X` as a month or a day.
+
+## Vocabulary terms
+
+From V1.2, a record can classify what it describes with terms from a shared vocabulary. A term is
+a URI. A Getty Art & Architecture Thesaurus (AAT) term is `http://vocab.getty.edu/aat/` and its
+numeric ID, as in `http://vocab.getty.edu/aat/300033618` for paintings. A term of another
+vocabulary, such as a Wikidata entity, is any `http` or `https` URI. An AAT URI written with a label instead of
+the ID, or over `https`, fails the schema. A list of terms holds 1 to 64 distinct URIs.
+
+| Field | Where | Says |
+| --- | --- | --- |
+| `classified_as` | A `PRV_ENTITY` body | What the thing is: a painting, a work of generative art, a photographer |
+| `materials` | A `PRV_ENTITY` body | What it is made of |
+| `techniques` | A `PRV_ENTITY` body | How it was made |
+| `role_classified_as` | Every agent role: `created_by`, `participants`, `decided_by`, `authors`, `holders`, `observer`, `asserted_by` | The role, next to the record's own `role` word |
+
+Every one is optional. The `kind` and `role` words stay required, so a reader that knows no
+vocabulary still reads the record. The checker checks a term's form; it does not look terms up.
 Each family page says what `effective_at` means for it.
 
 ## Numbers
@@ -138,7 +159,7 @@ exactly and rounds larger ones, so 9007199254740993 would hash differently in Ja
 Python. A larger quantity or an identifier, such as a token ID, goes in a string. The rule holds
 for the whole payload, extensions included, and for every version of the profile. The checker
 applies it to V1.0 records too, and the 589 V1.0 records on the earlier Sepolia Museum profile
-registry meet it. The V1.1 schemas also state it, and bound some fields more narrowly: a `version` is at most
+registry meet it. From V1.1, the schemas also state it, and bound some fields more narrowly: a `version` is at most
 2^32 - 1, as the registry stores it.
 [`vectors/integers.json`](../vectors/integers.json) lists the boundary tokens, the adjacent values
 and the exponent forms, with the verdict and canonical form for each; the checker and the
