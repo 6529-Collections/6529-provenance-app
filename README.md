@@ -90,12 +90,12 @@ viewers use both.
 
 ## Museum standards
 
-A profile record carries the identifiers and dates a museum's collection system already uses:
-accession numbers, CAIP-19 tokens, Getty ULAN and TGN IDs, Wikidata IDs, EDTF dates and BCP 47
-language tags. Its nine families line up with CIDOC CRM and Linked Art, and with LIDO, Spectrum,
-PREMIS and IIIF. Nothing here exports to those formats yet.
-[profile/docs/museum-standards.md](profile/docs/museum-standards.md) maps each family and kind, and
-says where the fit is partial.
+Your records use the names your collection system already uses. You list a work's accession number
+and its token, and name its maker by a Getty ULAN or Wikidata ID, so a reader can match your record
+to everything else known about that artist. You write dates in EDTF and labels with BCP 47 language
+tags. Your nine record families line up with
+[CIDOC CRM, Linked Art, LIDO, Spectrum, PREMIS and IIIF](profile/docs/museum-standards.md), so an
+exporter can turn your registry into those formats. None is built yet.
 
 ## Limits
 
