@@ -1,14 +1,14 @@
 # Museum standards
 
-Your 6529 Provenance records use the names your collection system already uses. You list a work's
-accession number, its token and its maker's Getty ULAN or Wikidata ID. You name a creator or a place
-by its Getty or Wikidata URI, write dates in EDTF, and write labels as language maps with BCP 47
-tags. Because these names are shared, Getty and Wikidata data joins onto your records. Your nine
-record families line up with CIDOC CRM and Linked Art, so an exporter can turn your registry into
-Linked Art or LIDO without inventing a vocabulary.
+6529 Provenance supports the cataloging conventions museums already share, all of them optional. A
+work can carry your accession number and its token. An artist or a place can carry a Getty ULAN,
+TGN or Wikidata ID, which helps readers find the same person or place across museum and library
+collections. Dates can use EDTF, and labels can carry BCP 47 language tags. Because these names are
+shared, records connect to Getty and Wikidata data. The nine record families line up with CIDOC CRM
+and Linked Art, so an exporter can turn a registry into Linked Art or LIDO.
 
 The table says what 6529 Provenance does with each standard today. Each section after it says what
-the standard is, who maintains and uses it, how it works, and what you do with it in your records.
+the standard is, who maintains and uses it, how it works, and how a record can use it.
 
 | Standard | 6529 Provenance today |
 | --- | --- |
@@ -38,11 +38,11 @@ the standard is, who maintains and uses it, how it works, and what you do with i
 | [BCP 47](https://www.rfc-editor.org/info/bcp47) | `lang`, a document's `content_lang`, and the keys of every language map, such as `label`, `title` and `text` |
 | ISO 3166 | A rights record's `jurisdiction` |
 
-You write an identifier as `{scheme, value}`, with a lowercase scheme name you choose, such as
-`accession_number`, `caip19`, `ulan` or `wikidata`; the profile does not fix the list. Your entity's
-subject ID always derives from the ID you minted, and external IDs go in `identifiers`, because an
-external ID can turn out wrong or move. It is the same rule that keeps you from reusing an accession
-number.
+An identifier is `{scheme, value}`, with a lowercase scheme name the institution chooses, such as
+`accession_number`, `caip19`, `ulan` or `wikidata`; the profile does not fix the list. An entity's
+subject ID always derives from the ID the institution minted, and external IDs go in `identifiers`,
+because an external ID can turn out wrong or move. It is the same rule that keeps a museum from
+reusing an accession number.
 
 The 6529 Network Museum's catalog lists 26 accession numbers and 21 CAIP-19 tokens. It lists no
 ULAN or Wikidata ID yet.
@@ -72,9 +72,9 @@ E12 Production   P14 carried out by   E21 Person              "Édouard Manet"
 The CRM's extensions add classes for other fields: [CRMdig](https://cidoc-crm.org/crmdig/) adds
 D1 Digital Object, which born-digital works need.
 
-Each of your record families corresponds to a CRM class, as
-[Families and CIDOC CRM classes](#families-and-cidoc-crm-classes) shows, so you never write CRM
-yourself. Your records carry what a CRM graph needs, and can join the research data of the
+Each record family corresponds to a CRM class, as
+[Families and CIDOC CRM classes](#families-and-cidoc-crm-classes) shows, so a museum never writes CRM
+itself. Its records carry what a CRM graph needs, which helps them join the research data of the
 institutions above.
 
 ## Linked Art
@@ -107,7 +107,7 @@ this object:
 }
 ```
 
-A Linked Art export of your registry would turn each record into a document like this one, with the
+A Linked Art export of a registry would turn each record into a document like this one, with the
 type from the table below. That puts your catalog in the format the museums above publish theirs in.
 
 ## Families and CIDOC CRM classes
@@ -175,9 +175,9 @@ to ULAN, AAT and TGN IDs ([Wikidata](#wikidata)).
 Every term, name and place has a numeric ID and a URI. The AAT concept "Painting" is
 `http://vocab.getty.edu/aat/300033618` in the [Linked Art example](https://linked.art/model/base/).
 
-You put an artist's ULAN ID or a place's TGN ID in `body.identifiers`, or use its URI as a reference,
-such as a `created_by` agent or an event's `where`. A reader then matches your record to everything
-else filed under that name. The profile has no field for an AAT term
+A record can carry an artist's ULAN ID or a place's TGN ID in `body.identifiers`, or use its URI as a
+reference, such as a `created_by` agent or an event's `where`. That helps readers find everything
+else filed under the same name. The profile has no field for an AAT term today
 ([Families and CIDOC CRM classes](#families-and-cidoc-crm-classes)).
 
 ## Wikidata
@@ -196,8 +196,8 @@ vocabularies through three properties:
 | [`P1014`](https://www.wikidata.org/wiki/Property:P1014) | An AAT ID |
 | [`P1667`](https://www.wikidata.org/wiki/Property:P1667) | A TGN ID |
 
-You put a Wikidata ID in `body.identifiers`, or use the entity URI as a reference. A reader can
-follow it to the artist's ULAN record and the reverse, so one ID on your record reaches both.
+A record can carry a Wikidata ID in `body.identifiers`, or use the entity URI as a reference. A
+reader can follow it to the artist's ULAN record and the reverse, so one ID reaches both.
 
 ## LIDO
 
@@ -247,7 +247,7 @@ Its parts map to the families:
 | `recordWrap`: record ID and source | The version's subject, registry and digest |
 
 LIDO's `objectClassificationWrap`, object type and classification, needs terms the profile does
-not hold. You keep them in `ext` or in your own system. A LIDO exporter would let you send your
+not hold. A museum can keep them in `ext` or in its own system. A LIDO exporter would let it send a
 registry to the portals that take LIDO without keeping a second catalog.
 
 ## Spectrum
@@ -265,7 +265,7 @@ workflow with the units of information to record. It is not software, and works 
 or a collections management system
 ([introduction](https://collectionstrust.org.uk/spectrum/spectrum-5/)).
 
-Your registry records what the procedures produce, so a reader outside the museum sees each
+A registry can record what the procedures produce, which helps a reader outside the museum see each
 accession, loan and deaccession as the dated act it was:
 
 | Spectrum procedure | Profile record |
@@ -279,8 +279,8 @@ accession, loan and deaccession as the dated act it was:
 | Rights management | `PRV_RIGHTS` |
 | Deaccessioning and disposal | `PRV_DECISION` `deaccession`, `PRV_EVENT` `transfer` |
 
-Valuation and insurance stay out of the profile, because they are confidential. You keep the
-workflow itself, its states and approval steps, in your own system
+Valuation and insurance stay out of the profile, because they are confidential. The workflow
+itself, its states and approval steps, stays in the museum's own system
 ([uses-and-generalization.md](../history/uses-and-generalization.md#47-what-the-profile-leaves-to-the-institution)).
 
 ## PREMIS
@@ -297,8 +297,8 @@ Administration and the Royal Library of Denmark, among others. Two preservation 
 and Artefactual Systems, sit on it too
 ([editorial committee](https://www.loc.gov/standards/premis/premis-editorial-committee.html)).
 
-A PREMIS Object records the fixity of a file as a digest and its algorithm. Every file you name in a
-record already carries the same facts, plus the CID that locates the bytes:
+A PREMIS Object records the fixity of a file as a digest and its algorithm. Every file a record
+names carries the same facts, plus the CID that locates the bytes:
 
 ```json
 {
@@ -311,9 +311,9 @@ record already carries the same facts, plus the CID that locates the bytes:
 ```
 
 `sha256` is the PREMIS message digest under algorithm SHA-256, `bytes` its size, and `media_type`
-its format. When you check your files, a `PRV_OBSERVATION` of kind `fixity` records it as a PREMIS
-fixity-check Event, with its method and interval. Your preservation team reads the same facts it
-reads in its own repository. `PRV_RIGHTS` covers PREMIS Rights, and the agents a record names cover PREMIS Agents. The
+its format. A `PRV_OBSERVATION` of kind `fixity` can record a file check as a PREMIS fixity-check
+Event, with its method and interval, so a preservation team reads the same facts it reads in its
+own repository. `PRV_RIGHTS` covers PREMIS Rights, and the agents a record names cover PREMIS Agents. The
 registry adds what PREMIS records as an ingest Event: the account that published each version, and
 the block time.
 
@@ -342,9 +342,9 @@ are language maps, as the profile's are:
 }
 ```
 
-Your entity's `media` lists its files by CID, SHA-256, size and media type, with a role that tells
+An entity's `media` lists its files by CID, SHA-256, size and media type, with a role that tells
 the work from its documentation. That is what a manifest's canvases need: once a tool builds the
-manifest, any IIIF viewer shows your works with deep zoom and side-by-side comparison. The profile
+manifest, any IIIF viewer can show the works with deep zoom and side-by-side comparison. The profile
 has no IIIF field, and no 6529 Provenance tool builds one yet.
 
 ## EDTF
@@ -354,8 +354,8 @@ specification for dates that are uncertain, approximate or partly unknown. It ha
 levels: level 0 is a subset of ISO 8601-1, and levels 1 and 2 add features of ISO 8601-2. `1985-04`
 is a month and `1985` a year; `?` marks a date as uncertain, `~` as approximate, and `%` as both.
 
-You write each date in the forms the profile's schemas accept. A date runs to the day, with an
-optional UTC time, and takes `?`, `~` or `%`, and `X` for an unspecified digit. An interval can have
+Dates can use the EDTF forms the profile's schemas accept. A date runs to the day, with an optional
+UTC time, and takes `?`, `~` or `%`, and `X` for an unspecified digit. An interval can have
 an open end (`..`). `1938-11~` is about November 1938, and `1890/1899` a decade. The schemas do not
 accept EDTF's seasons or level 2 features.
 
@@ -363,7 +363,7 @@ accept EDTF's seasons or level 2 features.
 
 [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) is the Dublin Core
 Metadata Initiative's set of terms for describing resources. Its original fifteen elements are ISO
-15836-1:2017. Each essay or catalogue entry you publish as a `PRV_DOCUMENT` carries the terms a text
+15836-1:2017. An essay or catalogue entry published as a `PRV_DOCUMENT` carries the terms a text
 needs: `title` is `dc:title`, `authors` is
 `dc:creator`, `content_lang` is `dc:language`, and the content reference's `media_type` is
 `dc:format`.

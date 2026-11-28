@@ -90,12 +90,18 @@ viewers use both.
 
 ## Museum standards
 
-Your records use the names your collection system already uses. You list a work's accession number
-and its token, and name its maker by a Getty ULAN or Wikidata ID, so a reader can match your record
-to everything else known about that artist. You write dates in EDTF and labels with BCP 47 language
-tags. Your nine record families line up with
-[CIDOC CRM, Linked Art, LIDO, Spectrum, PREMIS and IIIF](profile/docs/museum-standards.md), so an
-exporter can turn your registry into those formats. None is built yet.
+6529 Provenance supports several widely used
+[museum cataloging conventions](profile/docs/museum-standards.md), all of them optional. For
+artists, it supports [Getty ULAN](https://www.getty.edu/research/tools/vocabularies/ulan/) and
+[Wikidata](https://www.wikidata.org/) IDs, which help readers find the same person across museum
+and library collections. For works, it supports both accession numbers and on-chain token
+identifiers, so a single record can link to your catalog and the blockchain.
+
+Dates can use the Library of Congress’s [EDTF](https://www.loc.gov/standards/datetime/) format to
+capture descriptions such as “about 1960” or “spring 2021.” Work types, materials and roles can use
+terms from the [Getty Art & Architecture Thesaurus](https://www.getty.edu/research/tools/vocabularies/aat/).
+These shared conventions make it easier to connect records with Getty and Wikidata and to export
+them using [CIDOC CRM](https://cidoc-crm.org/) or [Linked Art](https://linked.art/).
 
 ## Limits
 
