@@ -35,25 +35,17 @@ first with `git config --get user.name` and `git config --get user.email`. Never
 another person. To add a missing sign-off to the commits on your branch, run
 `git rebase --signoff main` and force-push your branch.
 
-The CI job named `DCO` checks every pull request, in place of the DCO GitHub app. It runs
-[`tools/check_dco.py`](tools/check_dco.py), which fails unless each commit, merge commits aside, has
-a `Signed-off-by:` trailer with its author's email. Git decides what counts as a trailer: the
-sign-off has to be in the block of trailers at the end of the message, where `git commit -s` puts
-it. A commit that Dependabot authors passes with Dependabot's own sign-off, `dependabot[bot]
-<support@github.com>`, but only in a pull request that GitHub records as opened by Dependabot. The
-check takes that from GitHub, not from the commits, so no commit can claim it by its author name or
-email. Run the same check before you push:
-
-```bash
-python tools/check_dco.py origin/main HEAD
-```
+GitHub's [DCO app](https://github.com/apps/dco) checks every pull request and reports the
+`DCO` check. It fails a pull request with a commit that lacks a sign-off from its author. The
+sign-off goes in the trailers at the end of the message, where `git commit -s` puts it.
 
 ## How a change is merged
 
 - `main` takes changes only through pull requests. Nobody pushes to it directly, and its history
   is never rewritten.
 - Every merge needs the required CI checks to pass on a branch that is up to date with `main`:
-  `checks`, `DCO`, `fork`, `viem floor` and `profile on Python 3.10`. Nobody can skip them. They
+  `checks`, `fork`, `viem floor` and `profile on Python 3.10`, and the DCO app's `DCO`. Nobody can
+  skip them. They
   sit in their own rule set on `main`, "main: required checks, no bypass", which has no bypass
   for anyone, administrators included.
 - A pull request also needs every review conversation resolved and one approval from a member of

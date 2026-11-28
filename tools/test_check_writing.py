@@ -45,7 +45,8 @@ class StructureTest(unittest.TestCase):
     """The structural rules. The same cases run against the app repository's copy of the checker."""
 
     # The structural rules CI runs with --strict, next to the word rules.
-    STRICT = {"opening", "defensive-heading", "mind-reading", "self-reference", "what-why", "opt-out"}
+    STRICT = {"opening", "defensive-heading", "mind-reading", "self-reference", "what-why", "opt-out",
+              "opening-caveat", "slogan-opener", "pointer-ending", "disclaimer-pile", "negative-close"}
 
     # An earlier opening of the contract repository's docs/design.md, as written.
     DESIGN_OPENING = (
@@ -62,6 +63,59 @@ class StructureTest(unittest.TestCase):
         "upgrade path. The code you verify on a block explorer is the code that runs, and only the owner\n"
         "and the publisher keys it authorizes can write to it.\n\n"
         "## What the registry has to do\n\nAn institution publishes its public record.\n"
+    )
+    # The contract README's opening before the rewrite of 28 November 2026, as written.
+    OLD_README_OPENING = (
+        '# 6529 Provenance\n'
+        '\n'
+        "`ProvenanceRegistry` puts a museum's curatorial record on Ethereum. What the institution holds,\n"
+        'what it says about each work, and every change it makes to those statements live on a public\n'
+        "chain. Its hashes, versions and history do not depend on the institution's website, on 6529, or\n"
+        'on any service staying online. The content those hashes name is another matter: on IPFS it stays\n'
+        'fetchable only while someone keeps a copy. Arweave has no delete, so content stored there cannot\n'
+        'be taken down, by the institution or anyone else; it stays fetchable while the Arweave network\n'
+        'keeps serving it. A superseded version stays readable, and a takedown stays on the record with its\n'
+        'time and the digest of its stated reason.\n'
+        '\n'
+        'Nobody grants access. Any museum, collection or archive can deploy its own registry. Anyone can\n'
+        'read every record from an Ethereum node, fetch the content from IPFS or Arweave, and check it\n'
+        'against the hash the institution published.\n'
+        '\n'
+        'The institution keeps the authority to curate. Only its owner account, normally a Safe, and the\n'
+        'publisher keys the owner authorizes can write. Each record is a series of versions, and each\n'
+        'version commits to its content by hash and says where the content is stored.\n'
+        '\n'
+        "The record is as trustworthy as the owner's key management. A deletion removes a version's\n"
+        "content locations from state, but the publishing transaction stays in Ethereum's history.\n"
+        '[SECURITY.md](SECURITY.md#known-limits) lists every limit.\n'
+        '\n'
+        '**Status: release `v1.0.0-beta.1`, pre-audit, not deployed on Ethereum mainnet.** One Sepolia\n'
+        "test registry runs it and holds the 6529 Network Museum's publication catalog as records of the\n"
+        'draft provenance profile ([deployments](docs/deployments.md)).\n'
+        '[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows the catalog as a\n'
+        'preview on the Sepolia test network ([which registry it reads](docs/deployments.md)); it is not the\n'
+        "Museum's record. Read [SECURITY.md](SECURITY.md) before\n"
+        'you rely on any of it.\n'
+        '\n'
+        '## What it does\n'
+        '\n'
+        '- Publishes versions in numbered releases, each with a manifest of its files. A release can span\n'
+        '  several transactions; [publishing.md](docs/publishing.md#batch-size) gives how many records fit\n'
+        '  in one.\n'
+        '- Keeps every version: content hash, schema, locations, an optional title of up to 128 bytes,\n'
+        '  the publishing account and the time.\n'
+        '- Names schemas, record types and canonical forms by registered literals, such as\n'
+        '  `PUBLIC_ENTITY_V1`, and can store schema documents on-chain.\n'
+        '- Keeps its records, releases, registrations and deletion, publisher and owner logs in state\n'
+        '  with read functions, and emits every stored field in events, so an indexer can also rebuild\n'
+        '  the whole registry from logs. A few facts are in the logs only, such as ownership nominations\n'
+        '  and the order of writes within one block ([integrators.md](docs/integrators.md#what-needs-the-logs)).\n'
+        '- Deploys through the CREATE2 deployer at `0x4e59b44847b379578588920cA78FbF26c0B4956C`. With the\n'
+        '  same owner, salt and build, a registry gets the same address on every chain where that deployer\n'
+        '  exists and the address is unused ([deploying.md](docs/deploying.md)).\n'
+        '\n'
+        'It has no function that receives or moves ether or tokens, makes no call to another contract, and cannot be upgraded. [design.md](docs/design.md)\n'
+        'explains each choice, and ends with a comparison with the Ethereum Attestation Service.\n'
     )
 
     def _hits(self, text, rel="docs/page.md"):
@@ -193,6 +247,74 @@ class StructureTest(unittest.TestCase):
         self.assertIn("rebuttal", self._rules(self._page("The registry stores a hash.", ["A"]) + dense))
         sparse = dense + ("The registry stores each version's hash and schema. " * 150) + "\n"
         self.assertNotIn("rebuttal", self._rules(self._page("The registry stores a hash.", ["A"]) + sparse))
+
+    def test_old_readme_opening_hits_the_paragraph_rules(self):
+        rules = self._rules(self.OLD_README_OPENING, "README.md")
+        for rule in ("opening-caveat", "slogan-opener", "pointer-ending", "disclaimer-pile", "negative-close"):
+            self.assertIn(rule, rules)
+
+    def test_opening_caveat(self):
+        limits = ("The registry stores hashes. The content is another matter: it stays fetchable only while "
+                  "someone pins it. Content on Arweave cannot be taken down.")
+        self.assertIn("opening-caveat", self._rules(self._page(limits, ["A"])))
+        claim = ("The registry stores each version's hash. Anyone can read it from a node. A deleted version "
+                 "cannot be restored.")
+        self.assertNotIn("opening-caveat", self._rules(self._page(claim, ["A"])))
+
+    def test_slogan_opener(self):
+        page = self._page("The registry stores a hash.", ["A"])
+        slogans = "Nobody grants access. Any museum can deploy a registry.\n\nThe owner keeps control. Only its Safe can write.\n"
+        self.assertIn("slogan-opener", self._rules(page + slogans))
+        one = ("Nobody grants access. Any museum can deploy a registry.\n\n"
+               "Anyone can read every record from a node and check it. Each version names its schema.\n")
+        self.assertNotIn("slogan-opener", self._rules(page + one))
+
+    def test_pointer_ending(self):
+        one_section = ("# T\n\nThe registry stores a hash.\n\n## A\n\n"
+                       "The owner signs releases. [SECURITY.md](SECURITY.md) lists every limit.\n\n"
+                       "A key publishes versions. Read [publishing.md](publishing.md) before you sign.\n")
+        self.assertIn("pointer-ending", self._rules(one_section))
+        apart = ("# T\n\nThe registry stores a hash.\n\n## A\n\n"
+                 "The owner signs releases. [SECURITY.md](SECURITY.md) lists every limit.\n\n"
+                 "## B\n\nA key publishes versions. Read [publishing.md](publishing.md) before you sign.\n\n"
+                 "## C\n\n[gas.md](gas.md) gives the costs.\n\n[testing.md](testing.md) lists the tests.\n")
+        self.assertNotIn("pointer-ending", self._rules(apart))
+        # A paragraph that is only the pointer is a link line, however many a section has.
+        links = ("# T\n\nThe registry stores a hash.\n\n## A\n\n[gas.md](gas.md) gives the costs.\n\n"
+                 "Read [testing.md](testing.md) before you run the suite.\n")
+        self.assertNotIn("pointer-ending", self._rules(links))
+
+    def test_disclaimer_pile(self):
+        page = self._page("The registry stores a hash.", ["A"])
+        pile = "Status: pre-audit, and not deployed on mainnet. Do not rely on it for a public record.\n"
+        self.assertIn("disclaimer-pile", self._rules(page + pile))
+        two = "Release 1.0 runs on Sepolia only and has not been audited, with no audit planned.\n"
+        self.assertNotIn("disclaimer-pile", self._rules(page + two))
+
+    def test_negative_close(self):
+        negative = ("# T\n\nThe registry stores a hash.\n\n## A\n\nThe owner signs releases.\n\n"
+                    "It has no payable function, makes no external call and cannot be upgraded.\n\n## B\n\nText.\n")
+        self.assertIn("negative-close", self._rules(negative))
+        given = ("# T\n\nThe registry stores a hash.\n\n## A\n\nIt holds no money, makes no call and cannot be "
+                 "upgraded, so the rules a reader checks are the rules it runs. Each registry has one owner. "
+                 "Anyone can read it.\n\n## B\n\nText.\n")
+        self.assertNotIn("negative-close", self._rules(given))
+        instructions = ("# T\n\nThe registry stores a hash.\n\n## Report\n\nDo not open a public issue, and do not "
+                        "post details. Never include real keys or seed phrases.\n")
+        self.assertNotIn("negative-close", self._rules(instructions))
+        # A code block after the paragraph is skipped, so the paragraph still closes the section; a
+        # list after it closes the section instead.
+        fenced = negative.replace("upgraded.\n\n## B", "upgraded.\n\n```text\nforge test\n```\n\n## B")
+        self.assertIn("negative-close", self._rules(fenced))
+        listed = negative.replace("upgraded.\n\n## B", "upgraded.\n\n- It stores hashes.\n\n## B")
+        self.assertNotIn("negative-close", self._rules(listed))
+
+    def test_irregular_past_tense_is_a_verb(self):
+        for opening in ("NFTs made digital art permanent.", "The registry kept every version."):
+            self.assertNotIn("opening-fragment", self._rules(self._page(opening, ["A"])), opening)
+        # The same words as nouns: no subject before them, or no object after.
+        for opening in ("A clean cut.", "The salt and the set.", "A clean cut of the record."):
+            self.assertIn("opening-fragment", self._rules(self._page(opening, ["A"])), opening)
 
     def test_opt_out_with_a_reason(self):
         page = self._page("The registry stores a hash.", ["What it does", "Alternatives", "Deletion", "Gas"])
