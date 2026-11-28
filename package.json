@@ -25,6 +25,10 @@
       "types": "./dist/lido.d.ts",
       "import": "./dist/lido.js"
     },
+    "./linked-art": {
+      "types": "./dist/linkedArt/index.d.ts",
+      "import": "./dist/linkedArt/index.js"
+    },
     "./premis": {
       "types": "./dist/premis.d.ts",
       "import": "./dist/premis.js"
