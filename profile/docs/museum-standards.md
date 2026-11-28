@@ -11,7 +11,7 @@ optional exports write a registry as Linked Art, LIDO, PREMIS or IIIF.
 
 | Standard | What 6529 Provenance offers |
 | --- | --- |
-| [CIDOC CRM](#cidoc-crm) | Every family maps to CRM classes ([Families and CIDOC CRM classes](#families-and-cidoc-crm-classes)). The optional [JSON-LD context](json-ld.md) reads a payload as CRM-based linked data. |
+| [CIDOC CRM](#cidoc-crm) | A table of each family and kind against the CRM class that fits, and where none does ([Families and CIDOC CRM classes](#families-and-cidoc-crm-classes)). The optional [JSON-LD context](json-ld.md) reads a payload as CRM-based linked data. |
 | [Linked Art](#linked-art) | An optional export, `exportLinkedArt`, from `@6529-collections/provenance-core/linked-art` ([linked-art.md](../../docs/standards/linked-art.md)) |
 | [Getty AAT, ULAN and TGN](#getty-vocabularies) | ULAN and TGN IDs and URIs in identifier and reference fields, and AAT terms in V1.2's `classified_as`, `materials`, `techniques` and `role_classified_as`. Optional checks against a vocabulary policy, `check.py --vocabulary POLICY` ([vocabularies.md](vocabularies.md)). |
 | [Wikidata](#wikidata) | IDs and URIs in identifier and reference fields, which the optional [vocabulary checks](vocabularies.md) recognize |
@@ -72,7 +72,7 @@ E12 Production   P14 carried out by   E21 Person              "Édouard Manet"
 The CRM's extensions add classes for other fields: [CRMdig](https://cidoc-crm.org/crmdig/) adds
 D1 Digital Object, which born-digital works need.
 
-Each record family corresponds to a CRM class, as
+Nearly every family and kind corresponds to a CRM class, as
 [Families and CIDOC CRM classes](#families-and-cidoc-crm-classes) shows, so a museum never writes CRM
 itself. The optional [JSON-LD context](json-ld.md) reads a payload, unchanged, as linked data in CRM
 terms, which helps the records join the research data of the institutions above.
@@ -108,9 +108,10 @@ this object:
 ```
 
 The toolkit's optional [Linked Art export](../../docs/standards/linked-art.md), `exportLinkedArt`
-from `@6529-collections/provenance-core/linked-art`, turns each work, object, artist, collection,
-text and decision in profile V1.1 and V1.2 records into a document like this one. A V1.2 record's
-terms become `classified_as`, `made_of` and `technique`. Every document cites the registry record it
+from `@6529-collections/provenance-core/linked-art`, maps profile V1.1 and V1.2 records. The latest
+version of each public work, object, artist, collection, text and decision becomes a document like
+this one; sealed, withdrawn and superseded records are skipped. A V1.2 record's terms become
+`classified_as`, `made_of` and `technique`. Every document cites the registry record it
 came from, so a reader can check each statement against the chain.
 
 ## Families and CIDOC CRM classes
@@ -341,9 +342,10 @@ are language maps, as the profile's are:
 
 The toolkit's optional [IIIF module](../../docs/standards/iiif.md), `buildIiif` from
 `@6529-collections/provenance-core/iiif`, builds those manifests and collections from profile V1.1
-and V1.2 records. Each image a record names becomes a canvas painted from its IPFS CID through a gateway,
-with the record's label, creators, identifiers and licence beside it. Any IIIF viewer can then show
-the works with deep zoom and side-by-side comparison.
+and V1.2 records. Each image of the work itself becomes a canvas, painted from its IPFS CID through
+a gateway. The record's label, creators, identifiers and licence sit beside it, and a documentation
+image is linked in `seeAlso`, never painted. The images are whole files with no IIIF Image API
+service, so a viewer scales the full image and cannot fetch tiles.
 
 ## EDTF
 
@@ -355,8 +357,8 @@ is a month and `1985` a year; `?` marks a date as uncertain, `~` as approximate,
 Dates can use the EDTF forms the profile's schemas accept. A date runs to the day, with an optional
 UTC time, and takes `?`, `~` or `%`, and `X` for an unspecified digit. An interval can have an open
 end (`..`). `1938-11~` is about November 1938, and `1890/1899` a decade. Under V1.2 a date can also
-be a season, so spring 2021 is `2021-21`, and the schemas check each month and day, so `2021-13`
-fails.
+be a season, so spring 2021 is `2021-21`. The schemas check the form of each month and day, so
+`2021-13` fails; they do not know month lengths, so `2021-02-31` passes.
 
 ## Dublin Core
 
