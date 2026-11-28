@@ -61,19 +61,20 @@ carries the document as `xml` and the counts of objects, events, agents and righ
 Every version given, deleted versions and earlier versions included, becomes a `premis:object` of
 type `premis:file`:
 
-| PREMIS element                     | Written from                                                                                                                                                                                                   |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `objectIdentifier`                 | The CID, of type `IPFS CID`, then `<registry>/<subject ID>/<version>`, of type `ProvenanceRegistry version`                                                                                                    |
-| `compositionLevel`                 | `0`                                                                                                                                                                                                            |
-| `fixity`                           | The registry's digest, as `Keccak-256` or `SHA-256` by the version's algorithm, with the registry as `messageDigestOriginator`. For a raw CID, also the SHA-256 the CID carries, with `IPFS CID` as originator |
-| `size`                             | The payload's size in bytes                                                                                                                                                                                    |
-| `formatName`                       | `application/json`                                                                                                                                                                                             |
-| `originalName`                     | The record's local ID                                                                                                                                                                                          |
-| `linkingEventIdentifier`           | Its publication, and its deletion                                                                                                                                                                              |
-| `linkingRightsStatementIdentifier` | The rights records about its subject                                                                                                                                                                           |
+| PREMIS element                     | Written from                                                                                                                                                                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `objectIdentifier`                 | The CID, of type `IPFS CID`, then `<registry>/<subject ID>/<version>`, of type `ProvenanceRegistry version`                                                                                                                                            |
+| `compositionLevel`                 | `0`                                                                                                                                                                                                                                                    |
+| `fixity`                           | The registry's digest, as `Keccak-256` or `SHA-256` by the version's algorithm, with the registry as `messageDigestOriginator`. For a raw CID, also the SHA-256 the CID carries, with `IPFS CID` as originator. Without `contentHash`, only the latter |
+| `size`                             | The payload's size in bytes                                                                                                                                                                                                                            |
+| `formatName`                       | `application/json`                                                                                                                                                                                                                                     |
+| `originalName`                     | The record's local ID                                                                                                                                                                                                                                  |
+| `linkingEventIdentifier`           | Its publication, and its deletion                                                                                                                                                                                                                      |
+| `linkingRightsStatementIdentifier` | The rights records about its subject                                                                                                                                                                                                                   |
 
 Every file the file index lists becomes an object too, in path order, and so does every file a
-current entity names in `body.media` that the index does not list:
+current entity names in `body.media` that the index does not list. Identical content at two paths is
+one object, identified by its CID and both paths:
 
 | PREMIS element                     | Written from                                                                                                    |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -104,7 +105,8 @@ Each publisher and the owner is a `premis:agent`, identified by its CAIP-10 acco
 ### Rights
 
 Each current `PRV_RIGHTS` record becomes one `premis:rightsStatement`, identified by
-`<registry>/<subject ID>` and linked to the objects of the records it is about and of their files:
+`<registry>/<subject ID>`. It links the objects of the records it is about and of their files,
+including the versions of a subject that are all deleted:
 
 | Rights record                                                 | `rightsBasis` | Written as                                                                                                                                                 |
 | ------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -137,3 +139,5 @@ Each current `PRV_RIGHTS` record becomes one `premis:rightsStatement`, identifie
   `IPFS CID` and `CAIP-10` are this export's own.
 - An agent's name says what the account did on the registry. Who controls the account is not part
   of the record.
+- Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the
+  document. The payloads and files the objects describe are not changed.

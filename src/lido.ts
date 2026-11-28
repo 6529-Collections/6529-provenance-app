@@ -145,10 +145,8 @@ interface Actor {
   ref: ProfileRef;
   agent: CatalogRecord | undefined;
   roles: string[];
-}
-
-function actorKey(a: Actor): string {
-  return a.agent?.subjectId ?? (typeof a.ref === "string" ? a.ref : JSON.stringify(a.ref));
+  /** Names the agent whatever the reference's form: `RecordCatalog.refKey`. */
+  key: string;
 }
 
 function eventActor(a: Actor, ctx: Ctx, lang: string): XmlElement {
@@ -191,10 +189,8 @@ function dateSet(display: string, range: { earliest?: string; latest?: string })
 function creators(things: CatalogRecord[], ctx: Ctx): Actor[] {
   const byKey = new Map<string, Actor>();
   const add = (ref: ProfileRef, from: CatalogRecord, role: string | undefined): void => {
-    const agent = ctx.catalog.resolve(ref, from);
-    const a: Actor = { ref, agent, roles: [] };
-    const key = actorKey(a);
-    const seen = byKey.get(key) ?? a;
+    const key = ctx.catalog.refKey(ref, from);
+    const seen = byKey.get(key) ?? { ref, agent: ctx.catalog.resolve(ref, from), roles: [], key };
     if (role !== undefined && !seen.roles.includes(role)) seen.roles.push(role);
     byKey.set(key, seen);
   };
@@ -225,6 +221,7 @@ function decidedBy(decision: CatalogRecord, ctx: Ctx): Actor[] {
     ref: d.agent,
     agent: ctx.catalog.resolve(d.agent, decision),
     roles: [d.role],
+    key: ctx.catalog.refKey(d.agent, decision),
   }));
 }
 
@@ -290,7 +287,7 @@ function repositoryWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
     ),
   ];
   const holders = new Map<string, Actor>();
-  for (const d of accessions(things, ctx)) for (const a of decidedBy(d, ctx)) holders.set(actorKey(a), a);
+  for (const d of accessions(things, ctx)) for (const a of decidedBy(d, ctx)) holders.set(a.key, a);
   if (numbers.length === 0 && holders.size === 0) return undefined;
   const holder = [...holders.values()][0];
   return el(

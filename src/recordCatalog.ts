@@ -113,6 +113,9 @@ export class RecordCatalog {
   readonly records: readonly CatalogRecord[];
   readonly #bySubject = new Map<string, CatalogRecord>();
   readonly #byLocal = new Map<string, CatalogRecord>();
+  /** Every subject given, deleted or not, by its local key; to the newest version given. */
+  readonly #anyByLocal = new Map<string, CatalogRecord>();
+  readonly #anyBySubject = new Map<string, CatalogRecord>();
 
   /**
    * @param records Versions of the registry's records, in any order.
@@ -121,6 +124,15 @@ export class RecordCatalog {
   constructor(records: readonly CatalogRecord[], registry: string) {
     this.registry = registry.toLowerCase();
     this.records = records;
+    for (const r of records) {
+      const key = r.subjectId.toLowerCase();
+      const any = this.#anyBySubject.get(key);
+      if (any === undefined || r.version > any.version) this.#anyBySubject.set(key, r);
+    }
+    for (const r of this.#anyBySubject.values()) {
+      const p = r.payload;
+      this.#anyByLocal.set(localKey(p.subject.ns, p.record_type, p.subject.local_id), r);
+    }
     for (const r of records) {
       if (r.deleted) continue;
       const key = r.subjectId.toLowerCase();
@@ -146,6 +158,32 @@ export class RecordCatalog {
     if (isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
       return this.#bySubject.get(ref.subject.toLowerCase());
     return undefined;
+  }
+
+  /**
+   * The newest version given of the subject a reference names, deleted or not, or `undefined`. A
+   * rights record still covers a subject whose versions are all deleted, and a preservation record
+   * still describes those versions.
+   */
+  resolveAny(ref: ProfileRef, from: CatalogRecord): CatalogRecord | undefined {
+    if (isLocalRef(ref))
+      return this.#anyByLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
+    if (isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
+      return this.#anyBySubject.get(ref.subject.toLowerCase());
+    return undefined;
+  }
+
+  /**
+   * A key that names the same subject whatever the reference's form or property order: the subject
+   * ID when the catalog holds the subject, otherwise the reference's own fields.
+   */
+  refKey(ref: ProfileRef, from: CatalogRecord): string {
+    const hit = this.resolveAny(ref, from);
+    if (hit !== undefined) return `subject${SEP}${hit.subjectId.toLowerCase()}`;
+    if (typeof ref === "string") return `uri${SEP}${ref}`;
+    if (isLocalRef(ref))
+      return `local${SEP}${localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id)}`;
+    return `chain${SEP}${ref.registry.toLowerCase()}${SEP}${ref.subject.toLowerCase()}`;
   }
 
   /** The current records of a record type, and of the given kinds when listed. */

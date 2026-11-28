@@ -142,6 +142,37 @@ describe("toPremis", () => {
     expect(out.xml).toContain("<premis:formatName>image/webp</premis:formatName>");
   });
 
+  it("keeps a rights statement's links to a subject whose versions are all deleted", () => {
+    const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
+    const out = toPremis(
+      records.map((r) => (r.subjectId === object.subjectId ? { ...r, deleted: true } : r)),
+      { registry: chain.registry },
+    );
+    const x = out.xml.slice(out.xml.indexOf("<premis:rights>"));
+    expect(x).toContain(
+      `<premis:linkingObjectIdentifierValue>${object.cid}</premis:linkingObjectIdentifierValue>`,
+    );
+    expect(objectOf(out.xml, object.cid)).toContain("<premis:linkingRightsStatementIdentifierValue>");
+  });
+
+  it("describes content listed at two paths as one object with both paths", () => {
+    const [path, f] = Object.entries(chain.fileIndex.files)[0]!;
+    const fileIndex = { ...chain.fileIndex, files: { ...chain.fileIndex.files, [`copy/${path}`]: f } };
+    const out = toPremis(records, {
+      registry: chain.registry,
+      fileIndex,
+      release: { ...chain.release, sealedAt: 1795868424 },
+    });
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
+    expect(out.objects).toBe(premis.objects);
+    const x = objectOf(out.xml, f.cid);
+    expect(x).toContain(`<premis:objectIdentifierValue>${path}</premis:objectIdentifierValue>`);
+    expect(x).toContain(`<premis:objectIdentifierValue>copy/${path}</premis:objectIdentifierValue>`);
+    const seal = out.xml.slice(out.xml.indexOf("/ReleaseSealed</premis:eventIdentifierValue>"));
+    const links = seal.slice(0, seal.indexOf("</premis:event>")).split(`>${f.cid}<`).length - 1;
+    expect(links).toBe(1);
+  });
+
   it("needs at least one record", () => {
     expect(() => toPremis([], { registry: chain.registry })).toThrow(/at least one object/);
   });

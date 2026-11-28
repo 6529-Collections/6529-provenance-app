@@ -144,8 +144,18 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     value: `${registry}/${r.subjectId}`,
   });
   const mediaRights = new Map<string, Ident[]>();
+  // The subjects a rights record is about, deleted or not: a rights statement still covers the
+  // versions of a subject whose versions are all deleted.
+  const coveredBy = (r: CatalogRecord): CatalogRecord[] => {
+    const out = new Map<string, CatalogRecord>();
+    for (const a of r.payload.about ?? []) {
+      const hit = catalog.resolveAny(a.ref, r);
+      if (hit !== undefined) out.set(hit.subjectId.toLowerCase(), hit);
+    }
+    return [...out.values()];
+  };
   for (const r of rightsRecords) {
-    for (const t of catalog.about(r)) {
+    for (const t of coveredBy(r)) {
       const key = t.subjectId.toLowerCase();
       rightsBySubject.set(key, [...(rightsBySubject.get(key) ?? []), rightsId(r)]);
       for (const m of (t.payload.body["media"] as { content: ContentRef }[] | undefined) ?? [])
@@ -321,10 +331,18 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
   const indexEntries = Object.entries(options.fileIndex?.files ?? {}).sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
   );
+  // One object per CID: identical content at two paths is one file, identified by both paths.
   for (const [path, f] of indexEntries) {
-    const cidId: Ident = { type: "IPFS CID", value: f.cid };
+    const seen = files.get(f.cid);
+    if (seen !== undefined) {
+      seen.ids.push({ type: "file index path", value: path });
+      continue;
+    }
     files.set(f.cid, {
-      ids: [cidId, { type: "file index path", value: path }],
+      ids: [
+        { type: "IPFS CID", value: f.cid },
+        { type: "file index path", value: path },
+      ],
       sha256: strip0x(f.sha256),
       bytes: f.bytes,
       format: mediaTypes.get(f.cid) ?? mediaTypeOfPath(path),
@@ -352,7 +370,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       options.release.sealedAt,
       `Release ${options.release.id} of ${registry} was sealed${options.release.transactionHash === undefined ? "" : ` in transaction ${options.release.transactionHash}`}; the release${root} lists the file`,
       owner === undefined ? [] : [{ agent: owner, role: "authorizer" }],
-      indexEntries.map(([, f]) => ({ type: "IPFS CID", value: f.cid })),
+      [...new Set(indexEntries.map(([, f]) => f.cid))].map((cid) => ({ type: "IPFS CID", value: cid })),
     );
   }
   const fileObjects = [...files.values()].map((f) =>
@@ -444,12 +462,13 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         textEl(premis("otherRightsNote"), terms),
       );
     }
-    const linked: Ident[] = [];
-    for (const t of catalog.about(r)) {
+    const linked = new Map<string, Ident>();
+    for (const t of coveredBy(r)) {
       for (const v of records)
-        if (v.subjectId.toLowerCase() === t.subjectId.toLowerCase()) linked.push(objectId(v));
+        if (v.subjectId.toLowerCase() === t.subjectId.toLowerCase())
+          linked.set(objectId(v).value, objectId(v));
       for (const m of (t.payload.body["media"] as { content: ContentRef }[] | undefined) ?? [])
-        linked.push({ type: "IPFS CID", value: m.content.cid });
+        linked.set(m.content.cid, { type: "IPFS CID", value: m.content.cid });
     }
     const id = rightsId(r);
     return el(
@@ -465,7 +484,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         ),
         el(premis("rightsBasis"), undefined, basis),
         info,
-        linked.map((o) =>
+        [...linked.values()].map((o) =>
           el(
             premis("linkingObjectIdentifier"),
             undefined,

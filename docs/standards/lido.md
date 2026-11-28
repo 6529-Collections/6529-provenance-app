@@ -114,3 +114,5 @@ An actor's or legal body's IDs are the URIs its identifiers name (ULAN, Wikidata
   `accessioning_institution`, not AAT role URIs.
 - `lidoRecID` is unique within one registry. A harvester that merges registries reads
   `lido:source` with it.
+- Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the
+  document. The records themselves are not changed.

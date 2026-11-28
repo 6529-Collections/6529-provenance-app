@@ -120,7 +120,7 @@ export async function readRelease() {
   if (header.rootCid && header.rootCid !== "0x") {
     const index = await fetchContent({ cid: header.rootCid });
     const parsed = JSON.parse(new TextDecoder().decode(index.bytes));
-    if (parsed === null || typeof parsed !== "object" || typeof parsed.files !== "object")
+    if (parsed === null || typeof parsed !== "object" || parsed.files === null || typeof parsed.files !== "object")
       throw new Error("the file index has no files object");
     fileIndex = parsed;
   }

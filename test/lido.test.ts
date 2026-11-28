@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
 import { LIDO_TERMS, toLido } from "../src/lido.js";
-import { type CatalogRecord, edtfRange, identifierUri } from "../src/recordCatalog.js";
+import { type CatalogRecord, RecordCatalog, edtfRange, identifierUri } from "../src/recordCatalog.js";
 import { escapeAttr, escapeText } from "../src/xml.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
 
@@ -152,6 +152,50 @@ describe("toLido", () => {
     };
     expect(pkg.exports["./lido"]).toEqual({ types: "./dist/lido.d.ts", import: "./dist/lido.js" });
     expect(pkg.exports["./premis"]).toEqual({ types: "./dist/premis.d.ts", import: "./dist/premis.js" });
+  });
+});
+
+describe("RecordCatalog.refKey", () => {
+  it("names one subject the same whatever the reference's form or property order", () => {
+    const catalog = new RecordCatalog(records, chain.registry);
+    const work = records.find((r) => r.subjectId === W0001)!;
+    const artist = records.find((r) => r.payload.subject.local_id === "6529NM-ART-0001")!;
+    const keys = [
+      { record_type: "PRV_ENTITY", local_id: "6529NM-ART-0001" },
+      { local_id: "6529NM-ART-0001", record_type: "PRV_ENTITY", ns: "6529networkmuseum" },
+      { registry: chain.registry.toUpperCase(), subject: artist.subjectId },
+    ].map((ref) => catalog.refKey(ref, work));
+    expect(new Set(keys).size).toBe(1);
+    const missing = [
+      { record_type: "PRV_ENTITY", local_id: "NOT-HERE" },
+      { local_id: "NOT-HERE", record_type: "PRV_ENTITY" },
+    ].map((ref) => catalog.refKey(ref, work));
+    expect(missing[0]).toBe(missing[1]);
+  });
+
+  it("merges a creator the work and a relation name in different forms", () => {
+    const work = records.find((r) => r.subjectId === W0001)!;
+    const reordered: CatalogRecord = {
+      ...work,
+      payload: {
+        ...work.payload,
+        body: {
+          ...work.payload.body,
+          created_by: [
+            {
+              agent: { local_id: "6529NM-ART-0001", ns: "6529networkmuseum", record_type: "PRV_ENTITY" },
+              role: "artist",
+            },
+          ],
+        },
+      },
+    };
+    const out = toLido(
+      records.map((r) => (r === work ? reordered : r)),
+      { registry: chain.registry },
+    );
+    const x = recordOf(out.xml, W0001);
+    expect(x.split("<lido:eventActor>").length - 1).toBe(2);
   });
 });
 
