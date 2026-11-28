@@ -1,0 +1,8 @@
+{
+  "interfaceIds": {
+    "IERC165": "0x01ffc9a7",
+    "IProvenanceRegistry": "0xbaf53c64"
+  },
+  "runtimeCodeBytes": 23406,
+  "runtimeCodeHash": "0xcb3d55665a7e9385d97c0bcbf69f0b0b8f8aaa0285aeadb19dfaa5f2705a1bd5"
+}

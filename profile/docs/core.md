@@ -1,0 +1,170 @@
+# The payload core
+
+The payload core lets a reader check any profile record the same way, whichever institution
+published it: every family carries the same subject, time, revision, status and assertion fields.
+Every profile record is a JSON payload, hashed under [`RFC8785_JCS`](canonicalization/RFC8785_JCS.md)
+with Keccak-256, and published as one registry version. The fields below are common to all nine
+families. Each family's schema adds its `kind` values and the shape of `body`. The core is closed:
+a field not in the table below or in the family's body fails validation.
+
+## The version and the payload
+
+The registry holds a version's subject ID, record type, schema ID, content hash, effective time and
+locations. The content hash does not commit to the subject or the effective time, so the payload
+repeats the parts a reader checks against the registry:
+
+| Registry field | Payload field | Reader's check |
+| --- | --- | --- |
+| `subjectId` | `subject.ns`, `subject.local_id`, `record_type` | The subject ID derives from them ([subject-ids.md](subject-ids.md)) |
+| `recordType` | `record_type` | Equal literals |
+| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.1`, or `<record_type>_V1.0` for a payload whose `profile` is `PRV_PROFILE_V1.0`; [`profile.json`](../profile.json) lists both |
+| `effectiveAt` | `effective_at` | The RFC 3339 time equals the Unix time |
+| `version` | `revision.reason` | Version 1 has reason `initial` or `migration`; no later version has `initial` |
+
+A reader that finds a mismatch treats the version as not conforming to the profile. The registry
+cannot reject it, because it does not read content.
+
+## Fields
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `profile` | yes | `PRV_PROFILE_V1.1`; `PRV_PROFILE_V1.0` under the V1.0 schemas |
+| `record_type` | yes | The family literal |
+| `kind` | yes | One value from the family's list. A subject's kind does not change across its versions; the registry cannot enforce this, so readers check it. |
+| `subject` | yes | `{ns, local_id}`, the preimage parts of the subject ID |
+| `about` | no | What the record is about, as `{role, ref}` items, the primary first |
+| `effective_at` | yes | When the statement takes effect, UTC, `YYYY-MM-DDTHH:MM:SSZ` |
+| `revision` | yes | `{reason, summary, corrects}`; see below |
+| `status` | yes | `active`, `superseded` or `withdrawn` |
+| `superseded_by` | with `superseded` | The subject that replaces this one |
+| `assertion` | yes | `{mode, asserted_by, certainty}`; see below |
+| `evidence` | per family | Sources, each with an evidence class |
+| `lang` | yes | The default BCP 47 language of the record's text |
+| `visibility` | yes | `public`, or `sealed` ([gaps.md](gaps.md#sealed-records)) |
+| `body` | when public | The family's fields |
+| `sealed` | when sealed | `{digest, schema, reason, public}` of the full payload held off-chain; `public` lists the optional fields the stub publishes ([gaps.md](gaps.md#what-a-sealed-stub-publishes)) |
+| `salt` | no; never in a sealed stub | 16 random bytes as `0x` and 32 hex digits, in a public payload that holds personal or confidential data, and in the full payload of a sealed record ([gaps.md](gaps.md)) |
+| `ext` | no | Institution fields, under namespace keys. Nothing a profile reader needs goes here, and the core rules do not read inside it ([Extensions](#extensions)). |
+
+### Revision
+
+A corrected fact and a changed fact look the same on-chain, so `reason` says why this version
+exists:
+
+- `initial`: the first version.
+- `update`: the thing changed, and the statement follows it.
+- `correction`: the previous statement was wrong. Requires `summary` and `corrects`.
+- `redaction`: content was removed. Requires `summary` and `corrects`.
+- `migration`: the statement moved from another system or schema unchanged in meaning. A subject
+  carried into a successor registry keeps its `ns`, so its subject ID, and starts there at version
+  1 with this reason.
+
+`corrects` pins the corrected version of the same subject by registry, subject, version and
+digest.
+
+### Status
+
+`withdrawn` keeps the record readable and says the institution no longer stands by it. A statement
+that turns out wrong is withdrawn or corrected. A deletion on the registry is for content that must
+stop being served.
+
+`superseded` says another subject replaces this one, as when a subject moves to a profile family
+from an institution's own record type. `superseded_by` names the new subject.
+
+### Assertion
+
+`mode` has no default:
+
+- `asserted`: the institution states it.
+- `observed`: measured by a stated method.
+- `reported`: someone else said it, and the institution repeats it without endorsing it.
+- `inferred`: concluded from other records.
+- `disputed`: the institution records the claim and disputes it.
+
+The registry records the key that published a version. `asserted_by` names the people or bodies
+inside the institution who stand behind it. `certainty` is `certain`, `probable` or `possible`.
+
+### Evidence
+
+Each item has a `class` and a `ref`, a `content` reference or both. The classes are the 6529
+Network Museum's:
+
+| Class | Meaning |
+| --- | --- |
+| A | Verifiable on a chain |
+| B | An authoritative source document |
+| C | The institution's own technical verification |
+| D | Third-party history |
+| E | Interpretation |
+
+## References
+
+A `ref` takes one of three forms:
+
+- A URI or chain identifier, as a string: a CAIP-19 token
+  (`eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031`), a CAIP-10 account, an
+  `https:` URL, a `doi:`. Hex addresses are lowercase and token IDs decimal.
+- A record reference to any registry: `{registry, subject, version, digest}`. `registry` is a
+  CAIP-10 account ID. `version` and `digest` come together and pin one statement. Without them the
+  reference means the subject's current version, which can change.
+- A subject reference inside the same registry: `{record_type, local_id}`, with `ns` when the
+  namespace differs from the record's own. A reader derives the subject ID from it. It means
+  something only inside the registry that holds the record, so a signed statement, which is read
+  outside it, uses the other two forms ([attestations.md](attestations.md)).
+
+A content reference names bytes: `{cid, sha256, bytes, media_type, canonicalization}`. Text
+(`text/*`) uses `RAW_BYTES_LF`, everything else `RAW_BYTES`; the V1.1 schemas enforce both, the
+V1.0 schemas only the first. Content of at most 1 MiB is one raw block, so its `cid` is the raw
+CIDv1 of its `sha256`, and the checker compares the two without the bytes. Content over 1 MiB
+has a chunked CID ([file-index.md](file-index.md)), which only the bytes confirm.
+
+## Times
+
+`effective_at` is the institution's time for the statement. The registry stores it as an unsigned
+Unix time, never zero. Every time field in the profile, such as `effective_at`, `observed_at` or
+an attestation's `issued_at`, is a real UTC calendar time in the form `YYYY-MM-DDTHH:MM:SSZ`, with
+seconds from 00 to 59. The schema pattern checks the form, and the checker reports a date such as
+`2026-02-30T10:00:00Z` as `TIME`.
+
+A date the record describes, such as a 1938 sale, lives in the body as an
+[EDTF](https://www.loc.gov/standards/datetime/) string (`1938-11~`, `1890/1899`, `../1999`).
+Each family page says what `effective_at` means for it.
+
+## Numbers
+
+A payload number is an integer between -(2^53 - 1) and 2^53 - 1, written without a fraction or an
+exponent. JavaScript reads a JSON number as a 64-bit float, which holds every integer in that range
+exactly and rounds larger ones, so 9007199254740993 would hash differently in JavaScript and in
+Python. A larger quantity or an identifier, such as a token ID, goes in a string. The rule holds
+for the whole payload, extensions included, and for every version of the profile. The checker
+applies it to V1.0 records too, and the 589 V1.0 records on the earlier Sepolia Museum profile
+registry meet it. The V1.1 schemas also state it, and bound some fields more narrowly: a `version` is at most
+2^32 - 1, as the registry stores it.
+[`vectors/integers.json`](../vectors/integers.json) lists the boundary tokens, the adjacent values
+and the exponent forms, with the verdict and canonical form for each; the checker and the
+TypeScript package both test them.
+
+## Nesting
+
+Arrays and objects in a payload nest at most 64 deep. The payload object is depth 1, an array or
+object inside it depth 2, and so on; a string, number, boolean or null adds no depth. The rule
+holds for the whole payload, extensions included, and for every version of the profile. JSON
+parsers stop at different depths, which depend on the language, its version and the stack: the
+TypeScript package's parser stops past 512. A limit well below where parsers stop gives every
+implementation the same verdict on the same bytes. The profile's examples and its Sepolia snapshot
+nest at most 6 deep. The checker reports a deeper payload as
+`DEPTH`, and the package's `parseProfileJson` refuses it.
+[`vectors/depth.json`](../vectors/depth.json) holds payloads at the limit and one level past it,
+with arrays, objects, both alternating and the extra level inside `ext`; the checker and the
+TypeScript package both test them.
+
+## Extensions
+
+`ext` holds an institution's own fields under namespace keys, such as
+`"6529networkmuseum": {...}`. The core rules treat its contents as opaque: a time field, a
+reference or a content reference inside `ext` is not checked as one, so two readers agree on a
+record whatever its extensions hold. The same holds for any object the schema leaves free, such
+as an observation's `result` and `environment`: a reader finds times, references and content
+references by following the schema to the places it types them, never by a member's name. Only the rules for the payload as JSON apply inside `ext`:
+member names are unique, numbers follow [Numbers](#numbers), nesting follows
+[Nesting](#nesting), and the bytes hash under `RFC8785_JCS` with the rest of the payload.

@@ -1,0 +1,79 @@
+{
+  "$comment": "Payloads hold integers only.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_OBSERVATION",
+    "schema": "PRV_OBSERVATION_V1.0",
+    "subjectId": "0xa99c2e631b7f201ae9127e2b29c7a15900649aa1b1d09b92ad25aaf22598285c",
+    "version": 1,
+    "effectiveAt": 1795381800
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.0",
+    "record_type": "PRV_OBSERVATION",
+    "kind": "fixity",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-OBS-2026-0001"
+    },
+    "effective_at": "2026-11-22T21:10:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "observed",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "digital_preservation"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-SET-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "C",
+        "ref": "ipfs://bafkreigocjegxscyuusqjsk53nfo6ae4ngiwucukgvhg2dnaiabe2pj2rm",
+        "supports": "file_list",
+        "label": "File index"
+      }
+    ],
+    "body": {
+      "method": {
+        "name": "sha256_refetch",
+        "version": "1"
+      },
+      "observed_from": "2026-11-22T20:40:00Z",
+      "observed_to": "2026-11-22T21:10:00Z",
+      "target": {
+        "ns": "example.org",
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-SET-0001"
+      },
+      "result": {
+        "files": 702,
+        "matched": 701.5,
+        "gateway": "https://media.6529.io/ipfs/"
+      }
+    }
+  },
+  "expect": {
+    "error": "NUMBER"
+  }
+}

@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from "vitest";
+import type { Address, Hex, PublicClient } from "viem";
+import { iterateAllVersions, iterateReleases, readAllVersions } from "../src/registry.js";
+
+const REG = "0x00000000000000000000000000000000000000aa" as Address;
+const id = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as Hex;
+
+// Three subjects with 120, 3 and 7 versions. Sequences count up across subjects in that order.
+const COUNTS = [120, 3, 7];
+const IDS = COUNTS.map((_, i) => id(i + 1));
+const firstSequence = (k: number) => COUNTS.slice(0, k).reduce((a, b) => a + b, 0) + 1;
+
+function stub() {
+  const limits: number[] = [];
+  const client = {
+    getBlockNumber: async () => 7n,
+    readContract: async ({ functionName, args }: { functionName: string; args: bigint[] }) => {
+      expect(functionName).toBe("subjects");
+      const [off, n] = args as [bigint, bigint];
+      return IDS.slice(Number(off), Number(off + n));
+    },
+    multicall: async ({
+      contracts,
+    }: {
+      contracts: { functionName: string; args: [Hex, number, number] }[];
+    }) =>
+      contracts.map(({ functionName, args }) => {
+        const k = IDS.indexOf(args[0]);
+        if (functionName === "subject") return { versionCount: COUNTS[k]!, recordType: id(99) };
+        expect(functionName).toBe("getVersions");
+        const [, from, limit] = args;
+        limits.push(limit);
+        const to = Math.min(from + limit - 1, COUNTS[k]!);
+        return Array.from({ length: to - from + 1 }, (_, j) => ({
+          version: from + j,
+          sequence: firstSequence(k) + from - 1 + j,
+        }));
+      }),
+  } as unknown as PublicClient;
+  return { client, limits };
+}
+
+// A client that fails the test on any read: the size checks come before the first one.
+const noReads = new Proxy(
+  {},
+  {
+    get: () => () => {
+      throw new Error("read");
+    },
+  },
+) as PublicClient;
+
+describe("iterateAllVersions", () => {
+  it("yields every version in chunks of at most maxVersionsPerYield, a long subject across several", async () => {
+    const { client, limits } = stub();
+    const progress: [number, number][] = [];
+    const chunks: number[][] = [];
+    for await (const chunk of iterateAllVersions(client, REG, 3, {
+      subjectsPerPage: 2,
+      maxVersionsPerYield: 25,
+      onProgress: (done, total) => progress.push([done, total]),
+    }))
+      chunks.push(chunk.map((v) => v.sequence));
+    expect(chunks.every((c) => c.length >= 1 && c.length <= 25)).toBe(true);
+    expect(chunks.flat()).toEqual(Array.from({ length: 130 }, (_, i) => i + 1));
+    expect(chunks.slice(0, 4).map((c) => c.length)).toEqual([25, 25, 25, 25]);
+    expect(Math.max(...limits)).toBeLessThanOrEqual(25);
+    expect(progress).toEqual([
+      [2, 3],
+      [3, 3],
+    ]);
+  });
+
+  it("reads at most 50 versions a call with the default chunk", async () => {
+    const { client, limits } = stub();
+    const chunks: number[] = [];
+    for await (const chunk of iterateAllVersions(client, REG, 3)) chunks.push(chunk.length);
+    expect(chunks).toEqual([130]);
+    expect(limits).toEqual([50, 50, 20, 3, 7]);
+  });
+
+  it("refuses a size below 1 or a count below 0 before any read", async () => {
+    for (const o of [{ subjectsPerPage: 0 }, { maxVersionsPerYield: 0 }, { subjectsPerPage: 1.5 }]) {
+      await expect(iterateAllVersions(noReads, REG, 3, o).next()).rejects.toThrow(RangeError);
+    }
+    await expect(iterateAllVersions(noReads, REG, -1).next()).rejects.toThrow(RangeError);
+  });
+
+  it("gives readAllVersions every version in sequence order, with progress by subject", async () => {
+    const { client } = stub();
+    const progress: number[] = [];
+    const all = await readAllVersions(client, REG, 3, (done) => progress.push(done));
+    expect(all.map((v) => v.sequence)).toEqual(Array.from({ length: 130 }, (_, i) => i + 1));
+    expect(progress).toEqual([3]);
+  });
+});
+
+describe("iterateReleases", () => {
+  it("refuses a page size or first release below 1 before any read", async () => {
+    for (const o of [{ pageSize: 0 }, { pageSize: -5 }, { from: 0 }, { pageSize: Number.NaN }]) {
+      await expect(iterateReleases(noReads, REG, 3, o).next()).rejects.toThrow(RangeError);
+    }
+  });
+});

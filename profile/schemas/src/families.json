@@ -1,0 +1,328 @@
+{
+  "PRV_REGISTRY": {
+    "description": "The registry declaration: who runs the registry, its subject namespace and derivation rule, the profile version, which keys belong to which agents, aliases from the institution's own record types to profile families, recognized external signers, and the predecessor and successor registries. One subject per registry, local ID declaration.",
+    "kinds": ["declaration"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "name": {"$ref": "#/$defs/lang_map"},
+        "registry": {"$ref": "#/$defs/caip10"},
+        "ns": {"$ref": "#/$defs/ns"},
+        "subject_derivation": {"const": "v1"},
+        "profile_version": {"const": "PRV_PROFILE_V1.1"},
+        "label_lang": {"$ref": "#/$defs/lang_tag"},
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {"$ref": "#/$defs/caip10"},
+              "role": {"enum": ["owner", "publisher"]},
+              "agent": {"$ref": "#/$defs/ref"}
+            },
+            "required": ["key", "role", "agent"],
+            "additionalProperties": false
+          }
+        },
+        "aliases": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/literal"},
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "family": {"enum": ["PRV_REGISTRY", "PRV_ENTITY", "PRV_RELATION", "PRV_EVENT", "PRV_DECISION", "PRV_OBSERVATION", "PRV_RIGHTS", "PRV_DOCUMENT", "PRV_ATTESTATION"]},
+              "kind": {"$ref": "#/$defs/token"},
+              "subject_prefix": {"type": "string", "pattern": "^[a-z0-9.-]+\\.subject\\.[a-z0-9_]+\\.v[0-9]+:$"}
+            },
+            "required": ["family"],
+            "additionalProperties": false
+          }
+        },
+        "canonicalization_aliases": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/literal"},
+          "additionalProperties": {"enum": ["RFC8785_JCS", "RAW_BYTES_LF", "RAW_BYTES"]}
+        },
+        "recognized_signers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "signer": {"$ref": "#/$defs/caip10"},
+              "agent": {"$ref": "#/$defs/ref"},
+              "kinds": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/token"}}
+            },
+            "required": ["signer", "agent", "kinds"],
+            "additionalProperties": false
+          }
+        },
+        "predecessor": {"$ref": "#/$defs/caip10"},
+        "successor": {"$ref": "#/$defs/caip10"}
+      },
+      "required": ["name", "registry", "ns", "subject_derivation", "profile_version", "label_lang"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {"properties": {"subject": {"properties": {"local_id": {"const": "declaration"}}}}}
+    ]
+  },
+  "PRV_ENTITY": {
+    "description": "What a thing is: its label, description, identifiers, creators, media and, for a set, its ordered members. One subject per thing, under a minted local ID; a new version is a revision of the description.",
+    "kinds": ["work", "object", "edition", "token", "agent", "group", "place", "collection", "set", "program", "exhibition", "publication", "digital_object", "component", "environment", "physical_tag"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "label": {"$ref": "#/$defs/lang_map"},
+        "description": {"$ref": "#/$defs/lang_map"},
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {"$ref": "#/$defs/token"},
+              "value": {"type": "string", "minLength": 1, "maxLength": 512}
+            },
+            "required": ["scheme", "value"],
+            "additionalProperties": false
+          }
+        },
+        "created_by": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
+        "date": {"$ref": "#/$defs/edtf"},
+        "media": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {"enum": ["component", "manifestation", "documentation", "derivative"]},
+              "content": {"$ref": "#/$defs/content_ref"}
+            },
+            "required": ["role", "content"],
+            "additionalProperties": false
+          }
+        },
+        "members": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ref"}}
+      },
+      "required": ["label"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {
+        "if": {"properties": {"kind": {"const": "set"}}, "required": ["kind", "body"]},
+        "then": {"properties": {"body": {"required": ["members"]}}}
+      },
+      {
+        "if": {"properties": {"kind": {"not": {"const": "set"}}}, "required": ["kind", "body"]},
+        "then": {"properties": {"body": {"not": {"required": ["members"]}}}}
+      }
+    ]
+  },
+  "PRV_RELATION": {
+    "description": "A typed edge between two things that has its own evidence, author, lifecycle or dispute. An edge with none of these is a reference embedded in the describing record. One subject per edge, under a minted local ID.",
+    "kinds": ["created_by", "member_of", "component_of", "documents", "derived_from", "same_as", "bound_to", "held_by", "corroborates", "disputes"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "source": {"$ref": "#/$defs/ref"},
+        "target": {"$ref": "#/$defs/ref"},
+        "qualifier": {"type": "object", "propertyNames": {"$ref": "#/$defs/token"}},
+        "when": {"$ref": "#/$defs/edtf"}
+      },
+      "required": ["source", "target"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {"if": {"properties": {"visibility": {"const": "public"}}, "required": ["visibility"]}, "then": {"required": ["evidence"]}}
+    ]
+  },
+  "PRV_EVENT": {
+    "description": "Something happened, reported with its sources. The event's own time is an EDTF string in the body; effective_at is when the institution's statement takes effect. One subject per occurrence; a version of it corrects that occurrence only.",
+    "kinds": ["creation", "mint", "transfer", "sale", "loan", "exhibition_showing", "treatment", "loss", "seizure", "restitution"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "when": {"$ref": "#/$defs/edtf"},
+        "where": {"$ref": "#/$defs/ref"},
+        "participants": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
+        "objects": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ref"}},
+        "summary": {"$ref": "#/$defs/lang_map"}
+      },
+      "required": ["when", "objects"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {"if": {"properties": {"visibility": {"const": "public"}}, "required": ["visibility"]}, "then": {"required": ["evidence"]}}
+    ]
+  },
+  "PRV_DECISION": {
+    "description": "The institution decided something, which makes it so within its authority. effective_at is when the decision took effect. One subject per decision.",
+    "kinds": ["accession", "deaccession", "gift_acceptance", "governance", "selection", "attribution", "approval", "loan_approval", "policy_adoption", "claim_resolution", "grant_award", "correction", "deletion"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "decided_by": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
+        "text": {"$ref": "#/$defs/lang_map"},
+        "outcome": {"$ref": "#/$defs/token"},
+        "authority": {"$ref": "#/$defs/ref"},
+        "vote": {
+          "type": "object",
+          "properties": {
+            "for": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+            "against": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+            "abstain": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+          },
+          "required": ["for", "against"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["decided_by", "text", "outcome"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {"properties": {"assertion": {"properties": {"mode": {"const": "asserted"}}}}}
+    ]
+  },
+  "PRV_OBSERVATION": {
+    "description": "A measurement by a stated method over a stated interval. effective_at equals observed_to, the end of the observation. One subject per observation; a second report is a new subject.",
+    "kinds": ["condition", "fixity", "render_capture", "chain_state", "api_status", "publication_capture", "market_data", "technical_analysis"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "object",
+          "properties": {
+            "name": {"$ref": "#/$defs/token"},
+            "version": {"type": "string", "minLength": 1, "maxLength": 64},
+            "ref": {"$ref": "#/$defs/ref"}
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        },
+        "observed_from": {"$ref": "#/$defs/time"},
+        "observed_to": {"$ref": "#/$defs/time"},
+        "observer": {"$ref": "#/$defs/agent_role"},
+        "target": {"$ref": "#/$defs/ref"},
+        "result": {"type": "object", "minProperties": 1},
+        "environment": {"type": "object"}
+      },
+      "required": ["method", "observed_from", "observed_to", "target", "result"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {"properties": {"assertion": {"properties": {"mode": {"const": "observed"}}}}},
+      {"if": {"properties": {"visibility": {"const": "public"}}, "required": ["visibility"]}, "then": {"required": ["evidence"]}}
+    ]
+  },
+  "PRV_RIGHTS": {
+    "description": "A rights position: copyright status, licence, permission, consent, restriction or takedown. One subject per thing and rights scope; new versions track changes to the position.",
+    "kinds": ["copyright_status", "licence", "permission", "consent", "restriction", "takedown"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "scope": {"$ref": "#/$defs/token"},
+        "status": {"$ref": "#/$defs/token"},
+        "holders": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
+        "licence": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string", "minLength": 1, "maxLength": 200},
+            "uri": {"$ref": "#/$defs/uri_ref"}
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        },
+        "valid": {"$ref": "#/$defs/edtf"},
+        "terms": {"$ref": "#/$defs/lang_map"},
+        "jurisdiction": {"type": "string", "pattern": "^([A-Z]{2}|international)$"}
+      },
+      "required": ["scope", "status"],
+      "additionalProperties": false
+    },
+    "rules": []
+  },
+  "PRV_DOCUMENT": {
+    "description": "An authored text or media publication. The payload is a JSON record that names the document's bytes by CID and SHA-256; the bytes are hashed under RAW_BYTES_LF for text and RAW_BYTES otherwise. One subject per document, under a minted local ID; a translation is a subject of its own.",
+    "kinds": ["essay", "catalogue_entry", "policy_text", "program_text", "report", "dossier", "finding_aid", "translation", "errata"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "title": {"$ref": "#/$defs/lang_map"},
+        "authors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
+        "content": {"$ref": "#/$defs/content_ref"},
+        "content_lang": {"$ref": "#/$defs/lang_tag"},
+        "translation_of": {"$ref": "#/$defs/pinned_ref"}
+      },
+      "required": ["title", "content", "content_lang"],
+      "additionalProperties": false
+    },
+    "rules": [
+      {
+        "if": {"properties": {"kind": {"const": "translation"}}, "required": ["kind", "body"]},
+        "then": {"properties": {"body": {"required": ["translation_of"]}}}
+      }
+    ]
+  },
+  "PRV_ATTESTATION": {
+    "description": "A third party's signed statement, held and verified by the institution. The institution reports the statement; endorsing its content is a separate decision. The statement names its format, its claim and each thing it is about absolutely (a registry and subject ID, or a URI), so the signed bytes identify the referent without the enclosing record. statement_digest is Keccak-256 of the RFC 8785 bytes of statement. One subject per statement; a withdrawal is a new version with status withdrawn.",
+    "kinds": ["artist_statement", "authentication", "rights_grant", "lender_confirmation", "claim", "co_signature"],
+    "body": {
+      "type": "object",
+      "properties": {
+        "statement": {
+          "type": "object",
+          "properties": {
+            "format": {"const": "PRV_STATEMENT_V2"},
+            "claim": {"enum": ["artist_statement", "authentication", "rights_grant", "lender_confirmation", "claim", "co_signature"]},
+            "text": {"$ref": "#/$defs/lang_map"},
+            "about": {"type": "array", "minItems": 1, "items": {"oneOf": [{"$ref": "#/$defs/record_ref"}, {"$ref": "#/$defs/uri_ref"}]}},
+            "issued_at": {"$ref": "#/$defs/time"}
+          },
+          "required": ["format", "claim", "text", "about", "issued_at"],
+          "additionalProperties": false
+        },
+        "statement_digest": {"type": "string", "pattern": "^keccak256:0x[0-9a-f]{64}$"},
+        "signature": {
+          "type": "object",
+          "properties": {
+            "scheme": {"enum": ["eip712", "eip191", "erc1271", "jws", "cose", "c2pa", "document_scan"]},
+            "signer": {"$ref": "#/$defs/ref"},
+            "value": {"type": "string", "minLength": 1, "maxLength": 100000},
+            "at_block": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+          },
+          "required": ["scheme", "signer", "value"],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {"properties": {"scheme": {"enum": ["eip712", "eip191"]}}, "required": ["scheme"]},
+              "then": {"properties": {"signer": {"$ref": "#/$defs/caip10"}, "value": {"type": "string", "pattern": "^0x[0-9a-f]{130}$"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "erc1271"}}, "required": ["scheme"]},
+              "then": {"required": ["at_block"], "properties": {"signer": {"$ref": "#/$defs/caip10"}}}
+            }
+          ]
+        },
+        "verification": {
+          "type": "object",
+          "properties": {
+            "result": {"enum": ["valid", "invalid", "not_verifiable"]},
+            "method": {"$ref": "#/$defs/token"},
+            "at_block": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+          },
+          "required": ["result", "method"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["statement", "statement_digest", "signature", "verification"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"signature": {"properties": {"scheme": {"const": "document_scan"}}, "required": ["scheme"]}}, "required": ["signature"]},
+          "then": {"properties": {"verification": {"properties": {"result": {"const": "not_verifiable"}}}}}
+        }
+      ]
+    },
+    "rules": [
+      {"properties": {"assertion": {"properties": {"mode": {"const": "reported"}}}}}
+    ]
+  }
+}

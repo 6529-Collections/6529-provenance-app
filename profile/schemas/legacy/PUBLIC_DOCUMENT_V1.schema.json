@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:6529-provenance:test:public-document-v1-draft",
+  "title": "PUBLIC_DOCUMENT_V1, a draft for testing; not defined by the 6529 Network Museum",
+  "description": "A public text document of the Museum, such as an essay, monograph, program text or standard. The record's content is the document's UTF-8 Markdown bytes from the Museum repository, with line endings normalized to LF: the byte mode the Museum's publication catalog calls lf-normalized. The content hash is SHA-256 of those bytes (algorithm 2) under the canonicalization LF_NORMALIZED, so it equals the sha256 the catalog lists for the document. The CID is the raw-codec CIDv1 of the same bytes. The subject ID is keccak256 of '6529networkmuseum.subject.public_document.v1:' followed by the document's path in the repository. The effective time is the time of the last commit that changed the document, at the catalog's source commit. The label is the document's first level-one heading.",
+  "contentMediaType": "text/markdown",
+  "contentEncoding": "utf-8"
+}

@@ -1,0 +1,80 @@
+{
+  "$comment": "Invalid: the files map points outside the evidence directory.",
+  "envelope": {
+    "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+    "recordType": "PRV_DOCUMENT",
+    "schema": "PRV_DOCUMENT_V1.0",
+    "subjectId": "0xa516672333a1a47ec53e2556502e6f84dff3751dba6df4ed90d85d3108709a48",
+    "version": 1,
+    "effectiveAt": 1785599053
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.0",
+    "record_type": "PRV_DOCUMENT",
+    "kind": "finding_aid",
+    "subject": {
+      "ns": "6529networkmuseum",
+      "local_id": "6529NM-DOC-0001"
+    },
+    "effective_at": "2026-08-01T15:44:13Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "6529NM-I-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "C",
+        "ref": {
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0xe629d0b87f238f7e9b6753729aa8d099922b11e54320a6a711a203cedf5538e2",
+          "version": 1,
+          "digest": "sha256:0x4cc032249a64ae9bc9fb0cfe91342c7c444122c0bd5ae526c1f118dfe4cf2da8"
+        },
+        "supports": "content",
+        "label": "PUBLIC_DOCUMENT policies/README.md"
+      }
+    ],
+    "body": {
+      "title": {
+        "en": "Policies and governing sources"
+      },
+      "content": {
+        "cid": "bafkreicmyazcjgtev2n4t6ym72itild4irasfqf5llssnqprddp6jtznva",
+        "sha256": "0x4cc032249a64ae9bc9fb0cfe91342c7c444122c0bd5ae526c1f118dfe4cf2da8",
+        "bytes": 681,
+        "media_type": "text/markdown",
+        "canonicalization": "RAW_BYTES_LF"
+      },
+      "content_lang": "en"
+    }
+  },
+  "files": {
+    "0x4cc032249a64ae9bc9fb0cfe91342c7c444122c0bd5ae526c1f118dfe4cf2da8": "../../../README.md"
+  },
+  "expect": {
+    "error": "CONTENT_PATH"
+  }
+}

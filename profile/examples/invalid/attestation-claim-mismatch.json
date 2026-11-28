@@ -1,0 +1,79 @@
+{
+  "$comment": "Invalid: the signer signed an authentication; the institution files it as an artist statement.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.1",
+    "subjectId": "0x00e54c1c7c029ffe479f797acb3d839f4b744a132601d1a9ee15ce2804281471",
+    "version": 1,
+    "effectiveAt": 1795437000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.1",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "artist_statement",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0002"
+    },
+    "effective_at": "2026-11-23T12:30:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the attestation format. It makes no claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-11-23T12:00:00Z"
+      },
+      "statement_digest": "keccak256:0x641abe1c80c006244279ab72a4d59130a23af8b09d91694ace999776cadae344",
+      "signature": {
+        "scheme": "eip712",
+        "signer": "eip155:1:0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "value": "0xb97ba64cb4261f1f90dfe37b19cb73d755945f9d7fad5d0aab42eead2eec7e2024d03d26de55cbb43000e724f5602d629dec0ed95b85a7563c29b8fdb24a9fae1c"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ecrecover"
+      }
+    }
+  },
+  "expect": {
+    "error": "ATTESTATION_CLAIM"
+  }
+}

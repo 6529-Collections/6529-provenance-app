@@ -1,0 +1,88 @@
+{
+  "$comment": "Invalid: version 0; the registry numbers versions from 1.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_EVENT",
+    "schema": "PRV_EVENT_V1.1",
+    "subjectId": "0xa992de1d97a4352481d41062491f5044036b777d8baf5b19459b187acb4ed525",
+    "version": 0,
+    "effectiveAt": 1795392000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.1",
+    "record_type": "PRV_EVENT",
+    "kind": "sale",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-EV-1938-0001"
+    },
+    "effective_at": "2026-11-23T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "provenance_researcher"
+        }
+      ],
+      "certainty": "probable"
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "D",
+        "ref": "https://example.org/archive/sale-catalogue-1938-11",
+        "supports": "sale",
+        "label": "Auction catalogue, lot 42"
+      }
+    ],
+    "body": {
+      "when": "1938-11~",
+      "objects": [
+        {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      ],
+      "summary": {
+        "en": "Sold at auction as lot 42.",
+        "de": "Bei einer Auktion als Los 42 verkauft."
+      }
+    },
+    "ext": {
+      "org.example": {
+        "effective_at": "not a time",
+        "ref": {
+          "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+          "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09",
+          "digest": "keccak256:0x3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "issued_at": "2026-02-30T00:00:00Z",
+        "count": 12
+      }
+    }
+  },
+  "expect": {
+    "error": "ENVELOPE"
+  }
+}

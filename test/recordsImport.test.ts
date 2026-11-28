@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from "vitest";
+import { hexToBytes, sha256, type Hex } from "viem";
+import { literalId } from "../src/actions.js";
+import { ZERO32 } from "../src/cid.js";
+import { assignExpectedVersions, parseRecordRows, recordFromFile } from "../src/recordsImport.js";
+import vectors from "./fixtures/museum-vectors.json" with { type: "json" };
+
+const v = vectors.records[0]!;
+
+describe("parseRecordRows", () => {
+  const row = {
+    subject: v.subjectPreimage,
+    recordType: v.recordTypeLiteral,
+    schema: v.schemaLiteral,
+    algorithm: 1,
+    digest: v.keccak256,
+    canonicalization: "RFC8785_JCS",
+    effectiveAt: v.effectiveAt,
+    cid: v.cidText,
+    label: v.label,
+  };
+
+  it("takes literals and text and gives the registry's IDs", () => {
+    const [r] = parseRecordRows(JSON.stringify([row]));
+    expect(r!.input).toMatchObject({
+      subjectId: v.subjectId,
+      recordType: v.recordTypeId,
+      schemaId: v.schemaId,
+      contentHash: { algorithm: 1, digest: v.keccak256, canonicalizationId: vectors.canonicalization.id },
+      effectiveAt: BigInt(v.effectiveAt),
+      cid: v.cid,
+      arweaveId: ZERO32,
+    });
+  });
+
+  it("accepts hex IDs, an ISO date and an object with records", () => {
+    const [r] = parseRecordRows(
+      JSON.stringify({
+        records: [
+          {
+            ...row,
+            subject: undefined,
+            subjectId: v.subjectId,
+            recordType: v.recordTypeId,
+            effectiveAt: "2026-08-23T09:46:57Z",
+          },
+        ],
+      }),
+    );
+    expect(r!.input.subjectId).toBe(v.subjectId);
+    expect(r!.input.effectiveAt).toBe(1787478417n);
+  });
+
+  it.each([
+    [{ ...row, algorithm: 3 }, /algorithm is 1/],
+    [{ ...row, digest: "0x12" }, /32 bytes/],
+    [{ ...row, cid: undefined }, /CID or an Arweave ID/],
+    [{ ...row, subject: undefined }, /give subjectId/],
+    [{ ...row, recordType: "HAS SPACE" }, /neither a 32-byte hex ID nor a literal/],
+    [{ ...row, label: "x".repeat(129) }, /over 128 bytes/],
+    [{ ...row, effectiveAt: 0 }, /effectiveAt/],
+    [{ ...row, effectiveAt: "not a date" }, /effectiveAt "not a date" is neither Unix seconds/],
+    // A date-time without a time zone reads differently in two zones.
+    [{ ...row, effectiveAt: "2026-08-23T09:46:57" }, /with a time zone/],
+    [{ ...row, effectiveAt: "2026-08-23" }, /with a time zone/],
+    // Date.parse would roll these over to another day.
+    [{ ...row, effectiveAt: "2026-02-30T00:00:00Z" }, /not a date and time that exists/],
+    [{ ...row, effectiveAt: "2026-12-31T24:00:00Z" }, /not a date and time that exists/],
+    [{ ...row, effectiveAt: "2026-04-31T00:00:00+09:00" }, /not a date and time that exists/],
+    [{ ...row, effectiveAt: 1.5 }, /effectiveAt 1.5/],
+    // A shortened ID must not become another subject by hashing it as text.
+    [{ ...row, subject: undefined, subjectId: "0x1234" }, /subjectId "0x1234" is not 32 bytes of hex/],
+    [{ ...row, subject: "a", subjectId: `0x${"11".repeat(32)}` }, /is not the keccak256 of subject "a"/],
+    [{ ...row, recordType: "0x1234" }, /starts with 0x but is not 32 bytes of hex/],
+    [{ ...row, subject: undefined, subjectId: ZERO32 }, /subject ID is zero/],
+    [{ ...row, cid: `0x01550010${"ab".repeat(16)}` }, /20 bytes; the registry takes 34 to 64/],
+    [{ ...row, cid: `0x01551220${"ab".repeat(16)}` }, /digest length 32/],
+    [{ ...row, cid: "0x123" }, /odd number of digits/],
+    [{ ...row, arweaveId: "0x12" }, /Arweave ID 0x12 is not 32 bytes/],
+  ])("rejects a bad row (%#)", (bad, message) => {
+    expect(() => parseRecordRows(JSON.stringify([bad]))).toThrow(message);
+  });
+
+  it("converts a CIDv0 to the CIDv1 the registry takes", () => {
+    const [r] = parseRecordRows(
+      JSON.stringify([{ ...row, cid: "QmUNLLsPACCz1vLxQVkXqqLX5R1X345qqfHbsf67hvA3Nn" }]),
+    );
+    expect(r!.input.cid.slice(0, 10)).toBe("0x01701220");
+    expect(r!.input.cid.length).toBe(2 + 36 * 2);
+  });
+});
+
+describe("assignExpectedVersions", () => {
+  it("reads counts from the registry and numbers repeats in order", () => {
+    const rows = parseRecordRows(
+      JSON.stringify([
+        {
+          subject: "a",
+          recordType: "T",
+          schema: "S",
+          algorithm: 1,
+          digest: ZERO32,
+          canonicalization: "C",
+          effectiveAt: 1,
+          cid: v.cidText,
+        },
+        {
+          subject: "b",
+          recordType: "T",
+          schema: "S",
+          algorithm: 1,
+          digest: ZERO32,
+          canonicalization: "C",
+          effectiveAt: 1,
+          cid: v.cidText,
+        },
+        {
+          subject: "a",
+          recordType: "T",
+          schema: "S",
+          algorithm: 1,
+          digest: ZERO32,
+          canonicalization: "C",
+          effectiveAt: 1,
+          cid: v.cidText,
+        },
+      ]),
+    );
+    const counts = new Map([[rows[0]!.input.subjectId.toLowerCase(), 2]]);
+    expect(assignExpectedVersions(rows, counts).map((r) => r.expectedVersion)).toEqual([2, 0, 3]);
+  });
+});
+
+describe("recordFromFile", () => {
+  it("builds the Museum vector from its canonical bytes", () => {
+    const f = recordFromFile("6529NM-W-0029", hexToBytes(v.payloadJcs as Hex), {
+      recordType: v.recordTypeLiteral,
+      schema: v.schemaLiteral,
+      canonicalization: "RFC8785_JCS",
+      algorithm: 1,
+      subjectTemplate: "6529networkmuseum.subject.public_entity.v1:{name}",
+      effectiveAt: BigInt(v.effectiveAt),
+      label: "none",
+    });
+    expect(f.input.subjectId).toBe(v.subjectId);
+    expect(f.input.contentHash.digest).toBe(v.keccak256);
+    expect(f.input.cid).toBe(v.cid);
+    expect(f.input.schemaId).toBe(v.schemaId);
+  });
+
+  it("gives a file over 1 MiB the CID IPFS gives it, not a single raw block", () => {
+    const bytes = Uint8Array.from({ length: 1048577 }, (_, k) => k % 251);
+    const f = recordFromFile("big.bin", bytes, {
+      recordType: "PUBLIC_MEDIA",
+      schema: "PUBLIC_MEDIA_V1",
+      canonicalization: "RAW_BYTES",
+      algorithm: 2,
+      subjectTemplate: "x:{name}",
+      effectiveAt: 1n,
+      label: "name",
+    });
+    // The independent value in vectors/cid.json: a dag-pb root over two raw leaves.
+    expect(f.input.cid).toBe("0x017012206971925b50e1cd9cf30f816ee4a117acf3b3fd5e47c584d1e6e6807dadb4a25d");
+    expect(f.canonical).toEqual(bytes);
+  });
+
+  it("refuses a canonicalization it does not know", () => {
+    expect(() =>
+      recordFromFile("a.txt", new Uint8Array([1]), {
+        recordType: "T",
+        schema: "S",
+        canonicalization: "SOMETHING_ELSE",
+        algorithm: 2,
+        subjectTemplate: "x:{name}",
+        effectiveAt: 1n,
+        label: "none",
+      }),
+    ).toThrow(/does not know the canonicalization/);
+  });
+
+  it("hashes Markdown after LF normalization and takes the first heading as label", () => {
+    const bytes = new TextEncoder().encode("Intro\r\n# The Title #\r\nBody\r\n");
+    const f = recordFromFile("doc.md", bytes, {
+      recordType: "PUBLIC_DOCUMENT",
+      schema: "PUBLIC_DOCUMENT_V1",
+      canonicalization: "LF_NORMALIZED",
+      aliases: { LF_NORMALIZED: "lf" },
+      algorithm: 2,
+      subjectTemplate: "x:{name}",
+      effectiveAt: 1n,
+      label: "heading",
+    });
+    expect(f.input.label).toBe("The Title");
+    expect(f.input.contentHash.digest).toBe(sha256(new TextEncoder().encode("Intro\n# The Title #\nBody\n")));
+    expect(f.input.contentHash.canonicalizationId).toBe(literalId("LF_NORMALIZED"));
+    expect(f.canonicalLength).toBe(bytes.length - 3);
+    expect(new TextDecoder().decode(f.canonical)).toBe("Intro\n# The Title #\nBody\n");
+  });
+});

@@ -1,0 +1,1184 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Conformance checker for the 6529 provenance profile. Standard library and rfc8785 only.
+
+Two modes:
+
+    python tools/check.py                      self-test of this repository
+    python tools/check.py --self-test          the same
+    python tools/check.py [--evidence-dir DIR] FILE...
+                                               validate records you supply
+
+The self-test checks, in order:
+
+1. The generated files (profile.json, schemas/PRV_*_V1.1.schema.json) match their sources, and
+   the frozen V1.0 schemas still have the hashes the earlier Sepolia Museum profile registry
+   registered.
+2. Every schema uses only the JSON Schema keywords this checker enforces.
+3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
+   against the subject-ID rules; each digest and CID from the local copy of its content; the
+   legacy PUBLIC_DOCUMENT_V1 schema hash; the release 3 file index's CID, its JCS form and the
+   entries for the local copies.
+4. Each family page lists every kind its schema allows.
+5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
+6. Hostile and malformed files given as untrusted input each fail with their code, and the files
+   after them are still checked.
+7. Every example under examples/valid passes, and every example under examples/invalid fails
+   with the error code it names in `expect`.
+
+Validating FILE... treats each file as untrusted input: `{"envelope": ..., "payload": ...}`,
+optionally with `disclosed` and `files`. An `expect` field is ignored. Each file is reported as
+PASS or FAIL with every error, every check that could not be performed, and notes; the exit code
+is 1 when any file fails. A file that cannot be parsed fails with PARSE, and one a check fails on
+with CHECKER, so no file stops the run. Content files are read only with --evidence-dir, and
+only from inside it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import re
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import rfc8785  # noqa: E402
+
+import build  # noqa: E402
+from prv.crypto import (  # noqa: E402
+    cid_string_to_bytes, ecrecover, hex0x, keccak256, raw_cid_bytes, raw_cid_from_sha256, raw_cid_string, sha256,
+)
+from prv.abi import encode_call  # noqa: E402
+from prv.schema import Validator, check_keywords, json_equal  # noqa: E402
+
+ROOT = build.ROOT
+SEPOLIA = ROOT / "examples/sepolia"
+ONE_MIB = 1 << 20
+# The work one untrusted record file can cause (docs/conformance.md, Limits): the record file
+# itself, each content file it names, and all the content files of one record together. With the
+# nesting limit these bound the time and memory a hostile file costs.
+MAX_RECORD_BYTES = 16 << 20
+MAX_EVIDENCE_BYTES = 64 << 20
+MAX_EVIDENCE_TOTAL = 256 << 20
+MAX_SAFE_INTEGER = (1 << 53) - 1
+UINT32_MAX = (1 << 32) - 1
+UINT64_MAX = (1 << 64) - 1
+# The deepest arrays and objects may nest in a payload, the payload object being depth 1
+# (docs/core.md, Nesting).
+MAX_DEPTH = 64
+
+
+def _no_duplicates(pairs):
+    out, dup = {}, set()
+    for k, v in pairs:  # one pass, so a hostile object with many repeated names costs linear time
+        if k in out:
+            dup.add(k)
+        out[k] = v
+    if dup:
+        raise ValueError(f"duplicate member names: {sorted(dup)}")
+    return out
+
+
+def _no_constant(name):
+    raise ValueError(f"{name} is not JSON")
+
+
+def loads(text: str):
+    """Parse JSON, refusing duplicate member names (I-JSON, RFC 7493) and NaN or Infinity. An
+    integer token stays a Python int of any size, and a token with a fraction or an exponent
+    becomes a float, so the number rule can see what the document wrote."""
+    return json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_no_constant)
+
+
+def load(path: pathlib.Path):
+    return loads(path.read_text(encoding="utf-8"))
+
+
+PROFILE = load(ROOT / "profile.json")
+SCHEMAS = {s["literal"]: s for s in PROFILE["schemas"]}
+ONCHAIN = load(SEPOLIA / "onchain.json")
+KNOWN_VERSIONS = {(ONCHAIN["registry"], r["subjectId"], r["version"]): r["digest"] for r in ONCHAIN["records"]}
+
+# Fields of a PRV_REGISTRY declaration that tell a reader whom to trust or how to read the registry.
+# They count only when the registry's owner published the declaration version (docs/families/PRV_REGISTRY.md).
+TRUST_POLICY_FIELDS = ("keys", "aliases", "canonicalization_aliases", "recognized_signers", "predecessor", "successor")
+# The optional core fields a sealed stub may publish, and only when sealed.public lists them (V1.1).
+STUB_OPTIONAL = ("about", "evidence", "ext")
+
+
+class Result:
+    """What one record check found, in the three kinds docs/conformance.md names:
+
+    - local: checks of the record's own bytes and supplied files (`checked`);
+    - envelope: comparisons with values the record file's envelope supplies (`compared`), which the
+      checker takes as given;
+    - chain: facts only the registry can establish (`chain`), never established offline.
+
+    errors are (code, message); not_checked are (code, message) for checks that could not run;
+    notes are what a reader should see."""
+
+    def __init__(self):
+        self.errors: list[tuple[str, str]] = []
+        self.checked: list[str] = []
+        self.compared: list[str] = []
+        self.chain: list[str] = []
+        self.not_checked: list[tuple[str, str]] = []
+        self.notes: list[str] = []
+        self.info: dict = {}
+        self.evidence_read = 0
+
+    def error(self, code: str, msg: str):
+        self.errors.append((code, msg))
+
+    def did(self, what: str):
+        if what not in self.checked:
+            self.checked.append(what)
+
+    def compare(self, what: str):
+        if what not in self.compared:
+            self.compared.append(what)
+
+    def unestablished(self, fact: str):
+        if fact not in self.chain:
+            self.chain.append(fact)
+
+    def skip(self, code: str, msg: str):
+        if (code, msg) not in self.not_checked:
+            self.not_checked.append((code, msg))
+
+    def note(self, msg: str):
+        if msg not in self.notes:
+            self.notes.append(msg)
+
+
+# The subject-ID preimage is ns + ".subject." + lower(record_type) + ".v1:" + local_id. An upper-case
+# ASCII record type makes lower() one-to-one and keeps dots out of it, so with a colon-free ns the
+# preimage splits one way only. No label "subject" in ns after the first makes the first ".subject."
+# the separator, so split_preimage needs no search. docs/subject-ids.md gives the argument.
+NS_SUBJECT_LABEL = re.compile(r"\.subject(\.|$)")
+RECORD_TYPE = re.compile(r"[A-Z][A-Z0-9_]*")
+LOCAL_ID = re.compile(r"[!-~]+")
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+CAIP10 = re.compile(r"eip155:[1-9][0-9]*:0x[0-9a-f]{40}")
+HEX32 = re.compile(r"0x[0-9a-f]{64}")
+SCHEMA_LITERAL = re.compile(r"[A-Z][A-Z0-9_]*_V[0-9]+\.[0-9]+")
+CONTENT_HASH = re.compile(r"keccak256:0x[0-9a-f]{64}")
+
+
+def preimage_errors(ns: str, record_type: str, local_id: str) -> list[str]:
+    """Why ns, record_type and local_id do not give an unambiguous preimage; empty when they do."""
+    out = []
+    if NS_SUBJECT_LABEL.search(ns):
+        out.append(f"namespace {ns!r} has a label 'subject' after its first label")
+    if not RECORD_TYPE.fullmatch(record_type):
+        out.append(f"record type {record_type!r} is not upper-case ASCII letters, digits and underscores")
+    if not LOCAL_ID.fullmatch(local_id):
+        out.append(f"local ID {local_id!r} is not printable ASCII without spaces")
+    return out
+
+
+def preimage(ns: str, record_type: str, local_id: str) -> str:
+    return f"{ns}.subject.{record_type.translate(_ASCII_LOWER)}.v1:{local_id}"
+
+
+def split_preimage(s: str) -> tuple[str, str, str] | None:
+    """The (ns, lower(record_type), local_id) a preimage was built from, or None."""
+    ns, sep, rest = s.partition(".subject.")
+    rt, sep2, local_id = rest.partition(".v1:")
+    if not sep or not sep2 or not re.fullmatch(r"[a-z][a-z0-9_]*", rt):
+        return None
+    return ns, rt, local_id
+
+
+def subject_id(ns: str, record_type: str, local_id: str) -> str:
+    return hex0x(keccak256(preimage(ns, record_type, local_id).encode()))
+
+
+# The $defs whose values the rules below read: a time, a content reference, a record reference to
+# any registry (pinned when it has version and digest) and a subject reference inside one
+# registry. They are found by following the schema, never by a member's name, so an institution's
+# extension or a free-form object such as an observation's result is never read as one.
+SEMANTIC = {"time", "content_ref", "record_ref", "pinned_ref", "subject_ref"}
+REF_FORMS = {"uri_ref", "record_ref", "pinned_ref", "subject_ref"}
+
+
+def _ref_name(s) -> str | None:
+    r = s.get("$ref") if isinstance(s, dict) else None
+    return r.rsplit("/", 1)[1] if isinstance(r, str) and r.startswith("#/$defs/") else None
+
+
+def _ref_form_fits(name: str, v) -> bool:
+    """Which form of a `ref` a value takes, from its shape: a string is a URI, an object with
+    `registry` a record reference, any other object a subject reference."""
+    if name == "uri_ref":
+        return isinstance(v, str)
+    if name in ("record_ref", "pinned_ref"):
+        return isinstance(v, dict) and "registry" in v
+    return isinstance(v, dict) and "registry" not in v
+
+
+def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
+    """Every (def name, path, value) in value at a place the schema types as one of SEMANTIC.
+    The walk follows properties, items, $ref, allOf, the branches of oneOf and anyOf the value
+    fits, and then where if holds. It does not need a valid payload: it follows the schema only
+    where the value has the shape the schema names, and the schema reports the rest."""
+    v_ = Validator(schema)
+    out: list[tuple[str, str, object]] = []
+
+    def visit(s, v, path, depth):
+        if not isinstance(s, dict) or depth > 4 * MAX_DEPTH:
+            return
+        name = _ref_name(s)
+        if name is not None:
+            if name in SEMANTIC:
+                out.append((name, path, v))
+            visit(v_._resolve(s["$ref"]), v, path, depth + 1)
+        for sub in s.get("allOf", []):
+            visit(sub, v, path, depth + 1)
+        for key in ("oneOf", "anyOf"):
+            for sub in s.get(key, []):
+                n = _ref_name(sub)
+                fits = _ref_form_fits(n, v) if n in REF_FORMS else not v_.errors(v, sub, path)
+                if fits:
+                    visit(sub, v, path, depth + 1)
+        if "if" in s and "then" in s and not v_.errors(v, s["if"], path):
+            visit(s["then"], v, path, depth + 1)
+        if isinstance(v, dict):
+            props = s.get("properties", {})
+            for k, x in v.items():
+                if k in props:
+                    visit(props[k], x, f"{path}.{k}", depth + 1)
+                elif isinstance(s.get("additionalProperties"), dict):
+                    visit(s["additionalProperties"], x, f"{path}.{k}", depth + 1)
+        elif isinstance(v, list) and isinstance(s.get("items"), dict):
+            for i, x in enumerate(v):
+                visit(s["items"], x, f"{path}[{i}]", depth + 1)
+
+    visit(schema, value, "$", 0)
+    # A ref the walk reached both through its own $ref and a branch is reported once.
+    seen, unique = set(), []
+    for n, p, v in out:
+        key = (n if n != "pinned_ref" else "record_ref", p)
+        if key not in seen:
+            seen.add(key)
+            unique.append((n, p, v))
+    return unique
+
+
+def walk_all(v, path="$"):
+    """Every (path, value) in v, extensions included, for the rules that hold for the whole
+    payload as JSON."""
+    yield path, v
+    if isinstance(v, dict):
+        for k, x in v.items():
+            yield from walk_all(x, f"{path}.{k}")
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            yield from walk_all(x, f"{path}[{i}]")
+
+
+def subject_refs(p: dict, nodes):
+    """Every (path, ns, record_type, local_id) a payload names a subject by: its own subject and
+    each place the schema types as a subject reference, with the payload's ns where the reference
+    has none."""
+    subj = p.get("subject")
+    ns = subj.get("ns") if isinstance(subj, dict) else None
+    if (isinstance(subj, dict) and isinstance(ns, str) and isinstance(p.get("record_type"), str)
+            and isinstance(subj.get("local_id"), str)):
+        yield "$.subject", ns, p["record_type"], subj["local_id"]
+    for name, path, v in nodes:
+        if (name == "subject_ref" and isinstance(v, dict) and "record_type" in v and "local_id" in v
+                and all(isinstance(v.get(k, ""), str) for k in ("ns", "record_type", "local_id"))):
+            ref_ns = v.get("ns", ns)
+            if isinstance(ref_ns, str):
+                yield path, ref_ns, v["record_type"], v["local_id"]
+
+
+def nesting_depth(v, stop: int | None = None) -> int:
+    """How deep arrays and objects nest in v: 0 for a string, number, boolean or null, 1 for an
+    array or object of those. Iterative, so a hostile document cannot exhaust Python's stack.
+    With stop, returns as soon as the depth passes it."""
+    deepest, stack = 0, [(v, 1)]
+    while stack:
+        x, d = stack.pop()
+        if isinstance(x, dict):
+            items = x.values()
+        elif isinstance(x, list):
+            items = x
+        else:
+            continue
+        deepest = max(deepest, d)
+        if stop is not None and deepest > stop:
+            return deepest
+        stack.extend((y, d + 1) for y in items)
+    return deepest
+
+
+def depth_errors(ex: dict) -> list[tuple[str, str]]:
+    """The nesting limit, for the payload and a disclosed full payload. The other checks walk the
+    payload recursively, so they run only on a record that passes this one."""
+    errs = []
+    for key in ("payload", "disclosed"):
+        if key in ex and nesting_depth(ex[key], MAX_DEPTH) > MAX_DEPTH:
+            errs.append(("DEPTH", f"$.{key}: arrays and objects nest deeper than {MAX_DEPTH}"))
+    return errs
+
+
+def number_errors(p) -> list[tuple[str, str]]:
+    """The profile's number rule, over the whole payload, extensions included: integers only, each
+    within ±(2^53 - 1), so every implementation reads the same value. A larger quantity or an
+    identifier goes in a string."""
+    errs = []
+    for path, v in walk_all(p):
+        if isinstance(v, float):
+            errs.append(("NUMBER", f"{path}: a number with a fraction or an exponent; the profile allows integers only"))
+        elif isinstance(v, int) and not isinstance(v, bool) and abs(v) > MAX_SAFE_INTEGER:
+            errs.append(("NUMBER", f"{path}: {v} is outside ±(2^53 - 1); write it as a string"))
+    return errs
+
+
+def unix(t: str) -> int:
+    d = datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    return int(d.timestamp())
+
+
+# The schema pattern of #/$defs/time checks the shape only, so 2026-02-30 or hour 29 pass it;
+# every value the schema types as a time must also be a real UTC calendar time.
+TIME_SHAPE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+
+
+def time_errors(nodes) -> list[tuple[str, str]]:
+    """Every value the schema types as a time that has the schema's shape but names no real time.
+    A value of the wrong shape is left to the schema."""
+    errs = []
+    for name, path, t in nodes:
+        if name == "time" and isinstance(t, str) and TIME_SHAPE.fullmatch(t):
+            try:
+                unix(t)
+            except ValueError as e:
+                errs.append(("TIME", f"{path}: {t} is not a UTC calendar time ({e})"))
+    return errs
+
+
+def envelope_errors(env) -> list[tuple[str, str]]:
+    """The envelope a record is checked against: the registry's view of the version. Each field
+    must have the type and range the registry stores, or the comparisons that use it mean nothing."""
+    if not isinstance(env, dict):
+        return [("ENVELOPE", "the envelope is not an object")]
+    errs = []
+
+    def need(key, ok, what):
+        if key not in env:
+            errs.append(("ENVELOPE", f"{key} is missing"))
+        elif not ok(env[key]):
+            errs.append(("ENVELOPE", f"{key} {env[key]!r} is not {what}"))
+
+    def may(key, ok, what):
+        if key in env and not ok(env[key]):
+            errs.append(("ENVELOPE", f"{key} {env[key]!r} is not {what}"))
+
+    def is_int(lo, hi):
+        return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+    def is_str(rx):
+        return lambda v: isinstance(v, str) and rx.fullmatch(v) is not None
+
+    need("registry", is_str(CAIP10), "a lower-case CAIP-10 account ID")
+    need("recordType", is_str(RECORD_TYPE), "an upper-case literal")
+    need("schema", is_str(SCHEMA_LITERAL), "a schema literal")
+    need("version", is_int(1, UINT32_MAX), "a version number from 1 to 2^32 - 1")
+    need("effectiveAt", is_int(1, UINT64_MAX), "a Unix time from 1 to 2^64 - 1")
+    may("subjectId", is_str(HEX32), "a 32-byte hex subject ID")
+    may("contentHash", is_str(CONTENT_HASH), "keccak256: and 32 bytes of hex")
+    may("publisher", is_str(CAIP10), "a lower-case CAIP-10 account ID")
+    may("owner", is_str(CAIP10), "a lower-case CAIP-10 account ID")
+    may("label", lambda v: isinstance(v, str) and len(v.encode("utf-8")) <= 128, "a label of at most 128 bytes")
+    known = {"registry", "recordType", "schema", "version", "effectiveAt", "subjectId", "contentHash",
+             "publisher", "owner", "label"}
+    for k in sorted(set(env) - known):
+        errs.append(("ENVELOPE", f"unknown envelope field {k}"))
+    return errs
+
+
+STATEMENT_TYPE_V1 = b"ProvenanceStatement(string text,string about,string issuedAt,bytes32 statementDigest)"
+STATEMENT_TYPE_V2 = (b"ProvenanceStatement(string format,string claim,string text,string about,"
+                     b"string issuedAt,bytes32 statementDigest)")
+STATEMENT_V2 = "PRV_STATEMENT_V2"
+
+
+def eip712_statement_message(statement: dict) -> dict:
+    """The EIP-712 message a signer sees, derived from the statement alone: each field as a
+    string a wallet can show (text and about as their RFC 8785 serializations), and the statement
+    digest. A PRV_STATEMENT_V2 statement adds its format and its claim."""
+    m = {
+        "text": rfc8785.dumps(statement["text"]).decode("utf-8"),
+        "about": rfc8785.dumps(statement["about"]).decode("utf-8"),
+        "issuedAt": statement["issued_at"],
+        "statementDigest": keccak256(rfc8785.dumps(statement)),
+    }
+    if statement.get("format") == STATEMENT_V2:
+        m = {"format": statement["format"], "claim": statement["claim"], **m}
+    return m
+
+
+def eip712_statement_hash(statement: dict) -> bytes:
+    m = eip712_statement_message(statement)
+    v2 = "format" in m
+    domain = keccak256(keccak256(b"EIP712Domain(string name,string version)")
+                       + keccak256(b"ProvenanceStatement") + keccak256(b"2" if v2 else b"1"))
+    fields = (["format", "claim"] if v2 else []) + ["text", "about", "issuedAt"]
+    struct = keccak256(keccak256(STATEMENT_TYPE_V2 if v2 else STATEMENT_TYPE_V1)
+                       + b"".join(keccak256(m[f].encode("utf-8")) for f in fields) + m["statementDigest"])
+    return keccak256(b"\x19\x01" + domain + struct)
+
+
+def evidence_path(rel: str, base: pathlib.Path, root: pathlib.Path) -> pathlib.Path | None:
+    """rel resolved against base, symbolic links followed, when the result stays inside root."""
+    try:
+        p = (base / rel).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    r = root.resolve()
+    return p if p == r or r in p.parents else None
+
+
+def content_consistency(ref: dict, where: str, r: Result):
+    """What a content reference's own fields establish without the bytes: content of at most
+    1 MiB is one raw block (docs/core.md, References), so its CID is the raw CIDv1 of its SHA-256.
+    A reference of the wrong shape is left to the schema."""
+    cid, sha, n = ref.get("cid"), ref.get("sha256"), ref.get("bytes")
+    if not (isinstance(cid, str) and isinstance(sha, str) and HEX32.fullmatch(sha)
+            and isinstance(n, int) and not isinstance(n, bool) and n >= 0):
+        return
+    r.did("content reference CIDs against their SHA-256")
+    if n <= ONE_MIB:
+        want = raw_cid_from_sha256(bytes.fromhex(sha[2:]))
+        if cid != want:
+            r.error("CONTENT", f"{where}: content of {n} bytes is one raw block, so its CID is {want}, not {cid}")
+    else:
+        r.skip("CONTENT_CHUNKED", f"{where}: content over 1 MiB has a chunked CID, which the checker does not recompute")
+
+
+def check_content(ref: dict, files: dict, base: pathlib.Path, root: pathlib.Path | None, where: str, r: Result):
+    """A content reference against the local copy of its bytes, when the record supplies one and
+    the caller allows reading it. Files are read only from inside root, within the per-file and
+    per-record budgets."""
+    rel = files.get(ref["sha256"])
+    if rel is None:
+        r.skip("CONTENT_FILE", f"{where}: no local copy of the content, so the bytes were not hashed")
+        return
+    if root is None:
+        r.skip("CONTENT_FILE", f"{where}: local copy {rel!r} not read (pass --evidence-dir to allow reading content files)")
+        return
+    if not isinstance(rel, str):
+        r.error("CONTENT_PATH", f"{where}: the files entry is not a path")
+        return
+    path = evidence_path(rel, base, root)
+    if path is None or not path.is_file():
+        r.error("CONTENT_PATH", f"{where}: {rel!r} is not a file inside the evidence directory {root}")
+        return
+    room = min(MAX_EVIDENCE_BYTES, MAX_EVIDENCE_TOTAL - r.evidence_read)
+    with path.open("rb") as fh:
+        b = fh.read(room + 1)  # one read, so a file growing meanwhile cannot pass the limit
+    r.evidence_read += len(b)
+    if len(b) > room:
+        r.error("CONTENT_PATH", f"{where}: {rel!r} passes the evidence budget ({MAX_EVIDENCE_BYTES} bytes per file, "
+                                f"{MAX_EVIDENCE_TOTAL} per record)")
+        return
+    r.did("content files against their references")
+    if hex0x(sha256(b)) != ref["sha256"]:
+        r.error("CONTENT", f"{where}: sha256 of {rel} is {hex0x(sha256(b))}")
+    if len(b) != ref["bytes"]:
+        r.error("CONTENT", f"{where}: {rel} is {len(b)} bytes, not {ref['bytes']}")
+    if ref["canonicalization"] == "RAW_BYTES_LF":
+        if b"\r" in b or b.startswith(b"\xef\xbb\xbf"):
+            r.error("CONTENT", f"{where}: {rel} has a carriage return or a byte-order mark")
+        try:
+            b.decode("utf-8", errors="strict")
+        except UnicodeDecodeError as e:
+            r.error("CONTENT", f"{where}: {rel} is not UTF-8 ({e.reason} at byte {e.start})")
+    # The CID needs no second check here: content_consistency compares it with the reference's
+    # sha256, which the bytes have just matched, or failed to.
+
+
+def sealed_checks(p: dict, env: dict, disclosed, files, base, root, r: Result, depth: int):
+    """A sealed stub against the rules the schema cannot state, and against its disclosed full
+    payload when the record supplies one. The disclosed payload gets every check a public record
+    gets, with the record's files and evidence directory."""
+    if p.get("visibility") != "sealed":
+        return
+    r.did("sealed stub rules")
+    if "salt" in p:
+        r.error("SEALED_SALT", "a sealed stub carries a salt; the salt sealed.digest commits to "
+                               "must stay with the full payload, off-chain")
+    sealed = p.get("sealed")
+    if not isinstance(sealed, dict):
+        return
+    present = [k for k in STUB_OPTIONAL if k in p]
+    listed = sealed.get("public", [])
+    if env.get("schema", "").endswith("_V1.0"):
+        if present:
+            r.note(f"this V1.0 sealed stub also publishes {present}; V1.0 has no list of published fields, "
+                   f"so check that each was meant to be public")
+    elif isinstance(listed, list) and all(isinstance(k, str) for k in listed):
+        # These checks run before the schema's, so a sealed.public of another shape is left to it.
+        unlisted = [k for k in present if k not in listed]
+        absent = [k for k in listed if k not in p]
+        if unlisted:
+            r.error("SEALED_STUB", f"the stub publishes {unlisted} without listing them in sealed.public")
+        if absent:
+            r.error("SEALED_STUB", f"sealed.public lists {absent}, which the stub does not carry")
+    lit = sealed.get("schema")
+    if not isinstance(lit, str):
+        lit = None  # the schema reports a sealed.schema that is not a string
+    if lit in SCHEMAS and SCHEMAS[lit]["recordType"] != p.get("record_type"):
+        r.error("SEALED_SCHEMA", f"sealed.schema {lit} is for {SCHEMAS[lit]['recordType']}, not {p.get('record_type')}")
+    if disclosed is None:
+        r.skip("SEALED_UNDISCLOSED", "the sealed payload was not disclosed, so only the public stub was checked")
+        return
+    if not isinstance(disclosed, dict):
+        r.error("SEALED_DIGEST", "the disclosed payload is not an object")
+        return
+    bad_numbers = number_errors(disclosed)
+    if bad_numbers:
+        # RFC 8785 has no form for these numbers, so the disclosed payload has no digest to compare.
+        for code, msg in bad_numbers:
+            r.error(code, f"the disclosed payload: {msg}")
+        return
+    full_digest = "sha256:" + hex0x(sha256(rfc8785.dumps(disclosed)))
+    if full_digest != sealed.get("digest"):
+        r.error("SEALED_DIGEST", f"the disclosed payload hashes to {full_digest}, sealed.digest is {sealed.get('digest')}")
+    if disclosed.get("visibility") != "public" or "salt" not in disclosed or "body" not in disclosed:
+        r.error("SEALED_DIGEST", "the disclosed payload is public and carries a salt and a body")
+    for k, v in p.items():
+        # JSON equality, not Python's: true is not 1 and false is not 0, at any depth, extensions
+        # included, so the public stub says exactly what the committed payload says.
+        if k not in ("visibility", "sealed") and (k not in disclosed or not json_equal(disclosed[k], v)):
+            r.error("SEALED_DIGEST", f"the disclosed payload's {k} differs from the stub's")
+    extra = set(disclosed) - set(p) - {"visibility", "salt", "body", *STUB_OPTIONAL}
+    if extra:
+        r.error("SEALED_DIGEST", f"the disclosed payload adds fields the stub lacks: {sorted(extra)}")
+    r.did("the disclosed payload against sealed.digest and the stub")
+    if lit not in SCHEMAS:
+        r.skip("SEALED_SCHEMA_UNKNOWN", f"the disclosed payload's schema {lit} is not one this checker has; its "
+                                        f"commitment was checked, its content was not")
+        return
+    if depth > 0:
+        # A disclosed payload is public (checked above), so it holds no sealed payload of its own;
+        # one level of disclosure is all a record can have.
+        return
+    inner_env = {k: v for k, v in env.items() if k not in ("contentHash", "schema")}
+    inner = check_record({"envelope": {**inner_env, "schema": lit}, "payload": disclosed, "files": files},
+                         base, root, depth + 1, evidence_spent=r.evidence_read)
+    r.evidence_read = inner.evidence_read
+    for code, msg in inner.errors:
+        r.error(code, f"the disclosed payload: {msg}")
+    for code, msg in inner.not_checked:
+        r.skip(code, f"the disclosed payload: {msg}")
+    for what in inner.checked:
+        r.did(f"the disclosed payload: {what}")
+
+
+def attestation_checks(p: dict, body: dict, r: Result):
+    st = body["statement"]
+    d = keccak256(rfc8785.dumps(st))
+    if body["statement_digest"] != "keccak256:" + hex0x(d):
+        r.error("STATEMENT_DIGEST", f"statement digest is keccak256:{hex0x(d)}")
+    v2 = st.get("format") == STATEMENT_V2
+    if v2 and st["claim"] != p["kind"]:
+        r.error("ATTESTATION_CLAIM", f"the signed claim is {st['claim']}, the record's kind is {p['kind']}")
+    if not v2:
+        r.skip("LEGACY_STATEMENT", "legacy statement format: the signed bytes name neither the registry of what "
+                                   "the statement is about nor its claim, so the signature does not identify the "
+                                   "referent or the kind")
+    r.did("attestation statement digest")
+    sig = body["signature"]
+    if sig["scheme"] == "eip712":
+        got = ecrecover(eip712_statement_hash(st), bytes.fromhex(sig["value"][2:]))
+        want = sig["signer"].rsplit(":", 1)[1]
+        ok = got == want
+        if not ok:
+            r.error("SIGNATURE", f"signature recovers to {got}, not {want}")
+        if (body["verification"]["result"] == "valid") != ok:
+            r.error("SIGNATURE", "verification.result disagrees with the signature check")
+        r.did("eip712 signature")
+    else:
+        r.skip("SIGNATURE_SCHEME", f"{sig['scheme']} signatures are not verified by this checker, so "
+                                   f"verification.result was not checked")
+
+
+def declaration_checks(p: dict, env: dict, body: dict, r: Result):
+    if body["registry"] != env["registry"] or body["ns"] != p["subject"]["ns"]:
+        r.error("DECLARATION", "body.registry and body.ns must be the registry and namespace it declares")
+    r.compare("declaration registry and namespace")
+    policy = [k for k in TRUST_POLICY_FIELDS if k in body]
+    if not policy:
+        return
+    # docs/families/PRV_REGISTRY.md, Who may set trust policy: the owner is the one in effect at the
+    # declaration's RecordPublished event, ordered by block, transaction index and log index. The
+    # checker compares the two accounts the envelope supplies; the event order is a chain fact.
+    if "publisher" in env and "owner" in env:
+        r.compare("declaration publisher against the owner")
+        if env["publisher"] != env["owner"]:
+            r.error("DECLARATION_AUTHORITY", f"{policy} are trust policy and count only from the registry's owner; "
+                                             f"this version was published by {env['publisher']}, the owner was {env['owner']}")
+    else:
+        r.skip("DECLARATION_AUTHORITY", f"who published this declaration: its {policy} count only if the registry's "
+                                        f"owner published it; supply envelope publisher and owner to compare them")
+    r.unestablished("the owner in effect at the declaration's RecordPublished event, ordered by block, transaction "
+                    "index and log index, and so whether its trust policy counts")
+
+
+def chain_facts(env: dict, r: Result):
+    """The facts a record file cannot establish offline, however much its envelope supplies. The
+    checker reads no chain; docs/conformance.md, Checking against the chain, gives the reads."""
+    lit, row = env["schema"], SCHEMAS.get(env["schema"])
+    r.unestablished(f"that {env['registry']} holds version {env['version']} of this subject with this content hash, "
+                    f"record type, schema and effective time")
+    if "publisher" in env:
+        r.unestablished(f"the version's publisher (the envelope says {env['publisher']}; taken as given)")
+    else:
+        r.unestablished("the version's publisher")
+    r.unestablished("the release that holds the version, and whether it is sealed and reconciled with its manifest")
+    if row is not None:
+        r.unestablished(f"that the registry registered {lit} with the document hash {row['documentHash']['digest']}; "
+                        f"the checker used its own copy of the schema")
+
+
+def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int = 0,
+                 evidence_spent: int = 0) -> Result:
+    r = Result()
+    r.evidence_read = evidence_spent
+    if not isinstance(ex, dict) or not isinstance(ex.get("payload"), dict):
+        r.error("ENVELOPE", "a record is an object with an envelope and a payload object")
+        return r
+    for e in depth_errors(ex):
+        r.error(*e)
+    if r.errors:
+        return r
+    env, p = ex.get("envelope"), ex["payload"]
+    for e in envelope_errors(env):
+        r.error(*e)
+    if r.errors:
+        return r  # every later check compares the payload with the envelope
+    lit = env["schema"]
+    if lit not in SCHEMAS:
+        r.error("SCHEMA_LITERAL", f"{lit} is not a profile schema")
+        return r
+    schema = load(ROOT / SCHEMAS[lit]["file"])
+    nodes = semantic_nodes(schema, p)
+    # These run before the schema, so their own codes show even where the schema also refuses.
+    for path, ns, rt, lid in subject_refs(p, nodes):
+        for m in preimage_errors(ns, rt, lid):
+            r.error("SUBJECT_PREIMAGE", f"{path}: {m}")
+    for e in time_errors(nodes) + number_errors(p):
+        r.error(*e)
+    r.did("nesting depth, numbers, times and subject-ID rules")
+    files = ex.get("files", {})
+    if not isinstance(files, dict):
+        r.error("CONTENT_PATH", "files is not an object")
+        files = {}
+    sealed_checks(p, env, ex.get("disclosed"), files, base, root, r, depth)
+    if SCHEMAS[lit]["recordType"] != env["recordType"]:
+        r.error("SCHEMA_LITERAL", f"{lit} is for {SCHEMAS[lit]['recordType']}, not {env['recordType']}")
+    for e in Validator(schema).errors(p):
+        r.error("SCHEMA", e)
+    r.did(f"schema {lit}")
+    if r.errors:
+        return r  # the remaining checks assume a payload of the right shape
+
+    b = rfc8785.dumps(p)
+    r.info["digest"] = "keccak256:" + hex0x(keccak256(b))
+    r.info["cid"] = raw_cid_string(b) if len(b) <= ONE_MIB else "chunked (over 1 MiB)"
+    r.info["bytes"] = len(b)
+    r.info["canonicalSha256"] = hex0x(sha256(b))
+    if "contentHash" in env:
+        r.compare("contentHash")
+        if env["contentHash"] != r.info["digest"]:
+            r.error("PAYLOAD_DIGEST", f"payload digest is {r.info['digest']}, envelope says {env['contentHash']}")
+    r.compare("recordType")
+    if p["record_type"] != env["recordType"]:
+        r.error("RECORD_TYPE", f"payload record_type {p['record_type']} differs from {env['recordType']}")
+    sid = subject_id(p["subject"]["ns"], p["record_type"], p["subject"]["local_id"])
+    r.info["subjectId"] = sid
+    if "subjectId" in env:
+        r.compare("subjectId")
+        if env["subjectId"] != sid:
+            r.error("SUBJECT_ID", f"subject derives to {sid}, envelope says {env['subjectId']}")
+    r.compare("effectiveAt")
+    if unix(p["effective_at"]) != env["effectiveAt"]:
+        r.error("EFFECTIVE_AT", f"effective_at {p['effective_at']} is {unix(p['effective_at'])}, "
+                                f"envelope effectiveAt is {env['effectiveAt']}")
+    version, rev = env["version"], p["revision"]
+    r.compare("version and revision")
+    # Version 1 is a first statement, or a subject carried in from another registry or system,
+    # which keeps its ns and so its subject ID and starts again at version 1.
+    if (version == 1 and rev["reason"] not in ("initial", "migration")) or (version > 1 and rev["reason"] == "initial"):
+        r.error("REVISION", f"version {version} with revision reason {rev['reason']}")
+    if "corrects" in rev:
+        c = rev["corrects"]
+        if c["registry"] != env["registry"] or c["subject"] != sid or c["version"] >= version:
+            r.error("REVISION", "corrects must name an earlier version of this subject in this registry")
+
+    body = p.get("body", {})
+    fam = p["record_type"]
+    if fam == "PRV_REGISTRY" and body:
+        declaration_checks(p, env, body, r)
+    if fam == "PRV_OBSERVATION" and body:
+        r.did("observation interval")
+        if body["observed_to"] != p["effective_at"]:
+            r.error("OBSERVATION_TIME", "effective_at must equal body.observed_to")
+        if unix(body["observed_from"]) > unix(body["observed_to"]):
+            r.error("OBSERVATION_TIME", "observed_from is after observed_to")
+    if fam == "PRV_ATTESTATION" and body:
+        attestation_checks(p, body, r)
+
+    other_registries = False
+    for name, path, v in nodes:
+        if name == "content_ref" and isinstance(v, dict) and isinstance(v.get("sha256"), str):
+            content_consistency(v, path, r)
+            check_content(v, files, base, root, path, r)
+        if name in ("record_ref", "pinned_ref") and isinstance(v, dict) and {"version", "digest"} <= v.keys():
+            known = KNOWN_VERSIONS.get((v["registry"], v["subject"], v["version"]))
+            if known is None:
+                other_registries = True
+            elif known != v["digest"]:
+                r.error("REF_DIGEST", f"{path}: the registry holds {known} for that version")
+    if other_registries:
+        r.skip("PINNED_REF", "pinned references to versions this checker has no copy of were not checked "
+                             "against the chain")
+    chain_facts(env, r)
+    return r
+
+
+def check_example(ex: dict, base: pathlib.Path) -> tuple[list[tuple[str, str]], dict]:
+    """The errors and info for one record, reading content files from inside the profile
+    directory. Kept for scripts written against the earlier interface; check_record reports
+    what was not checked as well."""
+    r = check_record(ex, base, ROOT)
+    return r.errors, r.info
+
+
+def check_generated() -> list[str]:
+    out = []
+    for rel, text in build.generated().items():
+        f = ROOT / rel
+        if not f.exists() or f.read_text(encoding="utf-8") != text:
+            out.append(f"{rel} is out of date; run python tools/build.py")
+    for lit, digest in build.REGISTERED_V1_0.items():
+        f = ROOT / f"schemas/{lit}.schema.json"
+        got = hex0x(keccak256(rfc8785.dumps(load(f)))) if f.exists() else "missing"
+        if got != digest:
+            out.append(f"{f.name} is frozen but its document hash is {got}, not the registered {digest}")
+        file_sha = hex0x(sha256(f.read_bytes())) if f.exists() else "missing"
+        if file_sha != build.FROZEN_V1_0_FILES[lit]:
+            out.append(f"{f.name} is frozen but its bytes changed (SHA-256 {file_sha}); a formatting edit "
+                       f"keeps the registered hash, so the file's own bytes are pinned too")
+    for t in PROFILE["recordTypes"]:
+        page = (ROOT / "docs/families" / f"{t['literal']}.md").read_text(encoding="utf-8")
+        missing = [k for k in t["kinds"] if f"`{k}`" not in page]
+        if missing:
+            out.append(f"docs/families/{t['literal']}.md does not list kinds {missing}")
+    for f in sorted((ROOT / "schemas").glob("*.schema.json")):
+        bad = check_keywords(load(f))
+        if bad:
+            out.append(f"{f.name} uses keywords this checker does not enforce: {bad}")
+    return out
+
+
+def check_integer_vectors() -> list[str]:
+    out = []
+    vec = load(ROOT / "vectors/integers.json")
+    for c in vec["cases"]:
+        try:
+            v = loads('{"n":' + c["token"] + "}")
+            errs = number_errors(v)
+        except ValueError as e:
+            errs = [("NUMBER", str(e))]
+        if bool(errs) == c["valid"]:
+            out.append(f"integer vector {c['token']}: expected {'valid' if c['valid'] else 'invalid'}")
+        elif c["valid"] and rfc8785.dumps(v["n"]).decode() != c["canonical"]:
+            out.append(f"integer vector {c['token']}: canonical form {rfc8785.dumps(v['n']).decode()}, expected {c['canonical']}")
+    return out
+
+
+def check_depth_vectors() -> list[str]:
+    out = []
+    for c in load(ROOT / "vectors/depth.json")["cases"]:
+        try:
+            v = loads(c["text"])
+        except RecursionError:
+            # Python's parser gives up on a document nested thousands deep; the checker reports it as PARSE.
+            if c["valid"]:
+                out.append(f"depth vector {c['name']}: expected valid, Python could not parse it")
+            continue
+        d = nesting_depth(v)
+        if d != c["depth"]:
+            out.append(f"depth vector {c['name']}: depth {d}, expected {c['depth']}")
+        if (not depth_errors({"payload": v})) != c["valid"]:
+            out.append(f"depth vector {c['name']}: expected {'valid' if c['valid'] else 'refused'}")
+    return out
+
+
+RECORD_VECTORS = ROOT / "vectors/records.json"
+
+
+def record_vectors() -> dict:
+    """What this checker concludes for every example, for a second implementation to compare
+    with: each valid record's subject ID, digest, canonical bytes' SHA-256, length and CID, each
+    invalid record's error codes, and for both the codes of the checks it reported as not checked.
+    Content files are read from inside the profile directory, as the self-test reads them."""
+    cases = []
+    for f in sorted((ROOT / "examples/valid").glob("*.json")) + sorted((ROOT / "examples/invalid").glob("*.json")):
+        ex = load(f)
+        r = check_record(ex, f.parent, ROOT)
+        env = ex.get("envelope") if isinstance(ex.get("envelope"), dict) else {}
+        case = {"file": f.relative_to(ROOT).as_posix(), "schema": env.get("schema"), "expect": ex.get("expect", "valid")}
+        if r.errors:
+            case["errorCodes"] = sorted({c for c, _ in r.errors})
+        else:
+            case.update({k: r.info[k] for k in ("subjectId", "digest", "canonicalSha256", "bytes", "cid")})
+        case["notChecked"] = sorted({c for c, _ in r.not_checked})
+        cases.append(case)
+    return {
+        "description": ("The checker's conclusion for every example under examples/. A valid case gives the "
+                        "subject ID, the Keccak-256 digest and SHA-256 of the payload's RFC 8785 bytes, their "
+                        "length and raw CID. An invalid case gives the error codes. notChecked gives the codes "
+                        "of the checks that could not run (docs/conformance.md). Content files are read from "
+                        "inside profile/. Regenerate with python tools/check.py --write-vectors."),
+        "cases": cases,
+    }
+
+
+def check_record_vectors() -> list[str]:
+    if not RECORD_VECTORS.exists():
+        return ["vectors/records.json is missing; run python tools/check.py --write-vectors"]
+    if load(RECORD_VECTORS) != record_vectors():
+        return ["vectors/records.json differs from what the checker concludes; run python tools/check.py --write-vectors"]
+    return []
+
+
+def check_hostile_files() -> list[str]:
+    """Validating untrusted files: a file nested 100,000 deep, a payload nested past the limit,
+    text that is not JSON and a check that raises each fail with their code, and the valid record
+    named after them still passes."""
+    import contextlib
+    import io
+    import tempfile
+
+    out = []
+    good = ROOT / "examples/valid/entity.century-31.json"
+    with tempfile.TemporaryDirectory() as tmp:
+        d = pathlib.Path(tmp)
+        files = {
+            "deep.json": "[" * 100_000 + "]" * 100_000,
+            "payload-65.json": json.dumps({"envelope": {}, "payload": {"a": json.loads("[" * 64 + "]" * 64)}}),
+            "not-json.json": "{",
+            "too-big.json": " " * (MAX_RECORD_BYTES + 1),
+        }
+        for name, text in files.items():
+            (d / name).write_text(text, encoding="utf-8")
+        paths = [d / n for n in files] + [good]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = validate(paths, None)
+        text = buf.getvalue()
+        for name, want in (("deep.json", "PARSE"), ("payload-65.json", "DEPTH"), ("not-json.json", "PARSE"),
+                           ("too-big.json", "INPUT_SIZE")):
+            if f"FAIL {display(d / name)}\n     error {want}:" not in text:
+                out.append(f"untrusted input: {name} did not fail with {want}")
+        if f"PASS {display(good)}" not in text or code != 1:
+            out.append("untrusted input: the valid record after the hostile files was not checked, or the exit code is not 1")
+        declared = ROOT / "examples/valid/registry-declaration.sepolia-museum.json"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            validate([declared], None)
+        shown = buf.getvalue()
+        if ("not established offline: the version's publisher (the envelope says" not in shown
+                or "not established offline: the owner in effect at the declaration's RecordPublished event" not in shown):
+            out.append("untrusted input: a record whose envelope supplies publisher and owner did not list the chain "
+                       "facts it cannot establish")
+
+        def raises(*_args):
+            raise RuntimeError("planted fault")
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = validate([good, good], None, check=raises)
+        if buf.getvalue().count("error CHECKER:") != 2 or code != 1:
+            out.append("untrusted input: a check that raises did not fail each file with CHECKER")
+        out += check_evidence_budget(d)
+    return out
+
+
+def check_evidence_budget(d: pathlib.Path) -> list[str]:
+    """The per-record content budget, with the limit lowered so the test reads a few bytes: two
+    content files of one record fail once their sum passes it, and what a disclosed payload reads
+    counts against the stub's reads."""
+    global MAX_EVIDENCE_TOTAL
+    out = []
+    ex = load(ROOT / "examples/valid/entity.century-31.v1-1.json")
+    ex.pop("expect", None)
+    ex["files"] = {}
+    for name, text in (("a.txt", b"alpha\n"), ("b.txt", b"bravo\n")):
+        (d / name).write_bytes(text)
+        sha = hex0x(sha256(text))
+        ex["files"][sha] = name
+        ex["payload"]["evidence"].append({"class": "C", "content": {
+            "cid": raw_cid_string(text), "sha256": sha, "bytes": len(text),
+            "media_type": "text/plain", "canonicalization": "RAW_BYTES_LF"}})
+    # A sealed document whose stub publishes an evidence item with the same content its disclosed
+    # body names: the disclosed payload reads the file twice, then the stub once.
+    sealed = load(ROOT / "examples/valid/document.example-sealed-content.v1-1.json")
+    sealed.pop("expect", None)
+    stub, full = sealed["payload"], sealed["disclosed"]
+    full["evidence"] = [{"class": "B", "content": full["body"]["content"]}]
+    stub["evidence"] = full["evidence"]
+    stub["sealed"]["public"] = [*stub["sealed"].get("public", []), "evidence"]
+    stub["sealed"]["digest"] = "sha256:" + hex0x(sha256(rfc8785.dumps(full)))
+    size = full["body"]["content"]["bytes"]
+    saved = MAX_EVIDENCE_TOTAL
+    try:
+        for total, want in ((12, []), (11, ["CONTENT_PATH"])):
+            MAX_EVIDENCE_TOTAL = total
+            got = [c for c, _ in check_record(ex, d, d).errors]
+            if got != want:
+                out.append(f"evidence budget: two 6-byte files under a {total}-byte budget gave {got}, not {want}")
+        for total, want in ((3 * size, []), (3 * size - 1, ["CONTENT_PATH"])):
+            MAX_EVIDENCE_TOTAL = total
+            got = [c for c, _ in check_record(sealed, ROOT / "examples/valid", ROOT).errors]
+            if got != want:
+                out.append(f"evidence budget: a sealed record reading {3 * size} bytes under a {total}-byte "
+                           f"budget gave {got}, not {want}")
+    finally:
+        MAX_EVIDENCE_TOTAL = saved
+    return out
+
+
+def check_sepolia() -> list[str]:
+    out = []
+    for r in ONCHAIN["records"]:
+        if hex0x(keccak256(r["preimage"].encode())) != r["subjectId"]:
+            out.append(f"{r['preimage']} does not derive to {r['subjectId']}")
+        parts = split_preimage(r["preimage"])
+        if parts is None or preimage_errors(parts[0], r["recordType"], parts[2]) \
+                or preimage(parts[0], r["recordType"], parts[2]) != r["preimage"]:
+            out.append(f"{r['preimage']} does not follow the subject-ID rule for {r['recordType']}")
+        if "file" not in r:
+            continue
+        b = (SEPOLIA / r["file"]).read_bytes()
+        if r["canonicalization"] == "RFC8785_JCS":
+            content = rfc8785.dumps(json.loads(b)["payload"])
+            digest = "keccak256:" + hex0x(keccak256(content))
+        else:
+            content = b
+            digest = "sha256:" + hex0x(sha256(content))
+        if digest != r["digest"]:
+            out.append(f"{r['file']}: digest {digest}, registry holds {r['digest']}")
+        if hex0x(raw_cid_bytes(content)) != r["cid"]:
+            out.append(f"{r['file']}: CID differs from the registry's")
+    for s in ONCHAIN["schemas"]:
+        if hex0x(keccak256(s["literal"].encode())) != s["id"]:
+            out.append(f"{s['literal']}: ID differs")
+        d = "keccak256:" + hex0x(keccak256(rfc8785.dumps(load(SEPOLIA / s["file"]))))
+        if d != s["documentDigest"]:
+            out.append(f"{s['literal']}: document digest {d}, registry holds {s['documentDigest']}")
+    for c in ONCHAIN["canonicalizations"]:
+        if hex0x(keccak256(c["literal"].encode())) != c["id"]:
+            out.append(f"{c['literal']}: ID differs")
+    rc = ONCHAIN["registrationCalls"]
+    doc = rfc8785.dumps(load(SEPOLIA / ONCHAIN["schemas"][0]["file"]))
+    jcs = keccak256(b"RFC8785_JCS")
+    sent = {
+        "registerCanonicalization": encode_call("registerCanonicalization(string,bytes)", [rc["registerCanonicalization"]["literal"], b""]),
+        "registerRecordType": encode_call("registerRecordType(string)", [rc["registerRecordType"]["literal"]]),
+        "registerSchema": encode_call("registerSchema(string,(uint16,bytes32,bytes32),bytes,bytes)",
+                                      [rc["registerSchema"]["literal"], (1, keccak256(doc), jcs), raw_cid_bytes(doc), doc]),
+    }
+    for name, data in sent.items():
+        if hex0x(data) != rc[name]["data"]:
+            out.append(f"{name}: the ABI encoder does not reproduce the calldata release 2 sent")
+    fi = ONCHAIN["fileIndex"]
+    b = (SEPOLIA / fi["file"]).read_bytes()
+    if raw_cid_string(b) != fi["rootCid"] or hex0x(cid_string_to_bytes(fi["rootCid"])) != fi["rootCidHex"]:
+        out.append("file index bytes do not match release 3's rootCid")
+    idx = json.loads(b)
+    if rfc8785.dumps(idx) != b:
+        out.append("file index is not in RFC 8785 form")
+    out += file_index_errors(idx, fi["files"])
+    for path, local in fi["localCopies"].items():
+        lb = (SEPOLIA / local).read_bytes()
+        e = idx["files"].get(path)
+        if e is None or e["sha256"] != sha256(lb).hex() or e["bytes"] != len(lb) or e["cid"] != raw_cid_string(lb):
+            out.append(f"file index entry for {path} does not match {local}")
+    return out
+
+
+def file_index_errors(idx: dict, expected_files: int | None = None) -> list[str]:
+    out = []
+    if set(idx) - {"kind", "catalog", "files"} or idx.get("kind") != PROFILE["fileIndex"]["kind"]:
+        out.append("file index: wrong kind or unknown top-level field")
+    files = idx.get("files", {})
+    if expected_files is not None and len(files) != expected_files:
+        out.append(f"file index: {len(files)} files, expected {expected_files}")
+    for path, e in files.items():
+        if (path.startswith("/") or "\\" in path or ".." in path.split("/")
+                or set(e) != {"sha256", "bytes", "cid"}
+                or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
+                or not isinstance(e["bytes"], int) or not re.fullmatch(r"b[a-z2-7]{58,}", e["cid"])):
+            out.append(f"file index: bad entry {path}")
+        elif e["bytes"] <= ONE_MIB and e["cid"] != raw_cid_from_sha256(bytes.fromhex(e["sha256"])):
+            out.append(f"file index: {path} is one raw block but its CID does not match its sha256")
+    return out
+
+
+def display(f: pathlib.Path) -> str:
+    try:
+        return f.relative_to(ROOT).as_posix()
+    except ValueError:
+        return f.as_posix()
+
+
+def run_fixtures(paths: list[pathlib.Path]) -> tuple[int, list[str]]:
+    """The repository's own examples. Each names its expected result in `expect`, and the
+    examples may read content files inside the profile directory."""
+    failures, lines = 0, []
+    for f in paths:
+        ex = load(f)
+        r = check_record(ex, f.parent, ROOT)
+        expect = ex.get("expect", "valid")
+        if expect == "valid":
+            if r.errors:
+                failures += 1
+                lines.append(f"FAIL {display(f)}: expected valid")
+                lines += [f"     {c}: {m}" for c, m in r.errors]
+            else:
+                lines.append(f"ok   {display(f)}  subject {r.info['subjectId'][:12]}  {r.info['digest'][:22]}  "
+                             f"{r.info['bytes']} bytes")
+        else:
+            codes = {c for c, _ in r.errors}
+            if expect["error"] in codes:
+                lines.append(f"ok   {display(f)}  rejected: {expect['error']}")
+            else:
+                failures += 1
+                lines.append(f"FAIL {display(f)}: expected {expect['error']}, got {sorted(codes) or 'no error'}")
+    return failures, lines
+
+
+def read_record(f: pathlib.Path):
+    """One untrusted record file, read within MAX_RECORD_BYTES in a single read."""
+    with f.open("rb") as fh:
+        b = fh.read(MAX_RECORD_BYTES + 1)
+    if len(b) > MAX_RECORD_BYTES:
+        raise OverflowError(f"the file is larger than {MAX_RECORD_BYTES} bytes")
+    return loads(b.decode("utf-8"))
+
+
+def report(f: pathlib.Path, r: Result) -> list[str]:
+    """The lines validate prints for one record: the verdict, errors, then what was checked
+    locally, what was compared with the envelope, what only the chain can establish, what could
+    not be checked, and notes."""
+    out = [f"{'FAIL' if r.errors else 'PASS'} {display(f)}"]
+    out += [f"     error {c}: {m}" for c, m in r.errors]
+    if r.checked:
+        out.append(f"     checked locally: {'; '.join(r.checked)}")
+    if r.compared:
+        out.append(f"     compared with the envelope (taken as given): {', '.join(r.compared)}")
+    out += [f"     not established offline: {m}" for m in r.chain]
+    out += [f"     not checked {c}: {m}" for c, m in r.not_checked]
+    out += [f"     note: {m}" for m in r.notes]
+    return out
+
+
+def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=None) -> int:
+    """Records a caller supplies, as untrusted input. Every file gets PASS or FAIL, whatever it
+    holds: a file the checker cannot read or check fails with INPUT_SIZE, PARSE or CHECKER, and the
+    files after it are still checked. `check` replaces check_record, for the self-test."""
+    check = check or check_record
+    failed = 0
+    for f in paths:
+        try:
+            ex = read_record(f)
+        except OverflowError as e:
+            failed += 1
+            print(f"FAIL {display(f)}\n     error INPUT_SIZE: {e}")
+            continue
+        except RecursionError:
+            failed += 1
+            print(f"FAIL {display(f)}\n     error PARSE: arrays and objects nest too deep to parse; "
+                  f"a payload may nest {MAX_DEPTH} deep")
+            continue
+        except (OSError, ValueError) as e:
+            failed += 1
+            print(f"FAIL {display(f)}\n     error PARSE: {e}")
+            continue
+        try:
+            r = check(ex, f.parent, evidence)
+        except Exception as e:  # noqa: BLE001 - a fault in a check must fail the file, never pass it or stop the run
+            failed += 1
+            print(f"FAIL {display(f)}\n     error CHECKER: the checker stopped on this file "
+                  f"({type(e).__name__}: {str(e)[:200]}); the file is not accepted")
+            continue
+        if isinstance(ex, dict) and "expect" in ex:
+            r.note("the file's expect field was ignored; it applies only to the repository's own examples")
+        if r.errors:
+            failed += 1
+        print("\n".join(report(f, r)))
+    return 1 if failed else 0
+
+
+def self_test() -> int:
+    problems = check_generated()
+    print(f"generated files, frozen V1.0 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
+    sepolia = [f"sepolia: {m}" for m in check_sepolia()]
+    n_records = len(ONCHAIN["records"])
+    print(f"Sepolia snapshot ({n_records} records, 1 schema, 3 registration calls, release 3 file index): "
+          f"{'ok' if not sepolia else 'FAIL'}")
+    vectors = check_integer_vectors()
+    print(f"integer vectors: {'ok' if not vectors else 'FAIL'}")
+    depth = check_depth_vectors()
+    print(f"nesting vectors: {'ok' if not depth else 'FAIL'}")
+    hostile = check_hostile_files()
+    print(f"untrusted input that is hostile or malformed: {'ok' if not hostile else 'FAIL'}")
+    records = check_record_vectors()
+    print(f"record vectors: {'ok' if not records else 'FAIL'}")
+    problems += sepolia + vectors + depth + hostile + records
+    for m in problems:
+        print("  " + m)
+    valid = sorted((ROOT / "examples/valid").glob("*.json"))
+    invalid = sorted((ROOT / "examples/invalid").glob("*.json"))
+    n, lines = run_fixtures(valid + invalid)
+    print("\n".join(lines))
+    print(f"{len(valid)} valid examples, {len(invalid)} invalid examples, {n} unexpected results")
+    return 1 if (problems or n) else 0
+
+
+def main(argv: list[str]) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(description="Conformance checker for the 6529 provenance profile.")
+    ap.add_argument("--self-test", action="store_true", help="check this repository (the default with no files)")
+    ap.add_argument("--evidence-dir", type=pathlib.Path, metavar="DIR",
+                    help="allow reading content files named in a record's files map, from inside DIR only")
+    ap.add_argument("--write-vectors", action="store_true", help="rewrite vectors/records.json from the examples")
+    ap.add_argument("files", nargs="*", type=pathlib.Path, metavar="FILE")
+    a = ap.parse_args(argv)
+    if a.write_vectors:
+        RECORD_VECTORS.write_text(json.dumps(record_vectors(), indent=2, ensure_ascii=False) + "\n",
+                                  encoding="utf-8", newline="\n")
+        print(f"wrote {display(RECORD_VECTORS)}")
+        return 0
+    if a.self_test or not a.files:
+        if a.files:
+            ap.error("--self-test takes no files")
+        return self_test()
+    evidence = a.evidence_dir.resolve() if a.evidence_dir else None
+    if evidence is not None and not evidence.is_dir():
+        ap.error(f"--evidence-dir {a.evidence_dir} is not a directory")
+    return validate([f.resolve() for f in a.files], evidence)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

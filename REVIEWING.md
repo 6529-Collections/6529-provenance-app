@@ -1,0 +1,59 @@
+# Reviewing the provenance core and profile
+
+6529 provenance keeps an institution's curatorial record on Ethereum, where any front end can read
+and check it without a 6529 server. Its off-chain half has two parts: the TypeScript package that
+front ends use to read, verify, govern and publish a `ProvenanceRegistry`, and the draft record
+profile in `profile/`.
+The contract is pre-audit and runs only on Sepolia, the package is not on npm, and the profile is a
+draft. The contract has its own reading order in
+[6529-provenance](https://github.com/6529-Collections/6529-provenance/blob/main/REVIEWING.md).
+
+Read the rows below in order. Each one names the page or file that owns a fact.
+
+## The package
+
+| Read                                                                                                       | Then check                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [README.md](README.md)                                                                                     | What the package does and what it does not, and its status                                                                                                                                                                                                                |
+| [SECURITY.md](SECURITY.md#what-the-package-is-trusted-with)                                                | What a caller trusts the package with, and its [known limits](SECURITY.md#known-limits)                                                                                                                                                                                   |
+| [`src/jcs.ts`](src/jcs.ts), [`src/cid.ts`](src/cid.ts), [`src/verify.ts`](src/verify.ts)                   | RFC 8785, the hashes and CIDs, and the verification result. [docs/verifying.md](docs/verifying.md) states [what a match covers](docs/verifying.md#records-inside-a-wrapper) and the [limits](docs/verifying.md#limits)                                                    |
+| [vectors/](vectors)                                                                                        | Inputs and expected outputs as plain JSON, for a second implementation. [`test/vectors.test.ts`](test/vectors.test.ts) runs all nine files                                                                                                                                |
+| [`src/reconcile.ts`](src/reconcile.ts)                                                                     | How a release is checked against its manifest, in the format [docs/release-manifest.md](docs/release-manifest.md) defines ([verifying.md](docs/verifying.md#releases-and-their-manifests))                                                                                |
+| [`src/safe.ts`](src/safe.ts), [`src/governance.ts`](src/governance.ts)                                     | The EIP-712 SafeTx, the calls the owner Safe can make, and how they decode back into named calls ([publishing.md](docs/publishing.md#governance-safetxs))                                                                                                                 |
+| [`src/publish.ts`](src/publish.ts), [`src/simulate.ts`](src/simulate.ts), [`src/dryrun.ts`](src/dryrun.ts) | How a release is split into transactions, each simulated with `eth_simulateV1` on the chain before it goes to a sender, with gas from the chain ([Gas under Glamsterdam](docs/publishing.md#gas-under-glamsterdam))                                                       |
+| [`src/abi/`](src/abi) and [`src/config/`](src/config)                                                      | The ABI pinned to a contract tag, the known builds by code hash, and the registry pins. `pnpm abi:check` compares the files with `src/abi/pin.json`, as CI does. With `CONTRACT_REPO` it also compares them with the tag ([The ABI pin](docs/development.md#the-abi-pin)) |
+| [docs/development.md](docs/development.md#checks)                                                          | Every check CI runs, and the [fork tests](docs/development.md#fork-tests) on an Anvil fork of Sepolia                                                                                                                                                                     |
+
+## The profile
+
+| Read                                                                                 | Then check                                                                                                                   |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| [profile/README.md](profile/README.md)                                               | What the profile adds to the registry, and its status                                                                        |
+| [profile/docs/core.md](profile/docs/core.md)                                         | The payload every record shares, and what a reader checks against the registry                                               |
+| [profile/docs/subject-ids.md](profile/docs/subject-ids.md)                           | How a subject ID is derived, and why the preimage splits one way only                                                        |
+| [profile/docs/canonicalization/](profile/docs/canonicalization)                      | The three ways bytes are hashed                                                                                              |
+| [profile/schemas/](profile/schemas) and [profile/profile.json](profile/profile.json) | One JSON Schema per family, and every literal, ID, hash and CID, generated by `profile/tools/build.py`                       |
+| [profile/docs/gaps.md](profile/docs/gaps.md)                                         | What the profile cannot do, including [sealed records](profile/docs/gaps.md#sealed-records) and digests that confirm guesses |
+| [profile/docs/conformance.md](profile/docs/conformance.md)                           | What the checker tests, the error codes, and the examples it must accept and reject                                          |
+| [profile/docs/README.md](profile/docs/README.md#open-questions)                      | The open questions                                                                                                           |
+
+One Sepolia test registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of contract
+`v1.0.0-beta.1`, runs the profile and holds the 6529 Network Museum's catalog as 589 profile V1.1
+records
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads it in a browser and
+checks each record before showing it.
+
+## Run it
+
+```bash
+pnpm install --frozen-lockfile
+pnpm check
+pip install --require-hashes -r profile/requirements.txt
+python profile/tools/check.py
+```
+
+## Report what you find
+
+Report a security issue privately, as [SECURITY.md](SECURITY.md#report-a-vulnerability) describes.
+Anything else is an issue or a pull request, under the rules in [CONTRIBUTING.md](CONTRIBUTING.md).

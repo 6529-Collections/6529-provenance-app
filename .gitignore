@@ -1,0 +1,7 @@
+node_modules/
+*.tsbuildinfo
+coverage/
+.env*.local
+.env
+.claude/
+dist/

@@ -1,0 +1,37 @@
+name: Change to verification, signing or publishing
+description: Propose a change to how the package verifies content, builds a Safe transaction or sizes a batch.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        A mistake in these paths can show a false match or put a wrong transaction in front of
+        signers. The maintainers agree on the change here before any pull request.
+  - type: input
+    id: area
+    attributes:
+      label: Area
+      description: Verification, governance SafeTxs, publishing, or the shared vectors.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What a caller, a signer or a second implementation cannot do today, with an example.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: The proposed change
+      description: The new behavior, and which files in vectors/ it changes.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Security impact
+      description: What the change could make a user verify, sign or send wrongly.
+    validations:
+      required: true

@@ -1,0 +1,202 @@
+# @6529-collections/provenance-core
+
+A museum or collection keeps its curatorial record on Ethereum by deploying its own
+[`ProvenanceRegistry`](https://github.com/6529-Collections/6529-provenance). The record holds what
+the institution holds, what it says about each work, and every change it makes, each change a
+numbered version. `@6529-collections/provenance-core` lets any front end or script read that
+record from Ethereum and check its content, with no 6529 server in the loop. The content has to be
+still held somewhere: on Arweave, or on IPFS for as long as someone pins it. It lets the
+institution govern its registry from its Safe and publish to it with a publisher key. Any
+institution can deploy a registry without asking anyone, and anyone can read and check one without
+permission. The package has no user interface and depends only on [viem](https://viem.sh).
+
+**Status: pre-audit, on Sepolia only.** `ProvenanceRegistry` `v1.0.0-beta.1` runs on Sepolia at
+`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, owned by a 2-of-3 test Safe. It has registered the
+draft profile and holds the 6529 Network Museum's catalog as 589 profile V1.1 records in release 1
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)),
+and [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows that registry
+as a Sepolia test. The ABI is pinned to contract tag `v1.0.0-beta.1`. The package also reads three
+earlier Sepolia test registries, which run earlier test builds
+([development.md](docs/development.md#the-abi-pin)). This package is version 0.3.0. It is not
+published to npm and has not been audited, and the profile is a draft. None of it is ready to hold
+a public record.
+
+## What it does
+
+The package talks to the chain through the RPC endpoint you give it and fetches content from any
+IPFS gateway, Arweave gateway or URL. Its default IPFS gateways are 6529's `media.6529.io` and
+`ipfs.6529.io`, then `ipfs.io` and `dweb.link`. Fetching alone does not check the digest:
+`fetchContent` refuses only gateway bytes that a raw CID does not address. Pass it
+`acceptVerified`, as in [Read and verify](#read-and-verify), and it returns only bytes that hash to
+the digest the registry holds, in canonical form, trying the next location otherwise. A gateway
+then decides only where bytes come from.
+
+- Reads a registry from contract state, with no event logs: subjects, versions, releases,
+  registrations, deletions, owners and publisher keys, all typed. `checkRegistry` identifies a
+  registry's code by ERC-165 and its code hash. `readCurrentVersion` finds a subject's current
+  version with `findCurrent`, reading at most a set number of versions per call.
+- Checks fetched bytes against a version's content hash. It hashes the bytes as fetched with
+  Keccak-256 or SHA-256 and compares the result with the digest. It checks that the bytes are in
+  canonical form (RFC 8785 for JSON, UTF-8 with LF line endings for text), and it checks the CID.
+  The three answers stay separate. `verified` is true only when the digest matches, the bytes are
+  canonical, and the version's CID addresses them or the version has no CID. A CID the package
+  cannot check gives verdict `cid-unchecked` and `verified` false; `contentVerified` covers the
+  digest and form alone ([verifying.md](docs/verifying.md#the-check)).
+- Reconciles a sealed release with its manifest, the list of the records the release holds, in
+  the format [docs/release-manifest.md](docs/release-manifest.md) defines.
+- Builds the SafeTxs the owner Safe signs for registrations, publisher keys, deletions, freeze,
+  successor and ownership, to the rules 6529 Desktop's wallet forwarding enforces. It decodes them
+  into named calls, produces the typed data for `eth_signTypedData_v4`, and posts signed SafeTxs to
+  the Safe Transaction Service.
+- Splits a release into transactions for a publisher key and hands them to a sender you inject.
+  Each transaction fits the sending wallet's calldata limit and a gas limit simulated on the chain.
+- Ships plain JSON test vectors in [vectors/](vectors/): inputs and expected outputs that a second
+  implementation, such as the 6529-client Rust core, checks itself against.
+
+The provenance routes in `6529seize-frontend`, 6529 Desktop and scripts need the same checks. With
+one implementation, a record that one of them shows as matching matches in the others, and a SafeTx
+decodes to the same calls on every signing screen.
+
+The repository also holds the draft [6529 provenance profile](profile/README.md): the record types,
+JSON Schemas, subject-ID rule and canonicalizations an institution registers on a registry, with
+examples and a Python conformance checker. The package does not read the profile. Publishers and
+viewers use both.
+
+## Limits
+
+- The registry's owner, normally the institution's Safe, controls what is written, and the
+  publisher keys it authorizes can publish. Whoever holds the owner's keys holds the record.
+- A deletion removes a version's CID, Arweave ID and label from the registry's state. The version's
+  hashes and lineage stay, marked deleted, and the transaction that published it stays in
+  Ethereum's history.
+- Content on IPFS can be fetched while someone pins it. Content on Arweave stays for as long as the
+  Arweave network keeps it, with no pinning by the institution.
+- A reader trusts the RPC endpoint that answers. An endpoint that lies can return a wrong digest.
+- The earlier Sepolia test registries run test builds without `findCurrent`. On them
+  `readCurrentVersion` makes one `current` call, whose gas grows with the deleted versions above
+  the live one, with no bound. A subject with enough deleted versions there fails with the RPC
+  endpoint's gas cap, whatever `window` and `maxCalls` say. The beta.1 registry has `findCurrent`.
+- A match shows that the bytes are the ones the registry's publisher published. It does not show
+  that what they say is true.
+
+[SECURITY.md](SECURITY.md#known-limits) lists every known limit of the package.
+
+## Install
+
+The package is not on npm. To use it from a local clone, run `pnpm install` and `pnpm build` in this
+repository, then link it:
+
+```json
+{ "dependencies": { "@6529-collections/provenance-core": "link:../6529-provenance-app" } }
+```
+
+The build writes ESM with type declarations to `dist/`; there is no CommonJS build. `viem` 2.52 or
+later is a peer dependency. `package.json` sets `"private": true`, so `npm publish` refuses it.
+
+## Read and verify
+
+```ts
+import { checkRegistry, makeClient, readOverview, verifyBytes } from "@6529-collections/provenance-core";
+
+const client = makeClient(11155111, "https://ethereum-sepolia-rpc.publicnode.com");
+const registry = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
+const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0-beta.1"
+const overview = await readOverview(client, registry, { chainId: 11155111 });
+```
+
+To fetch a record's content and keep only bytes that verify, read its current version and the
+canonicalization its registry registered, then pass `acceptVerified` to `fetchContent`:
+
+```ts
+import {
+  acceptVerified,
+  canonicalizationAliasesFor,
+  canonicalizationKindFor,
+  fetchContent,
+  provenanceRegistryAbi,
+  readCurrentVersion,
+} from "@6529-collections/provenance-core";
+
+// A Museum record: keccak256 of "6529networkmuseum.subject.prv_entity.v1:6529NM-W-0029".
+const subjectId = "0x31319b05e3ca5dfcb48fcf40eb1ccfd8bdb74de165cb83869021e9e93ad71290";
+const read = await readCurrentVersion(client, registry, subjectId);
+if (read.status !== "found") throw new Error(`No current version: ${read.status}`);
+const { contentHash, cid, arweaveId } = read.version;
+const registration = await client.readContract({
+  address: registry,
+  abi: provenanceRegistryAbi,
+  functionName: "canonicalization",
+  args: [contentHash.canonicalizationId],
+  blockNumber: read.block,
+});
+// What the literal means on this registry: the profile's meaning, or the registry's alias map.
+const kind = canonicalizationKindFor(registration, canonicalizationAliasesFor(11155111, registry));
+const accept = acceptVerified(
+  { algorithm: contentHash.algorithm, digest: contentHash.digest, cid },
+  { kind },
+);
+const { bytes, url } = await fetchContent({ cid, arweaveId }, { accept });
+```
+
+`fetchContent` throws when no location returns bytes that verify, with every attempt and its
+verdict. It takes content up to 32 MiB by default; pass `maxBytes` for up to 174 MiB. The live
+tests run this example against the beta.1 registry.
+
+`verifyBytes(bytes, { algorithm, digest, canonicalizationLiteral, cid })` hashes the bytes as
+fetched, compares the result with the registry's digest, checks that the bytes are in canonical
+form, and checks the CID. Its `verdict` is `match` only when both hold and the CID addresses the
+bytes or is absent. Pretty-printed JSON, CRLF text and a byte order mark give `not-canonical`, even
+when their canonical form hashes to the digest. A JSON record inside
+a wrapper is checked only when you ask for a member, and then gives `member-match`, which covers
+that member only. [docs/verifying.md](docs/verifying.md) has the rules.
+
+## Govern and publish
+
+Governance calls go from the owner Safe as SafeTxs. `buildGovernanceSafeTxs` builds them,
+`decodeGovernanceSafeTx` decodes them for the signing screen, and `signCheckedSafeTx` and
+`proposeToTxService` sign and post them, each refusing a signature that does not recover to the
+signer. Publishing calls go from a publisher key. `planPublish`
+splits a release into transactions, and `sendPlan` sends them through a sender you inject.
+[docs/publishing.md](docs/publishing.md) has the rules and the sender limits.
+
+## What is tested
+
+- `pnpm test:live` reads the Sepolia Museum registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`
+  and reconciles its release 1 against the manifest pinned on `media.6529.io`: 589 rows, each in
+  the release with its digest. The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68`
+  owns it.
+- The live tests also read three earlier test registries the same Safe owns:
+  `0x0e289576c7565D29018134517309668946Ffc912`, the catalog registry
+  `0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850` and the profile registry
+  `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e`. The catalog registry holds the catalog in the
+  Museum's own record types, and the profile registry holds it as profile V1.0 records. On 22
+  November 2026, 12 records from each of the catalog registry's first two releases were checked
+  against the files at the Museum's commit on GitHub; all 24 matched, digest and CID. For a JSON
+  record, what matched is the `payload` member, since the Museum's files wrap each payload in an
+  envelope.
+- The fork tests run on an Anvil fork of Sepolia. The Safe grants a publisher key and batches
+  registrations. The key publishes a 40-record release in calls of at most 10 KiB, then resumes a
+  partly filled release and seals it. The Safe deletes a version.
+
+Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
+[docs/development.md](docs/development.md) lists every test and check.
+
+## Repository layout
+
+| Path                           | What it holds                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `src/`                         | The package. `src/index.ts` exports everything                               |
+| `src/abi/`                     | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json` |
+| `vectors/`                     | Shared test vectors, plain JSON                                              |
+| `test/`                        | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork |
+| `examples/`                    | A locations file for the earlier Sepolia Museum catalog registry             |
+| `scripts/`                     | The ABI check and sync                                                       |
+| `profile/`                     | The draft provenance profile: specification, schemas, examples, checker      |
+| `tools/`                       | The writing check                                                            |
+| [`REVIEWING.md`](REVIEWING.md) | A reading order through the package and the profile for a reviewer           |
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE). Contributions are signed off under the Developer
+Certificate of Origin, as [CONTRIBUTING.md](CONTRIBUTING.md) describes. Participation follows the
+[code of conduct](CODE_OF_CONDUCT.md).

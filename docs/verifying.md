@@ -1,0 +1,301 @@
+# Verifying content
+
+`verifyBytes` checks that bytes you hold, or bytes a host serves, are the bytes an institution
+published to its registry. It needs the bytes and the registry's content hash for the version, read
+from the chain. A match shows that the registry's publisher published those bytes. It does not show
+that what they say is true.
+
+## The check
+
+A version's content hash has three parts: an algorithm, a 32-byte digest and a canonicalization ID.
+`verifyBytes` follows the rule of the contract's
+[integrator guide](https://github.com/6529-Collections/6529-provenance/blob/main/docs/integrators.md#verify-a-record)
+and of the profile's [canonicalization pages](../profile/docs/canonicalization/RFC8785_JCS.md):
+
+1. Take the bytes. `fetchContent` fetches them by the version's own CID through IPFS gateways
+   first, then by its Arweave ID, then from a fallback URL. The default gateways start with 6529's
+   (`media.6529.io`, then `ipfs.6529.io`), which pin the content of 6529's registries as single raw
+   blocks, so the CID in the registry resolves there. For a raw CID, bytes from a gateway that do
+   not hash to the CID count as a failed attempt, and `fetchContent` tries the next location. Every
+   gateway is untrusted. Only the comparison in step 3 decides: `fetchContent` makes it when you
+   pass `accept: acceptVerified(expected, options)`, which takes only bytes whose verdict is
+   `match` ([README](../README.md#read-and-verify) has the example). `fetchContent` takes up to
+   32 MiB (`MAX_CONTENT_BYTES`) by default; `maxBytes` raises that to at most 174 MiB
+   (`MAX_FETCH_BYTES`), the largest file `recordFromFile` builds.
+2. Hash the bytes as fetched with the version's algorithm: 1 is Keccak-256, 2 is SHA-256.
+3. Compare the result with the digest. `digestMatch` is true when they are equal.
+4. Check that the bytes are in canonical form, by what the canonicalization means on the
+   version's registry ([below](#canonicalization-literals-belong-to-a-registry)). The result's
+   `form` is `canonical`, `not-canonical`, `unknown` or `invalid`:
+
+   | Kind      | Literal                                   | Canonical form                                                                 |
+   | --------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
+   | `jcs`     | `RFC8785_JCS`                             | UTF-8 JSON that, parsed and written again under RFC 8785, gives the same bytes |
+   | `lf`      | `RAW_BYTES_LF`                            | Valid UTF-8, no CR byte, and no byte order mark at the start                   |
+   | `raw`     | `RAW_BYTES`                               | Any bytes                                                                      |
+   | `unknown` | Any other, unless the registry's map says | Not checked; the result's `canonical.note` says the package does not know it   |
+
+5. Check the CID when the version has one. The result's `cid.status` is `match`, `mismatch`,
+   `not-checkable`, `absent` or `invalid`. A CIDv1 of a single-block codec (raw `0x55`, dag-cbor
+   `0x71`, dag-json `0x0129` or json `0x0200`) addresses one block, which is the content bytes
+   themselves. With a SHA-256 or Keccak-256 multihash, the package hashes the fetched bytes and
+   compares; with the identity multihash, it compares the bytes the CID holds. It does not decode
+   the bytes under the codec, so a dag-cbor CID over the hash of JSON bytes is a `match`. A dag-pb
+   CID addresses a graph of blocks. The package rebuilds that graph with the import settings of
+   `unixfsFileCidV1` (CIDv1, raw leaves, a 1 MiB chunker, the balanced layout), the settings
+   6529's IPFS service uses. When the CIDs agree the status is `match`. When they differ the
+   status is `not-checkable`: another chunker gives the same bytes another CID, so only an IPFS
+   node can tell. Every other CID, such as one with a BLAKE3 multihash or a codec the package does
+   not know, is `not-checkable` too.
+
+The three answers stay separate fields: `digestMatch` (step 3), `form` (step 4) and `cid` (step 5).
+`verdict` combines them, and `verified` is true exactly when `verdict` is `match`: the digest
+matches, the bytes are canonical, and the CID addresses them or the version has none. **A screen
+shows content as verified only when `verified` is true**, and gives every other verdict its own
+words.
+
+| `verdict`         | Meaning                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `match`           | The fetched bytes hash to the digest and are in canonical form, and the CID addresses them or is absent                   |
+| `cid-unchecked`   | The fetched bytes hash to the digest and are canonical, but the CID is `not-checkable`                                    |
+| `cid-mismatch`    | The fetched bytes hash to the digest and are canonical, but the version's CID does not address them or is not a valid CID |
+| `unknown-form`    | The fetched bytes hash to the digest, but the package does not know the canonicalization, so their form is unchecked      |
+| `not-canonical`   | The fetched bytes, or their canonical form, hash to the digest, but the bytes are not canonical                           |
+| `mismatch`        | Neither the fetched bytes nor their canonical form hash to the digest                                                     |
+| `invalid`         | The bytes cannot be read under the canonicalization and do not hash to the digest: not UTF-8, or JSON that is not I-JSON  |
+| `canonical-match` | Only with `acceptCanonicalForm`                                                                                           |
+| `member-match`    | Only with `pointer` or `tryMembers`                                                                                       |
+
+`contentVerified` is true when the fetched bytes hash to the digest and are in canonical form,
+whatever the CID: verdicts `match`, `cid-unchecked` and `cid-mismatch`. It says the bytes are the
+published bytes. It does not say that the version's IPFS location holds them. A screen that shows
+`cid-unchecked` says both halves, for example "Content matches the registry; its IPFS CID was not
+checked", and shows the CID's status. `cid-mismatch` means the version names a location that
+holds other bytes, which a screen shows as a fault of the version.
+
+Pretty-printed JSON, CRLF or lone CR line endings, a byte order mark, and text that is not valid
+UTF-8 give `not-canonical` when the bytes hash to the digest.
+`canonicalDigestMatch` then says which case it is. True means a host reformatted the published
+bytes. False, with `digestMatch` true, means the institution published bytes that were not in
+canonical form.
+
+### Canonicalization literals belong to a registry
+
+A canonicalization literal is a name a registry's owner registers, with a spec CID (contract rule
+REG-2). Two registries can give one name two meanings, so the package reads a name only by a
+meaning it can tie to the registry:
+
+- The profile's three literals, `RFC8785_JCS`, `RAW_BYTES_LF` and `RAW_BYTES`, mean what the
+  profile's canonicalization pages say. `PROFILE_CANONICALIZATIONS` lists each one's kind and the
+  CID of its page. `canonicalizationKindFor(registration, aliases)` takes the registry's
+  registration, as `canonicalization(id)` returns it, and reads a profile literal by its profile
+  meaning only when it was registered with that page's CID.
+- Any other registration counts only through an alias map for that registry. An entry names the
+  literal, its kind and the spec CID it was registered with. `canonicalizationAliasesFor(chainId,
+registry)` returns the package's map for a registry, from `canonicalizationAliases`: three
+  entries, for two Sepolia registries whose owners registered `RFC8785_JCS` and `LF_NORMALIZED`
+  with no spec CID. Each entry gives its evidence.
+- Everything else is `unknown`, and the verdict is at best `unknown-form`. Names such as `RAW`,
+  `IDENTITY` or `LF_NORMALIZED` mean nothing by themselves.
+
+`verifyBytes` takes the result as `{ kind }`. Given only `canonicalizationLiteral`, it reads the
+profile's literals by name, without their spec CIDs, and any other literal through `{ aliases }`.
+
+### Accepting the canonical form
+
+`verifyBytes(bytes, expected, { acceptCanonicalForm: true })` gives `canonical-match` where the
+default gives `not-canonical` because the canonical form hashes to the digest. The bytes you hold
+are then not the published bytes. They hold the same JSON value, or the same text with other line
+endings or a byte order mark. `digestMatch` stays false, and `canonicalCid` holds the CID check of
+the canonical bytes.
+
+## JSON parsing
+
+RFC 8785 requires I-JSON. The parser rejects what `JSON.parse` lets through: duplicate member names,
+lone surrogates and invalid UTF-8. Numbers are IEEE 754 doubles, as RFC 8785 specifies. A number a
+double cannot hold is rounded, so its canonical form differs from the input, and the package reports
+such a document as `not-canonical`. The unit tests run the RFC's own examples
+([test/jcs.test.ts](../test/jcs.test.ts)).
+
+Profile payloads are stricter. The profile allows only integers from -(2^53 - 1) to 2^53 - 1,
+written without a fraction or exponent; a larger value, such as a token ID, is a string.
+`parseProfileJson` checks that rule on each number's original text, before the number becomes a
+double, which rounds an integer past 2^53. It throws naming the first number that breaks the rule.
+[profile/vectors/integers.json](../profile/vectors/integers.json) holds the endpoints, the values
+past them, and fraction and exponent forms; the package's tests and the profile's checker both run
+it.
+
+## Records inside a wrapper
+
+Some institutions serve a record inside a wrapper. The 6529 Network Museum's files hold an
+`envelope` and the hashed value under `payload`. Such a file is not the published bytes, so by
+default it gives `mismatch`. For `RFC8785_JCS`, two options check one member of the file:
+
+- `{ pointer: "/payload" }` checks the JSON value at that RFC 6901 pointer. A string third argument
+  is the same as `{ pointer }`.
+- `{ tryMembers: true }` tries each top-level member whose value is a JSON object, in document
+  order, when the whole file does not match. A member that holds a string, number, array, boolean
+  or null is not tried.
+
+Both read the file after a leading UTF-8 byte order mark, which is outside every member.
+
+A member whose canonical form hashes to the digest gives `member-match`. `digestMatch` stays false,
+because the file's bytes do not hash to the digest. The result's `scope` says what was checked:
+
+| `scope`  | `canonical.pointer` | What was checked                                                  |
+| -------- | ------------------- | ----------------------------------------------------------------- |
+| `whole`  | `""`                | The fetched bytes                                                 |
+| `member` | `/payload`, ...     | The JSON value at that pointer. The rest of the file is unchecked |
+
+**A `member-match` covers that member and nothing else.** Take a file that holds a published payload
+and a forged `envelope`, with a wrong subject ID, record type or effective time. With `tryMembers`
+it gives `member-match` on `/payload`. Read the version's subject, record type and effective time
+from the registry, never from the envelope. A screen that shows a `member-match` labels it as a
+match of the member, for example "Member match: /payload", and does not show fields from outside
+the member as matching. `vectors/verify.json` holds this case.
+
+## Locations files
+
+A locations file says where to fetch content that is not pinned on IPFS. It is JSON in one of two
+forms:
+
+```json
+{ "template": "https://example.org/records/{subjectId}.json", "pointer": "/payload" }
+```
+
+```json
+{
+  "base": "https://raw.githubusercontent.com/OWNER/REPO/COMMIT/",
+  "pointer": "/payload",
+  "entries": {
+    "0x…subject ID or digest…": "records/a.json",
+    "0x…": { "url": "docs/b.md", "pointer": "" }
+  }
+}
+```
+
+A template can use `{subjectId}`, `{digest}`, `{cid}` and `{version}`. An entry's key is a subject
+ID or a digest, and the digest is looked up first. Relative URLs resolve against `base`.
+
+A wrong or hostile locations file can cause a mismatch. It cannot cause a false match, because every
+fetched byte is still checked against the digest from the chain.
+
+For a sample check, `spreadSample` picks records spread evenly across a release, the first and last
+included. Each record is fetched by its CID, and through the locations file when it has no pinned
+copy.
+
+The Sepolia Museum registry's records are pinned on 6529's IPFS, so the Museum needs no locations
+file. On 28 November 2026 the 589 record CIDs of its release 1, the release's manifest and its file
+index were each fetched from `media.6529.io`, and every one matched its CID. The contract
+repository's
+[deployments page](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
+records the release.
+An earlier Sepolia test registry holds the catalog as 588 subjects in the Museum's own record
+types. [examples/museum-sepolia-locations.json](../examples/museum-sepolia-locations.json) maps
+them to the Museum's files on GitHub at commit `92966f2`, as an example of the format.
+
+## Releases and their manifests
+
+Sealing a release checks only how many records it holds (the contract's rule REL-6), so a sealed
+release does not show which records those are. Its header commits to a manifest by hash and CID.
+[release-manifest.md](release-manifest.md) defines the manifest's format, version 1.
+`reconcileRelease(client, registry, releaseId, manifestBytes, options)` checks the manifest bytes
+against the header with `verifyBytes`, then checks each manifest row against the version at the
+row's sequence, all at one block (`options.blockNumber`, or the latest block when it starts). It
+reads the manifest's canonicalization as the registry registered it, through
+`canonicalizationKindFor` and the registry's alias map (`options.aliases`, or
+`canonicalizationAliasesFor` by default).
+
+The result reports the header in two fields:
+
+- `manifestCommitted` is true when the bytes hash to the header's digest and are canonical
+  (`contentVerified`). The digest and form decide which records the manifest lists.
+- `headerCid` is the header CID's own check: `match`, `absent`, `not-checkable`, `mismatch` or
+  `invalid`. A CID the package cannot check leaves `reconciled` as it is, and a screen shows the
+  status beside it. A CID that names other bytes, or is not a valid CID, adds a problem.
+
+When `manifestCommitted` is false, the rows describe bytes the release never committed to, so
+`reconcileRelease` stops before it reads any subject and returns no rows. Pass `diagnosticRows: n`
+to compare the first `n` rows anyway; the result then says `diagnostic` true and `reconciled`
+false.
+
+The manifest is untrusted input. Each row field the format defines is checked for type and syntax
+before any comparison, and a malformed one fails its row. `reconcileRelease` reads the chain only
+for the subjects of rows inside the release. Each row reports two results apart:
+
+- `member` is true when the version at the row's sequence is the row's subject, in this release,
+  with the row's digest and, where given, its version number. A deleted version keeps its digest in
+  state, so it is still a member, and the row says `deleted`.
+- `locator` compares the row's `cid`: `match`, `mismatch`, `absent` when the row has none, or
+  `not-checked` when the row is not a member. It is `unavailable` for a deleted version, whose
+  original CID is no longer in state to compare.
+
+`reconciled` is true when the manifest is committed, the rows number the release's record count,
+every row is a `member`, and no row's `locator` is `mismatch`. A row whose locator is `unavailable`
+still counts, and a screen says so beside it. The result keeps `sealed` and `reconciled` apart. A
+screen says a release holds the records its manifest lists only when both are true. A sealed
+release with `reconciled` false holds the right number of records, but not the records its
+manifest lists. On 28 November 2026 release 1 of the Sepolia Museum registry
+`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` reconciled against its manifest
+`bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe`: 589 rows, each matching the chain
+([test/live/reconcile.live.test.ts](../test/live/reconcile.live.test.ts)).
+
+## Schema documents
+
+A schema's document hash can use a different algorithm and canonicalization from the records that
+follow it. To check a schema document, read the schema with `readRegistrations` and call
+`verifyBytes` with its `documentHash` and `cid`. The bytes are the copy stored on-chain
+(`readSchemaDocument`) when the schema has one, or a copy you fetch by CID or URL.
+
+## The current version
+
+A subject's current version is its newest version that is not deleted.
+`readCurrentVersion(client, registry, subjectId)` reads it at one block: `blockNumber`, or the
+latest block when the read starts.
+
+On a registry of `v1.0.0-beta.1` or later, it calls `findCurrent` with a window of 1,000
+versions (`window`). The contract's gas table measures about 2,514 gas per version read at that
+tag, so a full window costs about 2.5 million gas
+([gas.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/gas.md)). When the
+window ends on a deleted version, it calls again from where the window stopped, at most 16 calls
+(`maxCalls`). The earlier test builds have no `findCurrent`, so on their registries, the three
+earlier Sepolia test registries among them, the read is one call to `current`, which reads every
+deleted version above the live one.
+
+The result's `status` is one of:
+
+- `found`, with the version;
+- `none`, with the registry's reason: `UnknownSubject`, `SubjectIsDeleted` or `NoCurrentVersion`;
+- `incomplete`, when `maxCalls` calls found no live version, with `resumeAt`. Pass it as
+  `fromVersion`, with the same `blockNumber`, to go on.
+
+A dropped request or an RPC gas cap throws. Code that matches no known build is read with
+`findCurrent`; if it has none, the error says that the code matches no known build.
+[vectors/current.json](../vectors/current.json) holds
+the paging cases. The unit tests compare the result with `current` for every pattern of deleted
+versions up to 7 versions long, for windows of 1 to 8. The fork tests deploy a registry of
+`v1.0.0-beta.1` on an Anvil fork of Sepolia, delete 5 of a subject's 6 versions and page through
+them. They also read `current` on the earlier Sepolia catalog registry, of test build 1.
+
+## Labels
+
+A version's label and a release's label are up to 128 bytes, and the contract does not check that
+they are UTF-8. viem decodes them as strings, with U+FFFD for each invalid sequence, and every
+reader in the package that returns a version or a release returns that string. A label can also
+hold U+FFFD as valid text, so the string alone does not tell the two apart. `readVersionLabel` and
+`readReleaseLabel` read the label's bytes and return them with the decoded `text` and
+`validUtf8`. For bytes you hold, call `decodeLabel`. A screen that shows a label whose
+`validUtf8` is false says that it is not valid text. The fork tests open a release whose label is
+the bytes `0x41ff42` and read them back.
+
+## Limits
+
+- **The package trusts your RPC endpoint for chain state.** An endpoint that lies can show a wrong
+  digest, and the check then compares against the wrong value. Use your own node for a check that
+  matters. Pass `chainId` to `checkRegistry` and `readOverview` so that an endpoint on another
+  chain fails with `ChainMismatchError`; the other read functions do not check the chain.
+- The package does not validate JSON against its schema.
+- A host must allow cross-origin reads (CORS) for the browser to fetch from it.
+  `raw.githubusercontent.com` and IPFS gateways do.
+- The package's fetch functions refuse content larger than 32 MiB (`MAX_CONTENT_BYTES`) unless
+  you pass `maxBytes`, and anything larger than 174 MiB (`MAX_FETCH_BYTES`).

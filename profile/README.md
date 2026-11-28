@@ -1,0 +1,106 @@
+# 6529 provenance profile
+
+With this profile, a museum, an archive or a collection publishes its curatorial record in shapes
+any reader can read, check and reuse, with no platform in between. What the institution holds, what
+it says about each work and every change it makes go into its own
+[`ProvenanceRegistry`](https://github.com/6529-Collections/6529-provenance) on Ethereum. The
+registry holds every version's hash, history and storage locations, with no dependence on the
+institution's servers, on 6529's or on any platform's. The content itself stays readable while
+someone keeps a copy: pinned on IPFS, stored on Arweave or held anywhere else, since the hash on
+the chain checks any copy, wherever it comes from. Any institution can deploy a registry without
+asking anyone, and anyone can read it and check its content without permission. Because every
+institution uses the same families, a reader who has never seen an institution's records can tell
+what each one claims and check it.
+
+The registry stores versions of records by hash and location and controls who can write. It does
+not read content. The profile says what a record means. It defines nine record-type families, one
+JSON payload core they share, a subject-ID rule, three canonicalizations and a file-index format,
+with JSON Schemas, examples and a checker. With it, a reader can:
+
+- tell a description, an event, a decision, a measurement and a third party's signed statement
+  apart by record type, from the registry's event log, before fetching any content;
+- recompute a version's subject ID and effective time from its payload and compare them with what
+  the registry holds ([core.md](docs/core.md));
+- see why each version exists: a first statement, an update, a correction, a redaction or a
+  migration;
+- check a sealed record's full payload against its public stub, when the institution discloses it
+  ([gaps.md](docs/gaps.md#sealed-records)).
+
+The record has limits. Only the registry's owner, normally the institution's Safe, and the
+publisher keys it authorizes can write to it. The owner can delete a version's CID, Arweave ID and
+label; the version's hashes and lineage stay, marked deleted, and the transaction that published it
+stays in Ethereum's history. Content on IPFS can be fetched while someone pins it. A copy on Arweave
+stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves open.
+
+**Status: draft v1.1, for review.** Nothing here is ratified. The registry itself is pre-audit and
+deployed only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+
+The current schemas are the nine `PRV_*_V1.1`. The Sepolia Museum registry
+`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered them with
+the hashes and CIDs in [`profile.json`](profile.json) and holds the Museum's catalog as 589 V1.1
+records in release 1
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+An earlier Sepolia test registry, the Sepolia Museum profile registry
+`0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e`, holds the same catalog under the earlier
+`PRV_*_V1.0` schemas. A registration cannot change, so the nine V1.0 schema files stay byte for
+byte as that registry registered them, and the checker fails if one changes. V1.1 signs a statement's referent and claim,
+lets a sealed record publish only the fields it lists, and bounds integers
+([changes](docs/README.md#v11)). No registry on mainnet has registered either version. Do not use
+the profile for a public record.
+
+## Families
+
+Each family holds claims with one kind of authority, so a reader filtering the log by record type
+knows how far to trust what it finds. `kind` separates the classes inside a family
+([why the lines fall here](history/uses-and-generalization.md#42-families)).
+
+| Record type | What a record asserts |
+| --- | --- |
+| [`PRV_REGISTRY`](docs/families/PRV_REGISTRY.md) | Who runs the registry, its namespace, keys, aliases and successor |
+| [`PRV_ENTITY`](docs/families/PRV_ENTITY.md) | What a thing is |
+| [`PRV_RELATION`](docs/families/PRV_RELATION.md) | A typed edge with its own evidence or lifecycle |
+| [`PRV_EVENT`](docs/families/PRV_EVENT.md) | Something happened, reported with sources |
+| [`PRV_DECISION`](docs/families/PRV_DECISION.md) | The institution decided something |
+| [`PRV_OBSERVATION`](docs/families/PRV_OBSERVATION.md) | A measurement by a stated method at a stated time |
+| [`PRV_RIGHTS`](docs/families/PRV_RIGHTS.md) | A rights position |
+| [`PRV_DOCUMENT`](docs/families/PRV_DOCUMENT.md) | An authored text or media publication |
+| [`PRV_ATTESTATION`](docs/families/PRV_ATTESTATION.md) | A third party's signed statement, held by the institution |
+
+## What is here
+
+| Path | What it holds |
+| --- | --- |
+| [`profile.json`](profile.json) | Every literal with its ID, every schema with its document hash and CID, every canonicalization with its spec page's hash and CID. Generated. |
+| [`docs/`](docs/README.md) | The specification: the payload core, subject IDs, one page per family, canonicalizations, the file index, attestations, the gaps |
+| [`history/`](history) | The proposal v1 was drafted from. Where it and `docs/` differ, `docs/` holds. |
+| [`schemas/`](schemas) | JSON Schema 2020-12, one per family and version: V1.1 generated from `schemas/src/`, V1.0 frozen as registered |
+| [`examples/valid`](examples/valid), [`examples/invalid`](examples/invalid) | Payloads the checker accepts, and payloads it must reject, each naming the error |
+| [`examples/sepolia`](examples/sepolia) | A fixed snapshot of records read on 23 November 2026 from an earlier Sepolia test registry, before profile V1.1, with copies of their content |
+| [`vectors/integers.json`](vectors/integers.json) | Number tokens and whether a payload may hold them, shared with the TypeScript package |
+| [`vectors/depth.json`](vectors/depth.json) | Payloads at the nesting limit and past it, shared with the TypeScript package |
+| [`vectors/records.json`](vectors/records.json) | What the checker concludes for every example: subject ID, digests, CID, error codes and the checks it could not run |
+| [`tools/check.py`](tools/check.py) | The conformance checker ([conformance.md](docs/conformance.md)) |
+| [`tools/bootstrap.py`](tools/bootstrap.py) | Prints the registration calls as calldata; sends nothing |
+| [`tools/build.py`](tools/build.py) | Regenerates `profile.json` and the schemas |
+
+## Run the checks
+
+The tools need Python 3.10 or later and the [`rfc8785`](https://pypi.org/project/rfc8785/)
+package, version 0.1.4. [requirements.txt](requirements.txt) pins it with the SHA-256 of each file
+PyPI publishes for it. Run the tools from the repository root:
+
+```sh
+pip install --require-hashes -r profile/requirements.txt
+python profile/tools/check.py
+python profile/tools/check.py --evidence-dir path/to/content my-record.json
+python profile/tools/bootstrap.py --skip RFC8785_JCS
+```
+
+With no files, `check.py` tests this repository. With files, it validates each one as untrusted
+input. It reports what it checked locally, what it compared with the envelope and what only the
+chain can establish, and exits 1 when a file fails. [conformance.md](docs/conformance.md) lists
+what it tests and its error codes. CI runs it on Python 3.10 and 3.12.
+
+## License
+
+Apache-2.0, as the registry. See [LICENSE](../LICENSE).

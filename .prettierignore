@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+src/abi/
+dist
+coverage
+test/fixtures/
+examples/
+vectors/
+# Hashed bytes: profile.json records the hash of each schema and spec page.
+profile/

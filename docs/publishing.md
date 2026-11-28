@@ -1,0 +1,252 @@
+# Governance and publishing
+
+A registry has two kinds of writes. Governance calls change who can do what and what the registry
+recognizes, and only the owner, normally the institution's Safe, can make them. Publishing calls add
+releases and versions, and the owner or an authorized publisher key can make them. The package
+builds governance calls as SafeTxs that the Safe's signers sign. It builds publishing calls as
+ordinary transactions that a publisher key sends. What each call does on-chain is in the contract
+repository's
+[publishing.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/publishing.md).
+
+## Governance SafeTxs
+
+`buildGovernanceSafeTxs(pin, actions, nonce)` turns governance calls into SafeTxs for one pinned
+registry, in order, with consecutive nonces. It refuses a first nonce below 0 and a run whose last
+nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it. `registryPins`
+lists the three Sepolia registries.
+
+| Call                                                                  | Risk   | Batchable |
+| --------------------------------------------------------------------- | ------ | --------- |
+| `registerCanonicalization`, `registerRecordType`                      | normal | yes       |
+| `registerSchema`, by document hash and CID, with no on-chain document | normal | yes       |
+| `setPublisher(key, false)`                                            | normal | yes       |
+| `setPublisher(key, true)`                                             | high   | yes       |
+| `deleteVersion`, `deleteVersions`, `deleteSubject`                    | high   | no        |
+| `freeze`, `declareSuccessor`, `transferOwnership`, `acceptOwnership`  | high   | no        |
+
+The package follows 6529 Desktop's SafeTx signing schema, so Desktop signs any SafeTx the package
+builds:
+
+- A call that is not batchable is a SafeTx of its own: operation 0, to the registry.
+- Consecutive batchable calls share a batch of 2 to 16 calls through MultiSendCallOnly v1.4.1
+  (`0x9641d764fc13c8B624c04430C7356C1C7C8102e2`), operation 1. A lone call goes directly. A batch
+  that grants a publisher key is marked high impact.
+- `value`, `safeTxGas`, `baseGas` and `gasPrice` are 0, and `gasToken` and `refundReceiver` are the
+  zero address. The contract repository's
+  [publishing.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/publishing.md)
+  gives the reason `safeTxGas` and `gasPrice` are 0.
+- The typed data for `eth_signTypedData_v4` is at most 16,384 characters of JSON, and the nonce at
+  most 2^53 - 1. A batch splits before it passes the size limit. Sixteen `registerSchema` calls
+  with 24-character literals and 64-byte CIDs fit one SafeTx. With 128-character literals, 13 fit.
+- A schema's document digest is not zero. A SafeTx cannot carry a schema's document, so a schema
+  registered from one has a CID (rule REG-4). Every CID follows the registry's rule CID-1: 34 to
+  64 bytes starting with `0x01`. `cidProblem` checks it.
+- A deletion's subject ID is not zero and its versions start at 1. The publisher and successor are
+  not the zero address.
+- `transferOwnership` to the zero address cancels a pending transfer (rule AUT-2), and
+  `decodeGovernanceSafeTx` shows it as "Cancel the pending ownership transfer", high impact. No
+  test has sent the cancel through 6529 Desktop's signing schema.
+- `openRelease`, `publish` and `sealRelease` are publishing calls, and the package refuses them in
+  a SafeTx.
+
+`checkGovernanceSafeTx(pin, tx)` lists every rule a SafeTx breaks. `decodeGovernanceSafeTx(pin, tx)`
+returns its named calls with their arguments, for the signing screen. It refuses calldata that does
+not re-encode to the same bytes: the outer `multiSend(bytes)` call, the packed calls inside it, and
+each registry call. A signer's screen shows those calls, never the hex data.
+
+### Sign and propose
+
+1. `checkBeforeSigning(client, pin, signer, g)` throws `ChainMismatchError` when the client is on
+   another chain than the pin's. It decodes `g.tx`, the SafeTx whose hash is signed, and decides
+   everything from that decoding: whether the SafeTx accepts ownership, its risk, and the calls
+   (`decoded`) a screen shows. `g.actions` and `g.risk` are only compared with it, and a difference
+   is a problem. It then reads, at one block, the registry's owner (its pending owner for
+   `acceptOwnership`), the Safe's owners, nonce and `VERSION()`, and the registry's code. It lists a
+   problem when the code matches no build in `knownBuilds`, or when `g.hash` is not the hash of
+   `g.tx`. It also lists a Safe older than 1.3.0, whose EIP-712 domain differs from the typed
+   data's. A problem, or an RPC failure, blocks signing.
+2. `signCheckedSafeTx(client, provider, pin, signer, g)` runs those checks and asks the wallet for a
+   signature only when they pass, over the SafeTx it checked. A problem throws
+   `GovernanceCheckError`, which carries the check, and nothing reaches the wallet. The signature is
+   `eth_signTypedData_v4` over `safeTxTypedDataJson(...)`. The domain is exactly
+   `{chainId, verifyingContract}`, with the chain ID as a JSON number and every integer in the
+   message as a decimal string. The wallet's answer must recover, over the SafeTx's hash, to
+   `signer` (`checkSafeTxSignature`): a signature by another account, or anything that is not a
+   65-byte signature with v of 27 or 28, throws `SafeTxSignatureError`. A v of 0 or 1, which some
+   hardware wallets return, comes back as 27 or 28. `signSafeTx(provider, signer, chainId, safe, tx)`
+   signs without checking anything, for a caller that has run the checks itself immediately
+   before.
+3. `proposeToTxService({ serviceUrl, pin, g, sender, signature, apiKey })` checks the SafeTx
+   again, recomputes its hash, and checks that `signature` recovers to `sender`. Only then does it
+   post the SafeTx to the Safe Transaction Service, where the other signers find it in
+   Safe{Wallet}'s queue. Some service hosts need an API key, which the package sends only to the
+   service URL, as a bearer token.
+
+## Publishing transactions
+
+`planPublish(...)` plans a release for one sending account:
+
+1. It stops when the client's chain is not `chainId`, or when the gas limit is over the chain's
+   cap. `maxTransactionGas(1)` is 2^24, EIP-7825's cap on mainnet; Sepolia runs the Glamsterdam
+   rules and has none here.
+2. It stops at a record or release header the registry would refuse for its shape.
+   `recordProblem` and `releaseHeaderProblem` check the zero subject, the hash rule, CID-1, the
+   32-byte Arweave ID, a location, and the 128-byte label.
+3. It reads the latest block number, then `checkPublisher` reads `isPublisher` and `owner` at that
+   block. Any other account would revert with `NotPublisher` (rule REL-1), so planning stops.
+4. Each `publish` call takes as many records as fit the sender's calldata limit and record limit.
+5. Each candidate transaction is simulated with `eth_simulateV1` after the calls it depends on, with
+   the gas limit it is sent with. It fits only when it succeeds at that limit. Every read and
+   simulation of one plan uses the same block, which the plan records as `block`.
+
+The plan is an `openRelease` for a new release, the `publish` calls and a `sealRelease`, each with
+its calldata and simulated gas. `releaseId` is the release the plan publishes to; for a new
+release, the ID the registry is expected to give it. For a release that is already open, the
+planner reads how many records it holds, and the seal's expected count, in the plan and in each
+simulation, includes them.
+
+### Sender limits
+
+| Sender                                                                 | Calldata per call | Records per call | Gas fields                 |
+| ---------------------------------------------------------------------- | ----------------: | ---------------: | -------------------------- |
+| `STANDARD_SENDER`: a browser or phone wallet, or a script              |            64 KiB |              100 | set from `eth_estimateGas` |
+| `DESKTOP_FORWARDED_SENDER`: a browser wallet forwarded by 6529 Desktop |            10 KiB |               20 | left to the wallet         |
+
+`openRelease` is limited to 4 KiB for both. With the Museum's record shape, a 36-byte CID and a
+label of about 40 bytes, 17 records fit in 10 KiB. `vectors/publish-limits.json` has the case.
+
+`readSenderCapability(provider, chainId)` reads the limits from the wallet. 6529 Desktop's
+forwarding connector answers `wallet_getCapabilities` with its calldata cap
+(`{"0xaa36a7": {"desktopForwarding": {"maxTransactionDataBytes": 10240}}}`). Any other wallet is a
+standard sender.
+
+### Senders
+
+A `PublishSender` sends one transaction and resolves when it is mined, with its hash or with its
+hash and receipt logs. `sendPlan(plan, sender, options)` sends the plan in order and stops at the
+first failure. Before the first wallet prompt, `validatePublishPlan` checks the whole plan and
+returns a frozen copy, and `sendPlan` sends only that copy, so a plan changed while it sends
+changes nothing sent. The check refuses:
+
+- a transaction to an address other than the plan's `registry`, or with a value other than 0;
+- an action other than `openRelease`, `publish` and `sealRelease`, since governance calls go
+  through the owner Safe;
+- an `openRelease` anywhere but first, or a `sealRelease` anywhere but last;
+- a `publish` or `sealRelease` for a release other than the plan's `releaseId`;
+- calldata that is not the encoding of its action.
+
+The copy's `description` and `records` come from the actions, not from the plan, so a screen that
+shows them shows what is sent. `sendPlan` then checks each transaction's calldata against the
+sender's limits (`senderLimitProblem`): `openRelease` against `maxOpenReleaseBytes`, every call
+against `maxCalldataBytes`, and a `publish` call's records against `maxRecordsPerCall`.
+
+`sendPlan` returns `{ hashes, steps, releaseId }`. For a plan that opens a release, it reads the
+release ID from the opener's `ReleaseOpened` event, emitted by the plan's registry. It finds the
+event in the receipt logs the sender returns or, for a sender that returns none, through
+`options.client`. A plan that
+opens a release with neither is refused before anything is sent. When another release was opened
+and sealed after the plan was made, the registry gives this one a later ID; `sendPlan` then stops
+before any publish.
+
+- `eip1193Sender(provider, capability)` works with any EIP-1193 provider: an injected browser
+  wallet, WalletConnect, or Desktop forwarding. When the wallet takes gas fields, gas comes from
+  `eth_estimateGas` immediately before each send, after the previous transaction is mined, and is
+  never capped at 2^24. It waits for each receipt, returns its logs, and throws on a revert or a
+  wrong chain. Its third
+  argument, `{ pollMs, timeoutMs, signal, onSubmitted }`, bounds the wait: after `timeoutMs`,
+  600,000 ms by default, counted from submission, or when `signal` aborts, it throws a
+  `ReceiptError` with the transaction hash. The deadline holds while a receipt request is still
+  outstanding, so a provider that never answers does not extend it. `onSubmitted` receives the hash
+  as soon as the wallet returns it; store it there. The transaction can still be mined, dropped or
+  replaced, so read the subjects' version counts before you plan again; a repeated `publish`
+  reverts on `expectedVersion`.
+- `callbackSender(capability, fn)` wraps a function a UI layer already has, such as wagmi's
+  `sendTransaction`.
+- `exportForScript(plan)` gives the calldata and simulated gas of each transaction as JSON, for a
+  script to send.
+- `collectingSender()` collects the transactions without sending.
+
+### When sending stops
+
+Any failure after `sendPlan` starts sending throws a `PublishError`:
+
+- `steps` lists the transactions mined before the failure, each with its index, description and
+  hash;
+- `failedIndex` is the transaction that failed;
+- `hash` is that transaction's hash when the wallet returned one, including a transaction whose
+  receipt the sender failed to read (a `ReceiptError` underneath, in `cause`);
+- `releaseId` is the release the records were going to, or the one the registry opened instead.
+
+A transaction with a `hash` can still be mined, dropped or replaced. Look it up before you plan
+again. Then:
+
+- To go on, read the subjects' version counts, leave out the records already published, and plan
+  the rest with `target: { kind: "existing", releaseId }`. The planner reads how many records the
+  release holds. A record already published that is left in fails its simulation on
+  `expectedVersion` (the contract's rule PUB-5), so planning stops and it is never sent twice.
+- To close the release with the records it holds, plan with no records and `seal: true`. The plan
+  is one `sealRelease` whose expected count is the records already in the release.
+- A release that is never sealed stays open, and while it is open the registry refuses any other
+  `openRelease` with `ReleaseStillOpen` (the contract's rule REL-2). Any publisher key or the
+  owner can seal it (rule REL-7).
+
+### Gas under Glamsterdam
+
+Sepolia runs the Glamsterdam rules, which charge new storage as state gas that the gas limit has to
+pay for. On 22 November 2026 a simulated Safe transaction publishing 30 new subjects to an earlier
+Sepolia test registry used 30,514,576 gas. It reverted with a 40,000,000 gas limit and succeeded
+with 60,000,000. The planner therefore sizes calls by success at the limit, never by gas used. It
+never sizes them from a local simulation, which runs older rules.
+
+The planner's checks run each transaction after a compact prefix: every earlier call that is not a
+publish, and earlier versions of the subjects it touches. Each earlier transaction keeps its own
+boundary, so a publisher key's plan, one call per transaction, stays one call per transaction when
+a subject's versions span two batches. Some servers behind the public Sepolia
+endpoint cap one `eth_simulateV1` request at 50,000,000 gas in total, and a whole release in one
+request passes that. `dryRun` also runs the whole plan in one sequence. When that run fails after
+45,000,000 gas or more while every compact run succeeded, `dryRun` reports that it probably hit the
+cap.
+
+## Importing records
+
+`parseRecordRows(text)` reads a records file. A `subjectId` is exactly 32 bytes of hex, and
+`subject` is the text a subject ID is the keccak256 of; a row gives both only when they agree.
+A record type, schema or canonicalization that starts with `0x` must be the full 32 bytes. An
+effective time is Unix seconds, or an RFC 3339 date-time with a time zone. Each error names its
+row.
+
+`recordFromFile(name, bytes, options)` builds a record from a file. It returns the canonical bytes
+it committed to (`canonical`). Pin exactly those bytes with CIDv1, raw leaves and a 1 MiB chunker (`ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576`). The pinned CID then equals the record's CID, which `unixfsFileCidV1` computes: one raw block up to 1 MiB, a dag-pb root over 1 MiB raw leaves above it. It refuses a file over 174 MiB, where the layout adds a second level,
+and a canonicalization it does not know.
+
+A file up to 32 MiB can be published, fetched and checked with the package's defaults. Above
+that, `fetchContent` refuses the content unless the reader passes `maxBytes`, which goes up to
+174 MiB (`MAX_FETCH_BYTES`), so a file from 32 MiB to 174 MiB is checked only by readers that
+raise it.
+
+## What is tested
+
+- Unit tests and `vectors/governance.json` cover each schema rule. They include accepted SafeTxs,
+  and SafeTxs refused for value, gas fields, gas token, nonce, target or batch size. Others are
+  refused for a high-impact call in a batch, an inner call's target or value, or a publishing call.
+  The rest are refused for an on-chain schema document, a schema without a CID, a CID that breaks
+  CID-1, or a zero publisher.
+  The ownership-transfer cancel is accepted.
+- A stub client that records `eth_simulateV1` calldata checks two things. The simulated seal of a partly filled release expects the records it already holds. A key's plan that publishes two versions of one subject in two transactions of a new release simulates, every run on one block.
+- Unit tests check that the signing checks decide from the calldata, and ignore the actions
+  listed with it. They check that `signCheckedSafeTx` sends nothing to the wallet when a check
+  fails, and that the receipt wait keeps its deadline while a receipt request hangs. With keys
+  made for each run, they check that `signCheckedSafeTx` and `proposeToTxService` refuse a
+  signature by another account, another chain's signature and a bad v or length, and that
+  `proposeToTxService` then posts nothing.
+- The SafeTx hash matches a transaction the test Safe executed on Sepolia.
+- The senders are tested with a mock EIP-1193 provider.
+- `pnpm test:fork` runs the flows on an Anvil fork of Sepolia with the real test Safe. The Safe
+  grants a publisher key and batches three registrations, each SafeTx executed after two
+  impersonated owners approve its hash. The key publishes a 40-record release in calls of at most
+  10 KiB through `eip1193Sender`. The key then resumes a partly filled release and seals it, and
+  the Safe deletes a version. Anvil runs Foundry's Osaka rules,
+  so gas on the fork is lower than on Sepolia.
+
+No test proposes to a live Safe Transaction Service, signs in a real wallet, goes through Desktop
+forwarding or sends on Sepolia.

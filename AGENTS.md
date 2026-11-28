@@ -1,0 +1,53 @@
+# Agent guide
+
+An automated coding agent in this repository follows [CONTRIBUTING.md](CONTRIBUTING.md) like any
+contributor, and the rules below as well.
+
+## Scope
+
+- The repository holds the framework-agnostic core package, `@6529-collections/provenance-core`,
+  and the draft provenance profile in `profile/`: schemas, specification pages, examples and its
+  Python checker, which uses the standard library plus `rfc8785` only. The package never imports
+  the profile.
+- Screens live in `6529seize-frontend` and 6529 Desktop. Do not add React, Next.js, wagmi or other
+  UI code here. The contract and its specification live in `6529-Collections/6529-provenance`.
+- **Maturity: pre-audit.** The registry is deployed only on Sepolia. Never write that the contract
+  or this package is audited, deployed on mainnet or ready to hold a public record.
+- Record types, schemas and canonicalizations are data read from each registry. Do not hard-code an
+  institution's names into the package.
+
+## Rules for code
+
+- TypeScript strict, ESM (`NodeNext`), viem as the only dependency. Relative imports end in `.js`.
+- A behavior change that a second implementation would see updates `vectors/` (`pnpm vectors:write`)
+  in the same change, with the diff reviewed.
+- Governance SafeTxs follow the 6529 Desktop SafeTx schema. A rule change there changes
+  `src/governance.ts`, its tests and `vectors/governance.json` together.
+- The ABI comes only from `src/abi/`, pinned to a contract tag, and `pnpm abi:check` must pass.
+- Never sign, send or propose a transaction from tests or scripts against a live network. Test
+  admin flows on an Anvil fork or by simulation.
+- No secrets in code.
+- Gas comes from the chain (`eth_simulateV1`, `eth_estimateGas`), never from a local simulation.
+
+## Rules for the profile
+
+- `python profile/tools/build.py` generates `profile/profile.json` and
+  `profile/schemas/PRV_*_V1.1.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
+  the exact bytes of the schemas and spec pages, so Prettier skips `profile/`.
+- `profile/schemas/PRV_*_V1.0.schema.json` and `profile/docs/canonicalization/*.md` are frozen: a
+  Sepolia registry registered their hashes, and a registration cannot change. A change to a
+  registered schema gets a new literal, such as `_V1.2`; `check.py` fails if a frozen file changes.
+- A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
+
+## Rules for text
+
+- Follow [WRITING.md](docs/WRITING.md) and use the words of [glossary.md](docs/glossary.md). The
+  writing check reads every Markdown page, `profile/` included. Run
+  `python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why` and read
+  each hit.
+- Numbers come from a run, with the network, date and tool. Run a command before you write it down.
+
+## Before you hand over
+
+Run every check in [development.md](docs/development.md#checks) and report each result, including
+failures, with the output.

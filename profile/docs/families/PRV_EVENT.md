@@ -1,0 +1,33 @@
+# PRV_EVENT
+
+A `PRV_EVENT` record reports that something happened, with its sources. The schema is
+`PRV_EVENT_V1.1`.
+Records under `PRV_EVENT_V1.0` follow the earlier schema ([V1.1](../README.md#v11)).
+
+The kinds are `creation`, `mint`, `transfer`, `sale`, `loan`, `exhibition_showing`, `treatment`,
+`loss`, `seizure` and `restitution`.
+
+Each occurrence is one subject. A second sale is a new subject. A new version corrects the same
+occurrence.
+
+`effective_at` is when the institution's statement takes effect. The event's own time is
+`body.when`, an EDTF string, because a 1938 sale cannot be a Unix time the registry accepts.
+
+## Body
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `when` | yes | EDTF: `1938-11~` is about November 1938 |
+| `objects` | yes | What the event concerned |
+| `participants` | no | Agents with roles: seller, buyer, lender, conservator |
+| `where` | no | A place reference |
+| `summary` | no | A language map |
+
+Public events carry `evidence`. An event is a claim about the world and can be wrong, so
+`assertion.mode` is usually `reported`, or `asserted` with a `certainty`. An act that is true
+because the institution did it is a [PRV_DECISION](PRV_DECISION.md).
+
+## Example
+
+[`event.example-sale.json`](../../examples/valid/event.example-sale.json) is an invented sale with
+a summary in two languages.

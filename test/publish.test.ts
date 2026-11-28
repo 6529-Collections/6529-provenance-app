@@ -1,0 +1,402 @@
+// SPDX-License-Identifier: Apache-2.0
+import { describe, expect, it } from "vitest";
+import { encodeAbiParameters, encodeEventTopics, size, type Address, type Hex } from "viem";
+import { provenanceRegistryAbi } from "../src/abi/provenanceRegistry.js";
+import { encodeAction, type RecordInput } from "../src/actions.js";
+import { maxRecordsWithin, planRelease, type Measure } from "../src/pack.js";
+import {
+  collectingSender,
+  DESKTOP_FORWARDED_SENDER,
+  eip1193Sender,
+  exportForScript,
+  PublishError,
+  readSenderCapability,
+  sendPlan,
+  STANDARD_SENDER,
+  validatePublishPlan,
+  type PublishPlan,
+  type PublishSender,
+} from "../src/publish.js";
+
+const Z = `0x${"00".repeat(32)}` as Hex;
+const FROM: Address = "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94";
+const REG: Address = "0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850";
+
+// Shaped like a Museum record: a 36-byte raw CID and a label of about 40 bytes.
+const records = (n: number): RecordInput[] =>
+  Array.from({ length: n }, (_, i) => ({
+    subjectId: `0x${(i + 1).toString(16).padStart(64, "0")}` as Hex,
+    recordType: `0x${"11".repeat(32)}` as Hex,
+    schemaId: `0x${"22".repeat(32)}` as Hex,
+    contentHash: {
+      algorithm: 2,
+      digest: `0x${"33".repeat(32)}` as Hex,
+      canonicalizationId: `0x${"44".repeat(32)}` as Hex,
+    },
+    effectiveAt: 1795353444n,
+    cid: `0x01551220${"55".repeat(32)}` as Hex,
+    arweaveId: Z,
+    label: `A document title of about forty bytes ${i}`,
+    expectedVersion: 0,
+  }));
+
+const cheap: Measure = async (_p, c) => ({ ok: true, gasUsed: BigInt(c.actions.length) * 100_000n });
+
+describe("calldata limits", () => {
+  it("fits about 15 Museum-shaped records in 10 KiB, the Desktop forwarding cap", () => {
+    const recs = records(100);
+    const n = maxRecordsWithin(1, recs, 0, DESKTOP_FORWARDED_SENDER);
+    expect(n).toBeGreaterThanOrEqual(13);
+    expect(n).toBeLessThanOrEqual(18);
+    expect(
+      size(encodeAction({ kind: "publish", releaseId: 1, records: recs.slice(0, n) })),
+    ).toBeLessThanOrEqual(10 * 1024);
+    expect(
+      size(encodeAction({ kind: "publish", releaseId: 1, records: recs.slice(0, n + 1) })),
+    ).toBeGreaterThan(10 * 1024);
+  });
+
+  it("caps a standard sender at 100 records per call", () => {
+    expect(maxRecordsWithin(1, records(150), 0, STANDARD_SENDER)).toBe(100);
+  });
+
+  it("splits a 45-record release into calls the forwarded wallet can carry", async () => {
+    const txs = await planRelease(
+      {
+        target: { kind: "existing", releaseId: 3, recordsSoFar: 0 },
+        records: records(45),
+        seal: true,
+        budget: 50_000_000n,
+        sender: "key",
+        limits: DESKTOP_FORWARDED_SENDER,
+      },
+      cheap,
+    );
+    const publishes = txs.filter((t) => t.actions[0]!.kind === "publish");
+    expect(publishes.length).toBeGreaterThanOrEqual(3);
+    expect(publishes.length).toBeLessThanOrEqual(4);
+    for (const t of publishes) expect(size(encodeAction(t.actions[0]!))).toBeLessThanOrEqual(10 * 1024);
+    expect(txs.at(-1)!.actions[0]).toEqual({ kind: "sealRelease", releaseId: 3, expectedRecordCount: 45 });
+  });
+});
+
+const publishOne = { kind: "publish" as const, releaseId: 3, records: records(1) };
+const sealOne = { kind: "sealRelease" as const, releaseId: 3, expectedRecordCount: 1 };
+const plan = (capability = STANDARD_SENDER): PublishPlan => ({
+  chainId: 11155111,
+  registry: REG,
+  from: FROM,
+  releaseId: 3,
+  block: 1n,
+  gasLimit: 30_000_000n,
+  capability,
+  txs: [publishOne, sealOne].map((action, index) => ({
+    index,
+    to: REG,
+    data: encodeAction(action),
+    value: 0n,
+    action,
+    description: "anything",
+    records: 0,
+    simulatedGasUsed: 45_000n,
+  })),
+});
+
+const header = {
+  manifestCid: `0x01551220${"11".repeat(32)}` as Hex,
+  manifestHash: {
+    algorithm: 1,
+    digest: `0x${"22".repeat(32)}` as Hex,
+    canonicalizationId: `0x${"33".repeat(32)}` as Hex,
+  },
+  rootCid: "0x" as Hex,
+  arweaveId: `0x${"00".repeat(32)}` as Hex,
+  sourceCommit: `0x${"00".repeat(20)}` as Hex,
+  label: "x".repeat(16),
+};
+const opening = (): PublishPlan => {
+  const p = plan();
+  const open = { kind: "openRelease" as const, header };
+  p.txs = [open, publishOne, sealOne].map((action, index) => ({
+    ...p.txs[0]!,
+    index,
+    action,
+    data: encodeAction(action),
+  }));
+  return p;
+};
+
+// A ReleaseOpened log, as the registry at `address` emits it for release `id`.
+function releaseOpenedLog(id: number, address: Address = REG) {
+  const event = provenanceRegistryAbi.find((x) => x.type === "event" && x.name === "ReleaseOpened")!;
+  const topics = encodeEventTopics({
+    abi: provenanceRegistryAbi,
+    eventName: "ReleaseOpened",
+    args: { releaseId: id, openedBy: FROM },
+  });
+  const data = encodeAbiParameters(
+    (event as unknown as { inputs: readonly { indexed?: boolean }[] }).inputs.filter(
+      (i) => !i.indexed,
+    ) as never,
+    [1, header, 1n] as never,
+  );
+  return {
+    address,
+    topics,
+    data,
+    blockHash: null,
+    blockNumber: null,
+    logIndex: null,
+    transactionHash: null,
+    transactionIndex: null,
+    removed: false,
+  };
+}
+
+function mockProvider(
+  opts: { chainId?: number; revert?: boolean; logs?: unknown[]; receiptFails?: boolean } = {},
+) {
+  const calls: { method: string; params?: unknown }[] = [];
+  let polls = 0;
+  return {
+    calls,
+    provider: {
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        calls.push(a);
+        switch (a.method) {
+          case "eth_chainId":
+            return `0x${(opts.chainId ?? 11155111).toString(16)}`;
+          case "eth_estimateGas":
+            return "0x2faf080";
+          case "eth_sendTransaction":
+            return `0x${"ab".repeat(32)}`;
+          case "eth_getTransactionReceipt":
+            if (opts.receiptFails) throw new Error("connection reset");
+            return polls++ % 2 === 0 ? null : { status: opts.revert ? "0x0" : "0x1", logs: opts.logs ?? [] };
+          default:
+            throw new Error(a.method);
+        }
+      },
+    },
+  };
+}
+
+describe("senders", () => {
+  it("estimates gas before each send for a wallet that takes gas fields, uncapped", async () => {
+    const m = mockProvider();
+    const { hashes } = await sendPlan(plan(), eip1193Sender(m.provider, STANDARD_SENDER, 1));
+    expect(hashes).toHaveLength(2);
+    const sends = m.calls.filter((c) => c.method === "eth_sendTransaction");
+    expect(sends).toHaveLength(2);
+    expect((sends[0]!.params as { gas: string }[])[0]!.gas).toBe("0x2faf080");
+    expect(m.calls.map((c) => c.method).indexOf("eth_estimateGas")).toBeLessThan(
+      m.calls.map((c) => c.method).indexOf("eth_sendTransaction"),
+    );
+  });
+
+  it("sends no gas field through Desktop forwarding", async () => {
+    const m = mockProvider();
+    await sendPlan(plan(DESKTOP_FORWARDED_SENDER), eip1193Sender(m.provider, DESKTOP_FORWARDED_SENDER, 1));
+    expect(m.calls.some((c) => c.method === "eth_estimateGas")).toBe(false);
+    const sent = (m.calls.find((c) => c.method === "eth_sendTransaction")!.params as object[])[0];
+    expect(sent).not.toHaveProperty("gas");
+    expect(sent).toMatchObject({ from: FROM, to: REG, value: "0x0" });
+  });
+
+  it("stops at a reverted transaction and on the wrong chain", async () => {
+    await expect(
+      sendPlan(plan(), eip1193Sender(mockProvider({ revert: true }).provider, STANDARD_SENDER, 1)),
+    ).rejects.toThrow(/reverted/);
+    await expect(
+      sendPlan(plan(), eip1193Sender(mockProvider({ chainId: 1 }).provider, STANDARD_SENDER, 1)),
+    ).rejects.toThrow(/chain 1/);
+  });
+
+  it("checks each transaction's own calldata against the sender's limits", async () => {
+    // A plan made for any sender is sent when every transaction fits this sender.
+    await expect(
+      sendPlan(plan(STANDARD_SENDER), collectingSender(DESKTOP_FORWARDED_SENDER)),
+    ).resolves.toMatchObject({ hashes: [undefined, undefined] });
+    const big = opening();
+    const open = { kind: "openRelease" as const, header: { ...header, label: "x".repeat(128) } };
+    big.txs[0] = { ...big.txs[0]!, action: open, data: encodeAction(open) };
+    const tiny = { ...DESKTOP_FORWARDED_SENDER, maxOpenReleaseBytes: 100 };
+    await expect(sendPlan(big, collectingSender(tiny))).rejects.toThrow(
+      /openRelease is \d+ bytes.*Plan again/,
+    );
+  });
+
+  it("refuses a transaction whose calldata is not its action's encoding", async () => {
+    const p = plan();
+    p.txs[1] = { ...p.txs[1]!, data: "0xdeadbeef" };
+    const s = collectingSender();
+    await expect(sendPlan(p, s)).rejects.toThrow(/not the encoding of its action/);
+    expect(s.collected).toHaveLength(0);
+  });
+
+  it("exports calldata and gas per transaction for a script", async () => {
+    const s = collectingSender();
+    await sendPlan(plan(), s);
+    expect(s.collected).toHaveLength(2);
+    const out = exportForScript(plan());
+    expect(out.transactions[1]).toMatchObject({ index: 1, to: REG, value: "0", simulatedGasUsed: "45000" });
+    expect(JSON.parse(JSON.stringify(out)).gasLimit).toBe("30000000");
+  });
+});
+
+describe("validatePublishPlan", () => {
+  it("refuses a transaction to another address, before any send", async () => {
+    const p = plan();
+    p.txs[1] = { ...p.txs[1]!, to: "0x000000000000000000000000000000000000dEaD" };
+    const s = collectingSender();
+    await expect(sendPlan(p, s)).rejects.toThrow(/not the plan's registry/);
+    expect(s.collected).toHaveLength(0);
+  });
+
+  it("refuses a governance call in a publish plan", () => {
+    const p = plan();
+    const grant = { kind: "setPublisher" as const, publisher: FROM, authorized: true };
+    p.txs[0] = { ...p.txs[0]!, action: grant as never, data: encodeAction(grant) };
+    expect(() => validatePublishPlan(p)).toThrow(/openRelease, publish and sealRelease only/);
+  });
+
+  it("refuses a release out of order or for another release", () => {
+    const swapped = plan();
+    swapped.txs = [swapped.txs[1]!, swapped.txs[0]!].map((t, index) => ({ ...t, index }));
+    expect(() => validatePublishPlan(swapped)).toThrow(/only the last transaction may/);
+    const other = plan();
+    const elsewhere = { ...publishOne, releaseId: 4 };
+    other.txs[0] = { ...other.txs[0]!, action: elsewhere, data: encodeAction(elsewhere) };
+    expect(() => validatePublishPlan(other)).toThrow(/for release 4; the plan is for release 3/);
+  });
+
+  it("derives what a screen shows from the actions", () => {
+    const v = validatePublishPlan(plan());
+    expect(v.txs.map((t) => [t.description, t.records])).toEqual([
+      ["Publish 1 record to release 3", 1],
+      ["Seal release 3 with 1 records", 0],
+    ]);
+    expect(Object.isFrozen(v.txs[0]!.action)).toBe(true);
+  });
+
+  it("sends the validated copy, whatever the caller changes while sending", async () => {
+    const p = plan();
+    const original = p.txs[1]!.data;
+    const sent: Hex[] = [];
+    const sender: PublishSender = {
+      capability: STANDARD_SENDER,
+      sendsNothing: true,
+      async send(tx) {
+        sent.push(tx.data);
+        p.txs[1] = { ...p.txs[1]!, data: "0xdeadbeef", to: FROM };
+        return undefined;
+      },
+    };
+    await sendPlan(p, sender);
+    expect(sent[1]).toBe(original);
+  });
+});
+
+describe("sendPlan when it opens a release", () => {
+  it("reads the opened release's ID from the receipt", async () => {
+    const m = mockProvider({ logs: [releaseOpenedLog(3)] });
+    const r = await sendPlan(opening(), eip1193Sender(m.provider, STANDARD_SENDER, 1));
+    expect(r.releaseId).toBe(3);
+    expect(r.steps).toHaveLength(3);
+  });
+
+  it("stops before any publish when the registry opened another release", async () => {
+    const m = mockProvider({ logs: [releaseOpenedLog(9)] });
+    const err = (await sendPlan(opening(), eip1193Sender(m.provider, STANDARD_SENDER, 1)).catch(
+      (e: unknown) => e,
+    )) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err.releaseId).toBe(9);
+    expect(err.steps).toHaveLength(1);
+    expect(err.message).toMatch(/opened release 9, not 3/);
+    expect(m.calls.filter((c) => c.method === "eth_sendTransaction")).toHaveLength(1);
+  });
+
+  it("ignores a ReleaseOpened event from another contract", async () => {
+    const m = mockProvider({ logs: [releaseOpenedLog(3, FROM)] });
+    await expect(sendPlan(opening(), eip1193Sender(m.provider, STANDARD_SENDER, 1))).rejects.toThrow(
+      /no ReleaseOpened event from/,
+    );
+  });
+
+  it("needs a way to read the opener's receipt before it sends anything", async () => {
+    const sender: PublishSender = {
+      capability: STANDARD_SENDER,
+      send: async () => `0x${"ab".repeat(32)}`,
+    };
+    await expect(sendPlan(opening(), sender)).rejects.toThrow(/pass `client`/);
+  });
+
+  it("reads the opener's receipt through `client` for a sender without logs, and keeps the hash when that fails", async () => {
+    const hash = `0x${"ab".repeat(32)}` as Hex;
+    const sender: PublishSender = { capability: STANDARD_SENDER, send: async () => hash };
+    const good = { getTransactionReceipt: async () => ({ logs: [releaseOpenedLog(3)] }) } as never;
+    await expect(sendPlan(opening(), sender, { client: good })).resolves.toMatchObject({ releaseId: 3 });
+    const failing = {
+      getTransactionReceipt: async () => {
+        throw new Error("rate limited");
+      },
+    } as never;
+    const err = (await sendPlan(opening(), sender, { client: failing }).catch(
+      (e: unknown) => e,
+    )) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash, failedIndex: 0, releaseId: 3 });
+    expect(err.steps).toHaveLength(1);
+    expect(err.message).toMatch(/reading its receipt failed: rate limited/);
+  });
+
+  it("keeps the hash and the mined steps when a receipt cannot be read", async () => {
+    const m = mockProvider({ receiptFails: true });
+    const err = (await sendPlan(plan(), eip1193Sender(m.provider, STANDARD_SENDER, 1)).catch(
+      (e: unknown) => e,
+    )) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err.hash).toBe(`0x${"ab".repeat(32)}`);
+    expect(err.failedIndex).toBe(0);
+    expect(err.message).toMatch(/reading its receipt failed: connection reset/);
+  });
+});
+
+describe("readSenderCapability", () => {
+  const wallet = (answer: unknown) => ({
+    request: async ({ method }: { method: string }) => {
+      if (method !== "wallet_getCapabilities") throw new Error(method);
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+  });
+
+  it("reads Desktop forwarding's calldata cap", async () => {
+    const cap = await readSenderCapability(
+      wallet({ "0xaa36a7": { desktopForwarding: { maxTransactionDataBytes: 8192 } } }),
+      11155111,
+    );
+    expect(cap).toMatchObject({ maxCalldataBytes: 8192, maxRecordsPerCall: 20, setsGas: false });
+  });
+
+  it("treats any other wallet as a standard sender", async () => {
+    expect(await readSenderCapability(wallet({}), 11155111)).toEqual(STANDARD_SENDER);
+    expect(
+      await readSenderCapability(
+        wallet({ "0x1": { desktopForwarding: { maxTransactionDataBytes: 10240 } } }),
+        11155111,
+      ),
+    ).toEqual(STANDARD_SENDER);
+    expect(await readSenderCapability(wallet(new Error("unsupported")), 11155111)).toEqual(STANDARD_SENDER);
+  });
+
+  it("caps a forwarded publish call at 20 records when a larger cap is reported", async () => {
+    const cap = await readSenderCapability(
+      wallet({ "0xaa36a7": { desktopForwarding: { maxTransactionDataBytes: 64 * 1024 } } }),
+      11155111,
+    );
+    expect(cap.maxCalldataBytes).toBe(64 * 1024);
+    expect(maxRecordsWithin(1, records(30), 0, cap)).toBe(20);
+  });
+});

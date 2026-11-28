@@ -1,0 +1,25 @@
+{
+  "description": "The profile's number rule (docs/core.md, Numbers): a payload number is an integer token within plus or minus 2^53 - 1, written without a fraction or an exponent. Each case is a JSON number token as it appears in a document. valid says whether a payload containing it conforms; canonical is its RFC 8785 serialization when it does. profile/tools/check.py and the TypeScript package both check these cases.",
+  "cases": [
+    {"token": "0", "valid": true, "canonical": "0"},
+    {"token": "-0", "valid": true, "canonical": "0"},
+    {"token": "1", "valid": true, "canonical": "1"},
+    {"token": "-1", "valid": true, "canonical": "-1"},
+    {"token": "9007199254740990", "valid": true, "canonical": "9007199254740990"},
+    {"token": "9007199254740991", "valid": true, "canonical": "9007199254740991"},
+    {"token": "9007199254740992", "valid": false},
+    {"token": "9007199254740993", "valid": false},
+    {"token": "-9007199254740990", "valid": true, "canonical": "-9007199254740990"},
+    {"token": "-9007199254740991", "valid": true, "canonical": "-9007199254740991"},
+    {"token": "-9007199254740992", "valid": false},
+    {"token": "-9007199254740993", "valid": false},
+    {"token": "18446744073709551615", "valid": false},
+    {"token": "1.0", "valid": false},
+    {"token": "1.5", "valid": false},
+    {"token": "1e3", "valid": false},
+    {"token": "1E3", "valid": false},
+    {"token": "1e+3", "valid": false},
+    {"token": "1e-3", "valid": false},
+    {"token": "9007199254740991e0", "valid": false}
+  ]
+}

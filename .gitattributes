@@ -1,0 +1,7 @@
+* text=auto eol=lf
+# Byte-exact data: hashes and pins cover these bytes.
+src/abi/*.json -text
+test/fixtures/** -text
+e2e/fixtures/** -text
+examples/** -text
+*.png binary

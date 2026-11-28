@@ -1,0 +1,27 @@
+name: Bug
+description: The package, the profile checker, a vector or a page does not do what the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: A vulnerability goes to private reporting, never here. SECURITY.md explains how.
+  - type: input
+    id: where
+    attributes:
+      label: Function, file or page
+      description: The exported function, or the file and line, for example src/verify.ts:190.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the docs say
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+      description: Steps or a failing test, the commit you used, and the network if a registry is involved.
+    validations:
+      required: true

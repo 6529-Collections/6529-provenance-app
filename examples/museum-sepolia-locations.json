@@ -1,0 +1,1800 @@
+{
+  "description": "Where the 6529 Network Museum's records and Markdown documents are at Museum commit 92966f2, for the Sepolia Museum catalog registry 0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850. JSON records are wrapped in an envelope; the hashed value is under /payload.",
+  "base": "https://raw.githubusercontent.com/6529-Collections/6529networkmuseum/92966f2836ebf2af06edfe0fe2cff25041307c92/",
+  "entries": {
+    "0x0021790ab8a4616b29dbd993aadb1b5cf810435437168f75386b8449b8415633": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/dossiers/title-rights-and-accession-review.md",
+    "0x0024f3f9faeb210ad445854e3f7cb452706e71db08289719228d10d663c83c9b": "records/institutional-practice/profiles/rhizome-new-museum.md",
+    "0x0166361ba2f07369c6d91fccfe3d26d15c4ac110eb645c7b6d0b54b6aad24924": {
+      "url": "records/relations/6529NM-REL-0124.json",
+      "pointer": "/payload"
+    },
+    "0x017f77d543d8156992568fff92c51df81256ea484dc7bdb3d6c47902039f3c13": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/artists/david-seymour.md",
+    "0x01a19385f2634ae963214e8db63354e669cca3c25c62c30c624c07fdc4f29270": {
+      "url": "records/entities/6529NM-MED-0029.json",
+      "pointer": "/payload"
+    },
+    "0x01ce3a54be9d85ea3cd7f914a56b38d56b5cd0dfca80aa5fa945b289de49b7a9": {
+      "url": "records/relations/6529NM-REL-0053.json",
+      "pointer": "/payload"
+    },
+    "0x01d0f8393f9a5a96e227b9e0af61e2859b89b49b53f961abe25901e844cb7482": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.03.json",
+      "pointer": "/payload"
+    },
+    "0x01fbc587989efbcca0ccf05ce5c64d7e3a41c1b910d824a41155b466c9db9915": {
+      "url": "records/entities/6529NM-AGT-0004.json",
+      "pointer": "/payload"
+    },
+    "0x020108c1fc7acecf4ace0e22f4e5d928d0a2eaed625b3a80ac45eeeec5e992a9": {
+      "url": "records/relations/6529NM-REL-0146.json",
+      "pointer": "/payload"
+    },
+    "0x0216c3aecd38ccf3360498cc95c248139b17af5c8aadc3b94584227ef1c350b5": {
+      "url": "records/relations/6529NM-REL-0165.json",
+      "pointer": "/payload"
+    },
+    "0x0220dc8775b2347e91d659c9a7b72fcadc2226438c3e9a32b427b6b004dbe5b5": "docs/curatorial-publication-standard.md",
+    "0x023fe77fe1bee9368e6240cd62e887323d3b7ae0e1bae61aa752da7ab14ee47b": "records/accessions/6529NM.2026.002/public/6529NM.2026.002.01.md",
+    "0x025bf9a8297a3eb49431671fcb1e072ac4fb657799ef84df260bec774f0c6759": {
+      "url": "records/relations/6529NM-REL-0235.json",
+      "pointer": "/payload"
+    },
+    "0x0280afd7bf7a15e66d224c3a3510fadaf5414f56de4aed93e9af40db06cfa9cc": {
+      "url": "records/relations/6529NM-REL-0098.json",
+      "pointer": "/payload"
+    },
+    "0x02addf77af16f7c3f8a1b77ea89ddbfdb594d858cb613e0343ce69a9769f7ddc": {
+      "url": "records/accessions/6529NM.2026.001/accession-certificate.json",
+      "pointer": "/payload"
+    },
+    "0x04353a821fe28b6e5150b4d5d30a90536a951577857b6133047e391597297155": {
+      "url": "records/entities/6529NM-W-0021.json",
+      "pointer": "/payload"
+    },
+    "0x0453426b757deee27e087b3a50d4c438e53130fbefebdc51ee5940b007195f21": {
+      "url": "records/entities/6529NM-ART-0022.json",
+      "pointer": "/payload"
+    },
+    "0x047257acca5d297d6ab65cd6b51dd235a3de669843d80bd7343ee69fd12b5d73": {
+      "url": "records/relations/6529NM-REL-0126.json",
+      "pointer": "/payload"
+    },
+    "0x0573ffd5bfa03c73f6c5328c40631672b3c005fc8c769ad2f36e165765836278": "records/accessions/6529NM.2026.001/public/title-rights-and-accession-review.md",
+    "0x0598b214722c39d064426ba26aa10f6ee6d2575f43ee683beb178da68831c8bc": {
+      "url": "records/entities/6529NM-W-0001.json",
+      "pointer": "/payload"
+    },
+    "0x05d469bd633ae89c082016cbc0a52e7cca90234f210354f76c9d4ca10682c215": {
+      "url": "records/relations/6529NM-REL-0233.json",
+      "pointer": "/payload"
+    },
+    "0x0637a3718c6dca4b2ede04de92d9bce3b6480a5f21e15b58efb5d19c181ce698": "docs/data-architecture/casey-reas-implementation.md",
+    "0x0679a9f71875989903709f480411689c766d828a03eee568fd74007b7ab246ce": {
+      "url": "records/relations/6529NM-REL-0008.json",
+      "pointer": "/payload"
+    },
+    "0x07a16e7e57618050bc11b5a0cfb8207af1c781464dea653f3c6ad4ba45e1ca36": "records/programs/6529NM-AP-01/public/accessibility-review-2026-08-11.md",
+    "0x081f019d0d9bb7474de6a2d79fbdc4fa02db5bd24b978cb22c76f38e215ef0f4": "records/programs/6529NM-AP-01/public/works/nowhere-to-esc.md",
+    "0x0aa9eb8ccd8636755b531cd4963abff6894583625652d46a67a4ddda127ed9fd": {
+      "url": "records/entities/6529NM-AGT-0007.json",
+      "pointer": "/payload"
+    },
+    "0x0bd719f1f834689186634225d90cbac9749afc0058337246f66fb10e252a485a": "records/programs/6529NM-AP-01/public/works/rusted.md",
+    "0x0bece8cc2275398bdd20564827f8c0694d0df6e8c70544eb3b058ef433dc6837": {
+      "url": "records/relations/6529NM-REL-0097.json",
+      "pointer": "/payload"
+    },
+    "0x0dd7f97bc2c9913897135093d87cd86edadc57ca3078c28466118636c0359f92": {
+      "url": "records/entities/6529NM-W-0022.json",
+      "pointer": "/payload"
+    },
+    "0x0de5d80aa273c1abf3e119831280da0df30e11f47ab409405b3602b80cb034f7": {
+      "url": "records/entities/6529NM-AGT-0022.json",
+      "pointer": "/payload"
+    },
+    "0x0dff401ee1702fd2a6b9253af2c7ff4d9b94bbb88ce935a18f9d26eeaa77af48": {
+      "url": "records/relations/6529NM-REL-0115.json",
+      "pointer": "/payload"
+    },
+    "0x0e320e761ee1a92edef182340255cf8f60b9fbe42994476bea77ce40e46ec62e": {
+      "url": "records/relations/6529NM-REL-0041.json",
+      "pointer": "/payload"
+    },
+    "0x0f40b02301b1a6d766ce4ce1c857bd3798ec4c030f17a9e61ae561e77be4949d": {
+      "url": "records/entities/6529NM-MED-0020.json",
+      "pointer": "/payload"
+    },
+    "0x0f73a4346c972f8f4511487528b78f3922a57853a3328e43407d9e6415064278": {
+      "url": "records/entities/6529NM-ART-0010.json",
+      "pointer": "/payload"
+    },
+    "0x0fbc3060853339d19244113cfca88deab90c520eb38489cdc55ecf03bae38609": {
+      "url": "records/relations/6529NM-REL-0028.json",
+      "pointer": "/payload"
+    },
+    "0x10b55dcf8a9158859a06289f2850b8ede0b8c0247d8dc4dbca63009fc4e07ed3": {
+      "url": "records/relations/6529NM-REL-0221.json",
+      "pointer": "/payload"
+    },
+    "0x1127b4647166a121b965bf61ab407497e72750c801299e7df28211964ab9203f": {
+      "url": "records/entities/6529NM-PRJ-0002.json",
+      "pointer": "/payload"
+    },
+    "0x1144e891633be70f0be45aad32d129be61477e23c37bd3ae5c7142450f6acdeb": {
+      "url": "records/relations/6529NM-REL-0029.json",
+      "pointer": "/payload"
+    },
+    "0x117821e232dce6e853e638ec5eafe6134366f2dd92b27eddbd44f02c28018688": {
+      "url": "records/entities/6529NM-AGT-0011.json",
+      "pointer": "/payload"
+    },
+    "0x117858bb57803958c2fcf6bdbb3aa276aca965b38e0b4f8b70485dc92c859885": {
+      "url": "records/entities/6529NM-AGT-0015.json",
+      "pointer": "/payload"
+    },
+    "0x11991bcc2c5b5f3f8c146ca4d6bf1c377e5ad78d90bd09df8b5283ec3b0f513a": "records/institutional-practice/profiles/tate.md",
+    "0x120347f8781cc81087b0910796173070530846e0e29cdacc5211fc2ba1fe06d9": {
+      "url": "records/relations/6529NM-REL-0089.json",
+      "pointer": "/payload"
+    },
+    "0x12ae176f6639d1d6b361356b24273f87870b7439ee5e35be3d9d5c82364c4d44": {
+      "url": "records/relations/6529NM-REL-0094.json",
+      "pointer": "/payload"
+    },
+    "0x12e061b846d0b8a208ac0b9398a4b3f5dd3eb052dccff4cc6696aeb9e142130f": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.01.md",
+    "0x13380f920507ca6c2a29da2ee08bb1714067b935d503b80f954fcc68c0749afc": "docs/public-museum-experience-standard.md",
+    "0x13fd55523646a61a6f25f638558525c6800027c9fc895f34d97bc67f2abfcec4": {
+      "url": "records/relations/6529NM-REL-0110.json",
+      "pointer": "/payload"
+    },
+    "0x146d4b6b54b1d4945ef3fa31c43959dd3ad2e538456ad16dc4cf61e5ce17f4f7": {
+      "url": "records/relations/6529NM-REL-0086.json",
+      "pointer": "/payload"
+    },
+    "0x1475cbf7224037688f8b2dcf89330f39a04ed5e51fa3449600de68d7591a3c94": {
+      "url": "records/relations/6529NM-REL-0111.json",
+      "pointer": "/payload"
+    },
+    "0x151dd7a1e0f4c4cc7a45f6583f266a9f653db5754e9711997ee1fa0e12a9801f": {
+      "url": "records/entities/6529NM-ART-0023.json",
+      "pointer": "/payload"
+    },
+    "0x15f5a6982e78ab3866e67a8b7f5b8a22fd1baa73e27f897acd5ffe1151a50225": {
+      "url": "records/relations/6529NM-REL-0214.json",
+      "pointer": "/payload"
+    },
+    "0x16358b035094f282b0f702fe68272134237f44b22066a452c8407ce3165a3594": {
+      "url": "records/entities/6529NM-ART-0008.json",
+      "pointer": "/payload"
+    },
+    "0x16555b63ff363ee0ecae1c2e764b649bd062d5e808d18f2a1b25873009a5afd6": {
+      "url": "records/relations/6529NM-REL-0040.json",
+      "pointer": "/payload"
+    },
+    "0x1662cc742111516f6b605265c6cb1adc3b85c4ddff20de68eed7225b73298bf1": {
+      "url": "records/relations/6529NM-REL-0065.json",
+      "pointer": "/payload"
+    },
+    "0x16bc03f404307d1ef9c2eb045f3e7b6b59eb795d66c5f650315a79a0cbdb50f8": "records/accessions/6529NM.2026.001/public/projects/century.md",
+    "0x16cbed042f13d80343c68047f12e43504cef445ab695afd3ce90a8e2c59aa6af": {
+      "url": "records/relations/6529NM-REL-0018.json",
+      "pointer": "/payload"
+    },
+    "0x16d26dc56d0b1bdecba2f1250619ff170d1a9c1e762e59b03efa23d0ce4dbc1e": {
+      "url": "records/relations/6529NM-REL-0196.json",
+      "pointer": "/payload"
+    },
+    "0x17241e05670ad6cb9474cc729ec03a4763c733ea8c82b8ca4bc0ff7fec32b76c": {
+      "url": "records/entities/6529NM-RP-0001.json",
+      "pointer": "/payload"
+    },
+    "0x1729713cf275a20306f01535509716517de75cde338358369f85848d42a7301d": {
+      "url": "records/relations/6529NM-REL-0034.json",
+      "pointer": "/payload"
+    },
+    "0x1758a4b27cd1e63ee6827bb460dc1892381fd62c7b3939411754e241fe7b1b8d": "records/accessions/6529NM.2026.003/public/martin-grasser-artist-practice.md",
+    "0x180c6840550423c8c7445e624695cc4186ed45ede0f61f2ed1f65076612083de": {
+      "url": "records/relations/6529NM-REL-0072.json",
+      "pointer": "/payload"
+    },
+    "0x183cb451ba0e74409a961e7056d4262820795dd5c0fcb6c5442f9a85227682eb": {
+      "url": "records/entities/6529NM-PRJ-0003.json",
+      "pointer": "/payload"
+    },
+    "0x198af9b0d79e2493882129f5d0fc1615350cae12fa8c8d601a7a026870a24e97": "records/accessions/6529NM.2026.002/public/technical-and-condition-review.md",
+    "0x19e7c6082a69ffeb5312172892981ae2f439b77635e3811dbf7d277acfa3e7d0": {
+      "url": "records/entities/6529NM-MED-0048.json",
+      "pointer": "/payload"
+    },
+    "0x1a05624d8b515cf5c5af06f4efab1f3eade57f194ff56fd08e0099a34c47824a": {
+      "url": "records/accessions/6529NM.2026.003/accession-statement.json",
+      "pointer": "/payload"
+    },
+    "0x1a0809dfa2151e5edb7c7d95be51bc0f48b8b0df7d196d48a573712d8e92ce4a": {
+      "url": "records/entities/6529NM-W-0015.json",
+      "pointer": "/payload"
+    },
+    "0x1a8c81f14d7e2714b8aca3a116c82fdec682ee5c077d4cc8770d018f73b74178": {
+      "url": "records/entities/6529NM-W-0012.json",
+      "pointer": "/payload"
+    },
+    "0x1b07a79831f568883fdbe2e65269877de40655b5c3800f540cb711bc0e972371": {
+      "url": "records/relations/6529NM-REL-0112.json",
+      "pointer": "/payload"
+    },
+    "0x1bc59c4e2aec7f20fe947781742b9e3aaf7d1367bd212fda48849c9e75ae306f": {
+      "url": "records/entities/6529NM-ACC-ENT-0002.json",
+      "pointer": "/payload"
+    },
+    "0x1c14ffebff05d6f995d6a66e4edc035bd680a582e6e9abe88ef79766fa865416": "records/institutional-practice/profiles/hek-basel.md",
+    "0x1c81fb972aca2466e9cd2a1aff3c1f07e951da97b9f2292116d2677098abad04": {
+      "url": "records/entities/6529NM-W-0027.json",
+      "pointer": "/payload"
+    },
+    "0x1ca978c03412dc4bcb0fddd70c85d6cee0e2d6259fbc3ac032e3e8fe0e647e00": "records/programs/6529NM-AP-01/public/artists/intrepid.md",
+    "0x1d46fa5daa006262fdbf829ea3505ca494b8aa71cfbaf0c6249c5d9e169bab51": {
+      "url": "records/entities/6529NM-W-0008.json",
+      "pointer": "/payload"
+    },
+    "0x1d81af2860712430e4f7dde6ce83ada96e9b076a32039fe33bb64cdd72f37a50": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.05.json",
+      "pointer": "/payload"
+    },
+    "0x1d9c77e6a354fcb9d5f4a38ab7e92174e877397434144ad0e5b369597fb14abd": {
+      "url": "records/relations/6529NM-REL-0183.json",
+      "pointer": "/payload"
+    },
+    "0x1ea46415c049c09ff6a3812b496ac641361a9a64730a2ddb84ac6123528d2fd4": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.02.md",
+    "0x1ecf823f58fce25f00fe5d277ebb7cd0e85b43ab8d8736cee9e85e79d33ccff7": {
+      "url": "records/relations/6529NM-REL-0085.json",
+      "pointer": "/payload"
+    },
+    "0x1efc339c8dd6634ee705d5e6bdd57a9a28d73736b51db710d95345f43fd325aa": {
+      "url": "records/relations/6529NM-REL-0181.json",
+      "pointer": "/payload"
+    },
+    "0x1f3f2b2bd7525188accac390a26d3e211a80e48f427d9ba1229224bc7f44a801": "docs/data-architecture/caip-19.md",
+    "0x1fc935f28005da943750a100daf00d4b7e158f23b3dad63fe176af749a33792e": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/README.md",
+    "0x1ff3d700069d1c4c5adb141a2fc90548a6cbcbd727c72e9821644bc85d6754ef": "records/programs/6529NM-AP-01/public/sources-and-bibliography.md",
+    "0x201b6215d608d746897b8c508ce227bb9dabf295a727f951a4e13fabd1e30b51": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/dossiers/technical-and-condition-review.md",
+    "0x20bfc9c462cad25441c6c8a6873060756b31f2c27c0467301756ed1a756bb9cf": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.07.md",
+    "0x2160fe3c7a25ef100295be32a742cd626866ec12016a93028cb396799608dd14": "docs/data-architecture/premis.md",
+    "0x2179ef17997c137f789b271beba9fc4b95667054eea49aa1f2afa41b84eb017c": {
+      "url": "records/relations/6529NM-REL-0017.json",
+      "pointer": "/payload"
+    },
+    "0x219b84eacb8bea7cc191344425fdec15d1ff299b48e63962b3ccff18ba4596ad": "records/programs/6529NM-AP-01/public/works/dichotomy.md",
+    "0x21e04d7f6993fe4049a566f6034e25db5d8d6152eb91cc8cdfff8a6fb67e5db5": "records/institutional-practice/profiles/m-plus.md",
+    "0x22c390e63dca6452f4e32f18360e6aaeba829e429fbcb51fbebfbab11c80d335": {
+      "url": "records/relations/6529NM-REL-0239.json",
+      "pointer": "/payload"
+    },
+    "0x2381bf35955e2c4f0d939d38b8d7936e460c6c6e126d5d3f1425cc7e15322ce9": "records/accessions/6529NM.2026.003/public/accession-certificate.md",
+    "0x23d5539fbfb7f5cf3dcab1259904212458c29ed60ac7c332e5f68085e2ec61b2": {
+      "url": "records/relations/6529NM-REL-0131.json",
+      "pointer": "/payload"
+    },
+    "0x23faf486001661e00dac90d0e810a333f0ddb7e4d6f39ec1778a9a6ad33d69cc": {
+      "url": "records/relations/6529NM-REL-0147.json",
+      "pointer": "/payload"
+    },
+    "0x242218857356ffe55e7fb1db0929c6409a6971b039bf4f015e3e62781d875751": {
+      "url": "records/relations/6529NM-REL-0030.json",
+      "pointer": "/payload"
+    },
+    "0x246298689935103e52e54f4b1e759b2f65e5b93c0b5b27b0fa70631740f38e65": {
+      "url": "records/relations/6529NM-REL-0219.json",
+      "pointer": "/payload"
+    },
+    "0x24f24eee9ffd03d8984c2380dc026355db93e35005826fb11e7ab22e12e7cb52": "docs/programs/keys-and-gates.md",
+    "0x254ac44d71a4bd8365a83b26f65d09ce6301f37077692423506fda720621ea01": {
+      "url": "records/relations/6529NM-REL-0151.json",
+      "pointer": "/payload"
+    },
+    "0x25bfd33a5acd9c6b9a6dc131ccd51cff854a4ded062fdd52d7191f8d9edfe7cc": "records/programs/6529NM-AP-01/public/media-delivery-withdrawal-amendment-2026-08-09.md",
+    "0x261638a96d0fa40a2338aa73726f56ddb4c318974d10ac2e49661342081674a6": "docs/data-architecture/spectrum.md",
+    "0x26569dfa1dc41009b897c0473df17858ab76e272595157aeac92d5a62c2331b6": {
+      "url": "records/relations/6529NM-REL-0212.json",
+      "pointer": "/payload"
+    },
+    "0x26840239b5b925a1d195cd30347b0c462f3e1b4613717c3a6727f10a8ddaeb6b": {
+      "url": "records/entities/6529NM-MED-0016.json",
+      "pointer": "/payload"
+    },
+    "0x270ecfaa346d63d0e7ec65d78c2de8c27e1958e046543dd9c01c0f4e24dee05d": {
+      "url": "records/entities/6529NM-W-0009.json",
+      "pointer": "/payload"
+    },
+    "0x272a5c0aacd4615de56061217368d14c0f510f99c575ec0c75e7c3d9a281fdcd": {
+      "url": "records/relations/6529NM-REL-0190.json",
+      "pointer": "/payload"
+    },
+    "0x272fd6e11102ce6d30494e4bec88bccb18397569ae4b9f9903aa4f6fe8a3b532": {
+      "url": "records/relations/6529NM-REL-0061.json",
+      "pointer": "/payload"
+    },
+    "0x27fcbd6b410ccc7ec396197927d44343d75e607a183c65dc2e6f6856dc158a7f": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.04.json",
+      "pointer": "/payload"
+    },
+    "0x2807391fb7a2e469632c0ae74d961a3fedfdcde8bced7cac16db772c0e162c2e": "records/accessions/6529NM.2026.002/public/accession-certificate.md",
+    "0x286329f487bca16e131fc8f8aea6c9ead42f72c6b81db697e4044f948a52f96e": {
+      "url": "records/entities/6529NM-W-0007.json",
+      "pointer": "/payload"
+    },
+    "0x2985d35b9f52cbdf81087a5a84845b1e7aa8aad6662d804ee52f0a0ef169a513": {
+      "url": "records/relations/6529NM-REL-0054.json",
+      "pointer": "/payload"
+    },
+    "0x298dfd5187b8b9a789d734f755eb4eb5f9c5f769631886f708af39601c826852": "records/institutional-practice/profiles/mca-chicago.md",
+    "0x29ba262d6aa60436eadd2c826b0df693ed925b45dc49b92de0560aec9b3346f5": {
+      "url": "records/relations/6529NM-REL-0189.json",
+      "pointer": "/payload"
+    },
+    "0x29d159bc60fdeb41e3059e53f05cbadd556c81fbf0ef4388fed2fa97d26f6241": {
+      "url": "records/entities/6529NM-W-0011.json",
+      "pointer": "/payload"
+    },
+    "0x29f1da5e94f85aa010976c50429eaa399acf12fbf8f254ac5f6b4f9a02457c92": {
+      "url": "records/entities/6529NM-AGT-0013.json",
+      "pointer": "/payload"
+    },
+    "0x2a0ce5263bc0bb46fe9c5eeb91d633ea90cc1b075ba8e9564a3b4890b4a0672a": {
+      "url": "records/relations/6529NM-REL-0048.json",
+      "pointer": "/payload"
+    },
+    "0x2a82c789b081891bb85c91600493fa75c9dd20ec1df34a0f32e175bc9d98a641": {
+      "url": "records/relations/6529NM-REL-0045.json",
+      "pointer": "/payload"
+    },
+    "0x2a857e8c0ec4bd4da8a546bd6bb207b10df38772afaadbe154a53b6a56ff55db": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.07.json",
+      "pointer": "/payload"
+    },
+    "0x2b82993556d39977cc5def5681e28fd791fb675108429b5ff13886dc43ec6dd5": {
+      "url": "records/relations/6529NM-REL-0090.json",
+      "pointer": "/payload"
+    },
+    "0x2ba5b746321ba9798d0a58858ec23109be47d0960ab80c133f340df240eebece": "records/programs/6529NM-AP-01/public/works/fight-for-freedom.md",
+    "0x2bd76e8c16644b3b09ffd68f542515278457b65d62b1cdee826627bdf0deffea": {
+      "url": "records/relations/6529NM-REL-0203.json",
+      "pointer": "/payload"
+    },
+    "0x2c013cbcb8eaf38fed12bc35249f062a9bbf38a451bb4aa2295aac12252c7442": {
+      "url": "records/relations/6529NM-REL-0222.json",
+      "pointer": "/payload"
+    },
+    "0x2c6c25bf128a30aa45132c5f7a78d55be188ff1c1ab3a9b81746b8a9893102fb": {
+      "url": "records/entities/6529NM-ART-0007.json",
+      "pointer": "/payload"
+    },
+    "0x2c906fe7ef5b72ba1c116fc1a2d0a11f61bc905e3d5ed5a197f6f36ef384f45a": {
+      "url": "records/relations/6529NM-REL-0033.json",
+      "pointer": "/payload"
+    },
+    "0x2ce8e1892b734b4b60a21940163297afad9b937e31ae015c23929cee036e555b": {
+      "url": "records/entities/6529NM-AGT-0017.json",
+      "pointer": "/payload"
+    },
+    "0x2d4df5b80632544109db76fb0f29f21005c4e4e39edcb69edb720d2ebe724367": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/essays/conflict-at-its-edges.md",
+    "0x2d6c5de78fe8b60eea982d68dd0ee9884b92572d2957a7b092f99e32d9b16b7a": "records/programs/6529NM-AP-01/public/artists/gulyildiz.md",
+    "0x2e5df514582868757134de6c0098b3582d321e8355d4076f34542d13e122c4e7": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.07.json",
+      "pointer": "/payload"
+    },
+    "0x2ef340e6f1022be95a4f2e1c717a3702ff1877a19443c1ae0a91ca7b9b922ad9": "records/programs/6529NM-AP-01/public/works/sina-beizavi-in-brazil.md",
+    "0x2f763f1bc2110376801cbe190908059c76bea314c3950b7df103485197228097": {
+      "url": "records/relations/6529NM-REL-0197.json",
+      "pointer": "/payload"
+    },
+    "0x2f7db8edb5a5c2882add72134ba06cad08bc4d052b0644f96ed04818cc964bbc": {
+      "url": "records/relations/6529NM-REL-0013.json",
+      "pointer": "/payload"
+    },
+    "0x30026a146557cbf5f338332d900cf4e8762fbf2aff343c0d2eafbb375180920e": {
+      "url": "records/relations/6529NM-REL-0080.json",
+      "pointer": "/payload"
+    },
+    "0x3019e99a95b29fd09591dabf9b3ec1222488ca0cf1b53817830835b5f257d333": {
+      "url": "records/relations/6529NM-REL-0087.json",
+      "pointer": "/payload"
+    },
+    "0x304d67617f4fac5c3b3e44213b485ab24f00df16f296a66c30effe6b4c23c1ac": {
+      "url": "records/entities/6529NM-W-0010.json",
+      "pointer": "/payload"
+    },
+    "0x309faa2dabc3e5d5545bd2b5ecf5577edeb02b71fa9ddc3c56ef38419633d6fa": {
+      "url": "records/proposed-gifts/6529NM-PG-2026-002/wave-status-observation.json",
+      "pointer": "/payload"
+    },
+    "0x30ce49d181f49e66602bba3aade0abcff842c52753449b9cc857f85c0492240a": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.03.json",
+      "pointer": "/payload"
+    },
+    "0x30da2e58be0d99390df05d1ca600a4db8276942226754462c5c6f6018f1290f0": "records/accessions/6529NM.2026.002/public/gift-acceptance-authorization.md",
+    "0x3199d16a0b6211361abce3e637729b097997e20bd6180709e199beb2eb8933aa": {
+      "url": "records/relations/6529NM-REL-0047.json",
+      "pointer": "/payload"
+    },
+    "0x32864077b85e2635e27efc2ecf1a93e3c387964ea6f2b81a4b84b5b99a550c63": "records/institutional-practice/profiles/li-ma.md",
+    "0x32a35ea04dd28a1ddd39c7a08d73760a3485c4e1324151838e430aa8d3d28550": "records/institutional-practice/profiles/lacma.md",
+    "0x32c47ebfaf0053427f5b789af01d4da98f38bc73c41871f1abe387cbabc0da0c": {
+      "url": "records/relations/6529NM-REL-0227.json",
+      "pointer": "/payload"
+    },
+    "0x33717d7d2fae84927bad38d9f82d7ed6ca6ec7e464c20c43c1b03c9572d6c0e8": "records/institutional-practice/profiles/transmediale.md",
+    "0x33db0df1243f6e5c48072ba8f81d67dfa82270a9ca0e8a89b45e139ff39006ec": {
+      "url": "records/relations/6529NM-REL-0136.json",
+      "pointer": "/payload"
+    },
+    "0x3411301e612f061d8bde381b5758ea9c93a2e9de1de45ee72472a7ee4fe67ab7": "records/institutional-practice/profiles/whitney.md",
+    "0x34169a785e4616e8af0efcf4f906b0450b10fa712bd06a52defe1e6e846d46bf": "records/accessions/6529NM.2026.002/public/6529NM.2026.002.02.md",
+    "0x346aac58a4ec661ad56fe33990d4cf13db9f1401b1fe4bf22694228218f23a9a": "docs/onchain-transition.md",
+    "0x34d3b2288d1caa7ac2a9448671ad12ff3111eee8baa7ac0554b7e0cd87195a09": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.03.md",
+    "0x34e4473d121ff8b52a70d5c8c240d696285bddd7704bf31a710fb54864428456": {
+      "url": "records/entities/6529NM-W-0017.json",
+      "pointer": "/payload"
+    },
+    "0x34e8571991747e8219a5daae405297892a2c086757b717f4cf21576d04af99ae": {
+      "url": "records/relations/6529NM-REL-0187.json",
+      "pointer": "/payload"
+    },
+    "0x352029effa923cda1261aa1b392ace8385d968a112c15fd71ab07c18182eb858": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.01.json",
+      "pointer": "/payload"
+    },
+    "0x35356e69515ba7db3e22f2670dc832dfb470f637fef5941262e847daba658df8": {
+      "url": "records/relations/6529NM-REL-0210.json",
+      "pointer": "/payload"
+    },
+    "0x3593ec9bc618b86dd826b21fa035312a790d3b122a4173cf3ae9bb33993bc8e7": "records/accessions/6529NM.2026.003/public/gift-and-acquisition.md",
+    "0x35abb7071ae4d119d8b558a0c0882d2da150078857b91be79efa917ea2171969": "records/programs/6529NM-AP-01/public/works/no-access.md",
+    "0x36e069ccdfe6c2aa5e82935f5db53acfc18d16d18816cb8bc9f356e51dc3c13a": "records/accessions/6529NM.2026.002/public/6529NM.2026.002.05.md",
+    "0x3714542d8cde689bee234b9dde1c7a7974fb8430bf10425284e44a2fe284b99b": {
+      "url": "records/relations/6529NM-REL-0052.json",
+      "pointer": "/payload"
+    },
+    "0x38766110faabc3ddd035f79cbf6a003dfb511e5eb99e3dc4882fefedd1a41cd2": {
+      "url": "records/entities/6529NM-ART-0002.json",
+      "pointer": "/payload"
+    },
+    "0x39c88c8c574aa589de12081d0d1af1d0e0cb8b85b384edc5a6f7b2e5fb83d1a6": {
+      "url": "records/entities/6529NM-MED-0044.json",
+      "pointer": "/payload"
+    },
+    "0x39fb4201a5be63c3c4d27104625b7e82d1bff3254813d7c7bb6797e739469d3a": {
+      "url": "records/relations/6529NM-REL-0230.json",
+      "pointer": "/payload"
+    },
+    "0x3a143f7fac5772d4f7264e66c41a976e1081fb4301dcfa03f3a716221b72f3f6": {
+      "url": "records/relations/6529NM-REL-0117.json",
+      "pointer": "/payload"
+    },
+    "0x3a6d9ac14ba76a7b69ac0aee217165f63ed155da0efe246c57d73d23db97547b": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.06.md",
+    "0x3b42c8462557222d8273d5b05d76add947f02f1fde6479c98d427f7bf1aaa417": {
+      "url": "records/relations/6529NM-REL-0038.json",
+      "pointer": "/payload"
+    },
+    "0x3bad7eb5ea534ec5d42b3d7bcafdaa5e116adb61b27ce7d45f126941015e830d": {
+      "url": "records/entities/6529NM-PRJ-0005.json",
+      "pointer": "/payload"
+    },
+    "0x3bc8201bd46e8f9fc17894be5b856732dc83baf6680386a1e6e98c0c86f5034c": {
+      "url": "records/entities/6529NM-W-0013.json",
+      "pointer": "/payload"
+    },
+    "0x3bddd01dbb658fa775261cc0a70000e37c1429f8bd3544a1cffe765912540849": {
+      "url": "records/relations/6529NM-REL-0175.json",
+      "pointer": "/payload"
+    },
+    "0x3c054e6553e562d438004ba487a5acedd5182944eaecdae85d85e2a5cf9af928": "records/accessions/6529NM.2026.003/public/source-and-chronology.md",
+    "0x3c769d8c0b0182e5c85187d8d4a5f4595aae4f68f6d8754b155db59a69309d0b": {
+      "url": "records/relations/6529NM-REL-0096.json",
+      "pointer": "/payload"
+    },
+    "0x3d754d27f3db8c89a3f598b752815782c778de64536c17a8784034da5b9ff843": {
+      "url": "records/relations/6529NM-REL-0178.json",
+      "pointer": "/payload"
+    },
+    "0x3d89fa51397ef80e11d9b2fa6d7851e562433c562fe9766af79e9507bcf81b12": {
+      "url": "records/relations/6529NM-REL-0004.json",
+      "pointer": "/payload"
+    },
+    "0x3d98abbe173422533e1a9824b158fe55e60909ef785ccbdd02f9f1d61c41ad86": {
+      "url": "records/entities/6529NM-AGT-0003.json",
+      "pointer": "/payload"
+    },
+    "0x3dae3fb40864d44c1a703f700669736a6c01306affa325e65b9d625e34b98176": {
+      "url": "records/entities/6529NM-AGT-0009.json",
+      "pointer": "/payload"
+    },
+    "0x3dcbd53b4be7ec9436cbf01bf71ea68f865000505efebab1d6d0d970ace068cd": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/dossiers/public-presentation.md",
+    "0x3dcf695894bc3b10e2b6282ae11e7c6bce85df9f8b45344a4364ff40e12f3bf7": "records/programs/6529NM-AP-01/public/works/take-the-key.md",
+    "0x3e1cf33648ee888f40f68897b5db94d5e9a45a0522d027b41a8e3d142a0cb14f": {
+      "url": "records/relations/6529NM-REL-0168.json",
+      "pointer": "/payload"
+    },
+    "0x3e45361d573b1e9e967a9b6523c5fda9b14844010bcadc8e01fb34103d23e255": {
+      "url": "records/entities/6529NM-MED-0051.json",
+      "pointer": "/payload"
+    },
+    "0x3e5319a67aad148754c3598fd4743b53ce3bd7e5abe4ab2efbb6ffe002b0825d": {
+      "url": "records/relations/6529NM-REL-0020.json",
+      "pointer": "/payload"
+    },
+    "0x3e6b6d393f9e2a3d3531723aab9ecc2a98c3368d1647824d9c4c9b09329f4dfc": "records/accessions/6529NM.2026.001/public/technical-and-condition-review.md",
+    "0x3e89fa1301e75bd003d8cfe36eab2bd1b816a611c64bd8a9f2e53b60f5dea2cc": {
+      "url": "records/relations/6529NM-REL-0042.json",
+      "pointer": "/payload"
+    },
+    "0x3eb78f9f1ca01df0a26d21f10f9852d60bb71da6aa51cf16a5d94d5e13a79c12": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.06.json",
+      "pointer": "/payload"
+    },
+    "0x3f7fd8ec499312d9de2aa294a3575f486264ec9c21337c31f2d85505579dbb8f": {
+      "url": "records/entities/6529NM-MED-0045.json",
+      "pointer": "/payload"
+    },
+    "0x3fa2de93ebd56531c1bea0d9cd4495fc8404ee4fd702d9241775fac3c1db4388": "records/programs/6529NM-AP-01/public/works/no-key-only-light.md",
+    "0x3ff911ab112cedaa2a0fbc81f5a0fc23727a46b23c76e9ba81b68c820e584bca": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/works/02-larry-towell-145.md",
+    "0x40c2ec09b00164cb191ab249a4e017137da4872933b2eb79d5a2d0432b4984cf": {
+      "url": "records/relations/6529NM-REL-0095.json",
+      "pointer": "/payload"
+    },
+    "0x415c6d4e2d276250fb7683cf9de974c2f662dce492519c8c2e31838dc9c5bb42": {
+      "url": "records/entities/6529NM-CA-2026-001.json",
+      "pointer": "/payload"
+    },
+    "0x4185d31bd02d41f4f3e5f9d1b84e853396957f3a888285453bf068e55a5d66b1": "policies/donation-acceptance.md",
+    "0x4390436af0fac20712bcc3b08c41567f49c517ae6673a725786b01dc189f35b0": "records/programs/6529NM-AP-01/public/media-joins.md",
+    "0x4394fdf5fadc59a0ddc362f599d750207132d804a960ebe1ee31b4b3c8c30dcb": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/dossiers/media-plan.md",
+    "0x439dd88e634ec2a3b5956118c6ba2be1314926e0ae0f4393874a264da968513a": {
+      "url": "records/relations/6529NM-REL-0050.json",
+      "pointer": "/payload"
+    },
+    "0x446028e8b17a8eac3ca48f9608d5d49cc9d5eb5eefac2bf8c397a691e7b88188": "records/institutional-practice/profiles/dia.md",
+    "0x449b12b820b8f52bb29e89c4d6f0214456329b8aa8070b994007b1287b82cf83": {
+      "url": "records/relations/6529NM-REL-0182.json",
+      "pointer": "/payload"
+    },
+    "0x44bf85b276c628b5d16d1dbe5da9888f5638e280297b5ba744667767a3a09bc0": {
+      "url": "records/entities/6529NM-PRJ-0004.json",
+      "pointer": "/payload"
+    },
+    "0x4517fe7262accb864d64d2b479c8e6ff42af97ca8e3cb969c599e54ed93dc3a9": {
+      "url": "records/relations/6529NM-REL-0226.json",
+      "pointer": "/payload"
+    },
+    "0x4610bfefb475b9918d26fb8fa17f374764aa2caa8633b9a1f75852c412abd187": {
+      "url": "records/entities/6529NM-W-0003.json",
+      "pointer": "/payload"
+    },
+    "0x4697d34c44dc7faa796c9e2a0f5e6f56c2fecc8198cff0d4539780ea8453f1e3": {
+      "url": "records/entities/6529NM-MED-0022.json",
+      "pointer": "/payload"
+    },
+    "0x4787a86ff0338639ffbbbec198cb751dd315636944e40bbb471224cce300c27d": "records/institutional-practice/profiles/walker-art-center.md",
+    "0x479b58b70a137fcf5d7b29c6d72e6c66ecde3260f772a4b61c209f327001c534": {
+      "url": "records/relations/6529NM-REL-0198.json",
+      "pointer": "/payload"
+    },
+    "0x480cbfe08331f74bf869da6e970128a7eeee0e46b7f16c17a85dfff54d91cfb7": {
+      "url": "records/entities/6529NM-AGT-0001.json",
+      "pointer": "/payload"
+    },
+    "0x48643bc27adc652790fe18cc525f7b0339e1e97e1fc6215cdaf21f6224892f40": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.04.json",
+      "pointer": "/payload"
+    },
+    "0x48a32954ad64b535f7ee5583e54976660772f0db78c818418c0e70b69a647687": {
+      "url": "records/relations/6529NM-REL-0001.json",
+      "pointer": "/payload"
+    },
+    "0x48e2815dd5c00532795e15dd2f76e0ab7c462b60b0f88c009be8668155b8f990": "records/accessions/6529NM.2026.001/public/source-and-chronology-matrix.md",
+    "0x49b59a7e32390ac2df4dbb1d7179262cb59794c0ea44735b127201938b3cfc31": "records/programs/6529NM-AP-01/public/artists/priyanka.md",
+    "0x4a7eab83277054c936fc2a946cd8c0caabe87cefd14b22413a4096deea8759a7": "records/programs/6529NM-AP-01/public/artists/nasimghanizadeh.md",
+    "0x4b09ea97571c934f74ff8c6d39b11431d181f1132f7e27f83e2fefc7eab169f8": {
+      "url": "records/relations/6529NM-REL-0056.json",
+      "pointer": "/payload"
+    },
+    "0x4bf6c422156c70d9528b0aa3aab3c5142cdcdaf159e8ab603eecddb3664aba0e": "records/programs/6529NM-AP-01/public/artists/arsonic.md",
+    "0x4ce7efc2102f8efe716126325e0a617bc72c2b46b223b6ba4662da6dc9963739": {
+      "url": "records/relations/6529NM-REL-0082.json",
+      "pointer": "/payload"
+    },
+    "0x4d0a684ef0bc501d5b6388cdfaa1cabf4f02839f4b3d37fec3ba2ce3b54eb930": "records/accessions/6529NM.2026.002/public/curatorial-accession-review.md",
+    "0x4d27b107c36a9439d52fc47720718705fe38cc287ae878c9b58b100c1e6a08d9": {
+      "url": "records/relations/6529NM-REL-0174.json",
+      "pointer": "/payload"
+    },
+    "0x4e39ab5bcf36e2d03597aac4a9b598d00d0fa49191064f248f3f08a328477b21": {
+      "url": "records/relations/6529NM-REL-0137.json",
+      "pointer": "/payload"
+    },
+    "0x4ed352b2df80f1e31df8509a05acc67e3951de0803538adfd6cc0995b4491b65": {
+      "url": "records/relations/6529NM-REL-0229.json",
+      "pointer": "/payload"
+    },
+    "0x4f37cbf2ca4330a83a50231b2407bab878def6ee33660705f32d26c60faa43cb": {
+      "url": "records/relations/6529NM-REL-0225.json",
+      "pointer": "/payload"
+    },
+    "0x4f400933ac84f848ba205503d51448f445682f9207725fe566eb4a87e6c11bb6": {
+      "url": "records/relations/6529NM-REL-0019.json",
+      "pointer": "/payload"
+    },
+    "0x4f8483ed0e0c7481a214373983ba2f4b449232c20e1619d1c23c490c0f981dfc": "records/accessions/6529NM.2026.002/public/6529NM.2026.002.03.md",
+    "0x50bc6addbcb7caeb36a3086a45af3b70ffe26d2b326b9944a534d2b82077ed0d": {
+      "url": "records/relations/6529NM-REL-0127.json",
+      "pointer": "/payload"
+    },
+    "0x511e50ea3b9b4cfa5f2c45c308dc506738191f03ddbd51c478291a85e448f039": "records/accessions/6529NM.2026.001/public/projects/microimage-and-phototaxis.md",
+    "0x5162d69ac414c890f74513c6c2c5066b0f8cb9dc240fa7ea790852f25b40bfb8": {
+      "url": "records/entities/6529NM-W-0028.json",
+      "pointer": "/payload"
+    },
+    "0x51be03e457cc75bf92bce53511bbbe882d52e5ecb19e32c31da87b5758113ca0": {
+      "url": "records/entities/6529NM-MED-0001.json",
+      "pointer": "/payload"
+    },
+    "0x51d7a2ab9383a4c44adcf7f1e1c317a0ac6a7320f88ed34f7e49acfb7536837b": "records/institutional-practice/profiles/acmi.md",
+    "0x51f51109bff442771fa9f0a830e70e1af5d560702980fe03fc14a47fe9cf058f": {
+      "url": "records/relations/6529NM-REL-0132.json",
+      "pointer": "/payload"
+    },
+    "0x520cb0a56ece0f8452ff3f8109904c059df544b90b0eb2a45e7c5ce70c725d1f": {
+      "url": "records/relations/6529NM-REL-0169.json",
+      "pointer": "/payload"
+    },
+    "0x525b70818dbbaedd69f57823d0ee863b21afea656aea21149e243d119b996df0": "docs/data-architecture/lido.md",
+    "0x525f7f34edf93689be207d787cf8ed3b32cd335dcb3b3ebb34a262458a62132e": {
+      "url": "records/relations/6529NM-REL-0015.json",
+      "pointer": "/payload"
+    },
+    "0x52a3475376d5a1a285894b1004ec57744eed1fcbc9c02b37395a15d5088292ec": {
+      "url": "records/relations/6529NM-REL-0238.json",
+      "pointer": "/payload"
+    },
+    "0x52bf66d431e4ca8d2bc0a991a43ad7a855188cd83ccb85cafe913f81babb2ca3": {
+      "url": "records/entities/6529NM-MED-0047.json",
+      "pointer": "/payload"
+    },
+    "0x52d488376695f4f36961bbc3fb5a4f735bfa9cb6df3e161417e13eee5b64af48": {
+      "url": "records/entities/6529NM-ART-0009.json",
+      "pointer": "/payload"
+    },
+    "0x5381005c3035049fc1a53905185d898f3ac9aca1a8d8dff5ca24b039084ea0f9": {
+      "url": "records/entities/6529NM-MED-0015.json",
+      "pointer": "/payload"
+    },
+    "0x53b6c4ea06d9dc0f63ec9671b132d71e7a0659af060bd76d5c02fccb73864d5b": {
+      "url": "records/relations/6529NM-REL-0091.json",
+      "pointer": "/payload"
+    },
+    "0x54545bedd37157f8ea465fddd0db16ec7c3ee98ca3f947600de54e7bb8bb5152": {
+      "url": "records/relations/6529NM-REL-0193.json",
+      "pointer": "/payload"
+    },
+    "0x5461990f0aeea5ad748b807dee17a73f7d5f6f19ff541cf1408af6320f200baa": {
+      "url": "records/entities/6529NM-ART-0005.json",
+      "pointer": "/payload"
+    },
+    "0x547d8bfbba623fc3d9209fc6fc1ffe2357a182f1e7fcc547e67e22ecd96ea6d8": {
+      "url": "records/entities/6529NM-MED-0002.json",
+      "pointer": "/payload"
+    },
+    "0x5600f7844152e4b46eba8d49af8e291c1b9d03916ee70cc8f863228919c31cb8": {
+      "url": "records/relations/6529NM-REL-0145.json",
+      "pointer": "/payload"
+    },
+    "0x5687ebd5bc8cfd5242cee3239f3fa2d653b439b8be49a556caea18138106d3a5": {
+      "url": "records/entities/6529NM-MED-0028.json",
+      "pointer": "/payload"
+    },
+    "0x5697debb2a7a69c6a5f1dcd947ca4055ee7353bd9e4df65f8368636231711f6d": "records/institutional-practice/a-field-of-practice.md",
+    "0x570a9e5a7bfc9ee0c9b69cb70fb94c5dd9a0b1c880463ee0f6612597787ec14e": {
+      "url": "records/relations/6529NM-REL-0032.json",
+      "pointer": "/payload"
+    },
+    "0x570bb55be594e2ca23fea299187bb8a78c4e26296aee360aa6a596fc3eb364fb": {
+      "url": "records/relations/6529NM-REL-0101.json",
+      "pointer": "/payload"
+    },
+    "0x57868b25bf76d939266d9c632c7b9db29dd5a07b4f3d9a3f1725e6f130d250ad": "records/institutional-practice/profiles/getty.md",
+    "0x57b54d84f919f016ef01d96dd8efc3fb2e06b2a7e34fe093f68ac5850ea69004": {
+      "url": "records/entities/6529NM-W-0019.json",
+      "pointer": "/payload"
+    },
+    "0x588cdc85e78e128a3637aa59278cfd230c529a587eb15ac1a94ab8c1951095c5": {
+      "url": "records/relations/6529NM-REL-0167.json",
+      "pointer": "/payload"
+    },
+    "0x58ebb8ea8c9b1718ba895b21be445eb5fb141e11da4ba8a165c9eda1acfbad43": {
+      "url": "records/entities/6529NM-MED-0035.json",
+      "pointer": "/payload"
+    },
+    "0x590a89835609a373969f6e7da62271b6139fb2a21cbd8460b6b6e9b669e81462": {
+      "url": "records/relations/6529NM-REL-0067.json",
+      "pointer": "/payload"
+    },
+    "0x594dd40aabcbeb6ac4a36dfb43a40c530385021a12dc0bd02f385c263a5a368f": "records/programs/6529NM-AP-01/public/works/the-hostile-gate.md",
+    "0x5979807747db3252b0e8849b4c2b286077b07f8d4a9cddd1c2b3869f4aadd060": "docs/generative-system-analysis.md",
+    "0x59929a323726a2d790dac13f10e22632fb22be4807fe8db068605f1c3fb7986f": "records/programs/6529NM-AP-01/public/curated-acquisition.md",
+    "0x59b830442a5b168e10e296f6cc47e8d1f18bcb5f45a1d7195b7b6c7899762c0b": {
+      "url": "records/entities/6529NM-MED-0010.json",
+      "pointer": "/payload"
+    },
+    "0x59cab08846ebb0c3fb5a3502526a923a2dfc01672de15911ed1e93ff6ad5387d": {
+      "url": "records/relations/6529NM-REL-0140.json",
+      "pointer": "/payload"
+    },
+    "0x59e203dd96ad70574d0ee9f2fb8eb14867be1ca6466424bcd1eb62c73efc11d5": "records/programs/6529NM-AP-01/public/artists/pandelic.md",
+    "0x5b02f6b221d6c25dc8eaa610db085f36df68a10d34c62b091a82e8f54b695175": {
+      "url": "records/relations/6529NM-REL-0134.json",
+      "pointer": "/payload"
+    },
+    "0x5b1b630a7a2ddd9e844a5ca6da2901aaafa68f0578f68b45b394e28ed765f148": {
+      "url": "records/relations/6529NM-REL-0023.json",
+      "pointer": "/payload"
+    },
+    "0x5b24d18d14fd6889bed9dce6aded274e75f9205455770b24d1187ceeb4cec838": "records/programs/6529NM-AP-01/public/works/now-is-our-time.md",
+    "0x5b43f47215827f03c50810beedc11bd35cdc7b3ba36545bfd406f83e4c807313": "records/programs/6529NM-AP-01/public/README.md",
+    "0x5b78033313603be30dccf55b6e3f8e8de66ce5d58c994094fb4731228642ef4b": {
+      "url": "records/relations/6529NM-REL-0026.json",
+      "pointer": "/payload"
+    },
+    "0x5bc56576b64dd6d3f0fd97b900bce3c0489a47cdcd8bbe3460cd0d4d535a50cf": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.01.json",
+      "pointer": "/payload"
+    },
+    "0x5c393ec4a39c760a2741234ef7f526aa70385f81d4768695367a2c5ec2054181": {
+      "url": "records/relations/6529NM-REL-0204.json",
+      "pointer": "/payload"
+    },
+    "0x5cd880b439bac58e949d8afc72711ad44816d4d62adf7114a8f97178aa6d007d": {
+      "url": "records/relations/6529NM-REL-0060.json",
+      "pointer": "/payload"
+    },
+    "0x5ce17bb0a0b09f268aa96cdfd3df3cb971b03f73945f7430b1e68dc85136282a": {
+      "url": "records/relations/6529NM-REL-0046.json",
+      "pointer": "/payload"
+    },
+    "0x5d57283240066a89f44ba830adc781c0758b6f8eb8d9dc572f311aad18210ab6": "records/accessions/6529NM.2026.001/public/casey-reas-artist-practice.md",
+    "0x5e2c2bd16f16f76d8c450146d9e248eaa3c7350d129d2a02ae697a6a428ef920": {
+      "url": "records/entities/6529NM-I-0001.json",
+      "pointer": "/payload"
+    },
+    "0x5e2ed859d826bf7a0b933ca2ae7ed3585423b5d467319544c5d96fc55cc371aa": {
+      "url": "records/entities/6529NM-ART-0014.json",
+      "pointer": "/payload"
+    },
+    "0x5e73e2e2a1ae53e3e9c223fab1a05d0f08467b9d23ebaadd11f4371d487f8ffd": {
+      "url": "records/relations/6529NM-REL-0021.json",
+      "pointer": "/payload"
+    },
+    "0x5ed2c67c4f30a0af5943a23664ffc38500a1a6b5bc19d5aba6e6f06ff33f1e41": {
+      "url": "records/entities/6529NM-ART-0019.json",
+      "pointer": "/payload"
+    },
+    "0x5eda1f707926562853f3541bd84e38dc7d7ca47c94de7a5bdee0402bd83d2db7": {
+      "url": "records/relations/6529NM-REL-0039.json",
+      "pointer": "/payload"
+    },
+    "0x5ef96dcc234f2bd46add43ac9b35cddec828a5f2c7f6c3fdbf6825a0fbe17b27": {
+      "url": "records/relations/6529NM-REL-0037.json",
+      "pointer": "/payload"
+    },
+    "0x5f780a7acc40a13bbee6e742f7f5ec6b29c5c1b1009518885463c02bdfdf0dcd": {
+      "url": "records/relations/6529NM-REL-0176.json",
+      "pointer": "/payload"
+    },
+    "0x5fa30648203f373d891c802483d2541c19e7b3d9097163ed5d7eba07860baf91": {
+      "url": "records/relations/6529NM-REL-0043.json",
+      "pointer": "/payload"
+    },
+    "0x5fad62701f87c63609c73c36dcf333934f311a75bfc3625b8abc2f509b79a7ba": {
+      "url": "records/proposed-gifts/6529NM-PG-2026-001/wave-status-observation-2026-08-08.json",
+      "pointer": "/payload"
+    },
+    "0x5fafcb33c6cbc69f92b83d2ca14a089706bc355091d74b69a6b450bc463dc811": {
+      "url": "records/entities/6529NM-MED-0043.json",
+      "pointer": "/payload"
+    },
+    "0x5fb51657d569d5232b7910e267c657a471df3c0096e09d5e0af11a440ccd2413": "records/accessions/6529NM.2026.003/public/alt-text.md",
+    "0x608a19df440ff9a157c0b04e98fe6d1f7250c0fd18e8043dfb134eb54c3960cc": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.04.md",
+    "0x60bf7dbacdd4b0d23f75fd5585d129c70fb1847bd67cf79a09b709055eaf7c3d": {
+      "url": "records/relations/6529NM-REL-0191.json",
+      "pointer": "/payload"
+    },
+    "0x62170da802b6a974cfe19d1745fc26c42acfbb409e61bbcf177ad5187e400f04": "records/programs/6529NM-AP-01/public/artists/giant.md",
+    "0x622d20662137dd84efc5b0b852faff1186468d9376738d683d4efbc6b0dbca42": "records/institutional-practice/profiles/centro-multimedia.md",
+    "0x62cec4ca9429941add6117f5f08e9bfd9d76b6d9c789ec8f3761dce1557a4dd7": {
+      "url": "records/relations/6529NM-REL-0114.json",
+      "pointer": "/payload"
+    },
+    "0x634a91d2cfc43c365f3703c09cd02b9b365b4bda0c13c1cb7deb0a897830f822": "records/programs/6529NM-AP-01/public/artists/teyhu.md",
+    "0x63f0dfb7517f86eb25ea1b10e16814bb7705810481253a157b51877cf98f825b": "records/accessions/6529NM.2026.001/public/custody-title-and-compliance-diligence.md",
+    "0x6420aab96278b18906bc0a9fb817925093b0b86acc9ffee97ae6ee740b8869c5": {
+      "url": "records/relations/6529NM-REL-0071.json",
+      "pointer": "/payload"
+    },
+    "0x652cb4c223dbd8ab16bedf481f7754b62b0fc9ea78b4bdedc8c0b4bdf9e59691": {
+      "url": "records/entities/6529NM-ORG-0001.json",
+      "pointer": "/payload"
+    },
+    "0x65972485c660a4799d3558c272e83fb4ffe2aeb58e0dd8f86a4e8dd48390d085": {
+      "url": "records/entities/6529NM-ART-0001.json",
+      "pointer": "/payload"
+    },
+    "0x65e6fc42f09003f459a6478e1e07371cb85b78c02baca11967f00bdb3c6ee2e4": {
+      "url": "records/relations/6529NM-REL-0011.json",
+      "pointer": "/payload"
+    },
+    "0x660f3277d9a78f62f4810e7bd9dad6be1874f10d8dce40b5ee7835fd2f034c29": {
+      "url": "records/relations/6529NM-REL-0070.json",
+      "pointer": "/payload"
+    },
+    "0x66267ae451d5feb31bc850d48f8712fd5b2689b0222ee73289388c02d0507e85": {
+      "url": "records/relations/6529NM-REL-0078.json",
+      "pointer": "/payload"
+    },
+    "0x679e5d5d3ba5319ec829712587487f2be970587d62e5fb25275d3b484fa7b34c": {
+      "url": "records/entities/6529NM-W-0029.json",
+      "pointer": "/payload"
+    },
+    "0x68433ab85afb029f83881ef9119406829facb03d203f826c8bfb5e06f7bea4f1": {
+      "url": "records/relations/6529NM-REL-0186.json",
+      "pointer": "/payload"
+    },
+    "0x68f2473bc553deec9c919c6f9e5c73ff98ef7588f6cf2d81ff59ec037a8da0f8": {
+      "url": "records/relations/6529NM-REL-0121.json",
+      "pointer": "/payload"
+    },
+    "0x690122e24a978e037b768035baf1a8767c13c121f58f9001724c71db0fcdda8f": {
+      "url": "records/relations/6529NM-REL-0236.json",
+      "pointer": "/payload"
+    },
+    "0x694f13f1fe46f4371a25c225bea00579322bb9b0d96508154bffc4fcea922fc9": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/works/04-moises-saman-44.md",
+    "0x695859d0880bc191b2f728d449278e427511b71c68023f8a3667a1ca9dd86ddd": {
+      "url": "records/relations/6529NM-REL-0010.json",
+      "pointer": "/payload"
+    },
+    "0x6b028f2e8c6df77cebcfa781cbc7c2c1d1b89fbd658f613653ca5e6af8e178e8": "records/institutional-practice/profiles/ars-electronica.md",
+    "0x6b729d31b5a8074cf11267ad389ecab17dd8b5413866a798ca83ed065220cb5c": {
+      "url": "records/relations/6529NM-REL-0014.json",
+      "pointer": "/payload"
+    },
+    "0x6bab7b5ef4a83dc1dd839c764177de446e1fb492bc97e51640b52aed56087672": {
+      "url": "records/relations/6529NM-REL-0231.json",
+      "pointer": "/payload"
+    },
+    "0x6c2f555ea5bf2e581f303dac6e8debffc9da2aa8839465fc28dc31d8e7bd4b35": {
+      "url": "records/relations/6529NM-REL-0232.json",
+      "pointer": "/payload"
+    },
+    "0x6cc4d93307f5fc38f73009ac9cb5caef5920ba505be7f241061fce09ca7688a2": {
+      "url": "records/relations/6529NM-REL-0120.json",
+      "pointer": "/payload"
+    },
+    "0x6d8b54940d19f84077abafbb31bf342919994edf65896094dfcfc2526fc31651": {
+      "url": "records/entities/6529NM-ART-0017.json",
+      "pointer": "/payload"
+    },
+    "0x6dc27f4b301934ca16e07b4a985f2296f8e206be1b204a89a6360c99898794ce": {
+      "url": "records/relations/6529NM-REL-0141.json",
+      "pointer": "/payload"
+    },
+    "0x6f6abcfad1684be9437b80f2db66897732c92bcb3b7270d171aaccbb92fe19ba": "docs/rights/legal-texts/README.md",
+    "0x7009a85099f9d04252e41f6aa9105cdd811715451bc16275b8bc86d43ec708a0": {
+      "url": "records/relations/6529NM-REL-0064.json",
+      "pointer": "/payload"
+    },
+    "0x709e145d8dd43627e45f4f7d39d616af206253950b306eed1c63d5fdf74ff59e": {
+      "url": "records/entities/6529NM-MED-0021.json",
+      "pointer": "/payload"
+    },
+    "0x71949b4c0a903024f8fa4276d025d38b083c21abe31dca47890327de19a99c23": {
+      "url": "records/entities/6529NM-AGT-0021.json",
+      "pointer": "/payload"
+    },
+    "0x71eda482456fac6c0182ad8783714752fb055a17776fca17d83087f433485160": {
+      "url": "records/relations/6529NM-REL-0144.json",
+      "pointer": "/payload"
+    },
+    "0x733f92d0f407e808146b440336b5aea936f862c5a01d6f7913dd5d3c2c1d593c": {
+      "url": "records/relations/6529NM-REL-0109.json",
+      "pointer": "/payload"
+    },
+    "0x7367b4aaf60b33951a9eaec836c134cfa35b9ef1be19f46e7ab079d47b94eb26": {
+      "url": "records/relations/6529NM-REL-0069.json",
+      "pointer": "/payload"
+    },
+    "0x73760477cb9ce638b7fa18f0ec794e83524748f6020df637a6915f900df32a92": {
+      "url": "records/relations/6529NM-REL-0081.json",
+      "pointer": "/payload"
+    },
+    "0x73c4f27f917d2e1a99e55685ccec8aedb9e97bd1aa860b678523840723d1063e": {
+      "url": "records/entities/6529NM-MED-0027.json",
+      "pointer": "/payload"
+    },
+    "0x7452e2f4e9c5a8b75b0d2cdeee99a0b8d401c49ed2b4e52edf61c2b78ee3d103": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.03.json",
+      "pointer": "/payload"
+    },
+    "0x748454bc506bc785a3b6e7f85ee1b5fb0237977b577484759a3970016d433958": {
+      "url": "records/entities/6529NM-MED-0023.json",
+      "pointer": "/payload"
+    },
+    "0x75267b2c5705b4c6a234320b919509cb28b1cdd10196f2bb4974000a28bc7f19": "records/accessions/6529NM.2026.003/public/6529NM.2026.003.01.md",
+    "0x759c2cfe334f072d5531302b8e2322e4d7a9a42ac87c0057403d81c0289b0d0e": "CONTRIBUTING.md",
+    "0x75ac694202b6e8185460103b2547b13576a8ffb4f046c6f2b7e88047c1fcc6d0": {
+      "url": "records/relations/6529NM-REL-0092.json",
+      "pointer": "/payload"
+    },
+    "0x773a5d539883ab05e678c8e79dbc029a6a0c20b8248d302882827904de345599": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/artists/martin-grasser.md",
+    "0x77e84d9d13d9ed6ebae8ba26e5654e17ebda48afeb24ffb10d5007774a17b829": {
+      "url": "records/relations/6529NM-REL-0205.json",
+      "pointer": "/payload"
+    },
+    "0x77fc88f5238434924d4ec9e039765ec70a1fd4d61e47021f717681e2f96ed7b6": {
+      "url": "records/entities/6529NM-W-0004.json",
+      "pointer": "/payload"
+    },
+    "0x785ed5bbcd9790573ccc16c5426eb703a63ee98ccbdb3be9b5fa1f77cfb04137": "docs/data-architecture/bagit.md",
+    "0x7862be7aa832e65cb2146c3497c455bbf84c9052f0afddaaa88cc888172dc78a": {
+      "url": "records/relations/6529NM-REL-0068.json",
+      "pointer": "/payload"
+    },
+    "0x78d17fc922ac393b551bec218a9a42a0cd91eaaeed76e19d8d27623ef05586cf": "docs/data-architecture.md",
+    "0x7a07c0831223dc246792d265f305ea211a367f18463335efe44f275a5af01b11": {
+      "url": "records/entities/6529NM-AGT-0014.json",
+      "pointer": "/payload"
+    },
+    "0x7ad5b73fd21d449520e52419fc6edc2bf886eba3562a8c38b5283f0ff1a27535": {
+      "url": "records/entities/6529NM-ART-0013.json",
+      "pointer": "/payload"
+    },
+    "0x7cdc878fde3fe98b1f7398b13bd3e78f72281228e17d6b5f32fab0d48eb10a2d": {
+      "url": "records/entities/6529NM-AGT-0018.json",
+      "pointer": "/payload"
+    },
+    "0x7cf4ed979a34dddb8e9d7856b5a72c8520a41d8055415be3f26fa3287b466116": "docs/public-information-architecture.md",
+    "0x7d96d3f235236381acb249660cbabed3af5e912313dd066675a7512b31e87d14": "docs/data-architecture/prov-o.md",
+    "0x7dde14cfa17582dca31a4461c23f594b62ce659bde0b9a47af0240cbae33556f": {
+      "url": "records/relations/6529NM-REL-0157.json",
+      "pointer": "/payload"
+    },
+    "0x7e68da88a3f219d862de228acb2f4c53abf5c47888eebc18ece8f77c64449f56": {
+      "url": "records/relations/6529NM-REL-0138.json",
+      "pointer": "/payload"
+    },
+    "0x7e6c26ddeaee8b98c8abd8f9bff7dc5bd7490d825e2e415de857ada1ea1de308": {
+      "url": "records/entities/6529NM-MED-0011.json",
+      "pointer": "/payload"
+    },
+    "0x7f0af9705796608965e44466507c9121a5f587d3735f61b3a51983974d5986f1": {
+      "url": "records/relations/6529NM-REL-0077.json",
+      "pointer": "/payload"
+    },
+    "0x7f0b8630a4c5cca1174abb36c4190d3e0ca115e297a7d9a404daa5695c8b94bc": {
+      "url": "records/entities/6529NM-MED-0050.json",
+      "pointer": "/payload"
+    },
+    "0x818e9d27decf24f917425b1c4e2602ec332397038cdf6c914871cfc260ff488c": "records/institutional-practice/profiles/centre-pompidou.md",
+    "0x82c1fcde2f31994bfac8ea1cf1c887339c6cf974470b58cd3d78db05a2511d9a": {
+      "url": "records/entities/6529NM-MED-0024.json",
+      "pointer": "/payload"
+    },
+    "0x82fd0fd5c0ef947be8aa596a36884f68ae6b7d38b9041f2936c0c079f3d388bb": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.02.json",
+      "pointer": "/payload"
+    },
+    "0x838718d9671ca286a6a48ea2edddbb99dac1ec04dd88006f57fbb0c8e7b03aa9": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.05.json",
+      "pointer": "/payload"
+    },
+    "0x83d2fd27848ada99483228accbcf7cdb9363fb21c4ea86364d4eccdf5c5fb56a": {
+      "url": "records/relations/6529NM-REL-0215.json",
+      "pointer": "/payload"
+    },
+    "0x83faedc29219287132afbd06647243d75567c36c79af039f942e993ad5355dc2": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.04.json",
+      "pointer": "/payload"
+    },
+    "0x83fdd7cf527659dd657921c8afbddb4f85f3d32dc6de3a12564a586c8bc1050b": {
+      "url": "records/relations/6529NM-REL-0208.json",
+      "pointer": "/payload"
+    },
+    "0x847087903febf2cbec8d2ae888d6fac301cea8e5f3affab6adfd374922bfc727": "records/accessions/6529NM.2026.002/public/title-rights-and-accession-review.md",
+    "0x84cec06497e908ae68e31fcd36cd8a0af088fc783933ef0b59c83455da40933b": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/artists/vera-molnar.md",
+    "0x84d140cfc99a6b9e9f9e3e0931b4ca5bcbd2d371ec58e4cad5fca348c580fbf1": {
+      "url": "records/entities/6529NM-MED-0052.json",
+      "pointer": "/payload"
+    },
+    "0x86372d4b709b31fdb1278c272fe0352f0811bcbae5e8142e201eaea29d500512": {
+      "url": "records/relations/6529NM-REL-0073.json",
+      "pointer": "/payload"
+    },
+    "0x86a1e14fcf814a7f7c0e234840a2dadd057680f50a73401b48fc680c9722d769": {
+      "url": "records/entities/6529NM-ART-0020.json",
+      "pointer": "/payload"
+    },
+    "0x8701c4f5ccc80f51bb7d610d7df441d2524329e106eb3f9ae3b5c406dd00dc28": {
+      "url": "records/relations/6529NM-REL-0192.json",
+      "pointer": "/payload"
+    },
+    "0x885c0d57d6f747e9f27a866662d6986ffe23c64d06154f00420a064fe98027aa": {
+      "url": "records/relations/6529NM-REL-0200.json",
+      "pointer": "/payload"
+    },
+    "0x8888f2a849644c3985797647bcc1a880e67af5e801a376f05ed5fd609f44635a": "records/accessions/6529NM.2026.003/public/vera-molnar-artist-practice.md",
+    "0x899ed3b881987d32d2af587d62c3836b7b956b45a217d8a50ace7b36f14ffe55": "records/accessions/6529NM.2026.001/public/projects/process-and-pre-process.md",
+    "0x8a8336aa532259fa80565b52b84845e1b235f8e1067feca86440e30fa93a5f11": {
+      "url": "records/accessions/6529NM.2026.001/accession-statement.json",
+      "pointer": "/payload"
+    },
+    "0x8aa144ce374e6d59da85d206c8f7beaf7cf2def3fe2212d1846010134888589a": {
+      "url": "records/entities/6529NM-ART-0003.json",
+      "pointer": "/payload"
+    },
+    "0x8b50cdfc4001ea3613305ce56f539dae9e6911c9f2c4351297ff72cc3bd6befc": "records/programs/6529NM-AP-01/public/works/morning-glory.md",
+    "0x8ce69a984f2d48f0c9e64e75fa7839bbf7b63de1f272379e0409cb3a27d0288a": {
+      "url": "records/relations/6529NM-REL-0150.json",
+      "pointer": "/payload"
+    },
+    "0x8d714037cf479134e2a0ce00012f15b8a1f82fe90a9f7ebfe117f75b7e988734": "records/programs/6529NM-AP-01/public/artists/ikertje.md",
+    "0x8d865a052dc02a3e195b0016888af9796a3a48406196520bd03bef4886e46a4d": {
+      "url": "records/entities/6529NM-ART-0006.json",
+      "pointer": "/payload"
+    },
+    "0x8e2037b599e0340b8f882c35313971ddef14394bbf3ad470a62da2ee63ecccac": {
+      "url": "records/relations/6529NM-REL-0123.json",
+      "pointer": "/payload"
+    },
+    "0x8e2ada02a9e542bf91e32a87a6bdf85d4f290732b1646f5b6f306fec22f134eb": {
+      "url": "records/relations/6529NM-REL-0133.json",
+      "pointer": "/payload"
+    },
+    "0x8ed063d5682ee3e1d6e37b61e0b01a7296da90fcdd571b42035747f81ca8521d": {
+      "url": "records/relations/6529NM-REL-0093.json",
+      "pointer": "/payload"
+    },
+    "0x8ee325918cba4dcefe128b81e7bee1f98df4d719e0d37ad449b9844fa657ff18": {
+      "url": "records/relations/6529NM-REL-0216.json",
+      "pointer": "/payload"
+    },
+    "0x8f1125a20e4edf8b32b95b751226f9d9b2b8a0143a1767d01a878818ba879725": "records/programs/6529NM-AP-01/public/rights-and-consent.md",
+    "0x8f52521775158a822a1925704faa00acb74081f31a8ceefeca05ce690737409d": {
+      "url": "records/entities/6529NM-W-0002.json",
+      "pointer": "/payload"
+    },
+    "0x8f9dda1459554a1fda5d567a2476cccfebf5094e35f4a737c6cdc3849d613edb": "records/programs/6529NM-AP-01/public/title-display-amendment-2026-08-18.md",
+    "0x900077fbad4d3be213f02e1dd1f648368f2aa119cf8f37bd4e2e00bd393d6244": {
+      "url": "records/entities/6529NM-RP-0002.json",
+      "pointer": "/payload"
+    },
+    "0x9065200334d847ab825b8f1173c308ddfb15f9b0a72678f96c93ad2af341109e": {
+      "url": "records/relations/6529NM-REL-0143.json",
+      "pointer": "/payload"
+    },
+    "0x92155dcd3f2e0b8f062b5314d5a78be14230739a74beb3da88ae6811e012d8fe": {
+      "url": "records/relations/6529NM-REL-0102.json",
+      "pointer": "/payload"
+    },
+    "0x922cfe1966e72a489e60f40bd9a8a2670a1cbd36224f59fd19809a21ee9a0ce8": {
+      "url": "records/relations/6529NM-REL-0185.json",
+      "pointer": "/payload"
+    },
+    "0x92888d3fba766f1fa335c34ab2b5efbcd1fe7faff688019cb22e65948e99ce6c": {
+      "url": "records/relations/6529NM-REL-0184.json",
+      "pointer": "/payload"
+    },
+    "0x92c2dc4d3d8735f76b2f757d2cf7dbace3bf67420901d9662780cba75a7a8e91": {
+      "url": "records/relations/6529NM-REL-0207.json",
+      "pointer": "/payload"
+    },
+    "0x92df035e4991cb56b268830a4d921f76b77281fab4c82bc1855c5888478bde84": {
+      "url": "records/entities/6529NM-ART-0021.json",
+      "pointer": "/payload"
+    },
+    "0x9301f1d271983375344e5d15b24aa50c46a13872c20ed94b4e7b593ea54fa972": "records/accessions/6529NM.2026.001/public/casey-reas-collection-essay.md",
+    "0x93338159bc05d82089987afcdc4aaff2a86bacfa0f41cba49613274a0487b514": "records/institutional-practice/rights-and-licenses.md",
+    "0x93c8d728eecd7b94f789ce38a6382db13f4a669cc7a7eb62d3e7997981ed2ea9": "docs/data-architecture/getty-aat-ulan.md",
+    "0x946fa2e9f1700fb6f7d77be2b134835027d9fbe5af4fdb4bf04fcb51f7e50a78": {
+      "url": "records/entities/6529NM-AP-ENT-0001.json",
+      "pointer": "/payload"
+    },
+    "0x94d8d0fd3697cbfa07578a06d11f75a4eb3652b30ab4931ae11d5def0451c398": "docs/data-architecture/c2pa.md",
+    "0x9513d4816070f60f2f4a0dc7a54bb6a10916c6b17e9266cbf7de3ec7dce9df9d": {
+      "url": "records/entities/6529NM-W-0018.json",
+      "pointer": "/payload"
+    },
+    "0x968692d3f09d4e8136de3859194d7b29473805c66ca9ec7c8df9c937ea65f01f": {
+      "url": "records/relations/6529NM-REL-0139.json",
+      "pointer": "/payload"
+    },
+    "0x970940e49b0052010c1a22277f7a45d4ba566092ab50d0b915c976e05779769a": {
+      "url": "records/relations/6529NM-REL-0058.json",
+      "pointer": "/payload"
+    },
+    "0x9709c090d7059b05750ae54603caacd5c184362fb5cdc499aea26576aa18e169": {
+      "url": "records/entities/6529NM-W-0024.json",
+      "pointer": "/payload"
+    },
+    "0x9754374659093f63e48c38b51823b36812b41078504013e83731129ca0f06344": "records/institutional-practice/profiles/met.md",
+    "0x9761675d66ab631bb2b6eece97097cb575d9e1bbefd81a5fee3af537f2a39ff7": {
+      "url": "records/entities/6529NM-ART-0016.json",
+      "pointer": "/payload"
+    },
+    "0x9811a841c1732f2c1fbbe6c0a4bb5b382badd9e7f56f5a45947eef6351b14d51": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.02.json",
+      "pointer": "/payload"
+    },
+    "0x983d18f04c01396ce12762d815b289d4a2a97b04260d18f8fbc4419b02d2ef88": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/artists/lorenzo-meloni.md",
+    "0x987469c590c12f4ac7fd4ffd0c701cc9cc614c1bbb5b6978713413e41e11cd9b": "records/programs/6529NM-AP-01/public/artists/shamspranto.md",
+    "0x988477bab25a25ef4f8a63108479d42c0cbb0692baa0f08390f7fc3d5235e23d": {
+      "url": "records/relations/6529NM-REL-0007.json",
+      "pointer": "/payload"
+    },
+    "0x9890e82cf786d7d1e3cb9a9b5d3bb40d7785b6516acf57fc088d0304fc6fb73c": "records/accessions/6529NM.2026.003/public/web-presentation-authority.md",
+    "0x98bbb6a59d86b53afd001bae4283860f69dc1a9de3463f65da24bafa611d4e47": "records/programs/6529NM-AP-01/public/artists/hugofaz.md",
+    "0x99300f797c62c52614b838d6fbec59530b50c51e601af1fef8b5775f0a9c6466": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/artists/larry-towell.md",
+    "0x9938b186b14ff5491ee675f0eb555abbfb3ae8422a9143457c59652b0f275da5": {
+      "url": "records/relations/6529NM-REL-0024.json",
+      "pointer": "/payload"
+    },
+    "0x995951cc796c7de538132bf83378fb0e3e30cc250cf41894ba36cbca601a9203": {
+      "url": "records/accessions/6529NM.2026.001/visual-observation-record.json",
+      "pointer": "/payload"
+    },
+    "0x9c08f6870a9cf5038c3af13040511497e953b44443734c91bd0eb6fef204c09f": {
+      "url": "records/relations/6529NM-REL-0105.json",
+      "pointer": "/payload"
+    },
+    "0x9c13c2cbb97bfa31bd1110c808d4cecfc9ba2afa560825e6dcca6c82b773d350": "docs/data-architecture/ocfl.md",
+    "0x9ce37cd5f916d0ae03595cadc7261cbe497d948fd757ec24c808ea97c01279ab": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/dossiers/curatorial-accession-review.md",
+    "0x9cf911fb98ad375f9528d369ece0d82899bbdc1488d3816b9f9754ef829083a4": "policies/general-nft-collecting-scope.md",
+    "0x9d568c5401ff046c723e9ce536d0ee97137d3e637402b4093aa5a4b6690eeee4": {
+      "url": "records/relations/6529NM-REL-0201.json",
+      "pointer": "/payload"
+    },
+    "0x9dd98dc436708724310d4408a86fe6e45ac34750c900784a0e90658f56e2453f": {
+      "url": "records/entities/6529NM-MED-0032.json",
+      "pointer": "/payload"
+    },
+    "0x9e6ee9dbd699d4d763755699ecf99c104901392603ca55dd4700d56f7e75203a": "records/programs/6529NM-AP-01/public/artists/veerendra.md",
+    "0x9f21d85020494f79c68c361281989ed253833b8790df495b08f82fdc0221733a": {
+      "url": "records/entities/6529NM-W-0025.json",
+      "pointer": "/payload"
+    },
+    "0x9f497038ec736f349254943282ae04049ac80aa156ce97b8c1d2ccbf0344726f": {
+      "url": "records/entities/6529NM-AGT-0019.json",
+      "pointer": "/payload"
+    },
+    "0xa0c6a926b9d09b69b9099840746af3af8d22b815be50fdded87b50a69143e3cf": {
+      "url": "records/relations/6529NM-REL-0129.json",
+      "pointer": "/payload"
+    },
+    "0xa137ec951710a9a2ca4e3b92e0677aeb3900a77427cc7bc7c6dd31e430fe4b97": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.05.json",
+      "pointer": "/payload"
+    },
+    "0xa16820a6afceead05eeba5aa8af3f3b7ef1017ee626eb9d4c2501a92ca42f991": {
+      "url": "records/relations/6529NM-REL-0199.json",
+      "pointer": "/payload"
+    },
+    "0xa1a0c158220054688a173d855a0f288246105ae66e568e5a45e565548f57eb6a": {
+      "url": "records/entities/6529NM-ACC-ENT-0001.json",
+      "pointer": "/payload"
+    },
+    "0xa2f07910979856b24cd87e1ce77b68e9fe48ddf5a6276a274c382f8c033fa6b7": {
+      "url": "records/relations/6529NM-REL-0130.json",
+      "pointer": "/payload"
+    },
+    "0xa3c2ca9c27915a9bc888cc44141fda009130cd10b25e31585367901f71468878": {
+      "url": "records/entities/6529NM-W-0014.json",
+      "pointer": "/payload"
+    },
+    "0xa4384b75ce23ffa3e0de7d988dd410b5964edff3b64724021755bba48c4f11e3": "policies/founding-and-operating-principles.md",
+    "0xa43b17ef05643b5b633b8fa281b39ff22f29d3424a0614295eee64f18520e7a9": {
+      "url": "records/relations/6529NM-REL-0106.json",
+      "pointer": "/payload"
+    },
+    "0xa48704672a9bacd707da28c26ccdfcd59be31cd12edf12fa9c9d181e21197e71": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/entities/magnum-photos-75.md",
+    "0xa4c450d18f4eb8f5b39d1832952b3bf476594b80d99c4513561273cf9682bc71": {
+      "url": "records/relations/6529NM-REL-0180.json",
+      "pointer": "/payload"
+    },
+    "0xa55c2c2b9dce8f1837ab414258801a5c985520ca8be12c9020440d2ad0b94503": {
+      "url": "records/relations/6529NM-REL-0206.json",
+      "pointer": "/payload"
+    },
+    "0xa5740d7797343847a1a8f912fd91d148282b8a676130b045f756336d67d8b89f": {
+      "url": "records/relations/6529NM-REL-0051.json",
+      "pointer": "/payload"
+    },
+    "0xa5c43abd0f17641c08899e73afde840c5b3ee897e7586f195f438123695f6aee": {
+      "url": "records/relations/6529NM-REL-0062.json",
+      "pointer": "/payload"
+    },
+    "0xa601a90168675a48d9a4808f4f90799b40aba183f5f7b6449e8826837ca63244": {
+      "url": "records/entities/6529NM-MED-0031.json",
+      "pointer": "/payload"
+    },
+    "0xa6c8b1e7f524bebe0db7d3a3b6b5287c2aa14b3b994423deb15aa5f0f801d181": {
+      "url": "records/relations/6529NM-REL-0223.json",
+      "pointer": "/payload"
+    },
+    "0xa81c694a6f613e171a72254315147ff4d7836c164c6264785a1d7241f92d4cf3": {
+      "url": "records/entities/6529NM-AGT-0008.json",
+      "pointer": "/payload"
+    },
+    "0xa86b36cdf7db97565b17cce5d9d3c1bb95c5eb7b73393ff2bd2452a97eb2b138": {
+      "url": "records/accessions/6529NM.2026.003/gift-acceptance-authorization.json",
+      "pointer": "/payload"
+    },
+    "0xa9035563b4a7b7fde59dbecce302f3be0615d8e50575146f93fe79594631adc9": {
+      "url": "records/relations/6529NM-REL-0036.json",
+      "pointer": "/payload"
+    },
+    "0xa92f4824376b74a84843722205c8ba49d24c942de98741253d7761060dc4065a": "records/institutional-practice/profiles/laboratorio-arte-alameda.md",
+    "0xa95cab580a80db7589fb10e46eccbb5afc967b2d8a9a10b72d822ed0a3ad22b2": {
+      "url": "records/entities/6529NM-ART-0012.json",
+      "pointer": "/payload"
+    },
+    "0xa9993b8234f3a814b86214228a87e237e990d4027575163033e3ebfccdecf7ba": {
+      "url": "records/entities/6529NM-MED-0046.json",
+      "pointer": "/payload"
+    },
+    "0xa9c5670e684821ad01b56c097f4bde42d883555bb8e2379d0da49ab52e2c85a8": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/essays/acquisition-narrative.md",
+    "0xaa7bc9a7f224bf487234f2f893966fa3e6b4a7943241bad9cfe97d42d5558d61": {
+      "url": "records/accessions/6529NM.2026.003/accession-certificate.json",
+      "pointer": "/payload"
+    },
+    "0xaab31c050d1548a66841ef6319a884130c32ab236084ce04a08b54a194c331a8": "records/accessions/6529NM.2026.003/public/themes-and-variations-project.md",
+    "0xaabe5890c6076c81ec53ea8a5f7b1b86ef8dee799ca01c36fdc34ab1993fa378": "docs/data-architecture/iiif.md",
+    "0xaac25ec255646296ba88866694963d38998ad36d462f72406892321d9f542adc": {
+      "url": "records/entities/6529NM-MED-0041.json",
+      "pointer": "/payload"
+    },
+    "0xaacf76d997361d794138481ae2fe2b75639f10f87d6dcfa44d0641b3b93102e8": {
+      "url": "records/relations/6529NM-REL-0152.json",
+      "pointer": "/payload"
+    },
+    "0xab810bec6a0ff7b5d3cdd6ba604d17b265c200dc573f562e42cb2d89e46441da": "records/programs/6529NM-AP-01/public/publication-authority-amendment-2026-08-08-007.md",
+    "0xaba29bc4d38ee8cfe8df1ff2db68bc85ea84db43d69b18ce8750b8f78cf0dc00": {
+      "url": "records/relations/6529NM-REL-0099.json",
+      "pointer": "/payload"
+    },
+    "0xabb7755b734bbfd7a973ae70e49932ebb6a19e346b982792ca8f64a351cf8183": {
+      "url": "records/accessions/6529NM.2026.003/objects/6529NM.2026.003.01.json",
+      "pointer": "/payload"
+    },
+    "0xac4b86532e9c60b2f40ad4fce5bc003809aad57786a370c400f2ddd37edffde9": "records/programs/6529NM-AP-01/public/contexts/index.md",
+    "0xac672502d04235ff41074bc2f806cd08700428e72e08446e3d3dee1f3b9615dc": "records/programs/6529NM-AP-01/public/works/the-cost-of-open.md",
+    "0xacbb050f6807d30910d93fe6ee0ef233c153a2e24c36a4904d639d90da057613": {
+      "url": "records/relations/6529NM-REL-0211.json",
+      "pointer": "/payload"
+    },
+    "0xacdf2ad362985ea01c48897813af8b520b49b892b50e765557644b7ba0b35b7f": {
+      "url": "records/entities/6529NM-W-0023.json",
+      "pointer": "/payload"
+    },
+    "0xad0369608489f1e6d02eda74320f790f31ff26a31b70cf29e69cee6ea4d6f4f4": {
+      "url": "records/relations/6529NM-REL-0057.json",
+      "pointer": "/payload"
+    },
+    "0xae819ea182731e12da9367cec7044b809b2a40090c6b906980773460b3056611": {
+      "url": "records/relations/6529NM-REL-0104.json",
+      "pointer": "/payload"
+    },
+    "0xaec7ad5c3a678609f216c0eb7afd605f2fa11e7aad15049d8e80d35b26eb13ac": {
+      "url": "records/entities/6529NM-MED-0033.json",
+      "pointer": "/payload"
+    },
+    "0xaed2b8fe4a6b02e7fe26e03dfeb0425fb90acb420f11f1e79967815662294c06": "records/programs/6529NM-AP-01/public/works/checkpoint.md",
+    "0xafda0e24a034505006362b82084558d3cf61165eb35a7b1c60dc4d2d453132d9": {
+      "url": "records/entities/6529NM-MED-0004.json",
+      "pointer": "/payload"
+    },
+    "0xb0e0b68feb0e9e3060d33f410287ea6aa6f5b7a35f1541f01257fa0dfbc5afa6": {
+      "url": "records/relations/6529NM-REL-0066.json",
+      "pointer": "/payload"
+    },
+    "0xb1148acf82fa5ecd8519e73fd2a2c06bf244840f4ba3a1430a2ef1f9d3676a74": {
+      "url": "records/entities/6529NM-MED-0013.json",
+      "pointer": "/payload"
+    },
+    "0xb1163545b0ac54eb3f0b3f4e2f99ee59cad96ed6c247278bdce7c260bc6ffcc4": {
+      "url": "records/relations/6529NM-REL-0220.json",
+      "pointer": "/payload"
+    },
+    "0xb127aa1c2e32740863a11e6bb48edac2fc78861769ef2c4e456dc7e15cf461ca": {
+      "url": "records/relations/6529NM-REL-0075.json",
+      "pointer": "/payload"
+    },
+    "0xb187a0b959d795b59e11d62fa401600bb38562fc5f606b8598fbb387e31e386a": {
+      "url": "records/entities/6529NM-MED-0049.json",
+      "pointer": "/payload"
+    },
+    "0xb34426d4e8e29875b518369785eccdc8c1caadb2c1944cf94717011d6cf985ff": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.06.json",
+      "pointer": "/payload"
+    },
+    "0xb36b9b86eb64bc0423d3c3ce0545a46e2db17e2909fcb442ce266606e35c7811": {
+      "url": "records/entities/6529NM-MED-0053.json",
+      "pointer": "/payload"
+    },
+    "0xb36ec28b6a53491048cc87cbb216e8245aa2a8bbc90763a6e3b8fe33a8575540": {
+      "url": "records/relations/6529NM-REL-0003.json",
+      "pointer": "/payload"
+    },
+    "0xb39d98ac612d75a7344de72516a7f0b6da5d62290341dd10fa5b2d76f9afce76": {
+      "url": "records/relations/6529NM-REL-0194.json",
+      "pointer": "/payload"
+    },
+    "0xb54bba3e3bd60459f565c366a73f9a00876812be969b7907050485d071bc51b5": {
+      "url": "records/relations/6529NM-REL-0166.json",
+      "pointer": "/payload"
+    },
+    "0xb637c799463a486499f5334aca0a83227f1205a9b5912b279170c50331266346": "records/accessions/6529NM.2026.001/public/gift-acceptance-authorization.md",
+    "0xb730386395d975d09ade612f8f68ee0ff3e8a1c278d1b6f425fd5f1850c3ba50": {
+      "url": "records/relations/6529NM-REL-0156.json",
+      "pointer": "/payload"
+    },
+    "0xb75ce57f613bc07125db94d316fe785b0680cb402079018d9465ccd1452880b2": "records/programs/6529NM-AP-01/public/schema-dependencies.md",
+    "0xb79e54476c1d278f0964ccc7aa9da4928982e500a7fd026d6b031d5f10e91c84": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/dossiers/rights-technical-provenance.md",
+    "0xb7ac1414a24ada9eb2c0d7651921989dcc3d2a0bb7a6355cb6186e2c0947744f": {
+      "url": "records/relations/6529NM-REL-0108.json",
+      "pointer": "/payload"
+    },
+    "0xb7e455e485f897d2c2887d2078c4c7c6909dd1b6f488068d8a825a6ee204667b": {
+      "url": "records/relations/6529NM-REL-0125.json",
+      "pointer": "/payload"
+    },
+    "0xb97ffd8f0ccbaf2372e1774ba53ea987eb4d7648034bfcb8dee20b93d4d2e7ab": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/dossiers/source-and-chronology.md",
+    "0xb9bf96caa1d88bffa169bf7d24d3389e95567c2f204ec63876f1fa337638b11f": {
+      "url": "records/entities/6529NM-MED-0003.json",
+      "pointer": "/payload"
+    },
+    "0xbb5a0c9881cc3fb1417cfcdfefa5ca9ae85b2f97c2f8299e005d48e452a85485": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/works/01-david-seymour-127.md",
+    "0xbb6d63cb47c5dba8d9b8dec589889f07d6d493f8431c53d44077d10bd21f7de5": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/dossiers/chronologies.md",
+    "0xbcf200c7767d59b7bced7a2af7e92fbd2f6ec485817801a29860790d777613ff": {
+      "url": "records/entities/6529NM-W-0006.json",
+      "pointer": "/payload"
+    },
+    "0xbd50aa5e4b63e843db10e1a3edb1b0ebfba67f70f85b778c01ed95bdd9749189": {
+      "url": "records/relations/6529NM-REL-0006.json",
+      "pointer": "/payload"
+    },
+    "0xbf0137b05a2280c299eac64f824d518a42ad8c51d9ce35b392820315a842b970": {
+      "url": "records/relations/6529NM-REL-0172.json",
+      "pointer": "/payload"
+    },
+    "0xbf1f562db04fe2005dcd7c7fe3d85fd4f3bedd013f4963a1a2e2ff694bbd53bd": "records/institutional-practice/rights-for-artists.md",
+    "0xbf4ec37e6029dfa89d79f25ee2227f416a6a2d6bcd4739f78e9f457a7ab31daf": {
+      "url": "records/relations/6529NM-REL-0155.json",
+      "pointer": "/payload"
+    },
+    "0xbfad5b75a7899f2b8ae1b10ed382c480f0ac6256cf47db38ce521ce9e358314b": {
+      "url": "records/entities/6529NM-MED-0025.json",
+      "pointer": "/payload"
+    },
+    "0xc02f916a1ba008b68a0e4d9a3f927494eee4ca3264e2056612b3e324d8764879": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.02.json",
+      "pointer": "/payload"
+    },
+    "0xc081ae6883ad26bc7a504069337c02eaa0e0b40a0aa189815d20e11cd23020d8": "docs/public-entity-publication-contract.md",
+    "0xc08eac850ed656e16850bf032786b0a3b19e7e31daa35ecdb49c18f68fe54dbe": {
+      "url": "records/relations/6529NM-REL-0177.json",
+      "pointer": "/payload"
+    },
+    "0xc13d484312361fb0a6e202c0466303ac63dfe6bf43f6ef816877c89913c7b56c": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/dossiers/source-and-rights-record.md",
+    "0xc1587c1ff58848357d45670644974a8db854bcd5029825fc123d858bf6a3171b": {
+      "url": "records/entities/6529NM-AGT-0006.json",
+      "pointer": "/payload"
+    },
+    "0xc1b83b2031d0861006617699aa6c4c58b5cdea3a304a1e82ad57e7be31de90ec": {
+      "url": "records/entities/6529NM-W-0005.json",
+      "pointer": "/payload"
+    },
+    "0xc2131df44df14afaae276d758750231fef5d324d0ab71afa880c170b822c4b31": "records/accessions/6529NM.2026.001/public/curatorial-accession-review.md",
+    "0xc27ae5cd9084d8c694f2d8a3d53baf40b6877ac792bb52e30d9f029a832e9162": "records/accessions/6529NM.2026.002/public/web-presentation-authority.md",
+    "0xc2fe476da4c444499f8f01a308f0aedea61e0d24c040ce8cd96d8ca9c6743984": {
+      "url": "records/relations/6529NM-REL-0171.json",
+      "pointer": "/payload"
+    },
+    "0xc43a615ec0136c758cbb8436894886a933637204e319c165fb14fa43df04f699": {
+      "url": "records/relations/6529NM-REL-0234.json",
+      "pointer": "/payload"
+    },
+    "0xc5d3eeabef806f958fb53fa0f3da26e3500eb4f910227c2afc967561d11edbe9": "records/institutional-practice/source-register.md",
+    "0xc719f8500653b6b2d9e2cf294c6303fbe1105cffb6073cc3198afd2036c93241": "records/programs/6529NM-AP-01/public/artists/minalisa.md",
+    "0xc76b667e969db29232f93063214b51b748b39de4d308361fabea6a0b83e4a6ae": {
+      "url": "records/accessions/6529NM.2026.003/rights/6529NM.2026.003.RIGHTS.01.json",
+      "pointer": "/payload"
+    },
+    "0xc7b9f021639efcccab4a482487d64cceaff330e698624a99c2ddc2e88f96835b": {
+      "url": "records/relations/6529NM-REL-0022.json",
+      "pointer": "/payload"
+    },
+    "0xc8c39558ea14c72f8a4b8b0482edfebee3dae2a577a6402ff83b3036aa4fcc3f": "records/accessions/6529NM.2026.001/public/projects/atomism-and-923-empty-rooms.md",
+    "0xc97c8e837b794dec8103813396603347559dbd9b72d86938163e010a52573ea9": {
+      "url": "records/relations/6529NM-REL-0217.json",
+      "pointer": "/payload"
+    },
+    "0xc989c5e8dc8080840ba28a7a421b789f26db271f47eef8ed6e0b4b88e0e5949f": "records/institutional-practice/adjacent-chain-native-practice.md",
+    "0xca348cc74bf79cd97d017f5f620986a220913cd1ec4c5320f31da8daf3dfdd3a": {
+      "url": "records/entities/6529NM-MED-0014.json",
+      "pointer": "/payload"
+    },
+    "0xca4dca662424bab62d97d5942aad62d09e9d0e41d48b09dbdd5b61e94fd21c40": "records/proposed-gifts/6529NM-PG-2026-002/public/02-themes-and-variations-210.md",
+    "0xca6deb33ef9bf531f5b3c1d95f80d70932ac1c05d9b3be5e6181a0885f1bf9db": {
+      "url": "records/relations/6529NM-REL-0083.json",
+      "pointer": "/payload"
+    },
+    "0xcaa9a6d5ad99a84200d16c1ba768098e75cf788b0d9b34828d04bd84be370891": {
+      "url": "records/relations/6529NM-REL-0063.json",
+      "pointer": "/payload"
+    },
+    "0xcb069ff8922e77e921070623f50e594674e6833fd227c8ca61ca949e3def6aa6": {
+      "url": "records/relations/6529NM-REL-0079.json",
+      "pointer": "/payload"
+    },
+    "0xcb07e6af89a04cd545ec9c3f860086a4779babc4f544462891bd218a7479779e": {
+      "url": "records/relations/6529NM-REL-0153.json",
+      "pointer": "/payload"
+    },
+    "0xcb25aa42248ac20ed2e03076ee9c5802c8f4ffb034173e170f6f9b74e49ecfcd": {
+      "url": "records/relations/6529NM-REL-0016.json",
+      "pointer": "/payload"
+    },
+    "0xcb4529e79ca34e6da7322fa59c06b6fe9e0605411e6a530ffe90ca6be2f7d0e2": {
+      "url": "records/entities/6529NM-ART-0011.json",
+      "pointer": "/payload"
+    },
+    "0xcb5a5cda94f7486cf94a5a77a8dd249278130660a585fbb4b0fa7f4453aa5d2d": {
+      "url": "records/entities/6529NM-AGT-0005.json",
+      "pointer": "/payload"
+    },
+    "0xcbab504747ce7b8c4fe42350a784571e4ed961fe4ea0d1587158d8e4e9e4c971": "records/institutional-practice/profiles/nam-june-paik-art-center.md",
+    "0xcc2ccb74d396376a85d34b72ec83f5c525d7e0483c1371eda9d78bb8e1b54fd7": {
+      "url": "records/relations/6529NM-REL-0158.json",
+      "pointer": "/payload"
+    },
+    "0xcccc3abe13519198b53a7372066b6dc40c1ad65bddb9d0b40dee346d3652cc1c": "docs/casey-accession-control.md",
+    "0xcda84fb12f2504e826fd9c242fb36f6f3965c9800b42107464b2cf7239ff7fe7": {
+      "url": "records/entities/6529NM-CA-2026-002.json",
+      "pointer": "/payload"
+    },
+    "0xcec7610ca9f3f661ce78d90e46bd56f651b8e4e1dcbbb5ed62862d1f375f9bf7": {
+      "url": "records/relations/6529NM-REL-0009.json",
+      "pointer": "/payload"
+    },
+    "0xcef209644b9840fe942cb5846e8f21341f64bcd6f0eec6dad8bf760ac103651f": "records/accessions/6529NM.2026.002/public/maintainer-authoritative-completion.md",
+    "0xcf4156a3b9c7c3c5fe6426af4171b9a5a4c7c41280004028f96970f089e76954": {
+      "url": "records/entities/6529NM-CA-2026-003.json",
+      "pointer": "/payload"
+    },
+    "0xcf473e2fee5ff76dee6cb3aae6968147a6251d555c787d4f050b821f9e182366": {
+      "url": "records/entities/6529NM-ART-0004.json",
+      "pointer": "/payload"
+    },
+    "0xcf8c2d2b112be291058d43e75c3d9b5d3e2c18d6a4a036804eab2598a44f5444": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/dossiers/caption-evidence.md",
+    "0xd0664e1b951b6ae563102d53e3b854ea0e8178f84e9be68036683bc6d797f20e": {
+      "url": "records/relations/6529NM-REL-0049.json",
+      "pointer": "/payload"
+    },
+    "0xd122aeb429dde1c55503df644d176ef7a68c31c6f5c819464be722864e9a6f06": "records/accessions/6529NM.2026.001/public/6529NM.2026.001.05.md",
+    "0xd1ab9d65c3e6151eb8d4616d6d4a0376c7c1f8898672a7fc64713aae3ad4ec08": {
+      "url": "records/entities/6529NM-AGT-0016.json",
+      "pointer": "/payload"
+    },
+    "0xd360e4c5be97691d1c61d8745d6ab582d2ade2e720323b1e9f64ad14091434c3": {
+      "url": "records/entities/6529NM-MED-0042.json",
+      "pointer": "/payload"
+    },
+    "0xd37ab161cfb14625307e4bc94162b648818b59a751800370c8368c3901712642": "records/institutional-practice/profiles/ntt-icc.md",
+    "0xd3bc742cd755ab39ccd1dd8ca9d7ebae565b5495e153acbff31790cc7a9d2f90": "records/accessions/6529NM.2026.002/public/6529NM.2026.002.04.md",
+    "0xd403c6a0b9bccd0e5fb49f270f02f6d83a81b8305b9b788d5bd2543a9cf21594": {
+      "url": "records/entities/6529NM-ART-0018.json",
+      "pointer": "/payload"
+    },
+    "0xd45734fc281c0975e1988b0cd76608b0977cef59a2654254f84eb56e580e806d": {
+      "url": "records/relations/6529NM-REL-0173.json",
+      "pointer": "/payload"
+    },
+    "0xd4701987daac034915b366ab1f2fcd8267b618f0abca7edd7df8c138dfe338ea": {
+      "url": "records/entities/6529NM-ART-0015.json",
+      "pointer": "/payload"
+    },
+    "0xd4e4758c657565cc8d0e28012625f0f18ac786bcfcd7a85c2de975ebe337c294": "records/programs/6529NM-AP-01/public/works/managed-freedom.md",
+    "0xd52000879f4a2faea93bfc6d92e51da9826b4deb1da5f17ba622423c2fb9fb87": {
+      "url": "records/relations/6529NM-REL-0188.json",
+      "pointer": "/payload"
+    },
+    "0xd5cbf8d1147940b6fe9ebab432e5851f3f5376073a87907567306275ae81fee5": "records/institutional-practice/rights-for-collectors.md",
+    "0xd6afff387c339767a01582012f719fb9f31d5de7ec6b0bf4e0a8fe8b46bbdee5": {
+      "url": "records/entities/6529NM-AP-ENT-0002.json",
+      "pointer": "/payload"
+    },
+    "0xd758abdaa17694cb61a99a185a0642bfe93acbcb64ee93b24b5b8d87457382c8": "records/programs/6529NM-AP-01/public/artists/zoku.md",
+    "0xd777ae617678268ea9d2872f0f3428179482c48328e77153a973e5bd795e79d2": "records/institutional-practice/profiles/zkm.md",
+    "0xd811fcf79e162a9899bce6df020a04a8b4036be9e211606ead7560fa4dcfd7be": {
+      "url": "records/relations/6529NM-REL-0195.json",
+      "pointer": "/payload"
+    },
+    "0xd82cfcb058fea2accfe8a6532248b4e85bf81fec3cd96af810d55f9e084042ce": {
+      "url": "records/entities/6529NM-MED-0034.json",
+      "pointer": "/payload"
+    },
+    "0xd870db0a3ff7c0cff9c8195760b07b49355138247e8aa7011920eddf4d0cb1e3": "records/programs/6529NM-AP-01/public/institutional-record.md",
+    "0xd8e046382221bc358f83289941e447998517ff2c3ca474a0d6fce6419d27b0b9": {
+      "url": "records/relations/6529NM-REL-0035.json",
+      "pointer": "/payload"
+    },
+    "0xd9a3228e1ae6ca8a8012faf6ab40f10ba494f93b16b37514d5cbfc8274967446": {
+      "url": "records/relations/6529NM-REL-0012.json",
+      "pointer": "/payload"
+    },
+    "0xd9aee5b9d9c415d3a7f24d0c2f7878f870adf98aa284299fa75e31783ff6c7a4": {
+      "url": "records/relations/6529NM-REL-0103.json",
+      "pointer": "/payload"
+    },
+    "0xda63792ef7a89532bda636783de1eb7a465ec1f15fbb507da7cc44d987087dab": {
+      "url": "records/entities/6529NM-ORG-0002.json",
+      "pointer": "/payload"
+    },
+    "0xdb777ce2c0bc2e5e88951727cc199ecc5fbe8762f137f4838c92d3d811496103": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/entities/magnum-photos.md",
+    "0xdb9a3969b3824d6b0d5943186c2d0b7148c0a75805db6373735247c1794764c0": {
+      "url": "records/relations/6529NM-REL-0179.json",
+      "pointer": "/payload"
+    },
+    "0xdc1adfe267cb23aaab49b7a12a438abe72f048c68de7c8f354d3c404fe453dfb": "records/programs/6529NM-AP-01/public/curatorial-essay.md",
+    "0xdcc03b409ebe787e823121dfbeb6f945b04507365b0e6d74a25ecb783c42d356": {
+      "url": "records/relations/6529NM-REL-0213.json",
+      "pointer": "/payload"
+    },
+    "0xdcf6bf5436a807c181e6098a20fd9c651ed24c06f78efe1f2080a20ff1ed06df": "records/accessions/6529NM.2026.003/public/gift-acceptance-authorization.md",
+    "0xdd2754da196e606a6cc097196d2f48349a369f93c4ca698329b9529aa62481a3": {
+      "url": "records/relations/6529NM-REL-0237.json",
+      "pointer": "/payload"
+    },
+    "0xdd3ba4aa24fb602c4f0f416d846a297b518bc2f9df0bc730cafeec7b9d9f52b7": "records/programs/6529NM-AP-01/public/artists/rakesh.md",
+    "0xddd3ccafac00ca1adce17c19097377714ac5db409a47d0d7ff49f430df95d488": {
+      "url": "records/relations/6529NM-REL-0122.json",
+      "pointer": "/payload"
+    },
+    "0xde0970ddac0ccd5b892135ae0a40cdd9bfc8c65d7104dee78ff8284eb44f745a": {
+      "url": "records/relations/6529NM-REL-0002.json",
+      "pointer": "/payload"
+    },
+    "0xdfc152db84e00119e11b5cd7e93969e40ad83fdcd6ef2a57f9bb13ffc00a6d67": {
+      "url": "records/entities/6529NM-PRJ-0007.json",
+      "pointer": "/payload"
+    },
+    "0xdfff6070a72de5a064bb8a7695db3a21dcc9471446fa1f0e24928b59bc4fb56f": {
+      "url": "records/relations/6529NM-REL-0027.json",
+      "pointer": "/payload"
+    },
+    "0xe11924d401ca3cedbde6cbaf924e904f899bb17371c7995127f9d5f803183bc9": {
+      "url": "records/relations/6529NM-REL-0135.json",
+      "pointer": "/payload"
+    },
+    "0xe2084530b461bb544c266fd20a721771e42dd82eda6effaa35602354769325b5": "docs/onchain-design.md",
+    "0xe254abf92d19072a6b12c12bb8a8bee3cfbb55a8268bd488ed67b2295665e2dd": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/works/03-micha-bar-am-97.md",
+    "0xe26480d28fc6380f839b8a3fb4f71a8bd9d115e4014afe0c1fa81ecdd8b976f1": {
+      "url": "records/accessions/6529NM.2026.001/technical/6529NM.2026.001.06.json",
+      "pointer": "/payload"
+    },
+    "0xe2dfd0d6b3789d2ffc7a9b077814325434a17060adb48dff3ef158a54566b723": {
+      "url": "records/relations/6529NM-REL-0100.json",
+      "pointer": "/payload"
+    },
+    "0xe34640a619fd890ac85bb7be94dd36c991425d7885920aa415069886003c927a": "records/accessions/6529NM.2026.001/public/accession-certificate.md",
+    "0xe3ab786972421b0c5ade79b53de3e90803fb43587b3ea65099c0f89292aad13a": "docs/generative-trait-analysis.md",
+    "0xe3e221616ee89b6dd79fed394f0628379b37ece23f360cd2ba27558f5f3e362d": "docs/open-museum.md",
+    "0xe46d8d2e6d8326e51717a60e46aebff21bcbf2c0f69187cbbbc2506021c9328c": {
+      "url": "records/entities/6529NM-MED-0026.json",
+      "pointer": "/payload"
+    },
+    "0xe489749b7133f6a25854fffde467e9e16c05351dc4e7471540bc24dfce2b4bfe": {
+      "url": "records/accessions/6529NM.2026.003/technical/6529NM.2026.003.01.json",
+      "pointer": "/payload"
+    },
+    "0xe629d0b87f238f7e9b6753729aa8d099922b11e54320a6a711a203cedf5538e2": "policies/README.md",
+    "0xe650381aab6d2134444e4d9a4217ec80d8c2b44fac8b19d7d9681cd9363add5c": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/dossiers/preservation-and-display.md",
+    "0xe6f81d2f50b93a6907aff14bc0f09244c917a555a73f33b06bdfc2813817689c": "records/accessions/6529NM.2026.001/public/gift-into-public-trust.md",
+    "0xe772a7631f1a10a949b5b0a1cc0e9e9c13e8270b708f543ba7ee668e121511df": {
+      "url": "records/entities/6529NM-PRJ-0006.json",
+      "pointer": "/payload"
+    },
+    "0xe84f9f7891143fcc628568e745b39f403de2e7a50b41a342d965d6865970e514": {
+      "url": "records/relations/6529NM-REL-0118.json",
+      "pointer": "/payload"
+    },
+    "0xe8e6131dc914cf849a8a3a624f5d7b0aea4b4d1df87b3a3298be1c93fe96389d": {
+      "url": "records/entities/6529NM-RP-0003.json",
+      "pointer": "/payload"
+    },
+    "0xe92d89918d711168a1aef3d9bec9b9476c22b460c4aa1f9363a428a60d833309": {
+      "url": "records/relations/6529NM-REL-0055.json",
+      "pointer": "/payload"
+    },
+    "0xe9e5d88667626364878c542ec4cb423281cb791e488539afffd23e9595db2224": {
+      "url": "records/entities/6529NM-PRJ-0001.json",
+      "pointer": "/payload"
+    },
+    "0xea2d9a468ea4e2124a50c47ced49639c44e0a56b60efc1f50bce673541d11099": {
+      "url": "records/accessions/6529NM.2026.001/rights/6529NM.2026.001.RIGHTS.01.json",
+      "pointer": "/payload"
+    },
+    "0xea701cd60a6266c33554425b94d1e13dfbac80427bcad6f93e47a99dd0c3b132": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/entities/conflict-at-its-edges.md",
+    "0xeaf8116d0f7ab2d07edde8b156dd837f45f38dd90753fab0bd5b858b37a5ca40": {
+      "url": "records/accessions/6529NM.2026.001/objects/6529NM.2026.001.07.json",
+      "pointer": "/payload"
+    },
+    "0xeafaef2887c16c0449078239584dd354b30a17af25186641764d9bf34f382421": {
+      "url": "records/entities/6529NM-C-0001.json",
+      "pointer": "/payload"
+    },
+    "0xeb025537bbaffd90bf0d8585628ba8ecf0685c38b289382ab3a04512c80421a7": "records/programs/6529NM-AP-01/public/works/residual-barrier.md",
+    "0xeb0d8b13b1fd00f5b935e545c4dedf3f95352b119022583755c16d8c86ba9108": "records/accessions/6529NM.2026.001/public/projects/still-life-and-ex-nihilo.md",
+    "0xeb0efb4ae93e4c07c6bd7b0ff2875b962a4c5c3bf0e6eb320a2cc12bff029865": "records/proposed-gifts/6529NM-PG-2026-002/public/scholarship/works/01-vera-molnar-210.md",
+    "0xebba11cb49cd7a211bb8617af89468e67aee772ec8da0b1f7d9178b4bcc1d9d4": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/sources/source-register.md",
+    "0xec24d3ef02f3aa2e9f7d274dcb28fcc3cde770b6f20b0b6f0148fce08db1b5a8": "records/programs/6529NM-AP-01/public/media-display-authorization-amendment-2026-08-11.md",
+    "0xed314100e97d5e1d596ec310dd1c0a0ec630306e3bc81e7c06cc6744ab25c1fc": {
+      "url": "records/relations/6529NM-REL-0119.json",
+      "pointer": "/payload"
+    },
+    "0xed583df885292fc61c7769cd40743ed509788a8c4d98afe398ddf8bf2ab14601": {
+      "url": "records/relations/6529NM-REL-0044.json",
+      "pointer": "/payload"
+    },
+    "0xede26359613499e7b36289cf4db610616d882a231336783bbdab59c1e3272331": "records/programs/6529NM-AP-01/public/publication-integration.md",
+    "0xef4ce375d5a22b02b63dbfd18bfcf377f17bdf69d513a1d3f9f2bbdad03d203b": {
+      "url": "records/accessions/6529NM.2026.001/gift-acceptance-authorization.json",
+      "pointer": "/payload"
+    },
+    "0xf077aca294035e00597e4badf30ae2ab22faeb6ae0df141c1404e8095bb91406": {
+      "url": "records/relations/6529NM-REL-0224.json",
+      "pointer": "/payload"
+    },
+    "0xf0cad2c0626ef4423520e82d63053640b8871976c51a8407f038a3566a92dc7e": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/artists/moises-saman.md",
+    "0xf0f4e42940a8dc3c824c055234cfe2cfdd36c7d66cb918aa649cd74e3c2a0a38": "records/institutional-practice/profiles/moma.md",
+    "0xf142dda88a39ea6e20468f8f8a9c414cbb28a55d85ee9f6a8b72f1eb8225f5f9": {
+      "url": "records/entities/6529NM-AGT-0010.json",
+      "pointer": "/payload"
+    },
+    "0xf2013818470b7089e0b8724906847f7da77c32b5a48a45ff29e0b2a58ec12461": {
+      "url": "records/relations/6529NM-REL-0074.json",
+      "pointer": "/payload"
+    },
+    "0xf2225b104f350284187eec25a79a7aa526ef559c9a04739cdd95961720d9981f": {
+      "url": "records/entities/6529NM-MED-0012.json",
+      "pointer": "/payload"
+    },
+    "0xf273507c61667b2e3ee10a4ec04f262278ddaf5831e99c79a1acb5f7b9877b20": {
+      "url": "records/relations/6529NM-REL-0088.json",
+      "pointer": "/payload"
+    },
+    "0xf2d27a8db915de5f111034f88c4d4d652a7c08938792130ffa1bfe485211e2e4": {
+      "url": "records/relations/6529NM-REL-0148.json",
+      "pointer": "/payload"
+    },
+    "0xf41b35dbfa9d8cff12c61ce20ec26a25084da1681b5f28ba8dc3c9548e56c030": {
+      "url": "records/relations/6529NM-REL-0031.json",
+      "pointer": "/payload"
+    },
+    "0xf455d6e2c090df17ccf2aece5b7d90dd4693225bd9b017cfba4eb1c5672664d9": "records/institutional-practice/profiles/serpentine-arts-technologies.md",
+    "0xf4b2245bada0a7f054dbda9b5b0e388aeef7ca76a89ec13fa7d6174214306c01": {
+      "url": "records/relations/6529NM-REL-0154.json",
+      "pointer": "/payload"
+    },
+    "0xf5112ba7dbc7822eef5fd3dea9f5f6ac196080953b6138f9e3c4ee22a681c98a": {
+      "url": "records/relations/6529NM-REL-0084.json",
+      "pointer": "/payload"
+    },
+    "0xf5a8ecdc67fcd991850060c23dca17500f3963280ea2cffc53c7a6d7eabbcf39": {
+      "url": "records/relations/6529NM-REL-0149.json",
+      "pointer": "/payload"
+    },
+    "0xf5b19d36cd02b4e2798eb087cd99e3a8f790c4aec17e35f221f94a8ff06573e9": "records/programs/6529NM-AP-01/public/works/the-artist-in-teh-open-sea.md",
+    "0xf5cccc2fe164ebd52b59017ba75b8a995b4cf9cba9223432d76fd9efe02fbfd2": {
+      "url": "records/relations/6529NM-REL-0076.json",
+      "pointer": "/payload"
+    },
+    "0xf5ce4afe723e7574a623b2c4187e2c69c54b79c0e953527cb6574193fc223605": {
+      "url": "records/relations/6529NM-REL-0025.json",
+      "pointer": "/payload"
+    },
+    "0xf5d5fc952fd8796a71ea36e99c83f27eeaba82e7acbe8b732d8af9e124bb2740": {
+      "url": "records/relations/6529NM-REL-0113.json",
+      "pointer": "/payload"
+    },
+    "0xf6036fe8c97215a84ace12d72db4017a6e74fd67b3ea752648343701d0302a31": {
+      "url": "records/relations/6529NM-REL-0128.json",
+      "pointer": "/payload"
+    },
+    "0xf654cb7c667eac6c0fc7c5596462be00a73642deeb47661a6c9e1b94b0d2d3e2": "records/institutional-practice/profiles/v-and-a.md",
+    "0xf66fc496a725ceb0b2d8c753fb31b155e1138105f5aada737e540b1ea96c2845": {
+      "url": "records/relations/6529NM-REL-0059.json",
+      "pointer": "/payload"
+    },
+    "0xf7bd12de033fb72db1c3e3b092ff1617165c2f0595d4df57b84dbdc46f5243ef": {
+      "url": "records/relations/6529NM-REL-0107.json",
+      "pointer": "/payload"
+    },
+    "0xf7f6295ad970283a8ac9d69360f4082e790c4bcbe0dad9f6c2ef65c0038c0644": {
+      "url": "records/relations/6529NM-REL-0142.json",
+      "pointer": "/payload"
+    },
+    "0xf8040f75894855abb03833079eb4b3037f274d9b0e0541095c7bf332617cb3f9": {
+      "url": "records/relations/6529NM-REL-0202.json",
+      "pointer": "/payload"
+    },
+    "0xf806f1fedcfa8aa169e6a6e26966b7a96abd8f0c3626e28d92318c9817713031": {
+      "url": "records/entities/6529NM-W-0016.json",
+      "pointer": "/payload"
+    },
+    "0xf82a00ff9458a5e3f12a5eeeedb28ccb3894ba30218d3bc6e5ac5330fb531af2": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/publication-record.md",
+    "0xf91d940b20f436a16f8d6b65d7fb710731c95399e06950c01ddac43b69189c79": "records/institutional-practice/profiles/guggenheim.md",
+    "0xf9a16aceecf0f0ccee51ed053b756035167b6c7f27662ed3dfb7f5c9249d8b01": {
+      "url": "records/entities/6529NM-MED-0030.json",
+      "pointer": "/payload"
+    },
+    "0xfa30e47d8d860248491587386d9facdbe6246419a46d4a2b050ae841ff39a62a": "records/institutional-practice/profiles/v2.md",
+    "0xfb7905e96bc7b8dc17878b49ab582ee5a38eb59f27b211b26c140902d6239f0f": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/works/05-lorenzo-meloni-104.md",
+    "0xfb97754a486318bf2577cc11a2c221b7a9cdbd15ae11c89c83b7154e74413b6f": {
+      "url": "records/relations/6529NM-REL-0218.json",
+      "pointer": "/payload"
+    },
+    "0xfc3462f559d095f42fa038ee006be27116c034327ad9fbe2db32c616e90f25ce": "docs/data-architecture/cidoc-crm.md",
+    "0xfc548f7c5c41b61d900f9ea798b6c3db40041d0ccaa97d5229bb043e74fc9295": {
+      "url": "records/entities/6529NM-W-0026.json",
+      "pointer": "/payload"
+    },
+    "0xfca0f862a5eec71a8684e1d89fd5faf24a61c86428df22c7f91155141a006a52": {
+      "url": "records/relations/6529NM-REL-0209.json",
+      "pointer": "/payload"
+    },
+    "0xfd15c556c3ba50a11bb02dec7952c519afc40ecb0214ff81fbeeb9f7dee3c479": {
+      "url": "records/relations/6529NM-REL-0228.json",
+      "pointer": "/payload"
+    },
+    "0xfd54d97fece9fbf6c8427660bce8fd370f137f294c514b470d9cec23ffce4248": {
+      "url": "records/entities/6529NM-AGT-0020.json",
+      "pointer": "/payload"
+    },
+    "0xfdd52ce9b839aee1d8d65c8e3c79bef237ab9bb3682484c0e2a96e31a47337a1": {
+      "url": "records/relations/6529NM-REL-0116.json",
+      "pointer": "/payload"
+    },
+    "0xfe24a93e06662c13d1ddb9ced2e1c2f124e24960b9b86d6a5d038fd455e2ceec": {
+      "url": "records/relations/6529NM-REL-0005.json",
+      "pointer": "/payload"
+    },
+    "0xfe762933d9ba8a559bf208e3cdd40082ffbf37487db37ce31e8c7a0ec0d60315": {
+      "url": "records/entities/6529NM-W-0020.json",
+      "pointer": "/payload"
+    },
+    "0xfe8081151b010f5ba6c318d58304f7b714456b0e37334cf6e94030af13b7603d": {
+      "url": "records/entities/6529NM-AGT-0002.json",
+      "pointer": "/payload"
+    },
+    "0xfeba4408ce9ac277b299e15535d36832d3a7a9810cc2180fe7802e8c0c0c7008": {
+      "url": "records/entities/6529NM-ACC-ENT-0003.json",
+      "pointer": "/payload"
+    },
+    "0xfef64694037affbbaca22f93bcf32eebe2a315db21261424f1c47115fc3f9f56": {
+      "url": "records/entities/6529NM-CA-2026-004.json",
+      "pointer": "/payload"
+    },
+    "0xff4d2cf5110985fb2ca977a5f748f811f06ea82ab1c75d542de129814f5f32b4": {
+      "url": "records/relations/6529NM-REL-0170.json",
+      "pointer": "/payload"
+    },
+    "0xff97becd4d08cc40d1571befe893262a96b28e7db41ae047ac7383bdaf47e6cb": "records/institutional-practice/profiles/sfmoma.md",
+    "0xffbaab78ee6a8f82c64873b5e10aa1e93902b5c4d2dda45dc60c526b4830327a": "records/proposed-gifts/6529NM-PG-2026-001/public/scholarship/artists/micha-bar-am.md"
+  }
+}

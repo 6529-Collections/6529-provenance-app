@@ -1,0 +1,123 @@
+{
+  "$comment": "An invented example: a sealed condition report. The public payload is the stub; `disclosed` is the full payload the institution holds off-chain and shows to an auditor. Its salt appears nowhere in the stub.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_OBSERVATION",
+    "schema": "PRV_OBSERVATION_V1.0",
+    "subjectId": "0x611b7a276b284a56a539b38a431f0b18ed967d76c04c0f3269628e86766180c8",
+    "version": 1,
+    "effectiveAt": 1792080000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.0",
+    "record_type": "PRV_OBSERVATION",
+    "kind": "condition",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-OBS-c1a9f0d27b4e"
+    },
+    "effective_at": "2026-10-15T16:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "observed",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "conservator"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "sealed",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "sealed": {
+      "digest": "sha256:0xc0291c50420e0b564cbdf269c819c7c53ee1dd4e178b95b27adb13582a2c630e",
+      "schema": "PRV_OBSERVATION_V1.0",
+      "reason": "insurance_value"
+    }
+  },
+  "disclosed": {
+    "profile": "PRV_PROFILE_V1.0",
+    "record_type": "PRV_OBSERVATION",
+    "kind": "condition",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-OBS-c1a9f0d27b4e"
+    },
+    "effective_at": "2026-10-15T16:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "observed",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "conservator"
+        }
+      ]
+    },
+    "lang": "en",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "visibility": "public",
+    "salt": "0xa0b6167c12388934124148bd9ae60e7f",
+    "evidence": [
+      {
+        "class": "C",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_DOCUMENT",
+          "local_id": "EX-DOC-7d3e91b0a4c2"
+        },
+        "label": "Conservator's condition report"
+      }
+    ],
+    "body": {
+      "method": {
+        "name": "visual",
+        "version": "1"
+      },
+      "observed_from": "2026-10-15T14:00:00Z",
+      "observed_to": "2026-10-15T16:00:00Z",
+      "target": {
+        "ns": "example.org",
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-W-0001"
+      },
+      "result": {
+        "condition": "stable",
+        "insurance_value_usd": 250000
+      }
+    }
+  }
+}

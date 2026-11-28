@@ -1,0 +1,95 @@
+# Security
+
+`@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
+answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
+signer means to approve. The package is version 0.3.0 and has not been audited.
+
+## Report a vulnerability
+
+Report it privately to the owner, `@punk6529`, by direct message on 6529.io. Do not open a public
+issue or pull request, and do not post details in a wave. Include what you found, how to reproduce
+it, the commit you tested and what it lets an attacker do. Never include real keys or seed phrases. Use throwaway Sepolia keys.
+
+GitHub's private vulnerability reporting works only on a public repository, so it is not available here yet. Once the repository is public, its Security tab (Report a vulnerability) becomes the route.
+
+## What the package is trusted with
+
+Governance SafeTxs are signed in the signer's own wallet through EIP-1193. Publishing transactions
+are sent by a sender the caller injects. The package holds no key for either.
+
+## Known limits
+
+The registry's own limits are in the contract repository's
+[SECURITY.md](https://github.com/6529-Collections/6529-provenance/blob/main/SECURITY.md), and the
+profile's, sealed records among them, in [profile/docs/gaps.md](profile/docs/gaps.md). The
+package's are these:
+
+- Every fact about a registry comes from the RPC endpoint the caller's client uses. An endpoint that
+  lies can return a wrong owner, wrong versions or a wrong digest, and a verification then compares
+  against that wrong digest. The code-hash check does not help, because the same endpoint answers
+  it. Use your own node for a check that matters.
+- Gateways, URLs and locations files decide only where bytes come from. A match needs the fetched
+  bytes to hash to the digest from the chain and to be in canonical form, so a host cannot make
+  other content pass.
+  A host can withhold content or serve content that fails. `fetchContent` on its own checks only a
+  CID it can check from the bytes, never the digest. Before showing bytes as the published ones, a
+  caller passes it `acceptVerified` or calls `verifyBytes` on what it returns.
+- A canonicalization literal means what one registry registered. `canonicalizationKindFor` reads a
+  profile literal by its profile meaning only when the registry registered it with the profile
+  page's CID, and any other literal only through the registry's alias map. Given a literal alone,
+  `verifyBytes` reads the profile's three literals by name, without that check. The entries of
+  `canonicalizationAliases` are the maintainers' reading of two earlier Sepolia test registries,
+  each with its evidence; a caller that passes its own map trusts whoever wrote it.
+- The code-hash and ERC-165 checks confirm a registry's code. They do not show who deployed it. The
+  pins in `src/config/registries.ts` say only that the maintainers deployed those test addresses.
+- With `pointer` or `tryMembers`, `verifyBytes` checks one JSON member of a file and reports
+  `member-match`. That covers the member only. An envelope around a published payload can be forged
+  and still give `member-match`, so its fields are unchecked
+  ([verifying.md](docs/verifying.md#records-inside-a-wrapper)).
+- With `acceptCanonicalForm`, `verifyBytes` reports `canonical-match` for bytes whose canonical
+  form equals the published bytes while the bytes themselves differ. A screen that shows it as a
+  plain match tells the reader they hold the published file when they do not. `verified` is false
+  for every verdict but `match`.
+- `verified` needs the version's CID to address the fetched bytes, or the version to have none. A
+  CID the package cannot check from the bytes gives verdict `cid-unchecked` and `verified` false.
+  Such a CID is a dag-pb CID made with other import settings than 1 MiB raw-leaf chunks. It can
+  also be a CID whose hash function is not SHA-256, Keccak-256 or identity, or whose codec the
+  package does not know. `contentVerified` is then true: the bytes are the published bytes, but whether that
+  CID's location holds them is unchecked. A screen that shows `contentVerified` as a plain match says the IPFS location was
+  checked when it was not.
+- For a single-block codec (raw, dag-cbor, dag-json, json), the package compares the CID's
+  multihash with the bytes and does not decode the bytes under the codec. A dag-cbor CID over the
+  hash of JSON bytes gives `match`, although an IPFS node would not decode that block as dag-cbor.
+- The contract stores a label's bytes without checking that they are UTF-8, and the readers that
+  return a version or a release decode a label with U+FFFD for each invalid sequence. Only
+  `readVersionLabel`, `readReleaseLabel` and `decodeLabel` show the bytes and whether they are
+  valid UTF-8.
+- A sealed release shows how many records it holds. `reconcileRelease` checks which records they
+  are against the release's manifest, and until a reader runs it, a release's membership is
+  unchecked. It accepts a manifest whose header CID it cannot check, since the manifest's digest
+  decides which records it lists, and reports that CID's status as `headerCid`. A row's CID for a
+  deleted version cannot be compared from state (`locator` `unavailable`), so that row's location
+  is unchecked while its membership holds.
+- `readCurrentVersion` calls `current` on a registry of a build before `v1.0.0-beta.1`, the earlier
+  Sepolia test registries included. That call reads every deleted version above the live one, so a
+  subject with thousands of them can pass an RPC endpoint's gas cap, and the read then throws.
+- `checkBeforeSigning` and `planPublish` check the client's chain, and `checkRegistry` and
+  `readOverview` check it when given `chainId`. The other read functions trust the client to be on
+  the chain the caller means. A registry and a Safe can sit at the same addresses on two chains.
+- A plan is simulated against the latest block, and state can change before a transaction runs. If
+  another publish reaches a subject first, the registry's `expectedVersion` check makes yours
+  revert. `sendPlan` sends only a validated, frozen copy of the plan, to the plan's registry, and
+  stops before any publish when the registry opens another release than the plan's. The Safe dry run sets the threshold to 1 inside the simulation only, so it says nothing
+  about whether enough signers approve.
+- `decodeGovernanceSafeTx` decodes a SafeTx into named calls for the signing screen, and
+  `checkBeforeSigning` decides from that decoding, not from the calls listed with the SafeTx.
+  `signCheckedSafeTx` signs only after those checks pass. A front end that shows something else,
+  or calls `signSafeTx` without the checks, can still mislead a signer. The package cannot prevent
+  that.
+- `signCheckedSafeTx` and `proposeToTxService` accept only an ECDSA signature of the SafeTx's hash
+  that recovers to the expected owner, with v of 27 or 28 (0 and 1 become 27 and 28). A wallet that
+  signs with another account, or returns something else, is refused before anything is posted. An
+  owner that is a contract, such as a nested Safe, signs under EIP-1271, which these functions do
+  not accept; `signSafeTx` does not check the signature at all.
+- A Safe Transaction Service API key passed to `proposeToTxService` is sent only to the service URL
+  passed with it.

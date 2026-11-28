@@ -1,0 +1,79 @@
+{
+  "$comment": "effective_at in the payload differs from the chain's effectiveAt.",
+  "envelope": {
+    "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+    "recordType": "PRV_DECISION",
+    "schema": "PRV_DECISION_V1.0",
+    "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+    "version": 1,
+    "effectiveAt": 1785652201
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.0",
+    "record_type": "PRV_DECISION",
+    "kind": "accession",
+    "subject": {
+      "ns": "6529networkmuseum",
+      "local_id": "6529NM-ACC-2026-001"
+    },
+    "effective_at": "2026-08-02T06:30:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "6529NM.2026.001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "B",
+        "ref": {
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x02addf77af16f7c3f8a1b77ea89ddbfdb594d858cb613e0343ce69a9769f7ddc",
+          "version": 1,
+          "digest": "keccak256:0xb68c504e9d09c27e0d31378a202a96574979a021bb642bddeb5ed8b0c5e5fa0b"
+        },
+        "supports": "accession",
+        "label": "Accession certificate 6529NM-ACC-2026-001"
+      }
+    ],
+    "body": {
+      "decided_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "accessioning_institution"
+        }
+      ],
+      "text": {
+        "en": "Lot 6529NM.2026.001, seven works by Casey Reas, enters the permanent collection."
+      },
+      "outcome": "accessioned"
+    }
+  },
+  "expect": {
+    "error": "EFFECTIVE_AT"
+  }
+}

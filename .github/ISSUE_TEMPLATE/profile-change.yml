@@ -1,0 +1,30 @@
+name: Profile change
+description: Propose a change to the draft provenance profile's families, fields, schemas or rules.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        The profile is a draft. Once a registry registers a schema, its document hash is fixed,
+        so a change after that is a new schema version.
+  - type: input
+    id: pages
+    attributes:
+      label: Pages or schemas affected
+      description: For example profile/docs/gaps.md, or PRV_ENTITY_V1.0.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What an institution or a reader cannot record or check today, with an example payload.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: The proposed change
+      description: The new rule, and the valid and invalid examples that show it.
+    validations:
+      required: true

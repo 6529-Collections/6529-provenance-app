@@ -1,0 +1,197 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to full commit SHAs; the comment names the release. Dependabot's
+# github-actions updates move both.
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.5"
+          cache: pnpm
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12.13"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm abi:check
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Writing
+        # The rules that are never right in this repository; docs/WRITING.md has the rest.
+        run: python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why
+
+      - name: Writing check tests
+        run: python tools/test_check_writing.py
+
+      - run: pip install --require-hashes -r profile/requirements.txt
+      - run: python profile/tools/check.py
+
+  dco:
+    # The branch ruleset requires a check named DCO; this job is it, in place of the DCO app. It
+    # fails unless every commit of the pull request, merge commits aside, has a Signed-off-by
+    # trailer with its author's or its committer's email.
+    name: DCO
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12.13"
+
+      - name: DCO check tests
+        run: python tools/test_check_dco.py
+
+      - name: Every commit is signed off
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python tools/check_dco.py "$BASE" "$HEAD"
+
+  fork:
+    name: fork
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 15
+    # Runs on every pull request so it can be a required check. When no package file changed, it
+    # reports success without starting Anvil.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Decide whether the fork tests run
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(src/|test/|vectors/|scripts/|package\.json$|pnpm-lock\.yaml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No file under src/, test/, vectors/ or scripts/, nor package.json or the lockfile, changed; the fork tests do not run."
+          fi
+
+      - name: Set up pnpm
+        if: steps.scope.outputs.run == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.5"
+          cache: pnpm
+
+      - name: Install Foundry
+        if: steps.scope.outputs.run == 'true'
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm test:fork
+        env:
+          SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+
+  viem-floor:
+    name: viem floor
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 10
+    # The peer dependency range starts at viem 2.52.2. This job typechecks, tests and builds against
+    # that version as well as the locked one the checks job uses.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.5"
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - name: Use the lowest supported viem
+        run: pnpm add --save-dev --save-exact viem@2.52.2
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  profile-python-3-10:
+    # The profile's tools state Python 3.10 as their minimum; run them on it.
+    name: profile on Python 3.10
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+
+      - run: pip install --require-hashes -r profile/requirements.txt
+      - run: python profile/tools/check.py
+      - run: python profile/tools/bootstrap.py > /dev/null
+      - name: Validate records as untrusted input
+        # A valid record with its content read from inside the evidence directory passes; a record
+        # whose files map points outside it fails.
+        run: |
+          python profile/tools/check.py --evidence-dir profile profile/examples/valid/document.policies-readme.json
+          ! python profile/tools/check.py --evidence-dir profile profile/examples/invalid/content-path-outside.json
+          ! python profile/tools/check.py profile/examples/invalid/float.json

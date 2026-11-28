@@ -1,0 +1,110 @@
+# Changelog
+
+## 0.3.0 (2026-11-28)
+
+The first release for community testing. Not published to npm; the git tag `v0.3.0` is the release.
+The contract it reads is pre-audit and deployed only on Sepolia, and the profile is a draft. None of
+it is ready to hold a public record.
+
+### Compatibility
+
+|                      |                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Contract builds read | `v1.0.0-beta.1` and three earlier test builds, by runtime code hash (`knownBuilds`)                                     |
+| ABI pinned to        | `v1.0.0-beta.1`: code hash `0xcb3d55665a7e9385d97c0bcbf69f0b0b8f8aaa0285aeadb19dfaa5f2705a1bd5`, interface `0xbaf53c64` |
+| Registry pinned      | Sepolia `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, owner Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68`           |
+| viem                 | `^2.52.2`, a peer dependency; CI tests 2.52.2 and the locked version                                                    |
+| Node.js              | 22.12 or later                                                                                                          |
+| Release manifest     | Version 1, as [docs/release-manifest.md](docs/release-manifest.md) defines it                                           |
+
+The profile in `profile/` is a draft, versioned apart from the package. At this release its
+schemas and canonicalization pages hash as `profile/profile.json` lists them. The Sepolia registry
+above registered the nine V1.1 schemas and the three canonicalizations with these hashes. The V1.0
+schemas stay byte for byte as an earlier Sepolia test registry registered them.
+
+| Schema                 | Document hash (Keccak-256 of the RFC 8785 bytes)                     | Status               |
+| ---------------------- | -------------------------------------------------------------------- | -------------------- |
+| `PRV_REGISTRY_V1.0`    | `0x5bda3734ddc1cdabc2e03a0add24a290c00059142432d7036ee75f953c2a3f14` | Frozen as registered |
+| `PRV_ENTITY_V1.0`      | `0xce945f39c09304b7a4cba45f9d406b7f4acb06352b0ce26ddc8ea820ec504169` | Frozen as registered |
+| `PRV_RELATION_V1.0`    | `0x6183b9fb89295d339edb6bf7addf923f40e4d4a9d49819f585a5e739c35e19ae` | Frozen as registered |
+| `PRV_EVENT_V1.0`       | `0x74f459bc361664bf0e047c7dd6ff51333e3a38ac8986ffb27fa7ef448d15f912` | Frozen as registered |
+| `PRV_DECISION_V1.0`    | `0xa6407e75a6cd1fa44131d0a39effc4d31beb54adc9b1dc0208382446631d7695` | Frozen as registered |
+| `PRV_OBSERVATION_V1.0` | `0x0c549d863251d84ebd89d1deb36928159f9693c62d40802f7e99250d7bd08938` | Frozen as registered |
+| `PRV_RIGHTS_V1.0`      | `0x186221658e1cdc3262e1cb1da005a7dfcdadf07aaf9564bfd1ddd67d02149bf5` | Frozen as registered |
+| `PRV_DOCUMENT_V1.0`    | `0xff5ad4a4b0a6a9c3d165f18760b57eb6ebc34bcd2f2529238388737dd91037c3` | Frozen as registered |
+| `PRV_ATTESTATION_V1.0` | `0xd32058c0c6b4c058afd426e3be3d1f989c890cb13134ca656c6e183c4d9fc038` | Frozen as registered |
+| `PRV_REGISTRY_V1.1`    | `0xbd67b27657a718697ed2af32dde64dbba0fc0fc3857bc2642387e8fd16253364` | Current              |
+| `PRV_ENTITY_V1.1`      | `0xa80b3350e115ebf0d1823d6b85640431b2106a3538148933388b33f8d2c13c5d` | Current              |
+| `PRV_RELATION_V1.1`    | `0x4cebaff29542227998dbe529ba2a95cdd7b58a2cda33ba2207aa087030db4c1e` | Current              |
+| `PRV_EVENT_V1.1`       | `0x1b0b6e3b3889d9706eea7c089754c2f0b26411a829d15a28dd3d3e5d07c89dfd` | Current              |
+| `PRV_DECISION_V1.1`    | `0xed603d5fbe1942efba7ae708e56f77dce79fe6460ddd0f1306dc4865cdb5d0cc` | Current              |
+| `PRV_OBSERVATION_V1.1` | `0xc88febeb259f4d96ec5bc2bd436aa6dd85bd0b8aa331da83927fbdf6a909e9c8` | Current              |
+| `PRV_RIGHTS_V1.1`      | `0x1941f9f1c87c6041c73b08ce9e095fe4c404a2ce9b7eb6a826242429b2fbcbff` | Current              |
+| `PRV_DOCUMENT_V1.1`    | `0x6fef432e16d9a01c3f0b3602c11ab158f8d5c7d8cff8a4067bd8a19faff7cdec` | Current              |
+| `PRV_ATTESTATION_V1.1` | `0xc432e55af536351acffb5a27151ab2f55486370c4e710e80d0c28340c7f49564` | Current              |
+
+| Canonicalization | SHA-256 of the spec page                                             |
+| ---------------- | -------------------------------------------------------------------- |
+| `RFC8785_JCS`    | `0x49ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa` |
+| `RAW_BYTES_LF`   | `0x3fd7e61961456b7ad13f3098e0e4de376b0b9da0a2f0ecc23407ebbfeadee367` |
+| `RAW_BYTES`      | `0xd2e12d61413892064c68f708156fb55f3ac99c1012f0d4d0ee79dd082d33dba6` |
+
+### Package
+
+- Reads a registry from contract state, with no event logs: subjects, versions, releases,
+  registrations, deletions, owners and publisher keys. `checkRegistry` identifies a registry's code
+  by ERC-165 and its runtime code hash, and names the build from `knownBuilds`.
+- `readCurrentVersion` reads a subject's current version at one block. On `v1.0.0-beta.1` it pages
+  `findCurrent` with a window of 1,000 versions, at most 16 calls; on a build without
+  `findCurrent` it calls `current` once. It returns `found`, `none` with the registry's reason, or
+  `incomplete` with the version to resume at.
+- `readVersionLabel` and `readReleaseLabel` return a label's bytes, its decoded text and whether
+  the bytes are valid UTF-8.
+- `verifyBytes` hashes bytes as fetched and reports the digest, the canonical form and the CID
+  apart. `verified` is true only when all three hold or the version has no CID; `contentVerified`
+  covers the digest and form alone, and a CID the package cannot check gives verdict
+  `cid-unchecked`. A canonicalization literal is read by what the registry registered:
+  `canonicalizationKindFor(registration, aliases)` takes a profile literal by its meaning only
+  with the profile page's CID, and any other literal through the registry's alias map
+  (`canonicalizationAliasesFor`).
+- `fetchContent` fetches a version's content by CID from 6529's IPFS gateways first, then public
+  ones, or by Arweave ID, up to 32 MiB by default. With `acceptVerified` it returns only bytes that
+  verify.
+- `reconcileRelease` checks a sealed release against its manifest at one block. It reports
+  whether the manifest is the one the header commits to (`manifestCommitted`), the header CID's
+  own status (`headerCid`), and for each row its membership (`member`) and location (`locator`)
+  apart. The manifest is untrusted input: a malformed row fails that row and never throws.
+- Governance: builds the SafeTxs the owner Safe signs, decodes them into named calls, and checks
+  them against the registry pin before signing (`checkBeforeSigning`). `signCheckedSafeTx` and
+  `proposeToTxService` sign and post only a frozen copy of what was checked, and check the wallet's
+  signature against the signer (`checkSafeTxSignature`).
+- Publishing: `planPublish` splits a release into transactions that fit the sending wallet's
+  calldata limit and a gas limit simulated on the chain. `sendPlan` checks the plan
+  (`validatePublishPlan`), sends a frozen copy, reads the release ID from the `ReleaseOpened`
+  event, and on any failure after the first transaction throws a `PublishError` with the mined
+  steps.
+- `iterateAllVersions` yields chunks of at most 5,000 versions and reports progress per page of
+  subjects.
+- `vectors/` holds plain JSON test vectors for a second implementation, one file per area:
+  calldata, CIDs, current-version paging, governance, hashes, canonical JSON, LF text, publish
+  limits, Safe hashes and verification.
+- CI runs the unit tests, the fork tests on an Anvil fork of Sepolia, the viem floor, the
+  profile's checker on Python 3.10, the writing checks and a `DCO` job that fails unless every
+  commit of a pull request is signed off.
+
+### Profile (draft)
+
+- Nine record families (`PRV_REGISTRY`, `PRV_ENTITY`, `PRV_RELATION`, `PRV_EVENT`,
+  `PRV_DECISION`, `PRV_OBSERVATION`, `PRV_RIGHTS`, `PRV_DOCUMENT`, `PRV_ATTESTATION`), three
+  canonicalizations and one subject-ID rule. V1.1 is the current version; V1.0 is frozen.
+- A payload's integers stay within plus or minus 2^53 - 1 and its arrays and objects nest at most
+  64 deep, extensions included. V1.1 requires `RAW_BYTES` for non-text content, signs a
+  statement's referent and claim, and lets a sealed record publish only the fields it lists.
+- The Python checker validates payloads against their schemas and the core rules, reports what it
+  checked locally, what it took from the envelope as given and what only the registry can
+  establish, and fails a file without crashing on untrusted input. `vectors/records.json` holds its
+  conclusion for every example.
+- `tools/bootstrap.py` prints the 21 registration calls for a new registry.
+- The Sepolia registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` holds the 6529 Network
+  Museum's catalog as 589 V1.1 records in release 1, with manifest
+  `bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe`.

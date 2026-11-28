@@ -1,0 +1,256 @@
+# Conformance
+
+`tools/check.py` tells you whether a record follows the profile, and says which checks it could not
+run. It needs Python 3.10 or later and the `rfc8785` package. Keccak-256, the JSON Schema checks
+and secp256k1 recovery are standard library code under `tools/prv/`. CI runs it on Python 3.10 and
+3.12. Run it from the repository root:
+
+```sh
+python profile/tools/check.py                                   # test this repository
+python profile/tools/check.py my-record.json                    # validate records you supply
+python profile/tools/check.py --evidence-dir content/ my-record.json
+```
+
+## Validating your records
+
+Given files, the checker reads each one as untrusted input: an object with `envelope` and
+`payload`, and optionally `disclosed` and `files` ([Record files](#record-files)). For each file it
+prints `PASS` or `FAIL`, then what it found in three kinds, and exits with status 1 when any file
+fails:
+
+```text
+PASS examples/valid/registry-declaration.sepolia-museum.json
+     checked locally: nesting depth, numbers, times and subject-ID rules; schema PRV_REGISTRY_V1.0
+     compared with the envelope (taken as given): recordType, subjectId, effectiveAt, version and revision, declaration registry and namespace, declaration publisher against the owner
+     not established offline: the owner in effect at the declaration's RecordPublished event, ordered by block, transaction index and log index, and so whether its trust policy counts
+     not established offline: that eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850 holds version 1 of this subject with this content hash, record type, schema and effective time
+     not established offline: the version's publisher (the envelope says eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68; taken as given)
+     not established offline: the release that holds the version, and whether it is sealed and reconciled with its manifest
+     not established offline: that the registry registered PRV_REGISTRY_V1.0 with the document hash 0x5bda3734ddc1cdabc2e03a0add24a290c00059142432d7036ee75f953c2a3f14; the checker used its own copy of the schema
+```
+
+- **Checked locally** are the checks of the record's own bytes and of the content files it reads.
+  They cover the schema, the number, nesting and time rules, the subject-ID rules, a sealed stub
+  against its disclosure, an attestation's digest and signature, an observation's interval, and
+  content references.
+- **Compared with the envelope** are the comparisons between the payload and the values the
+  envelope supplies. The checker takes those values as given: an envelope can say anything, so a
+  match shows the record agrees with them, not that they are true.
+- **Not established offline** are the facts only the registry can establish. The checker reads no
+  chain, so it lists them for every record, however much the envelope supplies. They are that the
+  registry holds the version with this content hash, who published it, the release and its
+  sealing, the owner at a declaration's event, and that the registry registered the schema literal
+  with the document hash in [`profile.json`](../profile.json). The checker resolves a schema
+  literal to its own copy of the schema, which proves nothing about what a registry registered.
+
+`PASS` means no error in the local checks or the envelope comparisons. It says nothing about the
+facts listed as not established offline: a `PASS` on a file you received does not show that the
+institution it names published it. [Checking against the chain](#checking-against-the-chain)
+gives the reads that do.
+
+Lines starting `not checked CODE:` are checks the checker could not run on this file, each with a
+[code](#not-checked-codes). An `expect` field in your file is ignored and noted: it applies only to
+the repository's own examples.
+
+Every file gets `PASS` or `FAIL`, whatever it holds, and the files named after it are still
+checked. A file over the [input limit](#limits) fails with `INPUT_SIZE`. A file that is not UTF-8
+JSON, or nests too deep for Python's parser, fails with `PARSE`. A payload nested past the
+profile's limit fails with `DEPTH` before any other check reads it. If a check itself fails on a
+file, the file fails with `CHECKER`, never passes. Given a file nested 100,000 deep and then a
+payload nested 65 deep, it prints this, with the paths shortened:
+
+```text
+FAIL deep.json
+     error PARSE: arrays and objects nest too deep to parse; a payload may nest 64 deep
+FAIL deep-payload.json
+     error DEPTH: $.payload: arrays and objects nest deeper than 64
+```
+
+The checker finds times, references and content references by following the schema to the places
+it types them. An institution's extension under `ext`, and any object the schema leaves free, such
+as an observation's `result`, is read only by the rules for the payload as JSON
+([core.md](core.md#extensions)).
+
+## Limits
+
+The work one record file can cause is bounded, so the checker can serve untrusted input:
+
+| Limit | Value | Code when passed |
+| --- | --- | --- |
+| A record file | 16 MiB, read in one read | `INPUT_SIZE` |
+| Nesting in the payload or the disclosed payload | 64 levels ([core.md](core.md#nesting)) | `DEPTH` |
+| One content file, read only with `--evidence-dir` and only from inside it | 64 MiB | `CONTENT_PATH` |
+| All content files of one record, its disclosed payload's included | 256 MiB | `CONTENT_PATH` |
+
+Duplicate member names are found in one pass over each object. With the nesting limit, these
+limits bound the memory and time a hostile file can cost. The checker's time grows linearly with a
+record's size. Most of it goes to Keccak-256, which `tools/prv/` computes in pure Python: a record
+of 16 MiB, its payload holding 85,000 references, took 45 seconds on Python 3.12.
+
+## Checking against the chain
+
+To establish what the checker lists as not established offline, read the registry at one block
+`B`, so every answer describes the same state. With the TypeScript package in this repository,
+each reader takes `B` as its block number:
+
+1. `checkRegistry(client, registry, {chainId, blockNumber: B})`: the registry's code is a known
+   build, by code hash.
+2. `readVersions(client, registry, subjectId, count, B)`: the version's content hash, record type,
+   schema ID, effective time, publisher, release and deletion state.
+3. `readRegistrations(client, registry, overview, B)`: the document hash the registry registered
+   for the schema literal. Compare it with `profile.json`.
+4. `readOwnerLog(client, registry, count, B)`: the owners and when each took over. For a
+   declaration, an owner change in the same block as the declaration is ordered by the block's
+   `RecordPublished` and `OwnerChanged` logs, by transaction index and then log index
+   ([PRV_REGISTRY](families/PRV_REGISTRY.md#who-may-set-trust-policy)).
+5. `reconcileRelease(client, registry, releaseId, manifestBytes, B)`: the release that holds the
+   version is sealed, and its members match its manifest.
+
+Then build the envelope from those values, with `publisher` and the owner at the version's event,
+and run the checker on the record. The checker's local checks and envelope comparisons, together
+with these reads, establish the record. A pinned reference to another registry needs the same
+reads on that registry.
+
+## Testing this repository
+
+With no files, or with `--self-test`, the checker runs these, and exits with status 1 on any
+failure:
+
+1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.1.schema.json` equal what
+   `tools/build.py` makes from `schemas/src/` and the canonicalization pages.
+2. **Frozen schemas.** Each of the nine `schemas/PRV_*_V1.0.schema.json` still hashes to the
+   document hash the earlier Sepolia Museum profile registry registered, listed in `tools/build.py`. That
+   hash covers the document's RFC 8785 form, which a whitespace or member-order edit keeps, so each
+   file's own bytes are pinned by SHA-256 too.
+3. **Schema keywords.** Every schema uses only the keywords the checker's validator enforces,
+   listed in `tools/prv/schema.py`. A schema with any other keyword fails, so a schema cannot mean
+   more than the checker tests.
+4. **The Sepolia snapshot** in [`examples/sepolia`](../examples/sepolia):
+   - five subject IDs, from their preimages, each preimage split into its parts and rebuilt under
+     the [subject-ID rules](subject-ids.md#one-preimage-one-split);
+   - three digests and CIDs, from copies of the content;
+   - the `PUBLIC_DOCUMENT_V1` schema hash;
+   - the three registration calls release 2 sent, re-encoded by `tools/prv/abi.py`;
+   - release 3's file index: its CID against `rootCid`, its RFC 8785 form, its 702 entries, and
+     the entry for the text copied beside it.
+5. **Integer and nesting vectors.** Each token in
+   [`vectors/integers.json`](../vectors/integers.json) gets the verdict and canonical form the file
+   gives ([Numbers](core.md#numbers)). Each payload in [`vectors/depth.json`](../vectors/depth.json)
+   has the depth and verdict the file gives ([Nesting](core.md#nesting)).
+6. **Untrusted input.** A file nested 100,000 deep, a payload nested 65 deep, text that is not
+   JSON and a file over 16 MiB each fail with their code, and a valid record named after them still
+   passes. A check that raises fails each file with `CHECKER`. A record whose envelope supplies
+   `publisher` and `owner` still lists the chain facts. With the per-record content limit lowered
+   to a few bytes, two content files fail once their sum passes it, and a sealed record's
+   disclosed payload counts against the same limit as its stub.
+7. **Family pages.** Each page under `docs/families/` lists every kind its schema allows.
+8. **Record vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
+   concludes for every example. A valid one has its subject ID, and the Keccak-256, SHA-256,
+   length and CID of its payload's RFC 8785 bytes. An invalid one has its error codes. Both have
+   the codes of the checks the checker could not run. The self-test recomputes the file and fails
+   if it differs. A second implementation can compare its own results with it.
+   `python profile/tools/check.py --write-vectors` rewrites it after a deliberate change.
+9. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
+   with the code its `expect` names. The examples may read content files inside `profile/`. All
+   nine families have examples under both V1.0 and V1.1.
+
+## Record files
+
+```json
+{
+  "envelope": {"registry": "eip155:...", "recordType": "PRV_ENTITY", "schema": "PRV_ENTITY_V1.1",
+               "subjectId": "0x...", "version": 1, "effectiveAt": 1785652200,
+               "publisher": "eip155:...", "owner": "eip155:..."},
+  "payload": {},
+  "files": {"0x<sha256>": "relative/path"},
+  "disclosed": {}
+}
+```
+
+`envelope` holds what the registry holds for the version. The checker checks its types and ranges
+before using it, and takes its values as given:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `registry` | yes | The registry, as a lower-case CAIP-10 account ID |
+| `recordType` | yes | The record type literal |
+| `schema` | yes | The schema literal, such as `PRV_ENTITY_V1.1` |
+| `version` | yes | The version number, from 1 to 2^32 - 1 |
+| `effectiveAt` | yes | The Unix time, from 1 to 2^64 - 1 |
+| `subjectId` | no | Checked against the subject's derivation when present |
+| `contentHash` | no | `keccak256:` and the payload's hash, checked when present |
+| `publisher`, `owner` | no | The account that published the version, and the registry's owner at the version's `RecordPublished` event, as CAIP-10 IDs; a registry declaration's trust policy is compared when both are present |
+| `label` | no | The on-chain label, at most 128 bytes |
+
+`files` maps a content reference's SHA-256 to a path, relative to the record file, of a local copy
+of its bytes. A disclosed payload's content references use the same map. `disclosed`, for a sealed
+stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An example under
+`examples/` also has `expect`, either `"valid"` or `{"error": "CODE"}`.
+
+## Error codes
+
+| Code | Failure |
+| --- | --- |
+| `INPUT_SIZE` | The record file is larger than 16 MiB |
+| `PARSE` | The file cannot be read as UTF-8 JSON: a syntax error, a duplicate member name, `NaN`, or nesting too deep for Python's parser |
+| `DEPTH` | The payload or the disclosed payload nests arrays and objects more than 64 deep |
+| `CHECKER` | A check failed on the file; the file is not accepted, and the message names the fault |
+| `ENVELOPE` | An envelope field is missing, has the wrong type or is out of range, such as version 0, or the envelope has a field the checker does not know |
+| `SCHEMA_LITERAL` | The envelope names a schema the profile does not define, or one for another record type |
+| `SCHEMA` | The payload fails its JSON Schema |
+| `NUMBER` | The payload holds a number with a fraction or an exponent, or an integer outside plus or minus 2^53 - 1 |
+| `RECORD_TYPE` | `record_type` differs from the envelope |
+| `SUBJECT_ID` | The subject ID does not derive from `subject` and `record_type` |
+| `SUBJECT_PREIMAGE` | An `ns` with a label `subject` after its first, or a record type outside `^[A-Z][A-Z0-9_]*$`, in the subject, a subject reference or the envelope |
+| `SEALED_SALT` | A sealed stub carries a `salt` |
+| `SEALED_STUB` | A V1.1 sealed stub carries an optional field `sealed.public` does not list, or lacks one it lists |
+| `SEALED_SCHEMA` | `sealed.schema` is a schema for another record type |
+| `SEALED_DIGEST` | The `disclosed` full payload does not hash to `sealed.digest`, lacks a salt or a body, or differs from the stub in a field the stub carries. Values compare as JSON, so `true` and `1` differ at any depth, extensions included. |
+| `EFFECTIVE_AT` | `effective_at` differs from the envelope's `effectiveAt` |
+| `TIME` | A value the schema types as a time names no real UTC time, such as `2026-02-30T10:00:00Z` |
+| `REVISION` | Version 1 with a reason other than `initial` or `migration`, a later version with `initial`, or a `corrects` that is not an earlier version of this subject |
+| `PAYLOAD_DIGEST` | The payload's Keccak-256 differs from the envelope's `contentHash` |
+| `DECLARATION` | A registry declaration names another registry or namespace |
+| `DECLARATION_AUTHORITY` | A registry declaration with trust-policy fields was published by an account other than the owner the envelope gives |
+| `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards |
+| `STATEMENT_DIGEST` | An attestation's digest is not that of its statement |
+| `ATTESTATION_CLAIM` | A `PRV_STATEMENT_V2` statement's signed `claim` differs from the record's `kind` |
+| `SIGNATURE` | An `eip712` signature does not recover to the signer, or `verification.result` disagrees |
+| `CONTENT` | A content reference of at most 1 MiB names a CID other than the raw CID of its SHA-256. Or its hash or size differs from the local copy. Or `RAW_BYTES_LF` text has CR, a byte-order mark or bytes that are not UTF-8. |
+| `CONTENT_PATH` | A `files` entry is not a file inside the evidence directory, or passes the [content limits](#limits) |
+| `REF_DIGEST` | A pinned reference to a Sepolia version names a digest the registry does not hold |
+
+A disclosed full payload gets every check a public record gets, with the record's `files` and
+evidence directory; its errors carry the code of the check, with the message prefixed `the
+disclosed payload:`. A file with duplicate member names, or with `NaN` or `Infinity`, fails to load
+with `PARSE`.
+
+## Not-checked codes
+
+| Code | What could not be checked |
+| --- | --- |
+| `CONTENT_FILE` | Content with no local copy in `files`, or a copy not read because `--evidence-dir` was not given |
+| `CONTENT_CHUNKED` | The CID of content over 1 MiB, which is chunked and needs the bytes and the import settings |
+| `SIGNATURE_SCHEME` | A signature under a scheme other than `eip712`, and its `verification.result` |
+| `LEGACY_STATEMENT` | The referent and kind of a V1.0 statement, which its signed bytes do not name |
+| `SEALED_UNDISCLOSED` | A sealed body that was not disclosed |
+| `SEALED_SCHEMA_UNKNOWN` | A disclosed body whose schema the checker does not have; its commitment was checked |
+| `DECLARATION_AUTHORITY` | A declaration's authority, when the envelope lacks `publisher` or `owner` |
+| `PINNED_REF` | A pinned reference to a version the checker has no copy of |
+
+## Bootstrap
+
+`tools/bootstrap.py` prints the 21 registration calls as JSON: three `registerCanonicalization`,
+nine `registerRecordType` and nine `registerSchema`, each with its literal, ID and calldata. It
+registers the V1.1 schemas by default; `--schema-version 1.0` gives the V1.0 calls instead, which
+match byte for byte the calls the earlier Sepolia Museum profile registry received. A schema is registered
+by hash and CID, with no document bytes. `--documents` stores each document on-chain too, which
+takes 68,223 bytes of documents for the nine V1.1 schemas. `--skip LITERAL` leaves out a literal
+the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test registry that
+registered it before the profile.
+
+The script sends nothing, reads no chain and holds no key. Every schema document and
+canonicalization spec must be retrievable at its CID before the owner signs. Where the CIDs are
+pinned is [open question 8](README.md#open-questions).
+
+The bootstrap's ABI encoder is the one the checker tests against release 2's registration calls.
