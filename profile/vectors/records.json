@@ -265,10 +265,10 @@
       "schema": "PRV_OBSERVATION_V1.2",
       "expect": "valid",
       "subjectId": "0xa99c2e631b7f201ae9127e2b29c7a15900649aa1b1d09b92ad25aaf22598285c",
-      "digest": "keccak256:0xa5ebd1fe15418ccd6dad6df2a8d36e447839d7c650f4674b484ecdaf8da542ad",
-      "canonicalSha256": "0x0b6a402e0b72995f612996e00e8ecf91708b4027615d0ed8b54b48c98cdd984a",
-      "bytes": 967,
-      "cid": "bafkreialnjac4c3stfpwckmw4ahi5t4rocfuaj3bluhnrnkljdeyzxmyji",
+      "digest": "keccak256:0x0edb5bf4e3ea46de14136f1c2738aa6ef6c016d0187a78204fa5e9609e83d483",
+      "canonicalSha256": "0xbde72635db25fe42076783977552dd0b7a83fde23ef7ad79687d4dd1906d4527",
+      "bytes": 1228,
+      "cid": "bafkreif544tdlwzf7zbaoz4ds52vfxilpkb73yr666wxs2d5jxiza3kfe4",
       "notChecked": []
     },
     {
