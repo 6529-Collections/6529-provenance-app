@@ -1,0 +1,208 @@
+{
+ "$comment": "Chain facts of the fixture records, read from the Sepolia registry at the block below. The release fields are release 1's; fileIndex is a slice of the file index its rootCid names.",
+ "registry": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
+ "owner": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+ "blockNumber": 12230384,
+ "release": {
+  "id": 1,
+  "rootCid": "bafkreigocjegxscyuusqjsk53nfo6ae4ngiwucukgvhg2dnaiabe2pj2rm"
+ },
+ "fileIndex": {
+  "kind": "6529-provenance file index v1",
+  "catalog": "6529NM-PUBCAT-92966f2836ebf2af06edfe0fe2cff25041307c92",
+  "files": {
+   "media/programs/6529NM-AP-01/6529NM-AP-01-OUT-015/2e2a0c1d7ace2f24a15d5a0e2c448b38756c86fab8e31b66a04d797ba3d22a12/webp-v2-q82-m6-fixed-icc/1280.webp": {
+    "bytes": 281082,
+    "cid": "bafkreigqdpbfzvslpj2dgukjmwkc3gdqrb77pzcmbtxg3myam4caewj564",
+    "sha256": "d01bc25cd64b7a7433514965942d9870887ff7e44c0cee6db300670402593df7"
+   },
+   "records/accessions/6529NM.2026.001/accession-certificate.json": {
+    "bytes": 18237,
+    "cid": "bafkreiap5fhf56auh7ysheapb2cjmpamobqrxgahtmuaqsz7npmwsq3mca",
+    "sha256": "0fe94e5ef8143ff123900f0e84963c0c70611b98079b28084b3f6bd969436c10"
+   }
+  }
+ },
+ "records": [
+  {
+   "file": "records/6529NM-ACC-2026-001.json",
+   "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xeb59a4749908dc803d4cc2adb367d39e1f5d29e1106452908c179cdd4f7a40d2",
+   "cid": "bafkreibaleacasusiwsqvfwaglbjs2frd2pfnx7cxkkq5jb4wn45fwjl2e",
+   "size": 16488,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868424,
+   "transactionHash": "0x4b4a28d4527a92e158e68b813aed0ab16e399d8d510b7984438ea9203892ad8e"
+  },
+  {
+   "file": "records/6529NM-ART-0001.json",
+   "subjectId": "0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x9606de6aedffe7ac59df3157266d5d9d951855e6cc270d09e6fe1e45030328f9",
+   "cid": "bafkreig2xiscvfwt5fnhja6n77k54ogruhlg6lpfyfzjt6scmi3upmmevu",
+   "size": 4078,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868268,
+   "transactionHash": "0xfce22cc988aa6f0a4c4c33878ca19e7ed75745f0b264686f3ee3fcc0e9b9b03c"
+  },
+  {
+   "file": "records/6529NM-ART-0015.json",
+   "subjectId": "0xdacdbeb8768d87451af05db5ea6dd933f3257ffaef4d330a5d99727b77b899fc",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xb6bf9381c921c4a3e842a03165a9c932c7ea26dc82c15bb198b177545d485216",
+   "cid": "bafkreihw3pd6ejr7bgdojptn5weygsphtk6wr4h5uyxwhkyq5cwza6uwhu",
+   "size": 3992,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868268,
+   "transactionHash": "0xfce22cc988aa6f0a4c4c33878ca19e7ed75745f0b264686f3ee3fcc0e9b9b03c"
+  },
+  {
+   "file": "records/6529NM-ART-0017.json",
+   "subjectId": "0x2ece6d72aa413cb61f2d724ad486f9732f207f414c502f21b4336780407027aa",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xc9273749710f1e0a27c2251bd64cfb63981cb1653f9602adbae7f2aee5184813",
+   "cid": "bafkreidu6cpid5ie7ph756aemufriruzsxfdtgbigiwqgw6xwjvxspzs2m",
+   "size": 5681,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868268,
+   "transactionHash": "0xfce22cc988aa6f0a4c4c33878ca19e7ed75745f0b264686f3ee3fcc0e9b9b03c"
+  },
+  {
+   "file": "records/6529NM-I-0001.json",
+   "subjectId": "0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x0668f2e01e090065fdaf9abfae92849dd1cabfa623dca36576bb1c459d8f3fb8",
+   "cid": "bafkreidp4j63mgnyjgtsyjs7osjhwvxgg7zlgvtxnhuayc5yq3da7cgsa4",
+   "size": 3593,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868268,
+   "transactionHash": "0xfce22cc988aa6f0a4c4c33878ca19e7ed75745f0b264686f3ee3fcc0e9b9b03c"
+  },
+  {
+   "file": "records/6529NM-MED-0034.json",
+   "subjectId": "0x9fe2a247458b65900ed5b36d207c9a7cda1f8d7a4d95e7c15be324df58b094bb",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xa8aa0388e6b38a4b05a2727f8d4126dfd56fd8ca0af7a17c7b256098577c3910",
+   "cid": "bafkreiagy6u4kktsqgglcfi555n5oylivw4qoucwqw5dqjxiq74tnkwuhm",
+   "size": 7024,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868316,
+   "transactionHash": "0xbf1e953ca6c0590c5c3b53a06a888ea7f4a5a7d16b499558c3063faeab810fc3"
+  },
+  {
+   "file": "records/6529NM-W-0001.json",
+   "subjectId": "0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x40bd46f403398ead69cbf95f6782f593c354a8b134c0a6b748d913bc7d522f96",
+   "cid": "bafkreigwe6qe7pjx27bap6kpceeftzs5d6clb62gxiquywuvdphc6xzo3q",
+   "size": 9372,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868292,
+   "transactionHash": "0x206512315a40bd6539d595b90e125d96bcb65bee192c7ea4121f7dd0619cb703"
+  },
+  {
+   "file": "records/6529NM-W-0022.json",
+   "subjectId": "0x0e4f93b2a6658c6c97ca9406a44a14afee2fc29780f0adaed38b835c5f5631f7",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xa08ff465f569f7f3d49515fb0c276bc1e0c871872e2162bfc44f73ba6f18ff50",
+   "cid": "bafkreid6ii7msr6fcba6jn4ttvlg3k4qt6bpnedqvxf57ncjd77ztxw6cy",
+   "size": 6886,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868292,
+   "transactionHash": "0x206512315a40bd6539d595b90e125d96bcb65bee192c7ea4121f7dd0619cb703"
+  },
+  {
+   "file": "records/6529NM-W-0024.json",
+   "subjectId": "0x5af3e6c61bbb9fec2f496523cbc3143f29097f820e87731b6030857c2c2ed38e",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x3291d4b10e507642e2c0246a170c3b49abf2db811438c201c3689577355b6c34",
+   "cid": "bafkreihfja657glk3h53ibexg5p6dtmuxxecpi3huha3h2ahqzhp4sbhza",
+   "size": 13649,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868292,
+   "transactionHash": "0x206512315a40bd6539d595b90e125d96bcb65bee192c7ea4121f7dd0619cb703"
+  },
+  {
+   "file": "records/6529NM.2026.001.01.json",
+   "subjectId": "0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x29772f53f9bdc1c832e7063e35e383705571b04f7b7f426f1ba47de9187e162c",
+   "cid": "bafkreiemexoyptztykkuureq4ofpczbqhzjmukfgjewvjdbuyiwmvzppqi",
+   "size": 22655,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868304,
+   "transactionHash": "0x6699f60ada13ca76e814cc66d2b196c23dd061fb0cfc8639c21a74afc7b9fed5"
+  },
+  {
+   "file": "records/6529NM-REL-0002.json",
+   "subjectId": "0x73eb6861b54528c5e0d6aa1cdeaf497c3cb77ba20701f2d454ef5fc8f7331199",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xaed44a0778d9933adfe9fa59b2d9fd405829fd623305f6fff6df7f194623750e",
+   "cid": "bafkreidbmhlat4eaw3etx2u3uvtzdda62ql5h4ehagox2oj2swucwlvnya",
+   "size": 2590,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868316,
+   "transactionHash": "0xbf1e953ca6c0590c5c3b53a06a888ea7f4a5a7d16b499558c3063faeab810fc3"
+  },
+  {
+   "file": "records/6529NM-REL-0023.json",
+   "subjectId": "0x49c5565803ae6437f5bd3324208ef35cc61b3d6af294093d032524c43b8b8b75",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x9288aae1a5b23dae6f58549fcf1d1c774594f2d83ac19dd957767213d90594f1",
+   "cid": "bafkreibg2co76p4bgegfn4lmt2jn5q3jtnkjr6xkjmogcynr2zvsrupwce",
+   "size": 2588,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868340,
+   "transactionHash": "0x4412a335d2c42c054de6f64a6e904fa2fa3d2fddbfdf129721b927324cff3718"
+  },
+  {
+   "file": "records/6529NM-REL-0025.json",
+   "subjectId": "0xea976198bfb1283069ca6df9213e12e2b1af551677160129520a7397864615c5",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x483c6bf4a278473ab5844921200146d72eb5681fcd51d8f813d1b2f891b992a1",
+   "cid": "bafkreieccnld5osrysyd2xtz57ann7zooc5rqjbzahte4jtnz5ffrrwem4",
+   "size": 2813,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868340,
+   "transactionHash": "0x4412a335d2c42c054de6f64a6e904fa2fa3d2fddbfdf129721b927324cff3718"
+  },
+  {
+   "file": "records/6529NM-REL-0147.json",
+   "subjectId": "0x4ba161fee082c940769a90f63d40cc081c21c769869c353c99ab8ed0b650f94a",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0xdb5d1e0bb5e4971886f6c041d5d2e8feb64c62760db7dd4e53c7f44a74f56f86",
+   "cid": "bafkreihg7ohqhcf3rgrwh6tr2ppikclbyb4ngztbf7j2drq3hoyo4p3bpi",
+   "size": 2620,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868388,
+   "transactionHash": "0xc8021b35fdafa20136ec2f6e519377028d8212c349fa5c5fdb24b9c43012eda2"
+  },
+  {
+   "file": "records/6529NM.2026.001.RIGHTS.01.json",
+   "subjectId": "0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512",
+   "version": 1,
+   "algorithm": 1,
+   "digest": "0x17376ee50f14da68737135f048756fb0a661a5225dc06dcb1aa6e8e847863c6f",
+   "cid": "bafkreigo4wstxawo6egfoskxdn4e5ma3v3zch6l3rbxgi4kz3boejmdv7u",
+   "size": 10110,
+   "publisher": "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68",
+   "publishedAt": 1795868424,
+   "transactionHash": "0x4b4a28d4527a92e158e68b813aed0ab16e399d8d510b7984438ea9203892ad8e"
+  }
+ ]
+}

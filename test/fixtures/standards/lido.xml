@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lido:lidoWrap xmlns:lido="http://www.lido-schema.org" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.lido-schema.org http://lido-schema.org/schema/v1.1/lido-v1.1.xsd">
+  <lido:lido>
+    <lido:lidoRecID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da</lido:lidoRecID>
+    <lido:objectPublishedID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="CAIP-19">eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031</lido:objectPublishedID>
+    <lido:category>
+      <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00096</lido:conceptID>
+      <lido:term xml:lang="en">Human-made object</lido:term>
+    </lido:category>
+    <lido:descriptiveMetadata xml:lang="en">
+      <lido:objectClassificationWrap>
+        <lido:objectWorkTypeWrap>
+          <lido:objectWorkType>
+            <lido:term>work</lido:term>
+          </lido:objectWorkType>
+        </lido:objectWorkTypeWrap>
+      </lido:objectClassificationWrap>
+      <lido:objectIdentificationWrap>
+        <lido:titleWrap>
+          <lido:titleSet>
+            <lido:appellationValue xml:lang="en">CENTURY #31</lido:appellationValue>
+          </lido:titleSet>
+        </lido:titleWrap>
+        <lido:repositoryWrap>
+          <lido:repositorySet lido:type="http://terminology.lido-schema.org/lido00475">
+            <lido:repositoryName>
+              <lido:legalBodyID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470</lido:legalBodyID>
+              <lido:legalBodyName>
+                <lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>
+              </lido:legalBodyName>
+            </lido:repositoryName>
+            <lido:workID lido:type="http://terminology.lido-schema.org/lido00189">6529NM.2026.001.01</lido:workID>
+          </lido:repositorySet>
+        </lido:repositoryWrap>
+      </lido:objectIdentificationWrap>
+      <lido:eventWrap>
+        <lido:eventSet>
+          <lido:event>
+            <lido:eventType>
+              <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00007</lido:conceptID>
+              <lido:term xml:lang="en">Production</lido:term>
+            </lido:eventType>
+            <lido:eventActor>
+              <lido:actorInRole>
+                <lido:actor>
+                  <lido:actorID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51</lido:actorID>
+                  <lido:nameActorSet>
+                    <lido:appellationValue xml:lang="en">Casey Reas</lido:appellationValue>
+                  </lido:nameActorSet>
+                </lido:actor>
+                <lido:roleActor>
+                  <lido:term>artist</lido:term>
+                </lido:roleActor>
+                <lido:roleActor>
+                  <lido:term>creator</lido:term>
+                </lido:roleActor>
+              </lido:actorInRole>
+            </lido:eventActor>
+          </lido:event>
+        </lido:eventSet>
+        <lido:eventSet>
+          <lido:event>
+            <lido:eventID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed</lido:eventID>
+            <lido:eventType>
+              <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00001</lido:conceptID>
+              <lido:term xml:lang="en">Change of legal title</lido:term>
+            </lido:eventType>
+            <lido:eventActor>
+              <lido:actorInRole>
+                <lido:actor>
+                  <lido:actorID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470</lido:actorID>
+                  <lido:nameActorSet>
+                    <lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>
+                  </lido:nameActorSet>
+                </lido:actor>
+                <lido:roleActor>
+                  <lido:term>accessioning_institution</lido:term>
+                </lido:roleActor>
+              </lido:actorInRole>
+            </lido:eventActor>
+            <lido:eventDate>
+              <lido:displayDate>2026-08-02T06:30:00Z</lido:displayDate>
+              <lido:date>
+                <lido:earliestDate>2026-08-02</lido:earliestDate>
+                <lido:latestDate>2026-08-02</lido:latestDate>
+              </lido:date>
+            </lido:eventDate>
+            <lido:eventDescriptionSet>
+              <lido:descriptiveNoteValue xml:lang="en">Accession 6529NM.2026.001: 7 objects (6529NM.2026.001.01, 6529NM.2026.001.02, 6529NM.2026.001.03, 6529NM.2026.001.04, 6529NM.2026.001.05, 6529NM.2026.001.06, 6529NM.2026.001.07) accessioned by 6529 Network Museum; acquisition method: donation; acceptance date: 2026-08-01T22:55:00Z.</lido:descriptiveNoteValue>
+            </lido:eventDescriptionSet>
+          </lido:event>
+        </lido:eventSet>
+      </lido:eventWrap>
+    </lido:descriptiveMetadata>
+    <lido:administrativeMetadata xml:lang="en">
+      <lido:rightsWorkWrap>
+        <lido:rightsWorkSet>
+          <lido:rightsType>
+            <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">https://creativecommons.org/licenses/by-nc/4.0/</lido:conceptID>
+            <lido:term>CC BY-NC 4.0</lido:term>
+          </lido:rightsType>
+        </lido:rightsWorkSet>
+      </lido:rightsWorkWrap>
+      <lido:recordWrap>
+        <lido:recordID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da</lido:recordID>
+        <lido:recordType>
+          <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00141</lido:conceptID>
+          <lido:term xml:lang="en">Item-level record</lido:term>
+        </lido:recordType>
+        <lido:recordSource>
+          <lido:legalBodyID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470</lido:legalBodyID>
+          <lido:legalBodyName>
+            <lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>
+          </lido:legalBodyName>
+        </lido:recordSource>
+        <lido:recordInfoSet lido:type="http://terminology.lido-schema.org/lido00913">
+          <lido:recordInfoID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da/1</lido:recordInfoID>
+          <lido:recordInfoLink lido:formatResource="application/json">https://media.6529.io/ipfs/bafkreigwe6qe7pjx27bap6kpceeftzs5d6clb62gxiquywuvdphc6xzo3q</lido:recordInfoLink>
+          <lido:recordMetadataDate>2026-11-28T12:18:12Z</lido:recordMetadataDate>
+        </lido:recordInfoSet>
+      </lido:recordWrap>
+    </lido:administrativeMetadata>
+  </lido:lido>
+  <lido:lido>
+    <lido:lidoRecID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x0e4f93b2a6658c6c97ca9406a44a14afee2fc29780f0adaed38b835c5f5631f7</lido:lidoRecID>
+    <lido:category>
+      <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00096</lido:conceptID>
+      <lido:term xml:lang="en">Human-made object</lido:term>
+    </lido:category>
+    <lido:descriptiveMetadata xml:lang="en">
+      <lido:objectClassificationWrap>
+        <lido:objectWorkTypeWrap>
+          <lido:objectWorkType>
+            <lido:term>work</lido:term>
+          </lido:objectWorkType>
+        </lido:objectWorkTypeWrap>
+      </lido:objectClassificationWrap>
+      <lido:objectIdentificationWrap>
+        <lido:titleWrap>
+          <lido:titleSet>
+            <lido:appellationValue xml:lang="en">মুক্তিযুদ্ধ - Fight for Freedom</lido:appellationValue>
+          </lido:titleSet>
+        </lido:titleWrap>
+      </lido:objectIdentificationWrap>
+      <lido:eventWrap>
+        <lido:eventSet>
+          <lido:event>
+            <lido:eventType>
+              <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00007</lido:conceptID>
+              <lido:term xml:lang="en">Production</lido:term>
+            </lido:eventType>
+            <lido:eventActor>
+              <lido:actorInRole>
+                <lido:actor>
+                  <lido:actorID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0xdacdbeb8768d87451af05db5ea6dd933f3257ffaef4d330a5d99727b77b899fc</lido:actorID>
+                  <lido:nameActorSet>
+                    <lido:appellationValue xml:lang="en">shamspranto</lido:appellationValue>
+                  </lido:nameActorSet>
+                </lido:actor>
+                <lido:roleActor>
+                  <lido:term>artist</lido:term>
+                </lido:roleActor>
+                <lido:roleActor>
+                  <lido:term>creator</lido:term>
+                </lido:roleActor>
+              </lido:actorInRole>
+            </lido:eventActor>
+          </lido:event>
+        </lido:eventSet>
+      </lido:eventWrap>
+    </lido:descriptiveMetadata>
+    <lido:administrativeMetadata xml:lang="en">
+      <lido:recordWrap>
+        <lido:recordID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x0e4f93b2a6658c6c97ca9406a44a14afee2fc29780f0adaed38b835c5f5631f7</lido:recordID>
+        <lido:recordType>
+          <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00141</lido:conceptID>
+          <lido:term xml:lang="en">Item-level record</lido:term>
+        </lido:recordType>
+        <lido:recordSource>
+          <lido:legalBodyID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470</lido:legalBodyID>
+          <lido:legalBodyName>
+            <lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>
+          </lido:legalBodyName>
+        </lido:recordSource>
+        <lido:recordInfoSet lido:type="http://terminology.lido-schema.org/lido00913">
+          <lido:recordInfoID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x0e4f93b2a6658c6c97ca9406a44a14afee2fc29780f0adaed38b835c5f5631f7/1</lido:recordInfoID>
+          <lido:recordInfoLink lido:formatResource="application/json">https://media.6529.io/ipfs/bafkreid6ii7msr6fcba6jn4ttvlg3k4qt6bpnedqvxf57ncjd77ztxw6cy</lido:recordInfoLink>
+          <lido:recordMetadataDate>2026-11-28T12:18:12Z</lido:recordMetadataDate>
+        </lido:recordInfoSet>
+      </lido:recordWrap>
+      <lido:resourceWrap>
+        <lido:resourceSet>
+          <lido:resourceID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="IPFS CID">bafkreigqdpbfzvslpj2dgukjmwkc3gdqrb77pzcmbtxg3myam4caewj564</lido:resourceID>
+          <lido:resourceRepresentation lido:type="http://terminology.lido-schema.org/lido00481">
+            <lido:linkResource lido:formatResource="image/webp">https://media.6529.io/ipfs/bafkreigqdpbfzvslpj2dgukjmwkc3gdqrb77pzcmbtxg3myam4caewj564</lido:linkResource>
+          </lido:resourceRepresentation>
+          <lido:resourceType>
+            <lido:term xml:lang="en">image</lido:term>
+          </lido:resourceType>
+          <lido:resourceRelType>
+            <lido:term>derivative</lido:term>
+          </lido:resourceRelType>
+        </lido:resourceSet>
+      </lido:resourceWrap>
+    </lido:administrativeMetadata>
+  </lido:lido>
+  <lido:lido>
+    <lido:lidoRecID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x5af3e6c61bbb9fec2f496523cbc3143f29097f820e87731b6030857c2c2ed38e</lido:lidoRecID>
+    <lido:objectPublishedID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="CAIP-19">eip155:1/erc721:0xe628b59d34f42b16c53f4d697f1ffd4d8d987b91/127</lido:objectPublishedID>
+    <lido:category>
+      <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00096</lido:conceptID>
+      <lido:term xml:lang="en">Human-made object</lido:term>
+    </lido:category>
+    <lido:descriptiveMetadata xml:lang="en">
+      <lido:objectClassificationWrap>
+        <lido:objectWorkTypeWrap>
+          <lido:objectWorkType>
+            <lido:term>work</lido:term>
+          </lido:objectWorkType>
+        </lido:objectWorkTypeWrap>
+      </lido:objectClassificationWrap>
+      <lido:objectIdentificationWrap>
+        <lido:titleWrap>
+          <lido:titleSet>
+            <lido:appellationValue xml:lang="en">Patrolling the border between the Negev Desert and Jordan</lido:appellationValue>
+          </lido:titleSet>
+        </lido:titleWrap>
+        <lido:repositoryWrap>
+          <lido:repositorySet lido:type="http://terminology.lido-schema.org/lido00475">
+            <lido:workID lido:type="http://terminology.lido-schema.org/lido00189">6529NM.2026.002.01</lido:workID>
+          </lido:repositorySet>
+        </lido:repositoryWrap>
+      </lido:objectIdentificationWrap>
+      <lido:eventWrap>
+        <lido:eventSet>
+          <lido:event>
+            <lido:eventType>
+              <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00007</lido:conceptID>
+              <lido:term xml:lang="en">Production</lido:term>
+            </lido:eventType>
+            <lido:eventActor>
+              <lido:actorInRole>
+                <lido:actor>
+                  <lido:actorID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x2ece6d72aa413cb61f2d724ad486f9732f207f414c502f21b4336780407027aa</lido:actorID>
+                  <lido:nameActorSet>
+                    <lido:appellationValue xml:lang="en">David Seymour</lido:appellationValue>
+                  </lido:nameActorSet>
+                </lido:actor>
+                <lido:roleActor>
+                  <lido:term>artist</lido:term>
+                </lido:roleActor>
+                <lido:roleActor>
+                  <lido:term>creator</lido:term>
+                </lido:roleActor>
+              </lido:actorInRole>
+            </lido:eventActor>
+            <lido:eventDate>
+              <lido:displayDate>1952</lido:displayDate>
+              <lido:date>
+                <lido:earliestDate>1952</lido:earliestDate>
+                <lido:latestDate>1952</lido:latestDate>
+              </lido:date>
+            </lido:eventDate>
+          </lido:event>
+        </lido:eventSet>
+      </lido:eventWrap>
+    </lido:descriptiveMetadata>
+    <lido:administrativeMetadata xml:lang="en">
+      <lido:recordWrap>
+        <lido:recordID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x5af3e6c61bbb9fec2f496523cbc3143f29097f820e87731b6030857c2c2ed38e</lido:recordID>
+        <lido:recordType>
+          <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">http://terminology.lido-schema.org/lido00141</lido:conceptID>
+          <lido:term xml:lang="en">Item-level record</lido:term>
+        </lido:recordType>
+        <lido:recordSource>
+          <lido:legalBodyID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470</lido:legalBodyID>
+          <lido:legalBodyName>
+            <lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>
+          </lido:legalBodyName>
+        </lido:recordSource>
+        <lido:recordInfoSet lido:type="http://terminology.lido-schema.org/lido00913">
+          <lido:recordInfoID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x5af3e6c61bbb9fec2f496523cbc3143f29097f820e87731b6030857c2c2ed38e/1</lido:recordInfoID>
+          <lido:recordInfoLink lido:formatResource="application/json">https://media.6529.io/ipfs/bafkreihfja657glk3h53ibexg5p6dtmuxxecpi3huha3h2ahqzhp4sbhza</lido:recordInfoLink>
+          <lido:recordMetadataDate>2026-11-28T12:18:12Z</lido:recordMetadataDate>
+        </lido:recordInfoSet>
+      </lido:recordWrap>
+    </lido:administrativeMetadata>
+  </lido:lido>
+</lido:lidoWrap>
