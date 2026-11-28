@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
+- README.md opens with what the toolkit gives the people who read and keep a record, and puts the
+  live-release check first. No audit is planned for the contract or the package.
 
 ## 0.3.1 (2026-11-28)
 

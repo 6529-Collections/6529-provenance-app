@@ -142,7 +142,7 @@ def build_profile(schemas: dict[str, dict]) -> dict:
     return {
         "profile": PROFILE,
         "previousProfile": PREVIOUS_PROFILE,
-        "status": "draft for review; pre-audit registry; Sepolia test deployments only",
+        "status": "draft for review; registry not audited; Sepolia test deployments only",
         "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
         "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). "
                            "Its CID is the raw CIDv1 of the same bytes.",
