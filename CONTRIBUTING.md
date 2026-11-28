@@ -52,16 +52,19 @@ python tools/check_dco.py origin/main HEAD
 
 - `main` takes changes only through pull requests. Nobody pushes to it directly, and its history
   is never rewritten.
-- A pull request needs the required CI checks to pass on a branch that is up to date with `main`:
-  `checks`, `DCO`, `fork`, `viem floor` and `profile on Python 3.10`. It also needs every review
-  conversation resolved and one approval from a member of the `6529provenance-maintainers` team.
-  A push after the approval needs a new one.
+- Every merge needs the required CI checks to pass on a branch that is up to date with `main`:
+  `checks`, `DCO`, `fork`, `viem floor` and `profile on Python 3.10`. Nobody can skip them. They
+  sit in their own rule set on `main`, "main: required checks, no bypass", which has no bypass
+  for anyone, administrators included.
+- A pull request also needs every review conversation resolved and one approval from a member of
+  the `6529provenance-maintainers` team. A push after the approval needs a new one. These rules,
+  and the rule that only maintainers update `main`, are in a second rule set, "main: maintainer
+  review and merge".
 - Only maintainers merge, with a squash merge.
 - GitHub does not let the author of a pull request approve it, and the team has one active
-  reviewer today. The rule set on `main` lets the maintainers team merge a pull request without
-  the approval. GitHub applies that bypass to the whole rule set, the required checks included, so
-  a maintainer merges only after every check passes, and each such merge shows as a bypass in the
-  rule history. Pull requests from anyone else need a maintainer's approval.
+  reviewer today. While that holds, the second rule set lets the maintainers team skip the
+  approval, and only the approval: the required checks still decide. Each such merge shows as a
+  bypass in the rule history. Pull requests from anyone else need a maintainer's approval.
 
 ## Tests come with the code
 
