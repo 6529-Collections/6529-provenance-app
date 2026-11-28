@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- `@6529-collections/provenance-core/iiif`, an optional entry point: `buildIiif` builds IIIF
+  Presentation 3.0 Manifests and Collections from profile V1.1 records, `imageSize` reads PNG, GIF,
+  WebP and JPEG sizes, and `examples/export-iiif.mjs` writes them for a live release
+  ([docs/standards/iiif.md](docs/standards/iiif.md)).
+- `@6529-collections/provenance-core/linked-art`: an optional Linked Art JSON-LD export of profile
+  V1.1 records, and `examples/export-linked-art.mjs`, which exports a release from the chain and IPFS
+  ([docs/standards/linked-art.md](docs/standards/linked-art.md)).
+- Optional LIDO 1.1 and PREMIS 3 exports, `toLido` and `toPremis`, from the entry points
+  `@6529-collections/provenance-core/lido` and `/premis`, with `examples/export-lido.mjs` and
+  `examples/export-premis.mjs`.
+- Profile, all optional: vocabulary checks in `check.py` against a policy of Getty, Wikidata,
+  CAIP-19 and accession-number IDs, with `tools/fetch_release.py` to download a release to check;
+  a JSON-LD context for V1.1 payloads; and a guide from Spectrum 5.1's procedures to the families
+  ([vocabularies.md](profile/docs/vocabularies.md), [json-ld.md](profile/docs/json-ld.md),
+  [spectrum.md](profile/docs/spectrum.md)).
 - Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
 - README.md opens with what the toolkit gives the people who read and keep a record, and puts the
   live-release check first. No audit is planned for the contract or the package.

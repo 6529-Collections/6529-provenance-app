@@ -1,0 +1,2640 @@
+{
+  "documents": [
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/digital/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+      "type": "DigitalObject",
+      "_label": "CENTURY #31",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-object",
+          "type": "Type",
+          "_label": "object"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "CENTURY #31",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#identifier-caip19",
+              "type": "Type",
+              "_label": "CAIP-19 asset ID"
+            }
+          ],
+          "content": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300312355",
+              "type": "Type",
+              "_label": "Accession Number"
+            }
+          ],
+          "content": "6529NM.2026.001.01"
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300456575",
+              "type": "Type",
+              "_label": "Sort Value"
+            }
+          ],
+          "content": "000001",
+          "assigned_by": [
+            {
+              "type": "AttributeAssignment",
+              "influenced_by": [
+                {
+                  "id": "https://example.org/linked-art/set/0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+                  "type": "Set",
+                  "_label": "6529NM.2026.001"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "member_of": [
+        {
+          "id": "https://example.org/linked-art/set/0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+          "type": "Set",
+          "_label": "6529NM.2026.001"
+        }
+      ],
+      "digitally_shows": [
+        {
+          "id": "https://example.org/linked-art/visual/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+          "type": "VisualItem",
+          "_label": "CENTURY #31"
+        }
+      ],
+      "subject_to": [
+        {
+          "type": "Right",
+          "_label": "CC BY-NC 4.0",
+          "classified_as": [
+            {
+              "id": "https://creativecommons.org/licenses/by-nc/4.0/",
+              "type": "Type",
+              "_label": "CC BY-NC 4.0"
+            },
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_RIGHTS.md#status-licensed",
+              "type": "Type",
+              "_label": "licensed"
+            },
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_RIGHTS.md#scope-all_listed_uses",
+              "type": "Type",
+              "_label": "all listed uses"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Name",
+              "content": "CC BY-NC 4.0"
+            }
+          ],
+          "referred_to_by": [
+            {
+              "type": "LinguisticObject",
+              "classified_as": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300435434",
+                  "type": "Type",
+                  "_label": "Copyright/License Statement",
+                  "classified_as": [
+                    {
+                      "id": "http://vocab.getty.edu/aat/300418049",
+                      "type": "Type",
+                      "_label": "Brief Text"
+                    }
+                  ]
+                }
+              ],
+              "content": "The Museum owns the token and the donor's full transferable interest. Copyright remains separate. Object-specific retained Art Blocks metadata states CC BY-NC 4.0, whose official legal code affirmatively permits the reviewed noncommercial Museum uses subject to its attribution and other conditions.",
+              "language": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300388277",
+                  "type": "Language",
+                  "_label": "English",
+                  "notation": "en"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM.2026.001.01, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreiemexoyptztykkuureq4ofpczbqhzjmukfgjewvjdbuyiwmvzppqi",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:24Z",
+              "end_of_the_end": "2026-11-28T12:18:24Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_OBSERVATION 6529networkmuseum/6529NM.2026.001.COND.01, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x3d0428f927b308a2d5ec30a25433d7956368d0e331861278ab9e4a2e9e9e5fba/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreibkpwr3qppxpcttc2tiwthe7qqdgri3m5727b6gt7mgcrln62jynm",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:20:48Z",
+              "end_of_the_end": "2026-11-28T12:20:48Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RIGHTS 6529networkmuseum/6529NM.2026.001.RIGHTS.01, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreigo4wstxawo6egfoskxdn4e5ma3v3zch6l3rbxgi4kz3boejmdv7u",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:20:24Z",
+              "end_of_the_end": "2026-11-28T12:20:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/digital/0x6a50583a40a0fea1a2788e15c2db4e660c91842ce94114bdba5a94600f687574",
+      "type": "DigitalObject",
+      "_label": "Casey retained preservation evidence manifest",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-digital_object",
+          "type": "Type",
+          "_label": "digital object"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "Casey retained preservation evidence manifest",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-MED-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x6a50583a40a0fea1a2788e15c2db4e660c91842ce94114bdba5a94600f687574/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreidvc6iamwl2v4ijllwuqy5tuti4l57kozv3af4l4xf4qdalq66gvu",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:24Z",
+              "end_of_the_end": "2026-11-28T12:18:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/digital/0xe71c94ca82a51e071b169a0fbe34aad8b3005ab1c44a2cd22e1f0af9b202698d",
+      "type": "DigitalObject",
+      "_label": "CENTURY #31 official Art Blocks still",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-digital_object",
+          "type": "Type",
+          "_label": "digital object"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "CENTURY #31 official Art Blocks still",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-MED-0045, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xe71c94ca82a51e071b169a0fbe34aad8b3005ab1c44a2cd22e1f0af9b202698d/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreidim6hvf7jw74sifhkatugdnrvkusfudgw3z4xt5a22uxgztecufq",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:36Z",
+              "end_of_the_end": "2026-11-28T12:18:36Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/event/0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "type": "Activity",
+      "_label": "gift acceptance 6529NM.2026.001.GAA-01",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#kind-gift_acceptance",
+          "type": "Type",
+          "_label": "gift acceptance"
+        },
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#outcome-formally_accepted",
+          "type": "Type",
+          "_label": "formally accepted"
+        }
+      ],
+      "referred_to_by": [
+        {
+          "type": "LinguisticObject",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300435416",
+              "type": "Type",
+              "_label": "Description",
+              "classified_as": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300418049",
+                  "type": "Type",
+                  "_label": "Brief Text"
+                }
+              ]
+            }
+          ],
+          "content": "The Museum formally accepts this seven-object gift for the permanent collection under the adopted donation pathway, subject to the stated completion boundaries, governing controls, and ordinary collection stewardship responsibilities.",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "timespan": {
+        "type": "TimeSpan",
+        "begin_of_the_begin": "2026-08-01T22:55:00Z",
+        "end_of_the_end": "2026-08-01T22:55:00Z"
+      },
+      "carried_out_by": [
+        {
+          "id": "https://example.org/linked-art/group/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+          "type": "Group",
+          "_label": "6529 Network Museum"
+        }
+      ],
+      "used_specific_object": [
+        {
+          "id": "https://example.org/linked-art/digital/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+          "type": "DigitalObject",
+          "_label": "CENTURY #31"
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_DECISION 6529networkmuseum/6529NM.2026.001.GAA-01, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreig4yiuqhsgsvmc2eq7fnn7euty72lclz32yfbrv6qql4kgxyp5ynq",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:20:24Z",
+              "end_of_the_end": "2026-11-28T12:20:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/group/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+      "type": "Group",
+      "_label": "6529 Network Museum",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-group",
+          "type": "Type",
+          "_label": "group"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "6529 Network Museum",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-I-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreidp4j63mgnyjgtsyjs7osjhwvxgg7zlgvtxnhuayc5yq3da7cgsa4",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:17:48Z",
+              "end_of_the_end": "2026-11-28T12:17:48Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/group/0x2f76283f6c55b226061fe9b6a2f41d265a32c3ccf0e36005c38a73c3e377c5ce",
+      "type": "Group",
+      "_label": "Art Blocks",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-group",
+          "type": "Type",
+          "_label": "group"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "Art Blocks",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-ORG-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x2f76283f6c55b226061fe9b6a2f41d265a32c3ccf0e36005c38a73c3e377c5ce/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreih2dbidfirn66f57ucw5djrhf6qnj4sgmg65jjk5jaicdjwheomym",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:17:48Z",
+              "end_of_the_end": "2026-11-28T12:17:48Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/person/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+      "type": "Person",
+      "_label": "Casey Reas",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-agent",
+          "type": "Type",
+          "_label": "agent"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "Casey Reas",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-ART-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreig2xiscvfwt5fnhja6n77k54ogruhlg6lpfyfzjt6scmi3upmmevu",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:17:48Z",
+              "end_of_the_end": "2026-11-28T12:17:48Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/provenance/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "type": "Activity",
+      "_label": "accession 6529NM-ACC-2026-001",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300055863",
+          "type": "Type",
+          "_label": "Provenance Activity"
+        },
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#kind-accession",
+          "type": "Type",
+          "_label": "accession"
+        },
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#outcome-accessioned",
+          "type": "Type",
+          "_label": "accessioned"
+        }
+      ],
+      "referred_to_by": [
+        {
+          "type": "LinguisticObject",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300435416",
+              "type": "Type",
+              "_label": "Description",
+              "classified_as": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300418049",
+                  "type": "Type",
+                  "_label": "Brief Text"
+                }
+              ]
+            }
+          ],
+          "content": "Accession 6529NM.2026.001: 7 objects (6529NM.2026.001.01, 6529NM.2026.001.02, 6529NM.2026.001.03, 6529NM.2026.001.04, 6529NM.2026.001.05, 6529NM.2026.001.06, 6529NM.2026.001.07) accessioned by 6529 Network Museum; acquisition method: donation; acceptance date: 2026-08-01T22:55:00Z.",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "timespan": {
+        "type": "TimeSpan",
+        "begin_of_the_begin": "2026-08-02T06:30:00Z",
+        "end_of_the_end": "2026-08-02T06:30:00Z"
+      },
+      "carried_out_by": [
+        {
+          "id": "https://example.org/linked-art/group/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+          "type": "Group",
+          "_label": "6529 Network Museum"
+        }
+      ],
+      "part": [
+        {
+          "type": "Acquisition",
+          "transferred_title_of": [
+            {
+              "id": "https://example.org/linked-art/digital/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171",
+              "type": "DigitalObject",
+              "_label": "CENTURY #31"
+            }
+          ],
+          "transferred_title_to": [
+            {
+              "id": "https://example.org/linked-art/group/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+              "type": "Group",
+              "_label": "6529 Network Museum"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_DECISION 6529networkmuseum/6529NM-ACC-2026-001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreibaleacasusiwsqvfwaglbjs2frd2pfnx7cxkkq5jb4wn45fwjl2e",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:20:24Z",
+              "end_of_the_end": "2026-11-28T12:20:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/set/0x18c01fd2a40fe833ebbc7ba2cde7922e1fcdd8836f0ab3b6fa84232ceb94cacb",
+      "type": "Set",
+      "_label": "CENTURY",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300025976",
+          "type": "Type",
+          "_label": "Collection"
+        },
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-collection",
+          "type": "Type",
+          "_label": "collection"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "CENTURY",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "used_for": [
+        {
+          "type": "Activity",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300054686",
+              "type": "Type",
+              "_label": "Publishing"
+            }
+          ],
+          "carried_out_by": [
+            {
+              "id": "https://example.org/linked-art/group/0x2f76283f6c55b226061fe9b6a2f41d265a32c3ccf0e36005c38a73c3e377c5ce",
+              "type": "Group",
+              "_label": "Art Blocks"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-PRJ-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x18c01fd2a40fe833ebbc7ba2cde7922e1fcdd8836f0ab3b6fa84232ceb94cacb/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreihm45gio6ylhvfzf64an7iubrw4eyizw2ilmwezixj6jiseigt25e",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:12Z",
+              "end_of_the_end": "2026-11-28T12:18:12Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0037, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x60f39cb393937b4b84b312b21d213d6aff3ef88b12bb3cf4ea2e7a3e6a3c6be1/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreiamhqnzs3ggvuhtwhsiwsbzhjq72pwkubhueec3swcpr72dxksnzm",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:19:00Z",
+              "end_of_the_end": "2026-11-28T12:19:00Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/set/0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "type": "Set",
+      "_label": "6529NM.2026.001",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-set",
+          "type": "Type",
+          "_label": "set"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "6529NM.2026.001",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300312355",
+              "type": "Type",
+              "_label": "Accession Number"
+            }
+          ],
+          "content": "6529NM.2026.001"
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM.2026.001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreifkrxsadhvezd36sp233atv2y3xtnbrzn35yv5zrc5tju6lwtvmza",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:24Z",
+              "end_of_the_end": "2026-11-28T12:18:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/set/0x34b4832d83054a33ee8a6aa72465ed33ddbd5abf103fc8aa37d7866865921a51",
+      "type": "Set",
+      "_label": "Gift Acquisitions",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-program",
+          "type": "Type",
+          "_label": "program"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "Gift Acquisitions",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-AP-ENT-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x34b4832d83054a33ee8a6aa72465ed33ddbd5abf103fc8aa37d7866865921a51/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreiaz5niy2hnyrrm5m6jno7s3tx7scb3bifsxpstozdopxooqi4i2e4",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:12Z",
+              "end_of_the_end": "2026-11-28T12:18:12Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/set/0x8a248629d5df549e6d18f1a4ea98c946ba9ad87af568a003531c8e5490908e3a",
+      "type": "Set",
+      "_label": "6529 Network Museum permanent Collection",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300025976",
+          "type": "Type",
+          "_label": "Collection"
+        },
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-collection",
+          "type": "Type",
+          "_label": "collection"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "6529 Network Museum permanent Collection",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "used_for": [
+        {
+          "type": "Activity",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300054277",
+              "type": "Type",
+              "_label": "Curating"
+            }
+          ],
+          "carried_out_by": [
+            {
+              "id": "https://example.org/linked-art/group/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+              "type": "Group",
+              "_label": "6529 Network Museum"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-C-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x8a248629d5df549e6d18f1a4ea98c946ba9ad87af568a003531c8e5490908e3a/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreicj7y6czaffludxa6vla65flduajdym254bihdps4ift4rnip3vhe",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:12Z",
+              "end_of_the_end": "2026-11-28T12:18:12Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xc81ac531cb09ca290458992c05dd822c115e38a09d196513f8dc5a736bd02b03/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreifk6hlv4fru3iscyfh5cq7jkhl7rljuy25gz4kc26krpltymjeaga",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:36Z",
+              "end_of_the_end": "2026-11-28T12:18:36Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/set/0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "type": "Set",
+      "_label": "The System in Seven States",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-set",
+          "type": "Type",
+          "_label": "set"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "The System in Seven States",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-CA-2026-001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreief2fbuq4zet4hfb5tykw5clqkp4eo47mkdbocxpb4qpgo2k4x7ri",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:24Z",
+              "end_of_the_end": "2026-11-28T12:18:24Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/text/0x8eaab7cab6b6fcbe25344c2a06ea6eaf0fb97463fe105875761f37b03dd1f5a6",
+      "type": "LinguisticObject",
+      "_label": "How the Museum knows and cares for art",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DOCUMENT.md#kind-essay",
+          "type": "Type",
+          "_label": "essay"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "How the Museum knows and cares for art",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "language": [
+        {
+          "id": "http://vocab.getty.edu/aat/300388277",
+          "type": "Language",
+          "_label": "English",
+          "notation": "en"
+        }
+      ],
+      "digitally_carried_by": [
+        {
+          "type": "DigitalObject",
+          "format": "text/markdown",
+          "access_point": [
+            {
+              "id": "https://media.6529.io/ipfs/bafkreie3t5con4a7mlbhvppo3ob3ownqbxnmgrhfzof6f4k3xergu626tq",
+              "type": "DigitalObject"
+            }
+          ]
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_DOCUMENT 6529networkmuseum/6529NM-DOC-0005, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x8eaab7cab6b6fcbe25344c2a06ea6eaf0fb97463fe105875761f37b03dd1f5a6/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreihamketdklufbuots5sa5a4wnj6ta3wldwcrcyr7qflvvputnktsi",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:20:48Z",
+              "end_of_the_end": "2026-11-28T12:20:48Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/text/0x99ac9113ad2cb8ffa897ec7833de452570682767bd6146efdec64413c2c1e0f1",
+      "type": "LinguisticObject",
+      "_label": "The System in Seven States",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-publication",
+          "type": "Type",
+          "_label": "publication"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "The System in Seven States",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        }
+      ],
+      "created_by": {
+        "type": "Creation",
+        "carried_out_by": [
+          {
+            "id": "https://example.org/linked-art/group/0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470",
+            "type": "Group",
+            "_label": "6529 Network Museum"
+          }
+        ],
+        "timespan": {
+          "type": "TimeSpan",
+          "identified_by": [
+            {
+              "type": "Name",
+              "content": "2026-08-02"
+            }
+          ],
+          "begin_of_the_begin": "2026-08-02T00:00:00Z",
+          "end_of_the_end": "2026-08-02T23:59:59Z"
+        }
+      },
+      "about": [
+        {
+          "id": "https://example.org/linked-art/visual/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+          "type": "VisualItem",
+          "_label": "CENTURY #31"
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-RP-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x99ac9113ad2cb8ffa897ec7833de452570682767bd6146efdec64413c2c1e0f1/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreigsoxomjwmyyo5ztwlombqkrdufxcpu65z3vmpfqwtlrqcpdu25bq",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:36Z",
+              "end_of_the_end": "2026-11-28T12:18:36Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0114, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x74fd03b32073cc02bdad0c000666ea68e5329e8fa8760907a723cf6ebb2e69de/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreifsd3skdu63tjer6hrby76psliyke5g3bpw6ejvidrxacwjcz6teu",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:19:48Z",
+              "end_of_the_end": "2026-11-28T12:19:48Z"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "@context": "https://linked.art/ns/v1/linked-art.json",
+      "id": "https://example.org/linked-art/visual/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da",
+      "type": "VisualItem",
+      "_label": "CENTURY #31",
+      "classified_as": [
+        {
+          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-work",
+          "type": "Type",
+          "_label": "work"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300404670",
+              "type": "Type",
+              "_label": "Primary Name"
+            }
+          ],
+          "content": "CENTURY #31",
+          "language": [
+            {
+              "id": "http://vocab.getty.edu/aat/300388277",
+              "type": "Language",
+              "_label": "English",
+              "notation": "en"
+            }
+          ]
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#identifier-caip19",
+              "type": "Type",
+              "_label": "CAIP-19 asset ID"
+            }
+          ],
+          "content": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300312355",
+              "type": "Type",
+              "_label": "Accession Number"
+            }
+          ],
+          "content": "6529NM.2026.001.01"
+        },
+        {
+          "type": "Identifier",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300456575",
+              "type": "Type",
+              "_label": "Sort Value"
+            }
+          ],
+          "content": "000001",
+          "assigned_by": [
+            {
+              "type": "AttributeAssignment",
+              "influenced_by": [
+                {
+                  "id": "https://example.org/linked-art/set/0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+                  "type": "Set",
+                  "_label": "The System in Seven States"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "created_by": {
+        "type": "Creation",
+        "carried_out_by": [
+          {
+            "id": "https://example.org/linked-art/person/0x9c14ef75f511dd4e936931bd24cc8253a2fcd2b82bfdb8ddc586147a6afecd51",
+            "type": "Person",
+            "_label": "Casey Reas"
+          }
+        ]
+      },
+      "member_of": [
+        {
+          "id": "https://example.org/linked-art/set/0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+          "type": "Set",
+          "_label": "The System in Seven States"
+        },
+        {
+          "id": "https://example.org/linked-art/set/0x18c01fd2a40fe833ebbc7ba2cde7922e1fcdd8836f0ab3b6fa84232ceb94cacb",
+          "type": "Set",
+          "_label": "CENTURY"
+        },
+        {
+          "id": "https://example.org/linked-art/set/0x8a248629d5df549e6d18f1a4ea98c946ba9ad87af568a003531c8e5490908e3a",
+          "type": "Set",
+          "_label": "6529 Network Museum permanent Collection"
+        }
+      ],
+      "subject_of": [
+        {
+          "type": "LinguisticObject",
+          "digitally_carried_by": [
+            {
+              "id": "https://example.org/linked-art/digital/0x6a50583a40a0fea1a2788e15c2db4e660c91842ce94114bdba5a94600f687574",
+              "type": "DigitalObject",
+              "_label": "Casey retained preservation evidence manifest"
+            }
+          ]
+        },
+        {
+          "type": "LinguisticObject",
+          "digitally_carried_by": [
+            {
+              "id": "https://example.org/linked-art/digital/0xe71c94ca82a51e071b169a0fbe34aad8b3005ab1c44a2cd22e1f0af9b202698d",
+              "type": "DigitalObject",
+              "_label": "CENTURY #31 official Art Blocks still"
+            }
+          ]
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_ENTITY 6529networkmuseum/6529NM-W-0001, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xca2d2a9343ca8ae989c46aabbbf4cd3783944214cb65cf7307bf388a0b37d2da/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreigwe6qe7pjx27bap6kpceeftzs5d6clb62gxiquywuvdphc6xzo3q",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:12Z",
+              "end_of_the_end": "2026-11-28T12:18:12Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0050, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x076d6d71925c42c73a5cdaa50ec64f645d018afedce2e0b1b22691549363904b/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreidgcqyv524psxabkeiuy7rijj3zwcxhckpj6q7wb4n4su2gb2cny4",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:19:00Z",
+              "end_of_the_end": "2026-11-28T12:19:00Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0122, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x0a267e10f531df00f10088e3e3c41c67b60d9c2e6124d501f90a87f23bcea0ed/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreidwq4a3uaid7vhxbnpsltokriyi2olhtds3ddhkmiiysrwdk6pqfu",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:19:48Z",
+              "end_of_the_end": "2026-11-28T12:19:48Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0030, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x1b27a532dd0bf290198d532123affd5c2b74182d996419c3ad438e959f9f5974/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreic4tuc5tchearo7hjnnuca3wbe73fm52bubkhxdnb54z3f4px7wim",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:19:00Z",
+              "end_of_the_end": "2026-11-28T12:19:00Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0095, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x2eec677c9e6dabf084b2de508f6cc1ad4f0bc68d145e8e35690b587755978cb7/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreibertqhtxepzuaqjcwcpdtahyvkrcmffsle5w5cyq3ni5am4tq7li",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:19:24Z",
+              "end_of_the_end": "2026-11-28T12:19:24Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0002, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x73eb6861b54528c5e0d6aa1cdeaf497c3cb77ba20701f2d454ef5fc8f7331199/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreidbmhlat4eaw3etx2u3uvtzdda62ql5h4ehagox2oj2swucwlvnya",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:18:36Z",
+              "end_of_the_end": "2026-11-28T12:18:36Z"
+            }
+          }
+        },
+        {
+          "type": "LinguisticObject",
+          "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0212, version 1",
+          "classified_as": [
+            {
+              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "type": "Type",
+              "_label": "registry record"
+            }
+          ],
+          "identified_by": [
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "type": "Type",
+                  "_label": "registry record"
+                }
+              ],
+              "content": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xd41df6a8f729f62a8a187844a160b183170ded18b6a9b9dead90e55f0971c1e9/1"
+            },
+            {
+              "type": "Identifier",
+              "classified_as": [
+                {
+                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "type": "Type",
+                  "_label": "publisher account"
+                }
+              ],
+              "content": "eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68"
+            }
+          ],
+          "digitally_carried_by": [
+            {
+              "type": "DigitalObject",
+              "format": "application/json",
+              "access_point": [
+                {
+                  "id": "https://media.6529.io/ipfs/bafkreiaoo3lhhcacpc34me5uad2ebmvzaikcqoz52yaojafbvx6c2kwlrm",
+                  "type": "DigitalObject"
+                }
+              ]
+            }
+          ],
+          "created_by": {
+            "type": "Creation",
+            "timespan": {
+              "type": "TimeSpan",
+              "begin_of_the_begin": "2026-11-28T12:20:24Z",
+              "end_of_the_end": "2026-11-28T12:20:24Z"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "registry": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
+      "subjectId": "0x7c4f3fef02861d9e5d0e4d4508e2a08905d8e69161b4eb511b27301ff2598964",
+      "version": 1,
+      "reason": "a registry declaration describes the registry, not a collection"
+    },
+    {
+      "registry": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
+      "subjectId": "0xab30738b6d04e421c7d674ac0bb251c77c4aa9963b35da8847310a68908d5ed8",
+      "version": 1,
+      "reason": "the thing it observed is not in the export"
+    }
+  ],
+  "notes": [
+    {
+      "subjectId": "0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.02 is not a record in the export"
+    },
+    {
+      "subjectId": "0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.03 is not a record in the export"
+    },
+    {
+      "subjectId": "0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.04 is not a record in the export"
+    },
+    {
+      "subjectId": "0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.05 is not a record in the export"
+    },
+    {
+      "subjectId": "0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.06 is not a record in the export"
+    },
+    {
+      "subjectId": "0x29bd3f22dcfb2211fec9f392b917161cd8ff82645122efd80cb26d2437f88be9",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.07 is not a record in the export"
+    },
+    {
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.02 is not a record in the export"
+    },
+    {
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.03 is not a record in the export"
+    },
+    {
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.04 is not a record in the export"
+    },
+    {
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.05 is not a record in the export"
+    },
+    {
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.06 is not a record in the export"
+    },
+    {
+      "subjectId": "0x5d1c1d501d1fd3c522748bb04d249bf6cded2a59e952223390312a62313503ed",
+      "version": 1,
+      "note": "about: PRV_ENTITY 6529NM.2026.001.07 is not a record in the export"
+    },
+    {
+      "subjectId": "0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM.2026.001.02 is not a record in the export"
+    },
+    {
+      "subjectId": "0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM.2026.001.03 is not a record in the export"
+    },
+    {
+      "subjectId": "0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM.2026.001.04 is not a record in the export"
+    },
+    {
+      "subjectId": "0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM.2026.001.05 is not a record in the export"
+    },
+    {
+      "subjectId": "0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM.2026.001.06 is not a record in the export"
+    },
+    {
+      "subjectId": "0x278146a430689131a0f362a7e6ef468bfdce4933162abcafd786672d88c780fc",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM.2026.001.07 is not a record in the export"
+    },
+    {
+      "subjectId": "0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM-W-0002 is not a record in the export"
+    },
+    {
+      "subjectId": "0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM-W-0003 is not a record in the export"
+    },
+    {
+      "subjectId": "0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM-W-0004 is not a record in the export"
+    },
+    {
+      "subjectId": "0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM-W-0005 is not a record in the export"
+    },
+    {
+      "subjectId": "0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM-W-0006 is not a record in the export"
+    },
+    {
+      "subjectId": "0xcd45060c5a006e6dc325620a28a7a9249ebee8a583ab88ed0b62de669d16233e",
+      "version": 1,
+      "note": "members: PRV_ENTITY 6529NM-W-0007 is not a record in the export"
+    },
+    {
+      "subjectId": "0x076d6d71925c42c73a5cdaa50ec64f645d018afedce2e0b1b22691549363904b",
+      "version": 1,
+      "note": "qualifier scope=museum_curatorial_grouping is not mapped"
+    },
+    {
+      "subjectId": "0x076d6d71925c42c73a5cdaa50ec64f645d018afedce2e0b1b22691549363904b",
+      "version": 1,
+      "note": "qualifier selection_status=selected is not mapped"
+    },
+    {
+      "subjectId": "0x0a267e10f531df00f10088e3e3c41c67b60d9c2e6124d501f90a87f23bcea0ed",
+      "version": 1,
+      "note": "qualifier media_context=preservation is not mapped"
+    },
+    {
+      "subjectId": "0x1b27a532dd0bf290198d532123affd5c2b74182d996419c3ad438e959f9f5974",
+      "version": 1,
+      "note": "qualifier scope=source_project is not mapped"
+    },
+    {
+      "subjectId": "0x2eec677c9e6dabf084b2de508f6cc1ad4f0bc68d145e8e35690b587755978cb7",
+      "version": 1,
+      "note": "qualifier collection_membership_status=permanent_collection is not mapped"
+    },
+    {
+      "subjectId": "0x3d0428f927b308a2d5ec30a25433d7956368d0e331861278ab9e4a2e9e9e5fba",
+      "version": 1,
+      "note": "an observation's method and result are not mapped; its record is cited on the target"
+    },
+    {
+      "subjectId": "0x74fd03b32073cc02bdad0c000666ea68e5329e8fa8760907a723cf6ebb2e69de",
+      "version": 1,
+      "note": "qualifier role=subject is not mapped"
+    },
+    {
+      "subjectId": "0xd41df6a8f729f62a8a187844a160b183170ded18b6a9b9dead90e55f0971c1e9",
+      "version": 1,
+      "note": "qualifier display_order=1 is not mapped"
+    },
+    {
+      "subjectId": "0xd41df6a8f729f62a8a187844a160b183170ded18b6a9b9dead90e55f0971c1e9",
+      "version": 1,
+      "note": "qualifier media_context=primary is not mapped"
+    }
+  ]
+}

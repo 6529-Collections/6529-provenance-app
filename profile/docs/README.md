@@ -18,6 +18,9 @@ runs only on Sepolia as a test.
 | [public-document.md](public-document.md) | The Sepolia test's `PUBLIC_DOCUMENT` draft and how `PRV_DOCUMENT` replaces it |
 | [gaps.md](gaps.md) | Salts, sealed records and what neither the registry nor the profile solves |
 | [conformance.md](conformance.md) | The checker, its error codes and the bootstrap script |
+| [vocabularies.md](vocabularies.md) | The Getty, Wikidata, token and accession-number IDs a record carries, and the optional checks against a vocabulary policy |
+| [json-ld.md](json-ld.md) | The optional JSON-LD context that reads a payload as linked data, and what it maps to CIDOC CRM, Linked Art, Dublin Core and schema.org |
+| [spectrum.md](spectrum.md) | Which families record the outcome of each Spectrum 5.1 collections-management procedure |
 
 ## Where each fact lives
 
