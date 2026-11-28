@@ -18,6 +18,7 @@ runs only on Sepolia as a test.
 | [public-document.md](public-document.md) | The Sepolia test's `PUBLIC_DOCUMENT` draft and how `PRV_DOCUMENT` replaces it |
 | [gaps.md](gaps.md) | Salts, sealed records and what neither the registry nor the profile solves |
 | [conformance.md](conformance.md) | The checker, its error codes and the bootstrap script |
+| [museum-standards.md](museum-standards.md) | How the families line up with CIDOC CRM, Linked Art, LIDO, Spectrum, PREMIS and IIIF, and the identifiers and dates they share |
 
 ## Where each fact lives
 

@@ -88,6 +88,15 @@ JSON Schemas, subject-ID rule and canonicalizations an institution registers on 
 examples and a Python conformance checker. The package does not read the profile. Publishers and
 viewers use both.
 
+## Museum standards
+
+A profile record carries the identifiers and dates a museum's collection system already uses:
+accession numbers, CAIP-19 tokens, Getty ULAN and TGN IDs, Wikidata IDs, EDTF dates and BCP 47
+language tags. Its nine families line up with CIDOC CRM and Linked Art, and with LIDO, Spectrum,
+PREMIS and IIIF. Nothing here exports to those formats yet.
+[profile/docs/museum-standards.md](profile/docs/museum-standards.md) maps each family and kind, and
+says where the fit is partial.
+
 ## Limits
 
 - The registry's owner, normally the institution's Safe, controls what is written, and the

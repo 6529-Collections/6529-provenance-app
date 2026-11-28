@@ -66,6 +66,11 @@ knows how far to trust what it finds. `kind` separates the classes inside a fami
 | [`PRV_DOCUMENT`](docs/families/PRV_DOCUMENT.md) | An authored text or media publication |
 | [`PRV_ATTESTATION`](docs/families/PRV_ATTESTATION.md) | A third party's signed statement, held by the institution |
 
+A record carries the identifiers and dates a collection system already uses: accession numbers,
+CAIP-19 tokens, Getty ULAN and TGN IDs, Wikidata IDs and EDTF dates. The families line up with
+CIDOC CRM and Linked Art, and [museum-standards.md](docs/museum-standards.md) maps each family and
+kind, with the places the fit is partial.
+
 ## What is here
 
 | Path | What it holds |
