@@ -7,6 +7,9 @@
   live-release check first. No audit is planned for the contract or the package.
 - The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests
   and its CI job are gone.
+- `tools/check_writing.py` has five strict structural rules: `opening-caveat`, `slogan-opener`,
+  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](docs/WRITING.md#the-check)
+  describes each. An irregular past tense, such as "made", now counts as a verb in an opening.
 
 ## 0.3.1 (2026-11-28)
 
