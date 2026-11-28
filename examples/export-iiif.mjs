@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: Apache-2.0
+// Writes IIIF Presentation 3.0 Manifests and Collections for one release of a registry, from the
+// chain and IPFS alone, with the built package.
+//
+//   pnpm build
+//   node examples/export-iiif.mjs                      # release 1 of the Sepolia Museum registry
+//   node examples/export-iiif.mjs --out ./iiif         # write somewhere else (default ./iiif-out)
+//
+// Settings, all optional: IIIF_BASE_URI, where the files will be served (default
+// http://localhost:8080/, so `npx http-server ./iiif-out -p 8080 --cors` serves them as written),
+// GATEWAY (default https://media.6529.io/ipfs/), SEPOLIA_RPC_URL, REGISTRY (default: the package's
+// registry pin) and RELEASE (default 1).
+//
+// Every record is checked against its digest, canonical form and CID before it is mapped, and every
+// image against the SHA-256 and size its record gives before it is measured. It exits 1 if any
+// check fails.
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import {
+  canonicalizationAliasesFor,
+  canonicalizationKindFor,
+  cidToString,
+  fetchContent,
+  hex,
+  makeClient,
+  parseCidV1,
+  readAllVersions,
+  readOverview,
+  readRegistrations,
+  registryPins,
+  verifyBytes,
+} from "../dist/index.js";
+import { buildIiif, iiifImageNeeds, imageSize } from "../dist/iiif.js";
+
+const CHAIN_ID = 11155111;
+const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+const registry = process.env.REGISTRY ?? registryPins[0].registry;
+const releaseId = Number(process.env.RELEASE ?? 1);
+const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
+const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
+const outAt = process.argv.indexOf("--out");
+const outDir = outAt > 0 ? process.argv[outAt + 1] : "iiif-out";
+if (!outDir || outDir.startsWith("--")) {
+  console.error("usage: node examples/export-iiif.mjs [--out <folder>]");
+  process.exit(2);
+}
+
+const client = makeClient(CHAIN_ID, rpc);
+const blockNumber = await client.getBlockNumber();
+const overview = await readOverview(client, registry, { chainId: CHAIN_ID, blockNumber });
+const regs = await readRegistrations(client, registry, overview, blockNumber);
+const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
+const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
+  (v) => v.releaseId === releaseId,
+);
+
+// Runs `work` on each item, `width` at a time.
+async function eachLimited(items, width, work) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(width, items.length) }, async () => {
+      while (next < items.length) await work(items[next++]);
+    }),
+  );
+}
+
+const problems = [];
+const records = [];
+await eachLimited(versions, 8, async (v) => {
+  try {
+    const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
+    if (!canon) throw new Error("canonicalization not registered");
+    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
+    const check = verifyBytes(
+      bytes,
+      { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
+      { kind: canonicalizationKindFor(canon, aliases) },
+    );
+    if (check.verdict !== "match" || check.cid.status !== "match")
+      throw new Error(`${check.verdict}, CID ${check.cid.status}`);
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
+    records.push({ payload, subjectId: v.subjectId, version: v.version, cid: cidToString(v.cid) });
+  } catch (e) {
+    problems.push(`sequence ${v.sequence}: ${e.message}`);
+  }
+});
+console.log(`registry ${registry} at block ${blockNumber}, release ${releaseId}`);
+console.log(`records: ${records.length} of ${versions.length} match their digest, canonical form and CID`);
+
+const needs = iiifImageNeeds(records);
+const sizes = new Map();
+await eachLimited(needs, 8, async (n) => {
+  try {
+    const { bytes } = await fetchContent({ cid: hex(parseCidV1(n.cid)) }, { maxBytes: 174 * 1024 * 1024 });
+    const sha = "0x" + createHash("sha256").update(bytes).digest("hex");
+    if (sha !== n.sha256.toLowerCase()) throw new Error(`SHA-256 ${sha}, the record says ${n.sha256}`);
+    if (bytes.length !== n.bytes) throw new Error(`${bytes.length} bytes, the record says ${n.bytes}`);
+    const size = imageSize(bytes);
+    if (!size) throw new Error(`cannot read the size of this ${n.mediaType}`);
+    sizes.set(n.cid, size);
+  } catch (e) {
+    problems.push(`${n.localId} ${n.cid}: ${e.message}`);
+  }
+});
+console.log(`images: ${sizes.size} of ${needs.length} match their SHA-256 and size, and were measured`);
+
+const built = buildIiif(records, { baseUri, registry: `eip155:${CHAIN_ID}:${registry.toLowerCase()}`, imageSizes: sizes, gateway });
+const write = (path, json) => {
+  const file = join(outDir, path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(json, null, 2) + "\n");
+};
+for (const f of [...built.manifests, ...built.collections]) write(f.path, f.json);
+write(built.index.path, built.index.json);
+const canvases = built.manifests.reduce((n, m) => n + m.json.items.length, 0);
+console.log(
+  `wrote ${built.manifests.length} manifests (${canvases} canvases), ${built.collections.length} collections ` +
+    `and ${built.index.path} to ${outDir}`,
+);
+for (const s of built.skipped) console.log(`  skipped ${s.localId}${s.cid ? ` ${s.cid}` : ""}: ${s.reason}`);
+for (const p of problems.sort()) console.log(`  problem: ${p}`);
+console.log(problems.length === 0 ? "OK" : "NOT OK");
+if (problems.length > 0) process.exitCode = 1;
