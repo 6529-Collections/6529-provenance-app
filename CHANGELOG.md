@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: the 6529.io demo reads the `v1.0.0-beta.1` registry.
+
 ## 0.3.1 (2026-11-28)
 
 Fixes from the independent review of 28 November. Not published to npm; the git tag `v0.3.1` is the

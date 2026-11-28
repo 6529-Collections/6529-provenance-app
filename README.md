@@ -20,9 +20,8 @@ This package is version 0.3.1. It is not published to npm and has not been audit
 is a draft. None of it is ready to hold a public record.
 
 **Demo:** [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows the Museum
-catalog from the earlier Sepolia test registry `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e` and
-checks each record in the browser before showing it. A later website release moves it to the
-`v1.0.0-beta.1` registry.
+catalog from the `v1.0.0-beta.1` registry. The browser checks each record against the chain, and
+each image against the release's file index, before showing it.
 
 ## What it does
 
