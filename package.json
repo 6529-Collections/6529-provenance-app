@@ -17,6 +17,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./iiif": {
+      "types": "./dist/iiif.d.ts",
+      "import": "./dist/iiif.js"
+    },
     "./vectors/*": "./vectors/*",
     "./package.json": "./package.json"
   },
