@@ -313,42 +313,47 @@ Text a language model writes on autopilot has tells, and readers who look for th
 seconds. Once they find one, they stop trusting the facts around it. The rules above forbid each of
 these; this table is for finding them in a draft.
 
-| Pattern                 | Looks like                                                                                             | Write instead                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Puffery                 | robust, comprehensive, production-ready, battle-tested, enterprise-grade, blazing fast                 | The number, the test or the limit                           |
-| Inflated importance     | "plays a crucial role", "a testament to", "marks a significant step"                                   | What it does                                                |
-| Signposting             | "Let's explore", "In this guide we'll", "This section covers", "Below you find"                        | Start with the content                                      |
-| Page description        | "This page gives the reasons for...", "Why the registry is built the way it is." as the first sentence | A fact about the system                                     |
-| Navigation intro        | an opening paragraph that is mostly links to other pages                                               | A link inline, where the fact is needed                     |
-| Defensive structure     | "Alternatives" or "Why not X" as an early heading, a README section about another product              | What the design gives, then a short comparison last         |
-| Rebuttal density        | "instead of", "rather than", "unlike" and "why not" in paragraph after paragraph                       | What it does                                                |
-| Mind-reading            | "a reviewer is most likely to question", "you might wonder", "the obvious question"                    | The fact the question was about                             |
-| Mirrored contrast       | "The specification says what; this page says why", "X does A; Y does B"                                | One sentence for each fact                                  |
-| Precise-sounding filler | "rule by rule", "end to end", "at a glance", "in one place", "in detail"                               | Nothing                                                     |
-| Announced importance    | "It's important to note that", "Note:", "Importantly,"                                                 | The fact, as its own sentence                               |
-| Trailing clause         | ", ensuring X", ", making it Y", ", allowing Z", ", highlighting W"                                    | A second sentence, or nothing                               |
-| Contrast for rhythm     | "not just X, but Y", "It's not X. It's Y.", "X, not Y"                                                 | Say what it is                                              |
-| Triplets                | three adjectives, three parallel clauses, three links in a sentence, every list of three               | As many items as there are                                  |
-| Hedge stacking          | "may potentially", "could possibly help", "generally tends to"                                         | One claim, or the condition under which it holds            |
-| Future as fact          | "will support", "is designed to", "aims to"                                                            | What it does today, or "not built"                          |
-| Vague quantity          | various, numerous, several, a wide range of                                                            | The count                                                   |
-| Colon fragment          | "The result: a match." "The catch?"                                                                    | A full sentence                                             |
-| Bold lead-ins           | every bullet starting with a bolded phrase and a colon                                                 | Plain bullets, bold for one warning                         |
-| Heading per paragraph   | a heading over every two sentences, "Overview", "Introduction", "Conclusion"                           | Headings that name a task or a thing                        |
-| Recap                   | "In summary", "Key takeaways", a closing section that repeats the page                                 | End when the content ends                                   |
-| Enthusiasm              | exclamation marks, emoji, "exciting", "Great question"                                                 | Neutral statements                                          |
-| Process talk            | "built by agents", review scores, "as an AI", "after careful analysis"                                 | Nothing, or a CHANGELOG entry                               |
-| Invented detail         | functions, options, error codes or output that the source does not have                                | Only what the source or a real run shows                    |
-| Unmeasured numbers      | round figures with no network or date, "up to 10x cheaper"                                             | A measured number with its conditions                       |
-| Comment narration       | "// Helper function to...", "// Updated to use X", "// This function does X"                           | Why the code is so, or no comment                           |
-| Commit slop             | "Update files", "Refactor code", "Improve performance", emoji prefixes                                 | Area, then what changed                                     |
-| Symmetric padding       | every section the same length, every item with an example                                              | As long as the content needs                                |
-| Unicode decoration      | curly quotes in code, arrows, the ellipsis character                                                   | Plain ASCII in code and commands                            |
-| Count headline          | "3 of 5 checks pass.", "2 issues found."                                                               | Name them: "The digest and the CID match."                  |
-| Mechanism narration     | "The package reads the literal, and the check then hashes it."                                         | The step: "Pass the literal from the registry."             |
-| Hollow all-clear        | "Verified." with a check mark beside a member match or an unchecked CID                                | Say it only when it is true; otherwise say what was checked |
-| Specification dump      | "Sepolia, 588 subjects, three releases, 2-of-3 Safe." as a sentence                                    | A table the reader looks in, or a sentence with a verb      |
-| Permanence puffery      | "forever", "unstoppable", "immutable record"                                                           | What stays, where, and what can be removed                  |
+| Pattern                 | Looks like                                                                                                        | Write instead                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Puffery                 | robust, comprehensive, production-ready, battle-tested, enterprise-grade, blazing fast                            | The number, the test or the limit                           |
+| Inflated importance     | "plays a crucial role", "a testament to", "marks a significant step"                                              | What it does                                                |
+| Signposting             | "Let's explore", "In this guide we'll", "This section covers", "Below you find"                                   | Start with the content                                      |
+| Page description        | "This page gives the reasons for...", "Why the registry is built the way it is." as the first sentence            | A fact about the system                                     |
+| Navigation intro        | an opening paragraph that is mostly links to other pages                                                          | A link inline, where the fact is needed                     |
+| Defensive structure     | "Alternatives" or "Why not X" as an early heading, a README section about another product                         | What the design gives, then a short comparison last         |
+| Rebuttal density        | "instead of", "rather than", "unlike" and "why not" in paragraph after paragraph                                  | What it does                                                |
+| Mind-reading            | "a reviewer is most likely to question", "you might wonder", "the obvious question"                               | The fact the question was about                             |
+| Mirrored contrast       | "The specification says what; this page says why", "X does A; Y does B"                                           | One sentence for each fact                                  |
+| Precise-sounding filler | "rule by rule", "end to end", "at a glance", "in one place", "in detail"                                          | Nothing                                                     |
+| Announced importance    | "It's important to note that", "Note:", "Importantly,"                                                            | The fact, as its own sentence                               |
+| Trailing clause         | ", ensuring X", ", making it Y", ", allowing Z", ", highlighting W"                                               | A second sentence, or nothing                               |
+| Contrast for rhythm     | "not just X, but Y", "It's not X. It's Y.", "X, not Y"                                                            | Say what it is                                              |
+| Triplets                | three adjectives, three parallel clauses, three links in a sentence, every list of three                          | As many items as there are                                  |
+| Hedge stacking          | "may potentially", "could possibly help", "generally tends to"                                                    | One claim, or the condition under which it holds            |
+| Future as fact          | "will support", "is designed to", "aims to"                                                                       | What it does today, or "not built"                          |
+| Vague quantity          | various, numerous, several, a wide range of                                                                       | The count                                                   |
+| Colon fragment          | "The result: a match." "The catch?"                                                                               | A full sentence                                             |
+| Bold lead-ins           | every bullet starting with a bolded phrase and a colon                                                            | Plain bullets, bold for one warning                         |
+| Heading per paragraph   | a heading over every two sentences, "Overview", "Introduction", "Conclusion"                                      | Headings that name a task or a thing                        |
+| Recap                   | "In summary", "Key takeaways", a closing section that repeats the page                                            | End when the content ends                                   |
+| Enthusiasm              | exclamation marks, emoji, "exciting", "Great question"                                                            | Neutral statements                                          |
+| Process talk            | "built by agents", review scores, "as an AI", "after careful analysis"                                            | Nothing, or a CHANGELOG entry                               |
+| Invented detail         | functions, options, error codes or output that the source does not have                                           | Only what the source or a real run shows                    |
+| Unmeasured numbers      | round figures with no network or date, "up to 10x cheaper"                                                        | A measured number with its conditions                       |
+| Comment narration       | "// Helper function to...", "// Updated to use X", "// This function does X"                                      | Why the code is so, or no comment                           |
+| Commit slop             | "Update files", "Refactor code", "Improve performance", emoji prefixes                                            | Area, then what changed                                     |
+| Symmetric padding       | every section the same length, every item with an example                                                         | As long as the content needs                                |
+| Unicode decoration      | curly quotes in code, arrows, the ellipsis character                                                              | Plain ASCII in code and commands                            |
+| Count headline          | "3 of 5 checks pass.", "2 issues found."                                                                          | Name them: "The digest and the CID match."                  |
+| Mechanism narration     | "The package reads the literal, and the check then hashes it."                                                    | The step: "Pass the literal from the registry."             |
+| Hollow all-clear        | "Verified." with a check mark beside a member match or an unchecked CID                                           | Say it only when it is true; otherwise say what was checked |
+| Specification dump      | "Sepolia, 588 subjects, three releases, 2-of-3 Safe." as a sentence                                               | A table the reader looks in, or a sentence with a verb      |
+| Caveat opening          | a first paragraph that spends itself on limits before it has made its claim                                       | The claim first, the limits in their own section            |
+| Slogan openers          | "Nobody grants access." "The institution keeps the authority to curate." at the head of paragraph after paragraph | The fact the paragraph is about                             |
+| Pointer endings         | paragraph after paragraph ending "SECURITY.md lists every limit."                                                 | The fact here, or one link where the reader needs it        |
+| Disclaimer pile         | "pre-audit", "not on mainnet", "a test preview" and "read SECURITY.md before you rely on it" in one paragraph     | One status line                                             |
+| Negative close          | a section that ends on "has no X, makes no Y and cannot be Z"                                                     | What that gives the reader                                  |
+| Permanence puffery      | "forever", "unstoppable", "immutable record"                                                                      | What stays, where, and what can be removed                  |
 
 ## Banned and flagged words
 
@@ -403,17 +408,22 @@ quote a fault to describe it.
 The strict rules fail CI. A hit on one of them is a fault unless an opt-out comment gives the
 reason it is not.
 
-| Rule                         | Hits                                                                                                                                                                       |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `banned`, `glossary`         | a banned word or phrase, or one of the glossary's "Words we do not use"                                                                                                    |
-| `ids`, `process`             | an internal decision number, a section sign or release-candidate tag; talk about how the work was organized                                                                |
-| `emdash`, `exclaim`, `emoji` | an em dash, an exclamation mark, an emoji                                                                                                                                  |
-| `opening`                    | a first paragraph after the title that describes the page, starts with Why, How, What, Which or Who, asks a question, repeats the title, or is mostly links to other pages |
-| `defensive-heading`          | a heading about alternatives, "why not", "vs", "compared with", "instead of" or "unlike" before the last third of the page's sections, or anywhere in a README             |
-| `mind-reading`               | "a reviewer is likely to", "you might wonder", "the obvious question"                                                                                                      |
-| `self-reference`             | "this page", "this document", "this section", "this guide", "on this page"                                                                                                 |
-| `what-why`                   | "X says what ...; this page gives the reasons"                                                                                                                             |
-| `opt-out`                    | an opt-out comment without a reason, or naming an unknown rule; it fails every strict run                                                                                  |
+| Rule                         | Hits                                                                                                                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `banned`, `glossary`         | a banned word or phrase, or one of the glossary's "Words we do not use"                                                                                                     |
+| `ids`, `process`             | an internal decision number, a section sign or release-candidate tag; talk about how the work was organized                                                                 |
+| `emdash`, `exclaim`, `emoji` | an em dash, an exclamation mark, an emoji                                                                                                                                   |
+| `opening`                    | a first paragraph after the title that describes the page, starts with Why, How, What, Which or Who, asks a question, repeats the title, or is mostly links to other pages  |
+| `defensive-heading`          | a heading about alternatives, "why not", "vs", "compared with", "instead of" or "unlike" before the last third of the page's sections, or anywhere in a README              |
+| `mind-reading`               | "a reviewer is likely to", "you might wonder", "the obvious question"                                                                                                       |
+| `self-reference`             | "this page", "this document", "this section", "this guide", "on this page"                                                                                                  |
+| `what-why`                   | "X says what ...; this page gives the reasons"                                                                                                                              |
+| `opening-caveat`             | an opening paragraph that spends two or more sentences, a third of it or more, on limits: "cannot", "does not", "only while", "unless", "another matter"                    |
+| `slogan-opener`              | two paragraphs in a row that open with a slogan of 7 words or fewer before the sentences that explain it: "Nobody grants access."                                           |
+| `pointer-ending`             | two or more paragraphs in one section that end by sending the reader to another page: "SECURITY.md lists every limit." A paragraph that is only the pointer does not count. |
+| `disclaimer-pile`            | one paragraph with three kinds of disclaimer: audit, deployment, reliance ("do not rely", "not ready") and denial ("it is not the Museum's record")                         |
+| `negative-close`             | a section or opening that ends on a paragraph made of negations, three or more: "has no", "makes no", "cannot be". Instructions such as "Do not post details" do not count. |
+| `opt-out`                    | an opt-out comment without a reason, or naming an unknown rule; it fails every strict run                                                                                   |
 
 The flagged rules print hits for a person to read; each hit needs a look and a reason to keep it.
 
@@ -450,7 +460,7 @@ it with `--strict` for the rules that are never right here, and exits 1 when one
 an opt-out comment is malformed:
 
 ```bash
-python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why
+python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close
 ```
 
 It reads Markdown only, so read JSDoc, comments, error messages, schema descriptions and commit
