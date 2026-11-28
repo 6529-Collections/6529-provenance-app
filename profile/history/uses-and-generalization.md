@@ -12,7 +12,7 @@ the 6529 Network Museum's 18 record types map onto them.
 
 This is the design profile v1 was drafted from. **Where the two differ, the specification pages
 and the schemas hold**, and [docs/README.md](../docs/README.md#changes-from-the-proposal) lists
-each difference. The registry is pre-audit and deployed only on Sepolia as a test. Nothing here
+each difference. The registry is not audited and runs only on Sepolia as a test. Nothing here
 describes a public record.
 
 ## 1. What the contract gives a profile

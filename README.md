@@ -1,27 +1,51 @@
 # @6529-collections/provenance-core
 
-A museum or collection keeps its curatorial record on Ethereum by deploying its own
-[`ProvenanceRegistry`](https://github.com/6529-Collections/6529-provenance). The record holds what
-the institution holds, what it says about each work, and every change it makes, each change a
-numbered version. `@6529-collections/provenance-core` lets any front end or script read that
-record from Ethereum and check its content, with no 6529 server in the loop. The content has to be
-still held somewhere: on Arweave, or on IPFS for as long as someone pins it. It lets the
-institution govern its registry from its Safe and publish to it with a publisher key. Any
-institution can deploy a registry without asking anyone, and anyone can read and check one without
-permission. The package has no user interface and depends only on [viem](https://viem.sh).
+[6529 Provenance](https://github.com/6529-Collections/6529-provenance) keeps what gives a work of
+art its meaning on Ethereum, beside the art: why a museum collected it, what its curators wrote,
+where it sits in the artist's work, and every change to that record. A museum, a
+collection or the artist publishes it. This package is its TypeScript toolkit. A wallet, a marketplace, a museum site or a script uses it to read that record
+straight from the chain and check every file against the hash its owner published, with no 6529
+server involved. The owner uses it to run its registry from a Safe and to publish releases. It
+depends only on [viem](https://viem.sh) and has no user interface.
 
-**Status: pre-audit, on Sepolia only.** `ProvenanceRegistry` `v1.0.0-beta.1` runs on Sepolia at
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, owned by a 2-of-3 test Safe. It has registered the
-draft profile and holds the 6529 Network Museum's catalog as 589 profile V1.1 records in release 1
+The first record is the 6529 Network Museum's catalog: 589 records on the Sepolia test network,
+which [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows after your
+browser checks each one.
+
+**Status:** version 0.3.1 is not on npm and has not been audited, with no audit planned, and the
+record profile in [profile/](profile/README.md) is a draft. The registry it reads,
+`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
-The ABI is pinned to contract tag `v1.0.0-beta.1`. The package also reads three earlier Sepolia
-test registries, which run earlier test builds ([development.md](docs/development.md#the-abi-pin)).
-This package is version 0.3.1. It is not published to npm and has not been audited, and the profile
-is a draft. None of it is ready to hold a public record.
 
-**Demo:** [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows the Museum
-catalog from the `v1.0.0-beta.1` registry. The browser checks each record against the chain, and
-each image against the release's file index, before showing it.
+## Check the live release yourself
+
+[`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
+and IPFS alone. It reads the registry's build and the release header, and reconciles the manifest
+with the release. It then fetches every version's bytes by the version's own CID and checks them
+against its digest, canonical form and CID. With `--files` it also checks every file in the
+release's file index by size, SHA-256 and CID.
+
+```bash
+git clone https://github.com/6529-Collections/6529-provenance-app.git
+cd 6529-provenance-app
+pnpm install --frozen-lockfile
+pnpm build
+node examples/verify-release.mjs --files
+```
+
+On 28 November 2026, at Sepolia block 12,230,559, it printed:
+
+```text
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12230559: build v1.0.0-beta.1
+release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
+manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
+versions: 589 of 589 match their digest, canonical form and CID
+files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
+OK
+```
+
+Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
+what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
 
 ## What it does
 
@@ -151,34 +175,6 @@ bytes or is absent. Pretty-printed JSON, CRLF text and a byte order mark give `n
 when their canonical form hashes to the digest. A JSON record inside
 a wrapper is checked only when you ask for a member, and then gives `member-match`, which covers
 that member only. [docs/verifying.md](docs/verifying.md) has the rules.
-
-## Check the live release yourself
-
-[`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
-and IPFS alone. It reads the registry's build and the release header, and reconciles the manifest
-with the release. It then fetches every version's bytes by the version's own CID and checks them
-against its digest, canonical form and CID. With
-`--files` it also checks every file in the release's file index by size, SHA-256 and CID.
-
-```bash
-pnpm install --frozen-lockfile
-pnpm build
-node examples/verify-release.mjs --files
-```
-
-On 28 November 2026, at Sepolia block 12,230,559, it printed:
-
-```text
-registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12230559: build v1.0.0-beta.1
-release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
-manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
-versions: 589 of 589 match their digest, canonical form and CID
-files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
-OK
-```
-
-Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
-what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
 
 ## Govern and publish
 

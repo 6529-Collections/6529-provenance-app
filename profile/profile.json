@@ -1,7 +1,7 @@
 {
   "profile": "PRV_PROFILE_V1.1",
   "previousProfile": "PRV_PROFILE_V1.0",
-  "status": "draft for review; pre-audit registry; Sepolia test deployments only",
+  "status": "draft for review; registry not audited; Sepolia test deployments only",
   "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
   "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). Its CID is the raw CIDv1 of the same bytes.",
   "specPages": "A canonicalization's spec page is hashed as RAW_BYTES_LF; specCid is the raw CIDv1 of its bytes.",

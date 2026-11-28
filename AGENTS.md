@@ -11,8 +11,9 @@ contributor, and the rules below as well.
   the profile.
 - Screens live in `6529seize-frontend` and 6529 Desktop. Do not add React, Next.js, wagmi or other
   UI code here. The contract and its specification live in `6529-Collections/6529-provenance`.
-- **Maturity: pre-audit.** The registry is deployed only on Sepolia. Never write that the contract
-  or this package is audited, deployed on mainnet or ready to hold a public record.
+- **Maturity: not audited, no audit planned.** The registry is deployed only on Sepolia. The
+  contract's SECURITY.md gives why the risk stays small. Never write that the contract or this
+  package is audited or deployed on mainnet, or that an audit is coming.
 - Record types, schemas and canonicalizations are data read from each registry. Do not hard-code an
   institution's names into the package.
 

@@ -32,8 +32,8 @@ label; the version's hashes and lineage stay, marked deleted, and the transactio
 stays in Ethereum's history. Content on IPFS can be fetched while someone pins it. A copy on Arweave
 stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves open.
 
-**Status: draft v1.1, for review.** Nothing here is ratified. The registry itself is pre-audit and
-deployed only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+**Status: draft v1.1, for review.** Nothing here is ratified. The registry itself is not audited and
+runs only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 The current schemas are the nine `PRV_*_V1.1`. The Sepolia Museum registry
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered them with
