@@ -282,6 +282,15 @@ describe("verifyFileIndex and the format", () => {
     expect(r.problems).toHaveLength(FILE_INDEX_MAX_PROBLEMS + 1);
     expect(r.problems.at(-1)).toBe("and 10 more problems");
   });
+
+  it("counts problems without holding them, for an index with 300,000 bad entries", () => {
+    const files: Record<string, null> = {};
+    for (let i = 0; i < 300_000; i++) files[`f${i}`] = null;
+    const r = checkValue(withFiles(files));
+    expect(r.status).toBe("invalid");
+    expect(r.problems).toHaveLength(FILE_INDEX_MAX_PROBLEMS + 1);
+    expect(r.problems.at(-1)).toBe(`and ${300_000 - FILE_INDEX_MAX_PROBLEMS} more problems`);
+  });
 });
 
 describe("fetchFileIndex", () => {

@@ -182,34 +182,56 @@ function entryProblems(path: string, e: JsonValue | undefined): string[] {
   return out;
 }
 
-/** The format's problems with a parsed index, and the index when there are none. */
-function shapeOf(value: JsonValue): { problems: string[]; index?: FileIndex } {
-  if (!isObject(value)) return { problems: ["the index is not a JSON object"] };
-  const problems: string[] = [];
+/**
+ * Problems kept up to `FILE_INDEX_MAX_PROBLEMS`, with a count of the rest, so an index with a
+ * million bad entries costs a counter, not a million messages.
+ */
+class Problems {
+  readonly kept: string[] = [];
+  total = 0;
+
+  add(problem: string): void {
+    this.total++;
+    if (this.kept.length < FILE_INDEX_MAX_PROBLEMS) this.kept.push(problem);
+  }
+
+  list(): string[] {
+    const rest = this.total - this.kept.length;
+    return rest > 0 ? [...this.kept, `and ${rest} more problem${rest === 1 ? "" : "s"}`] : this.kept;
+  }
+}
+
+/** Adds the format's problems with a parsed index to `problems`; returns the index when there are none. */
+function shapeOf(value: JsonValue, problems: Problems): FileIndex | undefined {
+  if (!isObject(value)) {
+    problems.add("the index is not a JSON object");
+    return undefined;
+  }
+  const before = problems.total;
   for (const key of Object.keys(value))
     if (key !== "kind" && key !== "catalog" && key !== "files")
-      problems.push(`the index has an unknown field ${key}`);
-  if (value["kind"] !== FILE_INDEX_KIND) problems.push(`kind is not ${JSON.stringify(FILE_INDEX_KIND)}`);
+      problems.add(`the index has an unknown field ${key}`);
+  if (value["kind"] !== FILE_INDEX_KIND) problems.add(`kind is not ${JSON.stringify(FILE_INDEX_KIND)}`);
   const catalog = value["catalog"];
-  if (catalog !== undefined && typeof catalog !== "string") problems.push("catalog is not a string");
+  if (catalog !== undefined && typeof catalog !== "string") problems.add("catalog is not a string");
   const files = value["files"];
-  if (!isObject(files)) return { problems: [...problems, "files is not an object"] };
+  if (!isObject(files)) {
+    problems.add("files is not an object");
+    return undefined;
+  }
   const entries = Object.entries(files);
-  for (const [path, e] of entries) problems.push(...entryProblems(path, e));
-  if (problems.length > 0) return { problems };
+  for (const [path, e] of entries) for (const p of entryProblems(path, e)) problems.add(p);
+  if (problems.total > before) return undefined;
   return {
-    problems,
-    index: {
-      kind: FILE_INDEX_KIND,
-      ...(typeof catalog === "string" ? { catalog } : {}),
-      // Object.fromEntries defines each path as an own property, `__proto__` included.
-      files: Object.fromEntries(
-        entries.map(([path, e]) => {
-          const { sha256, bytes, cid } = e as unknown as FileIndexEntry;
-          return [path, { sha256, bytes, cid }];
-        }),
-      ),
-    },
+    kind: FILE_INDEX_KIND,
+    ...(typeof catalog === "string" ? { catalog } : {}),
+    // Object.fromEntries defines each path as an own property, `__proto__` included.
+    files: Object.fromEntries(
+      entries.map(([path, e]) => {
+        const { sha256, bytes, cid } = e as unknown as FileIndexEntry;
+        return [path, { sha256, bytes, cid }];
+      }),
+    ),
   };
 }
 
@@ -267,14 +289,13 @@ export function verifyFileIndex(bytes: Uint8Array, rootCid: Hex | Uint8Array): F
   } catch (e) {
     return { status: "invalid", ...base, problems: [`the index is not I-JSON: ${(e as Error).message}`] };
   }
-  const problems: string[] = [];
+  const problems = new Problems();
   if (!sameBytes(utf8.encode(canonicalizeValue(value)), bytes))
-    problems.push("the index is not in RFC 8785 form: written again under RFC 8785 it gives other bytes");
-  const shape = shapeOf(value);
-  problems.push(...shape.problems);
-  if (problems.length > 0 || shape.index === undefined)
-    return { status: "invalid", ...base, problems: capped(problems) };
-  return { status: "verified", ...base, problems: [], index: shape.index };
+    problems.add("the index is not in RFC 8785 form: written again under RFC 8785 it gives other bytes");
+  const index = shapeOf(value, problems);
+  if (problems.total > 0 || index === undefined)
+    return { status: "invalid", ...base, problems: problems.list() };
+  return { status: "verified", ...base, problems: [], index };
 }
 
 export interface FetchedFileIndex extends FileIndexResult {

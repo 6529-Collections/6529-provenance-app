@@ -126,6 +126,8 @@ const CARRIERS = new Set<LinkedArtClass>(["HumanMadeObject", "DigitalObject"]);
 // The classes an Activity's `used_specific_object` takes in the Linked Art API; anything else an
 // activity concerns goes in `influenced_by`, CIDOC CRM's P15, of which P16 is a narrower form.
 const USED_OBJECT = new Set<LinkedArtClass>(["HumanMadeObject", "Set"]);
+// The classes whose API schema gives `part_of` one whole rather than a list.
+const SINGLE_WHOLE = new Set<LinkedArtClass>(["HumanMadeObject", "DigitalObject", "Activity"]);
 // The classes whose API schema has `subject_to`; the rest carry a rights statement as text.
 const RIGHTS_HOLDERS = new Set<LinkedArtClass>(["VisualItem", "LinguisticObject"]);
 // The classes whose API schema has `representation`.
@@ -792,7 +794,12 @@ class Exporter {
       case "component_of": {
         if (source.cls !== target.cls)
           return this.skip(v, `component_of from a ${source.cls} to a ${target.cls}`);
-        // The Linked Art API gives an object or a digital object one whole it is part of.
+        // The Linked Art API gives an object, a digital object or an activity one whole it is part
+        // of; a visual item, a text or a place can be part of several.
+        if (!SINGLE_WHOLE.has(source.cls)) {
+          push(source.doc, "part_of", tref);
+          break;
+        }
         const whole = source.doc["part_of"];
         if (isObject(whole) && whole["id"] !== tref["id"])
           return this.skip(

@@ -15,18 +15,23 @@ schemas are unchanged.
   context in jsonld.js's safe mode. It pins each file by commit and SHA-256 and fetches it from
   GitHub once. `pnpm test` runs it on the golden exports and on invented records; `--iiif DIR` and
   `--linked-art DIR` check an export. `ajv` and `jsonld` are dev dependencies; the package's only
-  dependency is still viem.
+  dependency is still viem. The `uri` and `date-time` formats are checked in full: percent
+  escapes, real calendar days and clock times. A class document without a context is checked,
+  and a type is looked up among the script's own class names only.
 
 ### IIIF
 
 - The `provider` Agent's `id` is the new `providerId` option, an http(s) URI. Without it the output
   has no `provider`; the registry's CAIP-10 ID stays in `metadata`. `providerHomepage` needs
-  `providerId`. With 0.4.1 no resource of release 2 passed the schema; now 22 of 22 do, for both
-  releases ([iiif.md](docs/standards/iiif.md#validation)).
+  `providerId`. Both must name a host. With 0.4.1 no resource of release 2 passed the schema; now
+  22 of 22 do, for both releases ([iiif.md](docs/standards/iiif.md#validation)).
 - A Manifest's `rights` comes only from the one current licence to reproduce its entity's images,
   scope `image_reproduction`, and a Collection never gets one. Every rights statement about an
   entity is listed in `metadata` as "Rights statement", with its scope, status, validity and
-  jurisdiction ([rule](docs/standards/iiif.md#rights)). Only a subject's latest version counts.
+  jurisdiction ([rule](docs/standards/iiif.md#rights)). Only a subject's latest version counts. A
+  record reference to this registry, `{registry, subject}`, names the same entity as a subject
+  reference; one pinned to a version names it only for the latest version and its digest, which
+  records take in a new `digest` field.
 - Image sizes must be positive safe integers. The Collection walk no longer recurses, and
   `maxCollectionDepth` (32) and `maxCollectionSteps` (1,000,000) bound it. New option `asOf`.
 
@@ -40,7 +45,8 @@ schemas are unchanged.
   documents that `digitally_carries` or `digitally_shows` them. Rights on a class without
   `subject_to` are a licence statement, and a `Right` keeps its scope, validity and jurisdiction in
   a statement. An activity's things that are not objects or sets are in `influenced_by`. `part_of`
-  names one whole, and a person or group is a member of a group only.
+  names one whole for an object, a digital object or an activity, and a list for a work or a text.
+  A person or group is a member of a group only.
 - A decision is mapped as the act of deciding and never as an `Acquisition`. Only a `sale` or
   `transfer` of a `HumanMadeObject` that names a party and cites evidence states a transfer of
   title. Activities use the `event` segment in their IDs.
@@ -53,13 +59,17 @@ schemas are unchanged.
 - The shared catalog maps only public, active, undisputed versions, accepts a sealed stub with no
   `body`, resolves a pinned reference to that exact version when its digest matches, and both
   exports report `omitted` and `unresolvedPins`.
-- PREMIS: a rights statement keeps its scope in `rightsGranted` and names what it is about. It links
+- PREMIS: a rights statement keeps its scope and names what it is about. A licence, permission or
+  consent that is `licensed` or `public_domain` grants its scope as an act, with `termOfGrant`; a
+  restriction, a takedown or a `restricted` status restricts it, with `termOfRestriction`; anything
+  else grants nothing. It links
   only the image files of the thing itself under scope `image_reproduction`, and no record version.
   A sealed or withdrawn version keeps its object and fixity. The new `owners` option, the
   registry's owner history, gives each event the owner at its time as authorizer; `owner` alone
   authorizes nothing. `release.sealedBy` names the sealer.
-- LIDO: a current repository comes only from a `held_by` relation, not from an accession decision,
-  and each rights statement names its scope.
+- LIDO: a current repository comes only from a `held_by` relation, not from an accession decision;
+  a holder the export does not hold keeps its registry and subject ID. Each rights statement has
+  one `rightsType`, as LIDO 1.1's Schematron requires, whose term names its scope.
 - On 29 November 2026 the release 2 exports passed the LIDO 1.1 and PREMIS 3.0 XML Schemas.
 
 ### File index, CIDs and publishing
@@ -67,7 +77,8 @@ schemas are unchanged.
 - `verifyFileIndex` and `fetchFileIndex` check a release's file index against its `rootCid` before
   anything reads it. A single-block CID is checked by its hash, a dag-pb root is rebuilt with raw
   leaves and 1 MiB chunks, and other roots are `unsupported`. The index form is checked too: RFC
-  8785 bytes, no duplicate keys, fields and paths.
+  8785 bytes, no duplicate keys, fields and paths. The problems list keeps the first 20 and counts
+  the rest, whatever the index's size.
 - `examples/verify-release.mjs --files` prints an `index:` line and needs a verified index for `OK`.
   `examples/read-release.mjs` returns no `fileIndex` unless the index verified, and reads the
   registry's owner history and the release's sealer for the PREMIS export.

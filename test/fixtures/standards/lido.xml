@@ -91,10 +91,7 @@
         <lido:rightsWorkSet>
           <lido:rightsType>
             <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">https://creativecommons.org/licenses/by-nc/4.0/</lido:conceptID>
-            <lido:term>CC BY-NC 4.0</lido:term>
-          </lido:rightsType>
-          <lido:rightsType>
-            <lido:term xml:lang="en">scope: all listed uses</lido:term>
+            <lido:term>CC BY-NC 4.0; scope: all listed uses</lido:term>
           </lido:rightsType>
         </lido:rightsWorkSet>
       </lido:rightsWorkWrap>

@@ -11,6 +11,7 @@ import {
   type ProfileRef,
   RecordCatalog,
   bodyOf,
+  isChainRef,
   edtfRange,
   identifierUri,
   identifiers,
@@ -115,7 +116,11 @@ function agentIds(
   registry: string,
 ): XmlElement[] {
   if (typeof ref === "string") return [identifier(name, ref, LIDO_TERMS.uri)];
-  if (agent === undefined) return [];
+  // A record in another registry, or one the export does not hold, keeps its registry and subject.
+  if (agent === undefined)
+    return isChainRef(ref)
+      ? [identifier(name, ref.subject, LIDO_TERMS.local, ref.registry.toLowerCase())]
+      : [];
   const out: XmlElement[] = [];
   for (const i of identifiers(agent)) {
     const uri = identifierUri(i.scheme, i.value);
@@ -395,12 +400,18 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       return el(
         lido("rightsWorkSet"),
         undefined,
-        licence !== undefined
-          ? concept("rightsType", licence.uri, licence.name)
-          : concept("rightsType", undefined, String(b["status"])),
-        // The use the statement covers, so it does not read as a grant over every use of the work.
-        typeof b["scope"] === "string" &&
-          concept("rightsType", undefined, `scope: ${b["scope"].replace(/_/g, " ")}`, "en"),
+        // One untyped rightsType per set, as LIDO 1.1's Schematron requires; its term also names the
+        // use the statement covers, so it does not read as a grant over every use of the work.
+        concept(
+          "rightsType",
+          licence?.uri,
+          [
+            licence?.name ?? String(b["status"]),
+            typeof b["scope"] === "string" ? `scope: ${b["scope"].replace(/_/g, " ")}` : undefined,
+          ]
+            .filter((t) => t !== undefined)
+            .join("; "),
+        ),
         range !== undefined &&
           el(
             lido("rightsDate"),

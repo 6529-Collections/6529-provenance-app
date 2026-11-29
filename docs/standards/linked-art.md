@@ -117,14 +117,14 @@ jurisdiction stay in that statement. A class whose API schema has no `subject_to
 `DigitalObject`, gets one licence statement with the licence name and URI, the same qualifiers and
 the holders' names, then the terms.
 
-| Relation kind  | Linked Art                                                                                                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `created_by`   | The maker in the source's `created_by` or `produced_by`. A `publisher` becomes a Publishing activity (AAT 300054686) in `used_for`, and any other role a classified `part`.                                              |
-| `member_of`    | `member_of` the target set or group. `display_order` becomes a Sort Value (AAT 300456575) for that set. A person or group is a member of a group only, as the API allows.                                                |
-| `component_of` | `part_of` the target, when both have the same class. The API gives one whole, so a second `component_of` from the same source is skipped.                                                                                |
-| `documents`    | From a text, `about` the target. From a file whose media are all images, the file `digitally_shows` a target `VisualItem` and is a `representation` of any other target; from any other file, a `subject_of` the target. |
-| `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`.                                                                                                              |
-| `same_as`      | `equivalent`, when the target is a URI                                                                                                                                                                                   |
+| Relation kind  | Linked Art                                                                                                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `created_by`   | The maker in the source's `created_by` or `produced_by`. A `publisher` becomes a Publishing activity (AAT 300054686) in `used_for`, and any other role a classified `part`.                                                               |
+| `member_of`    | `member_of` the target set or group. `display_order` becomes a Sort Value (AAT 300456575) for that set. A person or group is a member of a group only, as the API allows.                                                                 |
+| `component_of` | `part_of` the target, when both have the same class. The API gives a `HumanMadeObject`, `DigitalObject` or `Activity` one whole, so a second `component_of` from such a source is skipped; a `VisualItem` or text can be part of several. |
+| `documents`    | From a text, `about` the target. From a file whose media are all images, the file `digitally_shows` a target `VisualItem` and is a `representation` of any other target; from any other file, a `subject_of` the target.                  |
+| `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`.                                                                                                                               |
+| `same_as`      | `equivalent`, when the target is a URI                                                                                                                                                                                                    |
 
 Every document also has:
 

@@ -63,6 +63,25 @@ describe("Linked Art class schemas and JSON-LD expansion", () => {
     },
   );
 
+  it("checks identifiers and times in full, and selects schemas by own types only", () => {
+    const doc = linkedArt.documents.find((d) => d["type"] === "Person")!;
+    expect(checks.checkLinkedArt({ ...doc, id: "https://example.org/%ZZ" })).not.toEqual([]);
+    expect(checks.checkLinkedArt({ ...doc, id: "https://example.org/a b" })).not.toEqual([]);
+    expect(checks.checkLinkedArt({ ...doc, id: "https://example.org/a%20b?c=d#e" })).toEqual([]);
+    const activity = linkedArt.documents.find((d) => d["type"] === "Activity")!;
+    const span = (at: string) => ({ ...activity, timespan: { type: "TimeSpan", begin_of_the_begin: at } });
+    expect(checks.checkLinkedArt(span("2026-02-29T00:00:00Z"))).not.toEqual([]);
+    expect(checks.checkLinkedArt(span("2026-99-99T99:99:99Z"))).not.toEqual([]);
+    expect(checks.checkLinkedArt(span("2024-02-29T23:59:60+01:00"))).toEqual([]);
+    expect(checks.linkedArtSchemaFor({ type: "constructor" })).toBeUndefined();
+    expect(checks.checkLinkedArt({ type: "toString" })).toEqual([
+      'no Linked Art class schema for type "toString"',
+    ]);
+    // A malformed classification reaches the event schema, which reports it.
+    expect(checks.linkedArtSchemaFor({ ...activity, classified_as: {} })).toBe("event");
+    expect(checks.checkLinkedArt({ ...activity, classified_as: {} })).not.toEqual([]);
+  });
+
   it("fails a document the schema forbids and one the context cannot expand", async () => {
     const doc = linkedArt.documents.find((d) => d["type"] === "Person");
     expect(doc).toBeDefined();

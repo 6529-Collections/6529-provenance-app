@@ -46,6 +46,11 @@ export interface IiifSourceRecord {
   version: number;
   /** The version's CID as text, where the payload can be fetched; linked from `seeAlso`. */
   cid?: string | undefined;
+  /**
+   * The registry's digest of the version's content. A reference pinned to a version, `{registry,
+   * subject, version, digest}`, speaks for the entity only when it pins this version and digest.
+   */
+  digest?: string | undefined;
 }
 
 export interface IiifOptions {
@@ -293,14 +298,17 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
 
 const active = (e: Entry): boolean => e.rec.payload.status === "active";
 
+/** Turns a profile reference into the key of the subject it names, or undefined. */
+type KeyOfRef = (ref: unknown, ns: string) => string | undefined;
+
 /** The keys of the subjects a record's `about` names in the primary role. */
-function primaryAbout(p: ProfilePayload): Set<string> {
+function primaryAbout(p: ProfilePayload, keyOfRef: KeyOfRef): Set<string> {
   const out = new Set<string>();
   const about: unknown = p.about;
   if (!Array.isArray(about)) return out;
   for (const a of about) {
     if (!isRec(a) || a["role"] !== "primary") continue;
-    const key = refKey(a["ref"], p.subject.ns);
+    const key = keyOfRef(a["ref"], p.subject.ns);
     if (key) out.add(key);
   }
   return out;
@@ -317,7 +325,10 @@ function endsInSlash(uri: string, what: string): string {
 /** An http(s) URI with a host, printable ASCII only, without the characters RFC 3986 excludes. */
 function httpUri(uri: string, what: string): string {
   const ascii = [...uri].every((c) => c.charCodeAt(0) > 0x20 && c.charCodeAt(0) < 0x7f);
-  if (!ascii || !/^https?:\/\/[^/?#<>"{}|\\^`]+([/?#][^<>"{}|\\^`]*)?$/.test(uri))
+  const m = /^https?:\/\/([^/?#<>"{}|\\^`]+)([/?#][^<>"{}|\\^`]*)?$/.exec(uri);
+  // The authority after any user information and before any port must name a host.
+  const host = m?.[1]?.replace(/^[^@]*@/, "").replace(/:\d*$/, "");
+  if (!ascii || !host || host.startsWith(":"))
     throw new Error(`${what} must be an http(s) URI with a host, got "${uri}"`);
   return uri;
 }
@@ -459,6 +470,29 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const declaration = all.find((e) => e.rec.payload.record_type === "PRV_REGISTRY");
   const institution = declaration ? langMap(declaration.body["name"]) : undefined;
 
+  // A record reference into this registry, `{registry, subject}`, names the same subject as a
+  // subject reference. One pinned to a version speaks for the entity only when it pins the latest
+  // version, with that version's digest.
+  const registry = options.registry.toLowerCase();
+  const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
+  for (const [key, rec] of latestVersions(records)) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+  const keyOfRef: KeyOfRef = (ref, ns) => {
+    const local = refKey(ref, ns);
+    if (local !== undefined || !isRec(ref)) return local;
+    const subject = str(ref["subject"]);
+    if (str(ref["registry"])?.toLowerCase() !== registry || !subject) return undefined;
+    const hit = bySubject.get(subject.toLowerCase());
+    if (!hit) return undefined;
+    if (ref["version"] === undefined && ref["digest"] === undefined) return hit.key;
+    const digest = str(ref["digest"]);
+    const pinned =
+      ref["version"] === hit.rec.version &&
+      digest !== undefined &&
+      hit.rec.digest !== undefined &&
+      digest.toLowerCase() === hit.rec.digest.toLowerCase();
+    return pinned ? hit.key : undefined;
+  };
+
   const labelOf = (key: string | undefined): LanguageMap | undefined => {
     const e = key ? entries.get(key) : undefined;
     const label = e ? langMap(e.body["label"]) : undefined;
@@ -466,7 +500,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   };
   const refLabel = (ref: unknown, ns: string): LanguageMap | undefined => {
     if (typeof ref === "string") return plain(ref);
-    const key = refKey(ref, ns);
+    const key = keyOfRef(ref, ns);
     if (key) return labelOf(key) ?? plain(key.split("\u0000")[2] ?? "");
     if (isRec(ref) && str(ref["registry"]) && str(ref["subject"]))
       return plain(`${String(ref["registry"])} ${String(ref["subject"])}`);
@@ -485,8 +519,8 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   for (const e of all) {
     const p = e.rec.payload;
     if (p.record_type === "PRV_RELATION") {
-      const source = refKey(e.body["source"], p.subject.ns);
-      const target = refKey(e.body["target"], p.subject.ns);
+      const source = keyOfRef(e.body["source"], p.subject.ns);
+      const target = keyOfRef(e.body["target"], p.subject.ns);
       if (!source || !target) continue;
       if (p.kind === "documents") {
         push(documents, source, target);
@@ -500,7 +534,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   for (const rec of latestVersions(records).values()) {
     const p = rec.payload;
     if (p.record_type !== "PRV_RIGHTS" || p.status !== "active") continue;
-    for (const key of primaryAbout(p)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
+    for (const key of primaryAbout(p, keyOfRef)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
   }
 
   const indexPath = "collection/index.json";
@@ -777,7 +811,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       members.push(k);
     };
     const listed = e.body["members"];
-    if (Array.isArray(listed)) for (const m of listed) addMember(refKey(m, e.rec.payload.subject.ns));
+    if (Array.isArray(listed)) for (const m of listed) addMember(keyOfRef(m, e.rec.payload.subject.ns));
     for (const k of memberOf.get(e.key) ?? []) addMember(k);
     if (members.length > 0) containers.set(e.key, members);
   }

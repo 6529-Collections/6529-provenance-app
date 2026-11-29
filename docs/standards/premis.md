@@ -121,9 +121,12 @@ CAIP-10 account ID, such as `eip155:11155111:0x87bd…`, and named `Publisher`, 
 
 Each current `PRV_RIGHTS` record becomes one `premis:rightsStatement`, identified by
 `<registry>/<subject ID>/<version>`. A rights record states a position on a thing for one use, so
-the statement keeps both. `rightsGranted` gives the scope as its `act`, the kind and status in a
-note, and `valid` as `termOfGrant`; a `restriction` or `takedown` adds its kind as `restriction`. A
-note names the thing the record is about in the primary role, by label and
+the statement keeps both. A `licence`, `permission` or `consent` with status `licensed` or
+`public_domain` permits the use: `rightsGranted` gives the scope as its `act`, `valid` as
+`termOfGrant`, and the kind and status in a note. A `restriction` or `takedown`, or any record with
+status `restricted`, limits it: `rightsGranted` gives the scope as its `act`, the kind, or
+`restricted` for a licence, as `restriction`, and `valid` as `termOfRestriction`. Any other record,
+such as a `copyright_status`, grants nothing and has no `rightsGranted`. A note names the thing the record is about in the primary role, by label and
 `<registry>/<subject ID>/<version>`, even when every version of it is deleted. A reference pinned to
 a version names that version only, and only when the digest matches.
 

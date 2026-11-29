@@ -94,7 +94,7 @@ await eachLimited(versions, 8, async (v) => {
     if (check.verdict !== "match" || check.cid.status !== "match")
       throw new Error(`${check.verdict}, CID ${check.cid.status}`);
     const payload = JSON.parse(new TextDecoder().decode(bytes));
-    records.push({ payload, subjectId: v.subjectId, version: v.version, cid: cidToString(v.cid) });
+    records.push({ payload, subjectId: v.subjectId, version: v.version, cid: cidToString(v.cid), digest: v.contentHash.digest });
   } catch (e) {
     problems.push(`sequence ${v.sequence}: ${e.message}`);
   }

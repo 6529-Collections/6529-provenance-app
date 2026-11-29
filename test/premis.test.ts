@@ -236,6 +236,37 @@ describe("toPremis", () => {
     expect(out.xml).toContain("<premis:formatName>image/webp</premis:formatName>");
   });
 
+  it("grants an act only for a permission, and dates a restriction as a restriction", () => {
+    const variant = (kind: string, body: Record<string, unknown>): string => {
+      const r: CatalogRecord = {
+        ...rights,
+        payload: { ...rights.payload, kind, body: { ...rights.payload.body, ...body } },
+      };
+      const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+      expect(wellFormedProblem(xml)).toBeUndefined();
+      return xml.slice(xml.indexOf("<premis:rights>"));
+    };
+    const licensed = variant("licence", { valid: "2020/2030" });
+    expect(licensed).toContain("<premis:act>all_listed_uses</premis:act>");
+    expect(licensed).toContain("<premis:termOfGrant>");
+    expect(licensed).not.toContain("premis:restriction>");
+    // A licence whose status is restricted permits nothing: the act is restricted.
+    const restricted = variant("licence", { status: "restricted", valid: "2020/2030" });
+    expect(restricted).toContain("<premis:restriction>restricted</premis:restriction>");
+    expect(restricted).toContain("<premis:termOfRestriction>");
+    expect(restricted).not.toContain("<premis:termOfGrant>");
+    const restriction = variant("restriction", { status: "restricted", valid: "2020/2030" });
+    expect(restriction).toContain("<premis:restriction>restriction</premis:restriction>");
+    expect(restriction).toContain("<premis:termOfRestriction>");
+    // A copyright status states a position and grants nothing.
+    const status = variant("copyright_status", {
+      status: "in_copyright",
+      jurisdiction: "US",
+      licence: undefined,
+    });
+    expect(status).not.toContain("premis:rightsGranted");
+  });
+
   it("still names a subject whose versions are all deleted in its rights statement", () => {
     const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
     const out = toPremis(

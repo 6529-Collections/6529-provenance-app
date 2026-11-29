@@ -513,6 +513,9 @@ describe("buildIiif rules", () => {
       "ftp://example.org/agent",
       "https://",
       "https:///agent",
+      "https://user@/agent",
+      "https://user@:443/",
+      "https://:8080/",
       "https://example.org/a b",
       "https://example.org/a<b>",
       "https://example.org/é",
@@ -686,6 +689,38 @@ describe("buildIiif rules", () => {
       expect(m.rights).toBeUndefined();
       expect(rightsRows(m)).toHaveLength(statements.length);
       expect(checks.checkIiif(m)).toEqual([]);
+    });
+
+    it("finds a statement that names the entity by its registry and subject ID, and a pin only to its version", () => {
+      const byChain = (
+        body: Record<string, unknown>,
+        kind: string,
+        ref: Record<string, unknown>,
+      ): ProfilePayload => ({
+        ...statement(body, kind),
+        about: [{ role: "primary", ref: { registry: REGISTRY.toUpperCase(), subject: "0x0E1", ...ref } }],
+      });
+      const restriction = { scope: "commercial_use", status: "restricted" };
+      // A restriction that names the work by registry and subject blocks the licence.
+      const blocked = manifestWith([statement(reproduction()), byChain(restriction, "restriction", {})]);
+      expect(blocked.rights).toBeUndefined();
+      expect(rightsRows(blocked)).toHaveLength(2);
+      // A licence in that form applies as a subject reference would.
+      expect(manifestWith([byChain(reproduction(), "licence", {})]).rights).toBe(
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      );
+      // A pin applies only to the version and digest it names; the work here carries no digest.
+      expect(manifestWith([byChain(reproduction(), "licence", { version: 1, digest: "0x01" })]).rights).toBe(
+        undefined,
+      );
+      // Another registry's subject is another thing.
+      const elsewhere: ProfilePayload = {
+        ...statement(restriction, "restriction"),
+        about: [{ role: "primary", ref: { registry: `${REGISTRY.slice(0, -1)}0`, subject: "0x0e1" } }],
+      };
+      expect(manifestWith([statement(reproduction()), elsewhere]).rights).toBe(
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      );
     });
 
     it("names the scope, status, licence, validity, jurisdiction and record of a statement it does not apply", () => {

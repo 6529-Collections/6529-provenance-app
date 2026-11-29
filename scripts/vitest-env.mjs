@@ -23,7 +23,10 @@ while (args.length > 0 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(args[0])) {
 const require = createRequire(import.meta.url);
 const pkgPath = require.resolve("vitest/package.json");
 const { bin } = require(pkgPath);
-const entry = join(dirname(pkgPath), typeof bin === "string" ? bin : bin.vitest);
+const script = typeof bin === "string" ? bin : bin?.vitest;
+if (typeof script !== "string")
+  throw new Error(`vitest's package.json at ${pkgPath} names no "vitest" bin; update scripts/vitest-env.mjs`);
+const entry = join(dirname(pkgPath), script);
 
 const run = spawnSync(process.execPath, [entry, ...args], { stdio: "inherit", env });
 if (run.error) throw run.error;

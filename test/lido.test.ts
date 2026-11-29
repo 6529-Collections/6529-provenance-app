@@ -67,7 +67,7 @@ describe("toLido", () => {
     expect(x).toContain(
       `<lido:conceptID lido:type="${LIDO_TERMS.uri}">https://creativecommons.org/licenses/by-nc/4.0/</lido:conceptID>`,
     );
-    expect(x).toContain("<lido:term>CC BY-NC 4.0</lido:term>");
+    expect(x).toContain("<lido:term>CC BY-NC 4.0; scope: all listed uses</lido:term>");
   });
 
   it("names the artist once, with the roles from the entity and from the relation", () => {
@@ -155,6 +155,22 @@ describe("toLido", () => {
     const set = held.slice(held.indexOf("<lido:repositorySet"), held.indexOf("</lido:repositorySet>"));
     expect(set).toContain(`lido:type="${LIDO_TERMS.currentRepository}"`);
     expect(set).toContain('<lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>');
+    // A holder the export does not hold keeps its registry and subject.
+    const elsewhere = "eip155:1:0x2222222222222222222222222222222222222222";
+    const away: CatalogRecord = {
+      ...heldBy,
+      subjectId: `0x${"ce".repeat(32)}`,
+      payload: {
+        ...heldBy.payload,
+        effective_at: "2030-01-01T00:00:00Z",
+        subject: { ns: decision.payload.subject.ns, local_id: "6529NM-REL-HELD-2" },
+        body: { ...heldBy.payload.body, target: { registry: elsewhere, subject: `0x${"ab".repeat(32)}` } },
+      },
+    };
+    const moved = recordOf(toLido([...records, heldBy, away], { registry: chain.registry }).xml, W0001);
+    const now = moved.slice(moved.indexOf("<lido:repositorySet"), moved.indexOf("</lido:repositorySet>"));
+    expect(now).toContain(`lido:source="${elsewhere}">0x${"ab".repeat(32)}</lido:legalBodyID>`);
+    expect(now).not.toContain("6529 Network Museum");
   });
 
   it("leaves out a sealed or withdrawn work and says why", () => {

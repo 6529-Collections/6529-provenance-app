@@ -543,15 +543,27 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     }
     const linked = new Map<string, Ident>();
     for (const c of coveredFiles(r)) linked.set(c.cid, { type: "IPFS CID", value: c.cid });
-    const restricts = r.payload.kind === "restriction" || r.payload.kind === "takedown";
-    const granted = el(
-      premis("rightsGranted"),
-      undefined,
-      el(premis("act"), undefined, scope),
-      restricts && el(premis("restriction"), undefined, r.payload.kind),
-      dates !== undefined && el(premis("termOfGrant"), undefined, dates),
-      el(premis("rightsGrantedNote"), undefined, `${r.payload.kind}, status ${status}`),
-    );
+    // A restriction, a takedown or a restricted status limits the use in `scope`; a licence,
+    // permission or consent with status licensed or public_domain permits it. Anything else, such
+    // as a copyright status, states a position and grants nothing, so it has no rightsGranted.
+    const restricts =
+      r.payload.kind === "restriction" || r.payload.kind === "takedown" || status === "restricted";
+    const permits =
+      !restricts &&
+      ["licence", "permission", "consent"].includes(r.payload.kind) &&
+      (status === "licensed" || status === "public_domain");
+    const granted =
+      (restricts || permits) &&
+      el(
+        premis("rightsGranted"),
+        undefined,
+        el(premis("act"), undefined, scope),
+        restricts &&
+          el(premis("restriction"), undefined, r.payload.kind === "licence" ? status : r.payload.kind),
+        permits && dates !== undefined && el(premis("termOfGrant"), undefined, dates),
+        restricts && dates !== undefined && el(premis("termOfRestriction"), undefined, dates),
+        el(premis("rightsGrantedNote"), undefined, `${r.payload.kind}, status ${status}`),
+      );
     const id = rightsId(r);
     return el(
       premis("rights"),

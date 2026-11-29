@@ -140,11 +140,32 @@ async function pinned(name) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-// The two formats the schemas use. RFC 3986 asks for a scheme and no spaces; RFC 3339 for a full
-// date and time with a zone.
+// The two formats the schemas use.
+const URI = /^[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?#[\]]|%[0-9A-Fa-f]{2})*$/;
+const DATE_TIME =
+  /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/;
 const formats = {
-  uri: /^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|\\^`]*$/,
-  "date-time": /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/,
+  // RFC 3986: a scheme, its characters only, and a percent sign only before two hex digits.
+  uri: (value) => URI.test(value),
+  // RFC 3339: a real calendar day, hours to 23, minutes to 59, seconds to 60 (a leap second), and
+  // a zone offset within a day.
+  "date-time": (value) => {
+    const m = DATE_TIME.exec(value);
+    if (!m) return false;
+    const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
+    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const zone = m[7] === undefined || (Number(m[7]) <= 23 && Number(m[8]) <= 59);
+    return (
+      month >= 1 &&
+      month <= 12 &&
+      day >= 1 &&
+      day <= days &&
+      hour <= 23 &&
+      minute <= 59 &&
+      second <= 60 &&
+      zone
+    );
+  },
 };
 
 /**
@@ -192,11 +213,12 @@ export async function loadStandardsChecks() {
     },
     /** The class schema this document is checked against, or undefined for a type with none. */
     linkedArtSchemaFor(doc) {
-      if (doc?.type === "Activity") {
-        const types = (doc.classified_as ?? []).map((t) => t?.id);
-        if (types.includes(PROVENANCE_ACTIVITY)) return "provenance";
-      }
-      return CLASS_SCHEMA[doc?.type];
+      const type = doc?.type;
+      if (typeof type !== "string" || !Object.hasOwn(CLASS_SCHEMA, type)) return undefined;
+      // A malformed `classified_as` selects the event schema, which then reports it.
+      if (type === "Activity" && Array.isArray(doc.classified_as))
+        if (doc.classified_as.some((t) => t?.id === PROVENANCE_ACTIVITY)) return "provenance";
+      return CLASS_SCHEMA[type];
     },
     /** A Linked Art document against the class schema for its `type`. */
     checkLinkedArt(doc) {
@@ -271,7 +293,11 @@ async function main(argv) {
     const byClass = new Map();
     for (const file of await jsonFiles(laDir)) {
       const doc = JSON.parse(await readFile(file, "utf8"));
-      if (typeof doc?.["@context"] === "undefined") continue;
+      // A Linked Art document has a context or a Linked Art class as its type; anything else in the
+      // folder, such as report.json, is not one. A class document without its context is checked,
+      // and the schema reports the missing context.
+      const isClass = typeof doc?.type === "string" && Object.hasOwn(CLASS_SCHEMA, doc.type);
+      if (doc?.["@context"] === undefined && !isClass) continue;
       seen++;
       const schema = checks.linkedArtSchemaFor(doc) ?? "none";
       const counts = byClass.get(schema) ?? { seen: 0, passed: 0 };

@@ -452,9 +452,12 @@ function edges(): ProfileVersion[] {
     ent("EX-W-0103", "object", { label: { en: "A framed print" } }),
     ent("EX-M-0102", "digital_object", { label: { en: "A file part" } }),
     ent("EX-M-0103", "digital_object", { label: { en: "A file whole" } }),
+    ent("EX-W-0104", "work", { label: { en: "A panel" } }),
+    ent("EX-W-0105", "work", { label: { en: "A diptych" } }),
     ...[
       ["EX-R-0101", "EX-W-0102", "EX-W-0103"],
       ["EX-R-0102", "EX-M-0102", "EX-M-0103"],
+      ["EX-R-0103", "EX-W-0104", "EX-W-0105"],
     ].map(([id, source, target]) =>
       version({
         record_type: "PRV_RELATION",
@@ -645,7 +648,7 @@ describe("files, rights on a work, and references the API shapes differently", (
     expect(right!["possessed_by"]).toEqual([expect.objectContaining({ type: "Person", _label: "A member" })]);
   });
 
-  it("makes a component part of one whole", () => {
+  it("makes a component part of one whole, and a work part of a list of wholes", () => {
     const part = byLabel(documents, "DigitalObject", "A file part");
     expect(part["part_of"]).toEqual(
       expect.objectContaining({ type: "DigitalObject", _label: "A file whole" }),
@@ -653,6 +656,9 @@ describe("files, rights on a work, and references the API shapes differently", (
     expect(byLabel(documents, "HumanMadeObject", "A frame")["part_of"]).toEqual(
       expect.objectContaining({ _label: "A framed print" }),
     );
+    expect(byLabel(documents, "VisualItem", "A panel")["part_of"]).toEqual([
+      expect.objectContaining({ type: "VisualItem", _label: "A diptych" }),
+    ]);
   });
 
   it("notes a person in a Set, which the API's member_of does not take", () => {

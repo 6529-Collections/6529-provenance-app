@@ -179,7 +179,10 @@ active declaration gives a `name`, the output has no `provider`. The institution
 ## Rights
 
 Every `PRV_RIGHTS` record whose latest version is active and names an entity as its primary `about`
-gets a "Rights statement" entry in that entity's `metadata`, in local ID order. The entry gives the
+gets a "Rights statement" entry. The `about` can name the entity by a subject reference or by a
+record reference to this registry, `{registry, subject}`; a record reference pinned to a version
+names the entity only when it pins the latest version with that version's `digest`, which the
+caller passes with each record. The entry goes in that entity's `metadata`, in local ID order. The entry gives the
 record's kind, scope, status, licence name and URI, `valid` interval and jurisdiction as the record
 writes them, then the record's local ID, version and payload URL on the gateway. The record's
 `terms` and `holders` are in that payload; they are not copied. A sealed stub that publishes its
