@@ -187,10 +187,15 @@ them matter here. The Art & Architecture Thesaurus (AAT) holds concepts for art,
 conservation and cultural heritage. The Union List of Artist Names (ULAN) holds people and firms,
 and the Getty Thesaurus of Geographic Names (TGN) holds places
 ([Getty Vocabularies](https://www.getty.edu/research-conservation/tools-databases/vocabularies/)).
-Getty began publishing these three as Linked Open Data in 2013, under the Open Data Commons
-Attribution License ([about](https://www.getty.edu/research-conservation/tools-databases/vocabularies/about/)).
-ULAN came last, on 30 April 2015, after the AAT and TGN
-([announcement](https://www.getty.edu/news/getty-union-list-of-artist-names-ulan-linked-open-data/)).
+Getty released them as Linked Open Data one at a time. The AAT came first, on
+[20 February 2014](https://www.getty.edu/news/art-architecture-thesaurus-now-available-as-linked-open-data/),
+and TGN followed on
+[21 August 2014](https://www.getty.edu/news/getty-thesaurus-of-geographic-names-released-as-linked-open-data/).
+ULAN came last, on
+[30 April 2015](https://www.getty.edu/news/getty-union-list-of-artist-names-ulan-linked-open-data/).
+All three are published under the Open Data Commons Attribution License. Getty's
+[overview](https://www.getty.edu/research-conservation/tools-databases/vocabularies/about/) says it
+has published them since 2013, a year before the first of these dated releases.
 
 Institutions, consortia and individuals contribute terms, and Getty keeps
 [a list of contributors](https://www.getty.edu/research-conservation/tools-databases/vocabularies/contributors/).
@@ -346,10 +351,13 @@ a PREMIS Object with its fixity, and each publication as an Event with its trans
 of the Museum's release 2 passed the PREMIS 3.0 XSD in an external check on 29 November 2026; CI
 does not run that check.
 
-The registry holds each record version's digest and, in each release header, the root CID of the
-release's file index. The per-file SHA-256 digests sit in that index, off-chain, and registry
-storage does not hold them. A preservation system checks a file in two steps: the index's bytes
-against the root CID the registry holds, then the file against the digest the index lists.
+The registry holds each record version's digest. A release header can also name a file index by
+its root CID, `rootCid`, which is optional. The per-file SHA-256 digests sit in that index,
+off-chain, and registry storage does not hold them. When the header names an index, a
+preservation system checks a file in two steps: the index's bytes against the root CID the
+registry holds, then the file against the digest the index lists. A file a record names itself,
+such as a document's text, is checked against the SHA-256 in that record, whose digest the
+registry holds; a release with no index has only those.
 
 ## IIIF
 

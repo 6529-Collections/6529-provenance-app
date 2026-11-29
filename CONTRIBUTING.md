@@ -45,8 +45,9 @@ skips merge commits and commits by GitHub bot accounts. It accepts a sign-off th
 commit's committer as well as its author, and finds a `Signed-off-by:` line anywhere in the
 message. A commit that passes the app and breaks the rule still gets fixed.
 
-To add a missing sign-off to the commits on your branch, run `git rebase --signoff main` and
-force-push your branch.
+To add a missing sign-off to your own commits on your branch, run `git rebase --signoff main` and
+force-push your branch. The rebase signs off as you, so it cannot fix another author's commit: ask
+that author to sign it off.
 
 ## How a change is merged
 

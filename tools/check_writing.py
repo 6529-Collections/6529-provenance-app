@@ -740,13 +740,31 @@ SLOGAN_WORDS = 7
 INSTRUCTION = re.compile(rf"(do not|don['’]?t|never|{'|'.join(sorted(IMPERATIVE))})\b", I)
 # A purpose or condition before an instruction: "To fix earlier commits, run ...".
 LEAD_CLAUSE = re.compile(r"(to|if|when|before|after|once|for)\b[^,.;:]*,\s*", I)
+# An adverb before the imperative: "To fix it, carefully run ...".
+LEAD_ADVERB = re.compile(r"[a-z]+ly\s+", I)
+
+
+def action(sentence: str) -> str | None:
+    """The imperative part of an instruction, after any leading purpose or condition clause and
+    adverb, or None when the sentence is not an instruction. A negation in the leading clause ("If
+    a commit lacks a sign-off, run ...") is not part of the action."""
+    s = sentence.strip(" *_")
+    if INSTRUCTION.match(s):
+        return s
+    lead = LEAD_CLAUSE.match(s)
+    if not lead:
+        return None
+    step = s[lead.end():]
+    adverb = LEAD_ADVERB.match(step)
+    for part in (step, step[adverb.end():] if adverb else step):
+        if INSTRUCTION.match(part):
+            return part
+    return None
 
 
 def instruction(sentence: str) -> bool:
     """An imperative, alone or after a leading purpose or condition clause."""
-    s = sentence.strip(" *_")
-    lead = LEAD_CLAUSE.match(s)
-    return bool(INSTRUCTION.match(s) or (lead and INSTRUCTION.match(s[lead.end():])))
+    return action(sentence) is not None
 
 
 def caveat(text: str, where: list[int], hit) -> None:
@@ -806,7 +824,8 @@ def rhythm(seq, hit) -> None:
             count = sum(len(NEGATION.findall(s)) for s in rest)
             # A paragraph that ends on a step to take ("To fix it, run ...") gives the reader something
             # to do, so it does not close on negations.
-            acts = bool(told) and instruction(told[-1][1]) and not NEGATION.search(told[-1][1])
+            step = action(told[-1][1]) if told else None
+            acts = step is not None and not NEGATION.search(step)
             if rest and not acts and 3 * len(negative) > 2 * len(rest) and count >= 3:
                 hit(where[0], "negative-close", f"{count} negations: {negative[0].strip()}")
     for run in runs:

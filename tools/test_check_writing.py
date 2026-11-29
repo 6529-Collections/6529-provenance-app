@@ -337,6 +337,20 @@ class StructureTest(unittest.TestCase):
         self.assertIn("negative-close", self._rules(never))
         self.assertTrue(check_writing.instruction("If a commit lacks a sign-off, run `git rebase --signoff main`."))
         self.assertFalse(check_writing.instruction("When the owner deletes a version, the registry keeps its hash."))
+        # A negation in the leading condition is not in the step.
+        lacks = page.replace("To fix earlier commits on your branch, run", "If a commit lacks a sign-off, run")
+        self.assertNotEqual(lacks, page)
+        self.assertNotIn("negative-close", self._rules(lacks))
+        # An adverb can sit between the leading clause and the step.
+        adverb = page.replace("on your branch, run", "on your branch, carefully run")
+        self.assertNotEqual(adverb, page)
+        self.assertNotIn("negative-close", self._rules(adverb))
+        self.assertEqual(check_writing.action("To fix it, carefully run the check."), "run the check.")
+        # A step that negates after the leading clause still counts as a negation.
+        refuse = page.replace("To fix earlier commits on your branch, run `git rebase --signoff main` and force-push your\nbranch.",
+                              "If a commit lacks a sign-off, never merge it.")
+        self.assertNotEqual(refuse, page)
+        self.assertIn("negative-close", self._rules(refuse))
 
     def test_reworded_caveat_and_disclaimers(self):
         caveat = ("The registry stores hashes. The content lacks that guarantee: it stays fetchable while someone "
