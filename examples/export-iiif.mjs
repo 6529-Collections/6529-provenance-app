@@ -5,11 +5,14 @@
 //   pnpm build
 //   node examples/export-iiif.mjs                      # release 1 of the Sepolia Museum registry
 //   node examples/export-iiif.mjs --out ./iiif         # write somewhere else (default ./iiif-out)
+//   node examples/export-iiif.mjs --provider-id https://example.org/   # name the provider Agent
 //
 // Settings, all optional: IIIF_BASE_URI, where the files will be served (default
 // http://localhost:8080/, so `npx http-server ./iiif-out -p 8080 --cors` serves them as written),
 // GATEWAY (default https://media.6529.io/ipfs/), SEPOLIA_RPC_URL, REGISTRY (default: the package's
-// registry pin) and RELEASE (default 1).
+// registry pin), RELEASE (default 1) and IIIF_PROVIDER_ID, an http(s) URI that identifies the
+// institution, which --provider-id overrides. Without one the files carry no `provider`: the
+// registry names the institution but gives no such URI.
 //
 // Every record is checked against its digest, canonical form and CID before it is mapped, and every
 // image against the SHA-256 and size its record gives before it is measured. It exits 1 if any
@@ -39,10 +42,21 @@ const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = Number(process.env.RELEASE ?? 1);
 const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
 const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
-const outAt = process.argv.indexOf("--out");
-const outDir = outAt > 0 ? process.argv[outAt + 1] : "iiif-out";
-if (!outDir || outDir.startsWith("--")) {
-  console.error("usage: node examples/export-iiif.mjs [--out <folder>]");
+const flag = (name, fallback) => {
+  const at = process.argv.indexOf(name);
+  return at > 0 ? process.argv[at + 1] : fallback;
+};
+const outDir = flag("--out", "iiif-out");
+const providerId = flag("--provider-id", process.env.IIIF_PROVIDER_ID || undefined);
+if (!outDir || outDir.startsWith("--") || (process.argv.includes("--provider-id") && (!providerId || providerId.startsWith("--")))) {
+  console.error("usage: node examples/export-iiif.mjs [--out <folder>] [--provider-id <http(s) URI>]");
+  process.exit(2);
+}
+// buildIiif refuses a bad base URI, gateway or provider id; find out before reading the chain.
+try {
+  buildIiif([], { baseUri, registry: "", imageSizes: new Map(), gateway, providerId });
+} catch (e) {
+  console.error(e.message);
   process.exit(2);
 }
 
@@ -105,7 +119,13 @@ await eachLimited(needs, 8, async (n) => {
 });
 console.log(`images: ${sizes.size} of ${needs.length} match their SHA-256 and size, and were measured`);
 
-const built = buildIiif(records, { baseUri, registry: `eip155:${CHAIN_ID}:${registry.toLowerCase()}`, imageSizes: sizes, gateway });
+const built = buildIiif(records, {
+  baseUri,
+  registry: `eip155:${CHAIN_ID}:${registry.toLowerCase()}`,
+  imageSizes: sizes,
+  gateway,
+  providerId,
+});
 const write = (path, json) => {
   const file = join(outDir, path);
   mkdirSync(dirname(file), { recursive: true });
@@ -113,6 +133,7 @@ const write = (path, json) => {
 };
 for (const f of [...built.manifests, ...built.collections]) write(f.path, f.json);
 write(built.index.path, built.index.json);
+console.log(providerId ? `provider ${providerId}` : "no provider: set IIIF_PROVIDER_ID or --provider-id to name one");
 const canvases = built.manifests.reduce((n, m) => n + m.json.items.length, 0);
 console.log(
   `wrote ${built.manifests.length} manifests (${canvases} canvases), ${built.collections.length} collections ` +
