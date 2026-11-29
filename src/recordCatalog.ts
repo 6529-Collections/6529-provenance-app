@@ -54,7 +54,10 @@ export interface ProfileRecord {
   status?: string;
   visibility?: string;
   lang?: string;
-  body: Readonly<Record<string, unknown>>;
+  /** Who states the record and how: `disputed` records a claim the institution disputes. */
+  assertion?: { mode?: string; asserted_by?: readonly AgentRole[] };
+  /** The family's fields. A sealed stub has none: its body is held off-chain. */
+  body?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -93,6 +96,37 @@ export interface CatalogRecord {
 export const HASH_ALGORITHM_NAMES: Readonly<Record<number, string>> = { 1: "Keccak-256", 2: "SHA-256" };
 
 const SEP = "\u0000";
+
+/** A record's body, or an empty one for a sealed stub, which publishes none. */
+export function bodyOf(record: CatalogRecord): Readonly<Record<string, unknown>> {
+  const b = record.payload.body;
+  return b !== null && typeof b === "object" && !Array.isArray(b) ? b : {};
+}
+
+/**
+ * Why a version's statement cannot feed a descriptive or rights mapping, or `undefined` when it can:
+ * it is deleted, sealed (no public body), withdrawn or superseded, or a claim the institution
+ * disputes. Such a version keeps its identity and fixity in a preservation export.
+ */
+export function unusableReason(record: CatalogRecord): string | undefined {
+  const p = record.payload;
+  if (record.deleted) return "the version is deleted";
+  const b = p.body;
+  if (p.visibility !== undefined && p.visibility !== "public")
+    return `visibility ${p.visibility}: no public body`;
+  if (b === null || typeof b !== "object" || Array.isArray(b)) return "the payload has no body";
+  if (p.status !== undefined && p.status !== "active")
+    return `status ${p.status}: the institution no longer states it as current`;
+  if (p.assertion?.mode === "disputed") return "assertion mode disputed: the institution disputes the claim";
+  return undefined;
+}
+
+/** A version left out of an export's mappings, and why. */
+export interface CatalogOmission {
+  subjectId: Hex;
+  version: number;
+  reason: string;
+}
 const localKey = (ns: string, recordType: string, localId: string): string =>
   `${ns}${SEP}${recordType}${SEP}${localId}`;
 
@@ -107,8 +141,10 @@ export function isChainRef(ref: ProfileRef): ref is ChainRef {
 }
 
 /**
- * The records of one registry, indexed for the references between them. Each subject resolves to
- * its newest version that is not deleted.
+ * The records of one registry, indexed for the references between them. An unpinned reference
+ * resolves to its subject's newest version that is not deleted, and only when that version can be
+ * mapped (`unusableReason`). A pinned reference, `{registry, subject, version, digest}`, resolves only
+ * to that exact version, and only when the catalog holds it with that digest.
  */
 export class RecordCatalog {
   readonly registry: string;
@@ -118,6 +154,10 @@ export class RecordCatalog {
   /** Every subject given, deleted or not, by its local key; to the newest version given. */
   readonly #anyByLocal = new Map<string, CatalogRecord>();
   readonly #anyBySubject = new Map<string, CatalogRecord>();
+  /** Every version given, by subject and version number. */
+  readonly #byVersion = new Map<string, CatalogRecord>();
+  /** Pinned references that named a version the catalog does not hold with that digest, and why. */
+  readonly #unresolvedPins = new Map<string, string>();
 
   /**
    * @param records Versions of the registry's records, in any order.
@@ -126,6 +166,7 @@ export class RecordCatalog {
   constructor(records: readonly CatalogRecord[], registry: string) {
     this.registry = registry.toLowerCase();
     this.records = records;
+    for (const r of records) this.#byVersion.set(`${r.subjectId.toLowerCase()}${SEP}${r.version}`, r);
     for (const r of records) {
       const key = r.subjectId.toLowerCase();
       const any = this.#anyBySubject.get(key);
@@ -147,27 +188,83 @@ export class RecordCatalog {
     }
   }
 
-  /** The newest live version of every subject, in the order the records were given. */
+  /**
+   * The newest live version of every subject that can be mapped, in the order the records were
+   * given. `omitted()` lists the newest live versions left out, and why.
+   */
   current(): CatalogRecord[] {
-    const live = new Set(this.#bySubject.values());
+    const live = new Set([...this.#bySubject.values()].filter((r) => unusableReason(r) === undefined));
     return this.records.filter((r) => live.has(r));
   }
 
-  /** The record a reference names, or `undefined` for a URI or a record not in the catalog. */
-  resolve(ref: ProfileRef, from: CatalogRecord): CatalogRecord | undefined {
-    if (isLocalRef(ref))
-      return this.#byLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
-    if (isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
-      return this.#bySubject.get(ref.subject.toLowerCase());
-    return undefined;
+  /**
+   * The version of each subject that `current()` leaves out, with the reason: the newest live
+   * version, or the newest version given when every version is deleted.
+   */
+  omitted(): CatalogOmission[] {
+    const out: CatalogOmission[] = [];
+    for (const [key, any] of this.#anyBySubject) {
+      const r = this.#bySubject.get(key) ?? any;
+      const reason = unusableReason(r);
+      if (reason !== undefined) out.push({ subjectId: r.subjectId, version: r.version, reason });
+    }
+    return out;
+  }
+
+  /** Pinned references that resolved to nothing, each as `subject/version` with the reason. */
+  unresolvedPins(): { pin: string; reason: string }[] {
+    return [...this.#unresolvedPins].map(([pin, reason]) => ({ pin, reason }));
   }
 
   /**
-   * The newest version given of the subject a reference names, deleted or not, or `undefined`. A
-   * rights record still covers a subject whose versions are all deleted, and a preservation record
+   * The exact version a pinned reference names, when the catalog holds it with the pinned digest.
+   * `undefined` for an unpinned reference; `null` for a pin that does not resolve, which is recorded.
+   */
+  #pinned(ref: ProfileRef): CatalogRecord | null | undefined {
+    if (!RecordCatalog.isPinned(ref) || !isChainRef(ref)) return undefined;
+    const pin = `${ref.subject.toLowerCase()}/${String(ref.version)}`;
+    const fail = (reason: string): null => {
+      this.#unresolvedPins.set(pin, reason);
+      return null;
+    };
+    if (ref.registry.toLowerCase() !== this.registry) return fail("the pin names another registry");
+    if (ref.version === undefined || ref.digest === undefined)
+      return fail("a pin needs both version and digest");
+    const hit = this.#byVersion.get(`${ref.subject.toLowerCase()}${SEP}${ref.version}`);
+    if (hit === undefined) return fail("the export does not hold that version");
+    if (hit.contentHash === undefined)
+      return fail("the version's digest is not known, so the pin cannot be checked");
+    if (hit.contentHash.digest.toLowerCase() !== ref.digest.toLowerCase())
+      return fail("the version's digest differs from the pinned digest");
+    return hit;
+  }
+
+  /**
+   * The record a reference names, or `undefined` for a URI, a record not in the catalog, a version
+   * that cannot be mapped (`unusableReason`), or a pin that does not resolve.
+   */
+  resolve(ref: ProfileRef, from: CatalogRecord): CatalogRecord | undefined {
+    const pinned = this.#pinned(ref);
+    if (pinned === null) return undefined;
+    if (pinned !== undefined) return unusableReason(pinned) === undefined ? pinned : undefined;
+    let hit: CatalogRecord | undefined;
+    if (isLocalRef(ref))
+      hit = this.#byLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
+    else if (isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
+      hit = this.#bySubject.get(ref.subject.toLowerCase());
+    return hit !== undefined && unusableReason(hit) === undefined ? hit : undefined;
+  }
+
+  /**
+   * The version a reference names, whether or not it is deleted, sealed or withdrawn: for a pin,
+   * that exact version when its digest matches; otherwise the newest version given of the subject.
+   * A rights record still covers a subject whose versions are all deleted, and a preservation record
    * still describes those versions.
    */
   resolveAny(ref: ProfileRef, from: CatalogRecord): CatalogRecord | undefined {
+    const pinned = this.#pinned(ref);
+    if (pinned === null) return undefined;
+    if (pinned !== undefined) return pinned;
     if (isLocalRef(ref))
       return this.#anyByLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
     if (isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
@@ -175,12 +272,20 @@ export class RecordCatalog {
     return undefined;
   }
 
+  /** True when the reference pins a version: a record reference with `version` or `digest`. */
+  static isPinned(ref: ProfileRef): boolean {
+    return isChainRef(ref) && (ref.version !== undefined || ref.digest !== undefined);
+  }
+
   /**
    * A key that names the same subject whatever the reference's form or property order: the subject
-   * ID when the catalog holds the subject, otherwise the reference's own fields.
+   * ID when the catalog holds the subject, with the version for a pin; otherwise the reference's own
+   * fields.
    */
   refKey(ref: ProfileRef, from: CatalogRecord): string {
     const hit = this.resolveAny(ref, from);
+    if (hit !== undefined && RecordCatalog.isPinned(ref))
+      return `subject${SEP}${hit.subjectId.toLowerCase()}${SEP}${hit.version}`;
     if (hit !== undefined) return `subject${SEP}${hit.subjectId.toLowerCase()}`;
     if (typeof ref === "string") return `uri${SEP}${ref}`;
     if (isLocalRef(ref))
@@ -212,7 +317,7 @@ export class RecordCatalog {
    */
   relations(kind: string, end: "source" | "target", record: CatalogRecord): CatalogRecord[] {
     return this.ofType("PRV_RELATION", [kind]).filter((rel) => {
-      const ref = rel.payload.body[end] as ProfileRef | undefined;
+      const ref = bodyOf(rel)[end] as ProfileRef | undefined;
       return ref !== undefined && this.resolve(ref, rel) === record;
     });
   }
@@ -237,7 +342,7 @@ export class RecordCatalog {
 
 /** A record's `body.identifiers`, or an empty list. */
 export function identifiers(record: CatalogRecord): { scheme: string; value: string }[] {
-  const list = record.payload.body["identifiers"];
+  const list = bodyOf(record)["identifiers"];
   return Array.isArray(list) ? (list as { scheme: string; value: string }[]) : [];
 }
 
@@ -260,7 +365,7 @@ export function langEntries(map: unknown): [string, string][] {
 
 /** The label of a record in a language, else its local ID. */
 export function labelOf(record: CatalogRecord, lang: string): string {
-  return pickText(record.payload.body["label"], lang) ?? record.payload.subject.local_id;
+  return pickText(bodyOf(record)["label"], lang) ?? record.payload.subject.local_id;
 }
 
 const VOCAB_URI: Readonly<Record<string, (v: string) => string | undefined>> = {

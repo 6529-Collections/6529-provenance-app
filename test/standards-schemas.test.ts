@@ -44,7 +44,8 @@ describe("IIIF Presentation 3 schema", () => {
 describe("Linked Art class schemas and JSON-LD expansion", () => {
   it("covers every class the exporter emits", () => {
     const schemas = new Set(linkedArt.documents.map((d) => checks.linkedArtSchemaFor(d)));
-    for (const s of ["digital", "group", "image", "person", "provenance", "set", "text"])
+    // The provenance schema is reached by an invented transfer in test/linkedArt.test.ts.
+    for (const s of ["digital", "event", "group", "image", "person", "set", "text"])
       expect(schemas).toContain(s);
   });
 

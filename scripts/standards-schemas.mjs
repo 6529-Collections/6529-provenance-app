@@ -15,7 +15,7 @@
 // their SHA-256 and kept in node_modules/.cache/standards-schemas. They are not copied into this
 // repository: the IIIF validator's repository states no licence.
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
@@ -85,6 +85,10 @@ export const PINNED = {
     url: `${LINKED_ART_VALIDATOR}/schema/text.json`,
     sha256: "3c471adeb4b06b98b39219cbcf8a7709c5ea2681494fd5daf411caf2041a8f79",
   },
+  "linked-art/abstract": {
+    url: `${LINKED_ART_VALIDATOR}/schema/abstract.json`,
+    sha256: "3c0bcc501f56ccc5b4623cd410207c7f79de76134757c562d151dc0e7858be5a",
+  },
   "linked-art/context": {
     url: `${LINKED_ART_SITE}/docs/ns/v1/linked-art.json`,
     sha256: "3017421203aba8ea73f159aced1285e35b37cee49b5648cf19b01f237025f165",
@@ -105,6 +109,7 @@ const CLASS_SCHEMA = {
   Person: "person",
   Group: "group",
   Set: "set",
+  PropositionalObject: "abstract",
   Place: "place",
   Type: "concept",
   Activity: "event",
@@ -112,21 +117,26 @@ const CLASS_SCHEMA = {
   Period: "event",
 };
 
+// Reads a pinned file from the cache, or fetches it, and checks its SHA-256 either way. Test files
+// run in parallel workers, so a cached copy is written to a temporary name and renamed into place,
+// and a copy that fails its hash, such as one another worker is still writing, is fetched again.
 async function pinned(name) {
   const pin = PINNED[name];
   const file = join(CACHE, `${pin.sha256}.json`);
-  let bytes;
-  try {
-    bytes = await readFile(file);
-  } catch {
+  const hash = (b) => createHash("sha256").update(b).digest("hex");
+  let bytes = await readFile(file).catch(() => undefined);
+  if (bytes === undefined || hash(bytes) !== pin.sha256) {
     const res = await globalThis.fetch(pin.url);
     if (!res.ok) throw new Error(`${pin.url}: HTTP ${res.status}`);
     bytes = new Uint8Array(await res.arrayBuffer());
+    const sha = hash(bytes);
+    if (sha !== pin.sha256) throw new Error(`${pin.url}: SHA-256 ${sha}, pinned ${pin.sha256}`);
     await mkdir(CACHE, { recursive: true });
+    const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+    await writeFile(tmp, bytes);
+    // Another worker may have put the same bytes there first; either copy is the pinned one.
+    await rename(tmp, file).catch(() => rm(tmp, { force: true }));
   }
-  const sha = createHash("sha256").update(bytes).digest("hex");
-  if (sha !== pin.sha256) throw new Error(`${pin.url}: SHA-256 ${sha}, pinned ${pin.sha256}`);
-  await writeFile(file, bytes);
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
@@ -163,6 +173,8 @@ export async function loadStandardsChecks() {
   const classes = {};
   for (const name of new Set(Object.values(CLASS_SCHEMA).concat(["provenance"]))) {
     const schema = draft07(await pinned(`linked-art/${name}`));
+    // abstract.json repeats text.json's $id at this commit; it gets its own so both can load.
+    if (name === "abstract") schema.$id = "https://linked.art/api/1.0/schema/abstract.json";
     laAjv.addSchema(schema);
     classes[name] = laAjv.getSchema(schema.$id);
   }

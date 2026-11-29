@@ -22,13 +22,7 @@
           </lido:titleSet>
         </lido:titleWrap>
         <lido:repositoryWrap>
-          <lido:repositorySet lido:type="http://terminology.lido-schema.org/lido00475">
-            <lido:repositoryName>
-              <lido:legalBodyID lido:type="http://terminology.lido-schema.org/lido00100" lido:source="eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03">0x1088efe74eac0c0bf93bdd975888cf5ea60b79e63431dc2e17243e828c7dc470</lido:legalBodyID>
-              <lido:legalBodyName>
-                <lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>
-              </lido:legalBodyName>
-            </lido:repositoryName>
+          <lido:repositorySet>
             <lido:workID lido:type="http://terminology.lido-schema.org/lido00189">6529NM.2026.001.01</lido:workID>
           </lido:repositorySet>
         </lido:repositoryWrap>
@@ -98,6 +92,9 @@
           <lido:rightsType>
             <lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">https://creativecommons.org/licenses/by-nc/4.0/</lido:conceptID>
             <lido:term>CC BY-NC 4.0</lido:term>
+          </lido:rightsType>
+          <lido:rightsType>
+            <lido:term xml:lang="en">scope: all listed uses</lido:term>
           </lido:rightsType>
         </lido:rightsWorkSet>
       </lido:rightsWorkWrap>
@@ -226,7 +223,7 @@
           </lido:titleSet>
         </lido:titleWrap>
         <lido:repositoryWrap>
-          <lido:repositorySet lido:type="http://terminology.lido-schema.org/lido00475">
+          <lido:repositorySet>
             <lido:workID lido:type="http://terminology.lido-schema.org/lido00189">6529NM.2026.002.01</lido:workID>
           </lido:repositorySet>
         </lido:repositoryWrap>

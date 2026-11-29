@@ -131,6 +131,55 @@ describe("toLido", () => {
     expect(recordOf(out.xml, W0024)).toContain("Version two");
   });
 
+  it("names a current repository only from a custody statement, not from an accession decision", () => {
+    const x = recordOf(lido.xml, W0001);
+    expect(x).toContain("<lido:repositorySet>");
+    expect(x).not.toContain(LIDO_TERMS.currentRepository);
+    const decision = records.find((r) => r.payload.record_type === "PRV_DECISION")!;
+    const heldBy: CatalogRecord = {
+      ...decision,
+      subjectId: `0x${"cd".repeat(32)}`,
+      payload: {
+        ...decision.payload,
+        record_type: "PRV_RELATION",
+        kind: "held_by",
+        subject: { ns: decision.payload.subject.ns, local_id: "6529NM-REL-HELD" },
+        about: [],
+        body: {
+          source: { record_type: "PRV_ENTITY", local_id: "6529NM.2026.001.01" },
+          target: { record_type: "PRV_ENTITY", local_id: "6529NM-I-0001" },
+        },
+      },
+    };
+    const held = recordOf(toLido([...records, heldBy], { registry: chain.registry }).xml, W0001);
+    const set = held.slice(held.indexOf("<lido:repositorySet"), held.indexOf("</lido:repositorySet>"));
+    expect(set).toContain(`lido:type="${LIDO_TERMS.currentRepository}"`);
+    expect(set).toContain('<lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>');
+  });
+
+  it("leaves out a sealed or withdrawn work and says why", () => {
+    const w = records.find((r) => r.subjectId === W0024)!;
+    const { body: _hidden, ...rest } = w.payload;
+    const sealed = toLido(
+      [...records.filter((r) => r !== w), { ...w, payload: { ...rest, visibility: "sealed" } }],
+      {
+        registry: chain.registry,
+      },
+    );
+    expect(sealed.subjects).not.toContain(W0024);
+    expect(sealed.omitted).toEqual([
+      { subjectId: W0024, version: 1, reason: "visibility sealed: no public body" },
+    ]);
+    const withdrawn = toLido(
+      [...records.filter((r) => r !== w), { ...w, payload: { ...w.payload, status: "withdrawn" } }],
+      { registry: chain.registry },
+    );
+    expect(withdrawn.subjects).not.toContain(W0024);
+    expect(withdrawn.omitted[0]!.reason).toBe(
+      "status withdrawn: the institution no longer states it as current",
+    );
+  });
+
   it("escapes markup and drops characters XML cannot hold", () => {
     const w = records.find((r) => r.subjectId === W0024)!;
     const odd: CatalogRecord = {

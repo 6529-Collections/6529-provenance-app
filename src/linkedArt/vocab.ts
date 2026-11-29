@@ -51,26 +51,28 @@ export interface LinkedArtLanguage {
   id: string;
   type: "Language";
   _label: string;
-  notation: string;
 }
 
-/** The Language for a BCP 47 tag, by its primary subtag. `notation` keeps the full tag. */
+/**
+ * The Language for a BCP 47 tag, by its primary subtag. The Linked Art API's language reference
+ * takes an id, a type and a label only, so a tag with more than a language, such as `en-GB`, keeps
+ * its full form in the label: "English (en-GB)".
+ */
 export function language(tag: string): LinkedArtLanguage {
   const primary = tag.split("-")[0]!.toLowerCase();
   const known = AAT_LANGUAGES[primary];
+  const full = tag.toLowerCase() !== primary;
   if (known)
     return {
       id: `http://vocab.getty.edu/aat/${known.n}`,
       type: "Language",
-      _label: known.label,
-      notation: tag,
+      _label: full ? `${known.label} (${tag})` : known.label,
     };
   const list = primary.length === 2 ? "iso639-1" : "iso639-2";
   return {
     id: `http://id.loc.gov/vocabulary/${list}/${primary}`,
     type: "Language",
     _label: tag,
-    notation: tag,
   };
 }
 

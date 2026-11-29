@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
- * Linked Art export of profile V1.1 records. Optional: import it from
+ * Linked Art export of profile V1.1 and V1.2 records. Optional: import it from
  * `@6529-collections/provenance-core/linked-art`; the main entry point does not load it.
  *
- * `exportLinkedArt` maps the records of a release, or any set of verified versions, to Linked Art
- * JSON-LD documents (https://linked.art/), one per subject. It works on the set rather than one
- * record at a time because Linked Art puts some facts on the other end of an edge from the profile:
- * a set's members say `member_of`, a relation becomes a property of its source, a rights record a
- * `subject_to` of the thing it is about. The mapper reads no network and checks no digest; the
+ * `exportLinkedArt` maps the records of a release, or any set of verified versions of one registry,
+ * to Linked Art JSON-LD documents (https://linked.art/), one per subject, plus one DigitalObject per
+ * file that carries a text or shows a work. It works on the set rather than one record at a time
+ * because Linked Art puts some facts on the other end of an edge from the profile: a set's members
+ * say `member_of`, a relation becomes a property of its source, a file says what it carries or
+ * shows. Each document keeps to the shapes the Linked Art API 1.0 class schemas allow
+ * (docs/standards/linked-art.md#validation). The mapper reads no network and checks no digest; the
  * caller verifies each payload first.
  */
 import { keccak256, toBytes, type Hex } from "viem";
@@ -103,8 +105,9 @@ export function entityClass(kind: string, hasToken: boolean): LinkedArtClass | u
   }
 }
 
-// Decision and event kinds that change who holds title: Linked Art's Provenance Activity.
-const TITLE_DECISIONS = new Set(["accession", "deaccession"]);
+// Event kinds that can transfer title: an Acquisition inside Linked Art's Provenance Activity. A
+// decision never does: it names who decided, not who gave or received title, and its outcome can be
+// a refusal.
 const TITLE_EVENTS = new Set(["sale", "transfer"]);
 // Roles that name the maker of a thing; any other role becomes a classified part of the creation.
 const MAKER_ROLES = new Set(["artist", "creator", "author", "originator", "maker"]);
@@ -120,6 +123,22 @@ const CREATED: Partial<Record<LinkedArtClass, "Production" | "Creation">> = {
   Set: "Creation",
 };
 const CARRIERS = new Set<LinkedArtClass>(["HumanMadeObject", "DigitalObject"]);
+// The classes an Activity's `used_specific_object` takes in the Linked Art API; anything else an
+// activity concerns goes in `influenced_by`, CIDOC CRM's P15, of which P16 is a narrower form.
+const USED_OBJECT = new Set<LinkedArtClass>(["HumanMadeObject", "Set"]);
+// The classes whose API schema has `subject_to`; the rest carry a rights statement as text.
+const RIGHTS_HOLDERS = new Set<LinkedArtClass>(["VisualItem", "LinguisticObject"]);
+// The classes whose API schema has `representation`.
+const REPRESENTED = new Set<LinkedArtClass>([
+  "HumanMadeObject",
+  "DigitalObject",
+  "LinguisticObject",
+  "Person",
+  "Group",
+  "Place",
+  "Set",
+  "Activity",
+]);
 
 interface Entry {
   v: ProfileVersion;
@@ -154,6 +173,8 @@ class Exporter {
   private readonly termBase: string;
   private readonly url: (cid: string) => string;
   private readonly entries = new Map<string, Entry>();
+  /** DigitalObject documents for the files that carry a text or show a work, by id. */
+  private readonly files = new Map<string, LinkedArtNode>();
   private readonly skipped: LinkedArtSkip[] = [];
   private readonly notes: LinkedArtNote[] = [];
 
@@ -164,6 +185,11 @@ class Exporter {
   }
 
   run(input: readonly ProfileVersion[]): LinkedArtExport {
+    const registries = new Set(input.map((v) => v.registry.toLowerCase()));
+    if (registries.size > 1)
+      throw new RangeError(
+        `exportLinkedArt maps one registry at a time, under its own base URI; the versions come from ${registries.size}: ${[...registries].join(", ")}`,
+      );
     const versions = [...input].sort(
       (a, b) =>
         a.registry.toLowerCase().localeCompare(b.registry.toLowerCase()) ||
@@ -268,19 +294,43 @@ class Exporter {
     return { id: e.doc["id"], type: e.cls, _label: e.doc["_label"] };
   }
 
+  /**
+   * The document a reference names. A subject reference, or a record reference without a version,
+   * means the subject's current version: its document. A pinned reference, with `version` and
+   * `digest`, names one statement: it resolves only when the export maps that very version and its
+   * digest equals the pin's.
+   */
   private entryFor(ref: ProfileRef, from: ProfileVersion): Entry | undefined {
-    if (typeof ref === "string") return undefined;
+    return this.lookup(ref, from).entry;
+  }
+
+  private lookup(ref: ProfileRef, from: ProfileVersion): { entry?: Entry; why?: string } {
+    if (typeof ref !== "object" || ref === null) return { why: "is not a record in the export" };
     if ("local_id" in ref) {
       const ns = ref.ns ?? from.payload.subject.ns;
-      return this.entries.get(keyOf(from.registry, profileSubjectId(ns, ref.record_type, ref.local_id)));
+      const entry = this.entries.get(
+        keyOf(from.registry, profileSubjectId(ns, ref.record_type, ref.local_id)),
+      );
+      return entry ? { entry } : { why: "is not a record in the export" };
     }
-    return this.entries.get(keyOf(ref.registry, ref.subject));
+    const entry = this.entries.get(keyOf(ref.registry, ref.subject));
+    if (ref.version === undefined && ref.digest === undefined)
+      return entry ? { entry } : { why: "is not a record in the export" };
+    if (ref.version === undefined || ref.digest === undefined)
+      return { why: "pins a version without both version and digest" };
+    if (!entry || entry.v.version !== ref.version)
+      return { why: `pins version ${ref.version}, which the export does not map` };
+    if (entry.v.digest === undefined)
+      return { why: "pins a digest the export was not given, so it is not checked" };
+    if (entry.v.digest.toLowerCase() !== ref.digest.toLowerCase())
+      return { why: "pins a digest that differs from the version's" };
+    return { entry };
   }
 
   private resolve(ref: ProfileRef, from: ProfileVersion, field: string): Entry | undefined {
-    const e = this.entryFor(ref, from);
-    if (!e) this.note(from, `${field}: ${describe(ref)} is not a record in the export`);
-    return e;
+    const { entry, why } = this.lookup(ref, from);
+    if (!entry) this.note(from, `${field}: ${describe(ref)} ${why}`);
+    return entry;
   }
 
   private content(c: ContentRef): LinkedArtNode {
@@ -297,16 +347,11 @@ class Exporter {
     const p = v.payload;
     const body = p.body ?? {};
     let cls: LinkedArtClass | undefined;
-    let segment: string | undefined;
     if (p.record_type === "PRV_ENTITY") {
       const hasToken = asArray<{ scheme: string }>(body["identifiers"]).some((i) => i.scheme === "caip19");
       cls = entityClass(p.kind, hasToken);
     } else if (p.record_type === "PRV_DOCUMENT") cls = "LinguisticObject";
-    else if (p.record_type === "PRV_DECISION" || p.record_type === "PRV_EVENT") {
-      cls = "Activity";
-      const title = p.record_type === "PRV_DECISION" ? TITLE_DECISIONS.has(p.kind) : TITLE_EVENTS.has(p.kind);
-      if (title) segment = "provenance";
-    }
+    else if (p.record_type === "PRV_DECISION" || p.record_type === "PRV_EVENT") cls = "Activity";
     if (!cls) {
       this.skip(v, `${p.record_type} kind ${p.kind} has no Linked Art class here`);
       return;
@@ -314,7 +359,7 @@ class Exporter {
     const titleMap = asLangMap(body["label"]) ?? asLangMap(body["title"]);
     const doc: LinkedArtNode = {
       "@context": LINKED_ART_CONTEXT,
-      id: `${this.base}${segment ?? SEGMENT[cls]}/${v.subjectId.toLowerCase()}`,
+      id: `${this.base}${SEGMENT[cls]}/${v.subjectId.toLowerCase()}`,
       type: cls,
       _label: this.label(titleMap, p.lang, `${words(p.kind)} ${p.subject.local_id}`),
     };
@@ -440,6 +485,27 @@ class Exporter {
     }
   }
 
+  /**
+   * The DigitalObject document for a file of a subject: the file that carries a text, or one that
+   * shows a work. The Linked Art API gives a text or a VisualItem no property for its file, so the
+   * file says what it carries or shows. Its id is under the subject's, with the file's CID.
+   */
+  private fileDocument(owner: Entry, c: ContentRef, label: string): LinkedArtNode {
+    const id = `${this.base}digital/${owner.v.subjectId.toLowerCase()}/${c.cid}`;
+    const existing = this.files.get(id);
+    if (existing) return existing;
+    const doc: LinkedArtNode = {
+      "@context": LINKED_ART_CONTEXT,
+      id,
+      type: "DigitalObject",
+      _label: label,
+      format: c.media_type,
+      access_point: [{ id: this.url(c.cid), type: "DigitalObject" }],
+    };
+    this.files.set(id, doc);
+    return doc;
+  }
+
   private media(e: Entry, items: { role: string; content: ContentRef }[]): void {
     const own: ContentRef[] = [];
     for (const m of items) {
@@ -447,8 +513,15 @@ class Exporter {
       const image = m.content.media_type.startsWith("image/");
       const isOwnFile = m.role === "component" || m.role === "manifestation";
       if (isOwnFile && e.cls === "DigitalObject") own.push(m.content);
-      else if (isOwnFile && e.cls === "VisualItem") push(e.doc, "digitally_shown_by", file);
-      else if (image) {
+      else if (e.cls === "VisualItem" && (isOwnFile || image)) {
+        const doc = this.fileDocument(
+          e,
+          m.content,
+          `${image ? "Image" : "File"} of ${String(e.doc["_label"])}`,
+        );
+        if (image) doc["classified_as"] = [AAT.digitalImage];
+        push(doc, "digitally_shows", this.refTo(e));
+      } else if (image && REPRESENTED.has(e.cls)) {
         file["classified_as"] = [AAT.digitalImage];
         push(e.doc, "representation", { type: "VisualItem", digitally_shown_by: [file] });
       } else push(e.doc, "subject_of", { type: "LinguisticObject", digitally_carried_by: [file] });
@@ -474,8 +547,14 @@ class Exporter {
       const agent = this.resolve(a.agent, v, "authors");
       if (agent) this.addCreator(e, agent, a.role, "PRV_DOCUMENT", v, terms(a.role_classified_as));
     }
-    if (isObject(b["content"]))
-      doc["digitally_carried_by"] = [this.content(b["content"] as unknown as ContentRef)];
+    if (isObject(b["content"])) {
+      const file = this.fileDocument(
+        e,
+        b["content"] as unknown as ContentRef,
+        `Text of ${String(doc["_label"])}`,
+      );
+      push(file, "digitally_carries", this.refTo(e));
+    }
     for (const a of p.about ?? []) {
       const target = this.resolve(a.ref, v, "about");
       if (target) push(doc, "about", this.refTo(target));
@@ -492,19 +571,14 @@ class Exporter {
     return out;
   }
 
-  /** The Provenance Activity's Acquisition: title of the carriers, from and to the given agents. */
-  private acquisition(e: Entry, things: Entry[], from: Entry[], to: Entry[]): void {
-    const carriers = things.filter((t) => CARRIERS.has(t.cls));
+  /**
+   * What an activity concerns: an object or set as `used_specific_object`, anything else as
+   * `influenced_by` (CIDOC CRM P15, of which P16 is a narrower form), since the Linked Art API's
+   * `used_specific_object` takes only those two classes.
+   */
+  private concerns(e: Entry, things: Entry[]): void {
     for (const t of things)
-      if (!CARRIERS.has(t.cls))
-        this.note(e.v, `${String(t.doc["_label"])} is a ${t.cls}; only an object's title transfers`);
-    const part: LinkedArtNode = {
-      type: "Acquisition",
-      transferred_title_of: carriers.map((t) => this.refTo(t)),
-    };
-    if (from.length) part["transferred_title_from"] = from.map((a) => this.refTo(a));
-    if (to.length) part["transferred_title_to"] = to.map((a) => this.refTo(a));
-    e.doc["part"] = [part];
+      push(e.doc, USED_OBJECT.has(t.cls) ? "used_specific_object" : "influenced_by", this.refTo(t));
   }
 
   private fillDecision(e: Entry): void {
@@ -512,11 +586,13 @@ class Exporter {
     const p = v.payload;
     const b = p.body ?? {};
     const doc = e.doc;
-    const title = TITLE_DECISIONS.has(p.kind);
     const types = [this.kindTerm("PRV_DECISION", p.kind)];
     if (typeof b["outcome"] === "string")
       types.push(this.term(`families/PRV_DECISION.md#outcome-${b["outcome"]}`, words(b["outcome"])));
-    doc["classified_as"] = title ? [AAT.provenanceActivity, ...types] : types;
+    // A decision is the institution's act of deciding, whatever its outcome. It names who decided,
+    // not who gave or received title, so it is never an Acquisition: a declined accession moves
+    // nothing, and an accepted one says nothing of the parties.
+    doc["classified_as"] = types;
     const text = this.statements(asLangMap(b["text"]), AAT.description);
     if (text.length) doc["referred_to_by"] = text;
     doc["timespan"] = instantTimeSpan(p.effective_at);
@@ -533,12 +609,27 @@ class Exporter {
       (named.length ? named : about.filter((a) => a.role === "primary")).map((a) => a.ref),
       "about",
     );
-    if (title) {
-      if (p.kind === "accession") this.acquisition(e, things, [], agents);
-      else this.acquisition(e, things, agents, []);
-    } else if (things.length) doc["used_specific_object"] = things.map((t) => this.refTo(t));
+    this.concerns(e, things);
+    if (p.kind === "accession" || p.kind === "deaccession")
+      this.note(
+        v,
+        `the ${p.kind} decision is mapped as the act of deciding; it names no title parties, so no Acquisition is stated`,
+      );
     if (b["authority"] !== undefined) this.note(v, "authority is not mapped");
     if (b["vote"] !== undefined) this.note(v, "vote is not mapped");
+  }
+
+  /**
+   * Whether an event states a completed transfer of title: a `sale` or `transfer`, about at least
+   * one physical object, naming who gave or received title, and with evidence. The reason when not.
+   */
+  private titleTransfer(v: ProfileVersion, objects: Entry[], from: Entry[], to: Entry[]): string | undefined {
+    if (!TITLE_EVENTS.has(v.payload.kind)) return `a ${v.payload.kind} event transfers no title`;
+    if (!objects.some((t) => t.cls === "HumanMadeObject"))
+      return "the Linked Art API transfers title of a HumanMadeObject only, and the event names none";
+    if (!from.length && !to.length) return "the event names no one who gave or received title";
+    if (asArray(v.payload["evidence"]).length === 0) return "the event cites no evidence of the transfer";
+    return undefined;
   }
 
   private fillEvent(e: Entry): void {
@@ -546,13 +637,7 @@ class Exporter {
     const p = v.payload;
     const b = p.body ?? {};
     const doc = e.doc;
-    const title = TITLE_EVENTS.has(p.kind);
     const types = [this.kindTerm("PRV_EVENT", p.kind)];
-    doc["classified_as"] = title
-      ? [AAT.provenanceActivity, ...types]
-      : p.kind === "exhibition_showing"
-        ? [AAT.exhibiting, ...types]
-        : types;
     const summary = this.statements(asLangMap(b["summary"]), AAT.description);
     if (summary.length) doc["referred_to_by"] = summary;
     if (typeof b["when"] === "string") {
@@ -571,14 +656,36 @@ class Exporter {
     for (const r of asArray<AgentRole>(b["participants"])) {
       const a = this.resolve(r.agent, v, "participants");
       if (!a) continue;
-      if (title && FROM_ROLES.has(r.role)) from.push(a);
-      else if (title && TO_ROLES.has(r.role)) to.push(a);
+      if (FROM_ROLES.has(r.role)) from.push(a);
+      else if (TO_ROLES.has(r.role)) to.push(a);
       else others.push(a);
     }
-    if (others.length) doc["carried_out_by"] = others.map((a) => this.refTo(a));
     const things = this.objects(v, asArray<ProfileRef>(b["objects"]), "objects");
-    if (title) this.acquisition(e, things, from, to);
-    else if (things.length) doc["used_specific_object"] = things.map((t) => this.refTo(t));
+    const notTitle = this.titleTransfer(v, things, from, to);
+    if (notTitle === undefined) {
+      // A Provenance Activity whose Acquisition moves title of the objects, from and to the parties.
+      doc["classified_as"] = [AAT.provenanceActivity, ...types];
+      const objects = things.filter((t) => t.cls === "HumanMadeObject");
+      for (const t of things)
+        if (t.cls !== "HumanMadeObject")
+          this.note(v, `${String(t.doc["_label"])} is a ${t.cls}; only a HumanMadeObject's title transfers`);
+      const part: LinkedArtNode = {
+        type: "Acquisition",
+        transferred_title_of: objects.map((t) => this.refTo(t)),
+      };
+      if (from.length) part["transferred_title_from"] = from.map((a) => this.refTo(a));
+      if (to.length) part["transferred_title_to"] = to.map((a) => this.refTo(a));
+      doc["part"] = [part];
+      if (others.length) doc["carried_out_by"] = others.map((a) => this.refTo(a));
+      return;
+    }
+    if (TITLE_EVENTS.has(p.kind)) this.note(v, `no Acquisition: ${notTitle}`);
+    doc["classified_as"] = p.kind === "exhibition_showing" ? [AAT.exhibiting, ...types] : types;
+    if (others.length) doc["carried_out_by"] = others.map((a) => this.refTo(a));
+    // Parties named for a transfer that is not stated as one took part, and no more.
+    const parties = [...from, ...to].filter((a) => a.cls === "Person" || a.cls === "Group");
+    if (parties.length) doc["participant"] = parties.map((a) => this.refTo(a));
+    this.concerns(e, things);
   }
 
   // --- Links between documents --------------------------------------------------------------
@@ -593,6 +700,14 @@ class Exporter {
   }
 
   private addMember(member: Entry, set: Entry, sortValue?: string): void {
+    // The Linked Art API gives a person or group `member_of` a Group only.
+    if ((member.cls === "Person" || member.cls === "Group") && set.cls !== "Group") {
+      this.note(
+        member.v,
+        `member of ${String(set.doc["_label"])}: a ${member.cls} is a member of a Group only in Linked Art`,
+      );
+      return;
+    }
     const ref = this.refTo(set);
     push(member.doc, "member_of", ref);
     if (sortValue !== undefined)
@@ -677,7 +792,14 @@ class Exporter {
       case "component_of": {
         if (source.cls !== target.cls)
           return this.skip(v, `component_of from a ${source.cls} to a ${target.cls}`);
-        push(source.doc, "part_of", tref);
+        // The Linked Art API gives an object or a digital object one whole it is part of.
+        const whole = source.doc["part_of"];
+        if (isObject(whole) && whole["id"] !== tref["id"])
+          return this.skip(
+            v,
+            `${String(source.doc["_label"])} is already part of ${String(whole["_label"])}`,
+          );
+        source.doc["part_of"] = tref;
         break;
       }
       case "documents": {
@@ -689,13 +811,18 @@ class Exporter {
           const image =
             String(source.doc["format"] ?? "").startsWith("image/") ||
             (files.length > 0 && files.every((m) => m.content.media_type.startsWith("image/")));
-          push(
-            target.doc,
-            image ? "representation" : "subject_of",
-            image
-              ? { type: "VisualItem", digitally_shown_by: [this.refTo(source)] }
-              : { type: "LinguisticObject", digitally_carried_by: [this.refTo(source)] },
-          );
+          // A VisualItem has no `representation` in the Linked Art API: the image shows it instead.
+          if (image && target.cls === "VisualItem") push(source.doc, "digitally_shows", tref);
+          else if (image && REPRESENTED.has(target.cls))
+            push(target.doc, "representation", {
+              type: "VisualItem",
+              digitally_shown_by: [this.refTo(source)],
+            });
+          else
+            push(target.doc, "subject_of", {
+              type: "LinguisticObject",
+              digitally_carried_by: [this.refTo(source)],
+            });
           host = target;
         } else return this.skip(v, `documents from a ${source.cls} has no Linked Art property`);
         break;
@@ -731,31 +858,47 @@ class Exporter {
         ? { name: raw["name"], uri: typeof raw["uri"] === "string" ? raw["uri"] : undefined }
         : undefined;
     if (raw && !licence) this.note(v, "licence has no name and is not mapped");
-    const types: LinkedArtType[] = [];
-    if (licence?.uri) types.push({ id: licence.uri, type: "Type", _label: licence.name });
-    types.push(this.term(`families/PRV_RIGHTS.md#status-${String(b["status"])}`, words(String(b["status"]))));
-    types.push(this.term(`families/PRV_RIGHTS.md#scope-${String(b["scope"])}`, words(String(b["scope"]))));
-    const right: LinkedArtNode = {
-      type: "Right",
-      _label: licence?.name ?? words(String(b["status"])),
-      classified_as: types,
-    };
-    if (licence) right["identified_by"] = [{ type: "Name", content: licence.name }];
+    const status = String(b["status"]);
+    const scope = String(b["scope"]);
     const terms = this.statements(asLangMap(b["terms"]), AAT.licenseStatement);
-    if (terms.length) right["referred_to_by"] = terms;
-    const holders: LinkedArtNode[] = [];
+    const holders: Entry[] = [];
     for (const h of asArray<AgentRole>(b["holders"])) {
       const a = this.resolve(h.agent, v, "holders");
-      if (a) holders.push(this.refTo(a));
+      if (a) holders.push(a);
     }
-    if (holders.length) right["possessed_by"] = holders;
-    if (typeof b["valid"] === "string") {
-      const span = edtfToTimeSpan(b["valid"]);
-      if (span) right["timespan"] = span;
-      else this.note(v, `valid ${b["valid"]} is not an EDTF date the export reads`);
+    // The qualifiers that bound the statement: what use it covers, when and where. The Linked Art
+    // API's Right has no time span or place, so they stay in a statement beside it.
+    const bounds = [`scope ${words(scope)}`, `status ${words(status)}`];
+    if (typeof b["valid"] === "string") bounds.push(`valid ${b["valid"]}`);
+    if (typeof b["jurisdiction"] === "string") bounds.push(`jurisdiction ${b["jurisdiction"]}`);
+    const qualifiers = this.statements(
+      { en: `${words(v.payload.kind)}: ${bounds.join("; ")}` },
+      AAT.licenseStatement,
+    );
+    if (RIGHTS_HOLDERS.has(target.cls)) {
+      const types: LinkedArtType[] = [];
+      if (licence?.uri) types.push({ id: licence.uri, type: "Type", _label: licence.name });
+      types.push(this.term(`families/PRV_RIGHTS.md#status-${status}`, words(status)));
+      types.push(this.term(`families/PRV_RIGHTS.md#scope-${scope}`, words(scope)));
+      const right: LinkedArtNode = {
+        type: "Right",
+        _label: licence?.name ?? words(status),
+        classified_as: types,
+        referred_to_by: [...qualifiers, ...terms],
+      };
+      if (licence) right["identified_by"] = [{ type: "Name", content: licence.name }];
+      if (holders.length) right["possessed_by"] = holders.map((a) => this.refTo(a));
+      push(target.doc, "subject_to", right);
+    } else {
+      // The API gives this class no `subject_to`: the position is a rights statement about it.
+      const text = [
+        licence ? `${licence.name}${licence.uri ? ` (${licence.uri})` : ""}` : words(status),
+        ...bounds,
+        ...holders.map((a) => `held by ${String(a.doc["_label"])}`),
+      ].join("; ");
+      for (const s of [...this.statements({ en: text }, AAT.licenseStatement), ...terms])
+        push(target.doc, "referred_to_by", s);
     }
-    if (b["jurisdiction"] !== undefined) this.note(v, "jurisdiction is not mapped");
-    push(target.doc, "subject_to", right);
     target.cited.push(v);
   }
 
@@ -768,16 +911,30 @@ class Exporter {
 
   // --- Output -------------------------------------------------------------------------------
 
-  /** A registry record cited as a text about the thing: where its payload is and who published it. */
+  /**
+   * A registry record cited as a text about the thing: where its payload is and who published it.
+   * The Linked Art API's embedded text has no creation, so the publication's time is on the
+   * record's identifier, as the assignment that gave it.
+   */
   private citation(v: ProfileVersion): LinkedArtNode {
     const p = v.payload;
-    const ids: LinkedArtNode[] = [
-      {
-        type: "Identifier",
-        classified_as: [this.term("core.md#registry-record", "registry record")],
-        content: `${v.registry}/${v.subjectId.toLowerCase()}/${v.version}`,
-      },
-    ];
+    const recordId: LinkedArtNode = {
+      type: "Identifier",
+      classified_as: [this.term("core.md#registry-record", "registry record")],
+      content: `${v.registry}/${v.subjectId.toLowerCase()}/${v.version}`,
+    };
+    if (v.publishedAt !== undefined)
+      recordId["assigned_by"] = [
+        {
+          type: "AttributeAssignment",
+          classified_as: [this.term("core.md#publication", "publication")],
+          // Block times are whole seconds; any fraction is dropped.
+          timespan: instantTimeSpan(
+            new Date(Math.trunc(v.publishedAt) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+          ),
+        },
+      ];
+    const ids: LinkedArtNode[] = [recordId];
     if (v.publisher) {
       const chain = v.registry.split(":").slice(0, 2).join(":");
       ids.push({
@@ -800,14 +957,6 @@ class Exporter {
           access_point: [{ id: this.url(v.cid), type: "DigitalObject" }],
         },
       ];
-    if (v.publishedAt !== undefined)
-      node["created_by"] = {
-        type: "Creation",
-        // Block times are whole seconds; any fraction is dropped.
-        timespan: instantTimeSpan(
-          new Date(Math.trunc(v.publishedAt) * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
-        ),
-      };
     return node;
   }
 
@@ -819,6 +968,7 @@ class Exporter {
         if (Array.isArray(val) && val.length === 0) delete e.doc[k];
       documents.push(e.doc);
     }
+    documents.push(...this.files.values());
     documents.sort((a, b) => String(a["id"]).localeCompare(String(b["id"])));
     return { documents, skipped: this.skipped, notes: this.notes };
   }

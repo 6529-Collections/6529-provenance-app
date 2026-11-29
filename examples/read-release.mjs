@@ -54,7 +54,14 @@ export async function readRelease() {
   const regs = await readRegistrations(client, registry, overview, blockNumber);
   const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
   const header = await read("getRelease", [releaseId]);
-  const owner = await read("owner");
+  // Every owner the registry has had, with the time each became owner: the authorizer of an event is
+  // the owner at its time, not the owner at the block read.
+  const ownerCount = Number(await read("ownerCount"));
+  const owners = [];
+  for (let i = 0; i < ownerCount; i++) {
+    const o = await read("ownerAt", [BigInt(i)]);
+    owners.push({ owner: o.owner, since: Number(o.since) });
+  }
   const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
     (v) => v.releaseId === releaseId,
   );
@@ -134,11 +141,12 @@ export async function readRelease() {
     registry,
     caip10: `eip155:${CHAIN_ID}:${registry.toLowerCase()}`,
     blockNumber,
-    owner,
+    owners,
     release: {
       id: releaseId,
       recordCount: header.recordCount,
       sealedAt: header.isSealed ? Number(header.sealedAt) : undefined,
+      sealedBy: header.isSealed ? header.sealedBy : undefined,
       rootCid: fileIndex === undefined ? undefined : cidToString(header.rootCid),
       transactionHash: sealTx,
     },

@@ -81,6 +81,7 @@ await eachLimited(versions, 8, async (v) => {
       cid: cidToString(v.cid),
       publisher: v.publisher,
       publishedAt: Number(v.publishedAt),
+      digest: v.contentHash.digest,
       payload: parseProfileJson(new TextDecoder().decode(bytes)),
     });
   } catch (e) {
