@@ -119,8 +119,11 @@ has registered, so it takes a new literal, such as `PRV_ENTITY_V1.3`, and its re
 chain.
 
 An entity is accessioned when a `PRV_DECISION` of kind `accession` with outcome `accessioned` names
-it in `about`, or names a set it is a member of. With `--vocabulary-only`, a decision that names an
-entity none of the files holds gets a note.
+it in `about`, or names a set it is a member of. The checks match a subject by its namespace,
+record type and local ID. A reference without `ns`, in `about` or in a set's `members`, names a
+subject in the referring record's own namespace ([core.md](core.md#references)), so `W1` in two
+namespaces is two entities. With `--vocabulary-only`, a decision that names an entity none of the
+files holds gets a note.
 
 A sealed stub has no public body, so only the four checks of form run on it, on the fields it
 publishes, such as `about`.
@@ -164,14 +167,29 @@ Release 1 holds the same catalog as 589 V1.1 records, under the manifest
 `VOCAB_LICENCE` for `6529NM.2026.003.RIGHTS.01`, which names CC BY-NC 4.0 without its URI. Release 2
 names 12 more agents and groups by an authority, and gives that licence its URI.
 
-The gateway is untrusted. `fetch_release.py` follows a redirect only to the gateway's own origin
-and to each origin given with `--allow-origin`. The whole run stops when it has read 1 GiB or
-spent an hour, or the limits `--max-bytes` and `--max-seconds` give. It refuses a record over
-16 MiB and a manifest over 64 MiB. Each record is written to a temporary file and renamed into
-place, and `.fetch-release-state` in the folder names the manifest and whether the run completed.
-The same command, run again after a stop, resumes: it checks each record already in the folder
-against its row's CID and digest, keeps the ones that match and fetches the rest. It refuses a
-folder that holds `.json` files with no state for the same manifest, so two releases never mix.
+The gateway is untrusted. `fetch_release.py` follows at most 5 redirects in a request, each only
+to the gateway's own origin or to an origin given with `--allow-origin`, and reads no redirect's
+body. It refuses a record over 16 MiB and a manifest over 64 MiB. The whole run stops when it has
+read 1 GiB of response bodies or spent an hour, or the limits `--max-bytes` and `--max-seconds`
+give:
+
+- The time limit is one deadline. A request ends when it passes, whatever the request is waiting
+  for: a name lookup, a connection, headers or the body. The run checks it again before each
+  record and before it records the run complete, so a run past it is never recorded complete.
+- The byte limit counts every body byte read, the manifest's included. A response that states its
+  length is refused before its body is read if the body does not fit. For a response of unknown
+  length, the run reads up to the limit and then one more byte, never kept, to tell whether the
+  body has ended.
+
+Each record is written to a temporary file and renamed into place, and `.fetch-release-state` in
+the folder names the manifest and whether the run completed. While a run writes, it holds an
+operating-system lock on `.fetch-release-lock` in the folder, and a second run into the same
+folder is refused. The system drops the lock when the run ends, however it ends. The same
+command, run again after a stop, resumes: it checks each record already in the folder against its
+row's CID and digest, keeps the ones that match and fetches the rest. Each run reads the manifest
+again, so `--max-bytes` has to cover the manifest and at least the next record still to fetch.
+Raising it keeps the records already written. The tool refuses a folder that holds `.json` files
+with no state for the same manifest, so two releases never mix.
 
 The manifest CID is release 2's `manifestCid`, from the contract repository's
 [deployments page](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).

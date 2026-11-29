@@ -93,11 +93,13 @@ MAX_MESSAGE = 1000
 def cut(msg: str, limit: int = MAX_MESSAGE) -> str:
     """msg in at most `limit` bytes of UTF-8, cut on a character boundary and marked with an
     ellipsis when cut. A message is first cut to `limit` characters, so a long one is never
-    encoded whole."""
+    encoded whole. A lone surrogate, which a JSON escape such as \\ud800 can put in a member name
+    and so in a path, has no UTF-8 form; it is written as its escape, so every message encodes
+    and prints."""
     head = msg[:limit]
-    b = head.encode("utf-8")
+    b = head.encode("utf-8", "backslashreplace")
     if len(b) <= limit and len(head) == len(msg):
-        return msg
+        return b.decode("utf-8")
     return b[:limit - 3].decode("utf-8", "ignore") + "…"
 
 
@@ -173,7 +175,7 @@ class Result:
         key = (kind, entry)
         if key in self._seen:
             return
-        size = len(text.encode("utf-8"))
+        size = len(text.encode("utf-8", "backslashreplace"))
         if not always and (len(entries) >= MAX_DIAGNOSTICS or self._bytes + size > MAX_DIAGNOSTIC_BYTES):
             self.omitted += 1
             return
@@ -931,7 +933,8 @@ def check_vocabulary_vectors() -> list[str]:
             out.append(f"vocabulary policy {case['name']!r}: findings {got}, expected {case['expect']}")
         want_missing = {tuple(m) for m in case.get("missing", [])}
         if missing != want_missing:
-            out.append(f"vocabulary policy {case['name']!r}: unresolved {sorted(missing)}, expected {sorted(want_missing)}")
+            out.append(f"vocabulary policy {case['name']!r}: unresolved {sorted(map(str, missing))}, "
+                       f"expected {sorted(map(str, want_missing))}")
     for case in vec["bad_policies"]:
         try:
             vocab.load_policy(case["policy"])
@@ -1084,7 +1087,38 @@ def check_hostile_files() -> list[str]:
         out += check_evidence_budget(d)
         out += check_bounded_report(d)
         out += check_bounded_vocabulary(d)
+        out += check_lone_surrogates(d)
         out += check_unsafe_paths(d)
+    return out
+
+
+def check_lone_surrogates(d: pathlib.Path) -> list[str]:
+    """A language map whose first key is a lone surrogate, written in JSON as \\ud800, and whose
+    second is en-a: both vocabulary modes report both keys, and the record fails with SCHEMA, so a
+    member name with no UTF-8 form stops no check."""
+    import contextlib
+    import io
+
+    payload = {"profile": "PRV_PROFILE_V1.2", "record_type": "PRV_ENTITY", "kind": "agent",
+               "subject": {"ns": "example", "local_id": "A1"}, "body": {"label": {"\ud800": "x", "en-a": "y"}}}
+    bare = d / "surrogate.json"
+    bare.write_text(json.dumps(payload), encoding="utf-8")
+    record = d / "surrogate-record.json"
+    record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
+                                               "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
+                                  "payload": payload}), encoding="utf-8")
+    policy = vocab.load_policy({"policy": vocab.POLICY_LITERAL})
+    out = []
+    for mode, run in (("--vocabulary-only", lambda: vocabulary_only([bare], policy)),
+                      ("--vocabulary", lambda: validate([record], None, policy=policy))):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            run()
+        text = buf.getvalue()
+        if (text.count("vocabulary VOCAB_LANG:") != 2 or "\\ud800" not in text or "stopped" in text
+                or "\ud800" in text or (mode == "--vocabulary" and "error CHECKER" in text)):
+            out.append(f"lone surrogate ({mode}): a member name with no UTF-8 form stopped a check: "
+                       f"{text.strip()[:200]!a}")
     return out
 
 
@@ -1107,7 +1141,7 @@ def check_bounded_vocabulary(d: pathlib.Path) -> list[str]:
     record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
                                                "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
                                   "payload": payload}, ensure_ascii=False), encoding="utf-8")
-    decision = {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"local_id": "ACC-1"},
+    decision = {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"ns": "example", "local_id": "ACC-1"},
                 "about": [{"role": "primary", "ref": {"record_type": "PRV_ENTITY", "local_id": "A1"}}],
                 "body": {"outcome": "accessioned"}}
     (d / "zz-decision.json").write_text(json.dumps(decision), encoding="utf-8")
@@ -1132,9 +1166,12 @@ def check_bounded_vocabulary(d: pathlib.Path) -> list[str]:
 
 
 def check_fetch_release() -> list[str]:
-    """tools/fetch_release.py against gateways on this machine: it follows a redirect only to an
-    approved origin, stops when its byte or time budget runs out, and a second run resumes,
-    checking the records already written again and fetching only the rest."""
+    """tools/fetch_release.py against two gateways on this machine. It follows a redirect only to an
+    approved origin, at most five in a request, and reads no redirect's body. It stops when its byte
+    or time budget runs out, even while a gateway sends its headers a byte at a time, and reads no
+    byte past the byte budget of a body whose length is stated. A second run resumes, checking the
+    records already written again and fetching only the rest, and a run past its deadline is not
+    recorded complete. A folder another run holds is refused."""
     import contextlib
     import http.server
     import io
@@ -1149,37 +1186,57 @@ def check_fetch_release() -> list[str]:
     manifest = json.dumps({"records": rows}).encode()
     blobs = {raw_cid_string(b): b for b in [*records, manifest]}
     mcid = raw_cid_string(manifest)
+    total = len(manifest) + sum(map(len, records))
     hits: dict = {}
 
     class Gateway(http.server.BaseHTTPRequestHandler):
+        def drip(self, data: bytes) -> None:  # one byte every 0.2 seconds
+            for i in range(len(data)):
+                self.wfile.write(data[i:i + 1])
+                self.wfile.flush()
+                time.sleep(0.2)
+
         def do_GET(self):  # noqa: N802 - http.server's name
-            route, _, cid = self.path.rpartition("/")
+            parts = self.path.strip("/").split("/")
+            route, cid = parts[0], parts[-1]
             hits[cid] = hits.get(cid, 0) + 1
-            if route == "/away":
-                self.send_response(302)
-                self.send_header("Location", f"{self.server.other}/ipfs/{cid}")
-                self.end_headers()
-            elif route == "/home":
-                self.send_response(302)
-                self.send_header("Location", f"/ipfs/{cid}")
-                self.end_headers()
-            elif cid in blobs:
-                body = blobs[cid]
-                self.send_response(200)
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                try:
-                    if route == "/drip":  # one byte every 0.2 seconds
-                        for i in range(len(body)):
-                            self.wfile.write(body[i:i + 1])
-                            self.wfile.flush()
-                            time.sleep(0.2)
+            try:
+                if route == "away":
+                    self.redirect(f"{self.server.other}/ipfs/{cid}")
+                elif route == "home":
+                    self.redirect(f"/ipfs/{cid}")
+                elif route == "slowredirect":  # a redirect whose 100-byte body would take 20 seconds
+                    self.send_response(302)
+                    self.send_header("Location", f"/ipfs/{cid}")
+                    self.send_header("Content-Length", "100")
+                    self.end_headers()
+                    self.drip(b"x" * 100)
+                elif route == "hops" and int(parts[1]):  # /hops/N/cid: N more redirects, between the gateways
+                    self.redirect(f"{self.server.other}/hops/{int(parts[1]) - 1}/{cid}")
+                elif route == "flip":  # back and forth between the gateways, without end
+                    self.redirect(f"{self.server.other}/flip/{cid}")
+                elif route == "stallhead":  # the status line and headers one byte at a time
+                    self.drip(b"HTTP/1.0 200 OK\r\nContent-Length: 10\r\nX-Slow: " + b"y" * 40 + b"\r\n\r\n")
+                elif cid in blobs:
+                    body = blobs[cid]
+                    self.send_response(200)
+                    if route != "nolen":  # nolen: no Content-Length; the body ends when the connection does
+                        self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    if route == "drip":
+                        self.drip(body)
                     else:
                         self.wfile.write(body)
-                except OSError:
-                    pass
-            else:
-                self.send_error(404)
+                else:
+                    self.send_error(404)
+            except OSError:
+                pass
+
+        def redirect(self, location: str) -> None:
+            self.send_response(302)
+            self.send_header("Location", location)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
 
         def log_message(self, *_args):
             pass
@@ -1190,11 +1247,14 @@ def check_fetch_release() -> list[str]:
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
 
-    def run(*args):
+    def run(*args, budget=None):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            code = fr.main([mcid, *map(str, args)])
+            code = fr.main([mcid, *map(str, args)], budget)
         return code, buf.getvalue()
+
+    def short(text: str) -> str:
+        return text.strip()[:200]
 
     out = []
     try:
@@ -1202,30 +1262,84 @@ def check_fetch_release() -> list[str]:
             t = pathlib.Path(tmp)
             code, text = run(t / "away", "--gateway", f"{a_url}/away/")
             if code != 1 or "not an approved origin" not in text or (t / "away").exists():
-                out.append(f"fetch_release: a redirect to another origin was followed: {text.strip()[:200]}")
+                out.append(f"fetch_release: a redirect to another origin was followed: {short(text)}")
             code, text = run(t / "allowed", "--gateway", f"{a_url}/away/", "--allow-origin", b_url)
             if code != 0 or len(list((t / "allowed").glob("*.json"))) != 3:
-                out.append(f"fetch_release: a redirect to an allowed origin failed: {text.strip()[:200]}")
+                out.append(f"fetch_release: a redirect to an allowed origin failed: {short(text)}")
             code, text = run(t / "home", "--gateway", f"{a_url}/home/")
             if code != 0:
-                out.append(f"fetch_release: a redirect within the gateway's origin failed: {text.strip()[:200]}")
+                out.append(f"fetch_release: a redirect within the gateway's origin failed: {short(text)}")
+            code, text = run(t / "slowredirect", "--gateway", f"{a_url}/slowredirect/", "--max-seconds", 5)
+            if code != 0:
+                out.append(f"fetch_release: a redirect's body was read: {short(text)}")
+            code, text = run(t / "hops5", "--gateway", f"{a_url}/hops/5/", "--allow-origin", b_url)
+            if code != 0:
+                out.append(f"fetch_release: five redirects in a request were refused: {short(text)}")
+            code, text = run(t / "hops6", "--gateway", f"{a_url}/hops/6/", "--allow-origin", b_url)
+            if code != 1 or "more than 5" not in text:
+                out.append(f"fetch_release: a sixth redirect was followed: {short(text)}")
+            code, text = run(t / "flip", "--gateway", f"{a_url}/flip/", "--allow-origin", b_url)
+            if code != 1 or "more than 5" not in text:
+                out.append(f"fetch_release: redirects between two approved URLs did not stop: {short(text)}")
 
-            # A byte budget that runs out on the third record, then a run that resumes.
+            # Byte budgets: an exact fit passes, with and without a stated length, and a budget that
+            # runs out on the third record reads nothing of it.
+            for route in ("ipfs", "nolen"):
+                code, text = run(t / f"exact-{route}", "--gateway", f"{a_url}/{route}/", "--max-bytes", total)
+                if code != 0:
+                    out.append(f"fetch_release: a {route} run that fits its byte budget exactly failed: {short(text)}")
             part = t / "part"
-            budget = len(manifest) + len(records[0]) + len(records[1])
-            code, text = run(part, "--gateway", f"{a_url}/ipfs/", "--max-bytes", budget)
+            cap = len(manifest) + len(records[0]) + len(records[1])
+            spent = fr.Budget(fr.DEFAULT_MAX_SECONDS, cap)
+            code, text = run(part, "--gateway", f"{a_url}/ipfs/", budget=spent)
             names = sorted(p.name for p in part.glob("*.json"))
-            if code != 1 or "byte budget" not in text or names != ["0000-R0.json", "0001-R1.json"]:
-                out.append(f"fetch_release: the byte budget did not stop the run after two records: {names}, {text.strip()[:200]}")
-            (part / "0001-R1.json").write_bytes(b"{}")  # a file changed since: fetched again
-            (part / f"{fr.TEMP_PREFIX}left.tmp").write_bytes(b"partial")  # a stopped write: removed
-            before = hits.get(rows[0]["cid"], 0)
-            code, text = run(part, "--gateway", f"{a_url}/ipfs/")
-            state = fr.read_state(part)
-            if (code != 0 or "1 of them already there" not in text or hits.get(rows[0]["cid"], 0) != before
-                    or (part / "0001-R1.json").read_bytes() != records[1] or any(part.glob("*.tmp"))
-                    or not state or state.get("complete") is not True):
-                out.append(f"fetch_release: the second run did not resume: {text.strip()[:200]}")
+            if (code != 1 or "byte budget" not in text or "--max-bytes must cover" not in text
+                    or names != ["0000-R0.json", "0001-R1.json"] or spent.used > cap):
+                out.append(f"fetch_release: the byte budget did not stop the run after two records, or read past "
+                           f"it ({spent.used} of {cap} bytes): {names}, {short(text)}")
+            else:
+                (part / "0001-R1.json").write_bytes(b"{}")  # a file changed since: fetched again
+                (part / f"{fr.TEMP_PREFIX}left.tmp").write_bytes(b"partial")  # a stopped write: removed
+                before = hits.get(rows[0]["cid"], 0)
+                code, text = run(part, "--gateway", f"{a_url}/ipfs/")
+                state = fr.read_state(part)
+                if (code != 0 or "1 of them already there" not in text or hits.get(rows[0]["cid"], 0) != before
+                        or (part / "0001-R1.json").read_bytes() != records[1] or any(part.glob("*.tmp"))
+                        or not state or state.get("complete") is not True):
+                    out.append(f"fetch_release: the second run did not resume: {short(text)}")
+
+                # The deadline passes once the manifest is read, while the records are checked
+                # again: the run is not recorded complete, and the records stay.
+                holder: dict = {}
+
+                def late_clock():
+                    b = holder.get("budget")
+                    past = (b is not None and b.used >= len(manifest)
+                            and threading.current_thread() is threading.main_thread())
+                    return 1e9 if past else 0.0
+
+                late = fr.Budget(fr.DEFAULT_MAX_SECONDS, fr.DEFAULT_MAX_BYTES, clock=late_clock)
+                holder["budget"] = late
+                code, text = run(part, "--gateway", f"{a_url}/ipfs/", budget=late)
+                state = fr.read_state(part)
+                if (code != 1 or "time budget" not in text or not state or state.get("complete") is not False
+                        or len(list(part.glob("*.json"))) != 3):
+                    out.append(f"fetch_release: a run past its deadline was recorded complete: {short(text)}")
+
+            # A folder another run holds, then the same folder once it is free: the lock file a run
+            # leaves behind does not block the next.
+            busy = t / "busy"
+            busy.mkdir()
+            other_run = fr.Claim(busy)
+            if not other_run.acquire():
+                out.append("fetch_release: could not take a free folder's claim")
+            code, text = run(busy, "--gateway", f"{a_url}/ipfs/")
+            if code != 1 or "another fetch_release.py run" not in text or any(busy.glob("*.json")):
+                out.append(f"fetch_release: a folder another run holds was written to: {short(text)}")
+            other_run.release()
+            code, text = run(busy, "--gateway", f"{a_url}/ipfs/")
+            if code != 0 or not (busy / fr.LOCK).exists():
+                out.append(f"fetch_release: a released claim blocked the next run: {short(text)}")
 
             # A folder another manifest's run started, and one with foreign .json files.
             other = t / "other"
@@ -1241,13 +1355,15 @@ def check_fetch_release() -> list[str]:
             if code != 1 or "already holds .json files" not in text:
                 out.append("fetch_release: a folder with other .json files was not refused")
 
-            # A gateway that sends one byte every 0.2 seconds, under a 1-second budget.
-            start = time.monotonic()
-            code, text = run(t / "slow", "--gateway", f"{a_url}/drip/", "--max-seconds", 1)
-            took = time.monotonic() - start
-            if code != 1 or "time budget" not in text or took > 5:
-                out.append(f"fetch_release: a slow gateway was not stopped by the time budget ({took:.1f} s): "
-                           f"{text.strip()[:200]}")
+            # Gateways that send a body, or the status line and headers, one byte every 0.2 seconds,
+            # under a 1-second budget.
+            for route in ("drip", "stallhead"):
+                start = time.monotonic()
+                code, text = run(t / route, "--gateway", f"{a_url}/{route}/", "--max-seconds", 1)
+                took = time.monotonic() - start
+                if code != 1 or "time budget" not in text or took > 3:
+                    out.append(f"fetch_release: a gateway that sends its {route} slowly was not stopped by the "
+                               f"time budget ({took:.1f} s): {short(text)}")
     finally:
         for s in servers:
             s.shutdown()
@@ -1396,11 +1512,31 @@ def check_sepolia() -> list[str]:
     if rfc8785.dumps(idx) != b:
         out.append("file index is not in RFC 8785 form")
     out += file_index_errors(idx, fi["files"])
+    files = idx.get("files") if isinstance(idx, dict) else None
     for path, local in fi["localCopies"].items():
         lb = (SEPOLIA / local).read_bytes()
-        e = idx["files"].get(path)
-        if e is None or e["sha256"] != sha256(lb).hex() or e["bytes"] != len(lb) or e["cid"] != raw_cid_string(lb):
+        e = files.get(path) if isinstance(files, dict) else None
+        if (not isinstance(e, dict) or e.get("sha256") != sha256(lb).hex() or e.get("bytes") != len(lb)
+                or e.get("cid") != raw_cid_string(lb)):
             out.append(f"file index entry for {path} does not match {local}")
+    return out + check_file_index_rules()
+
+
+def check_file_index_rules() -> list[str]:
+    """file_index_errors reports an index of the wrong shape, never raises on it: a top-level array,
+    files as an array, and an entry that is not an object."""
+    kind = PROFILE["fileIndex"]["kind"]
+    out = []
+    for name, idx in (("a top-level array", []), ("a top-level string", "x"),
+                      ("files as an array", {"kind": kind, "files": []}),
+                      ("an entry that is not an object", {"kind": kind, "files": {"a.txt": []}})):
+        try:
+            errs = file_index_errors(idx)
+        except Exception as e:  # noqa: BLE001 - the failure this test looks for
+            out.append(f"file index rules: {name} raised {type(e).__name__}")
+            continue
+        if not errs:
+            out.append(f"file index rules: {name} was accepted")
     return out
 
 
@@ -1411,7 +1547,11 @@ def file_index_path_ok(path: str) -> bool:
             and not path.startswith("/") and all(seg not in ("", ".", "..") for seg in path.split("/")))
 
 
-def file_index_errors(idx: dict, expected_files: int | None = None) -> list[str]:
+def file_index_errors(idx, expected_files: int | None = None) -> list[str]:
+    """What is wrong with a parsed file index (docs/file-index.md); empty when nothing is. A value
+    of the wrong shape is reported, never raised on."""
+    if not isinstance(idx, dict):
+        return ["file index: not a JSON object"]
     out = []
     if (set(idx) - {"kind", "catalog", "files"} or idx.get("kind") != PROFILE["fileIndex"]["kind"]
             or not isinstance(idx.get("catalog", ""), str)):
@@ -1645,9 +1785,9 @@ def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
         if r.omitted:
             print(f"     {r.omitted} more findings not shown (limits: {MAX_DIAGNOSTICS} per file, "
                   f"{MAX_DIAGNOSTIC_BYTES} bytes per file)")
-    shown = sorted(missing)[:MAX_DIAGNOSTICS]
+    shown = sorted(missing, key=lambda k: (k[0] or "", k[1], k[2]))[:MAX_DIAGNOSTICS]
     for k in shown:
-        print(f"note: an accession decision names {k[0]} {k[1]}, which is not among the files")
+        print(f"note: an accession decision names {cut(vocab.show_key(k), 400)}, which is not among the files")
     if len(missing) > len(shown):
         print(f"note: {len(missing) - len(shown)} more names not among the files are not shown")
     print(_vocabulary_summary(counts, records, len(paths)))

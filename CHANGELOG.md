@@ -95,7 +95,13 @@ schemas are unchanged.
 - `fetch_release.py` follows a redirect only to the gateway's origin and each `--allow-origin`, and
   stops a run at a time and byte budget (`--max-seconds`, default 3600; `--max-bytes`, default
   1 GiB). It writes each record through a temporary file and a rename, and resumes a stopped run,
-  checking each record already written against its CID and digest.
+  checking each record already written against its CID and digest. A request follows at most five
+  redirects and reads no redirect body; the time budget covers name lookup, connection, headers and
+  body; no read passes the byte budget; and an operating-system lock keeps a second run out of the
+  folder while one writes.
+- The accession check keys subjects by namespace as well, so `archive/W1` and `museum/W1` stay
+  apart. A lone surrogate in a key no longer stops the vocabulary checks, and the file index check
+  reports an index that is not an object.
 - The vocabulary checks follow the payload's schema to its references, terms, EDTF dates and
   language tags, `about` and `evidence` included, and no longer read `ext` or an observation's free
   `result`. IDs take ASCII digits only. A V1.2 term on Getty's host must be

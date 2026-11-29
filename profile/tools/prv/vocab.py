@@ -83,6 +83,7 @@ NODE_DEFS = ("uri_ref", "vocab_term", "edtf", "lang_tag")
 # so the cross-file index never keeps it.
 RECORD_TYPE = re.compile(r"[A-Z][A-Z0-9_]{0,127}")
 LOCAL_ID = re.compile(r"[!-~]{1,200}")
+NS = re.compile(r"[a-z0-9][a-z0-9.-]{0,63}")
 
 
 class PolicyError(ValueError):
@@ -253,22 +254,38 @@ def _agent_roles(body: dict):
                 yield field, item
 
 
-def _key(ref) -> tuple | None:
-    """A subject reference as (record_type, local_id), the key a release uses for its records,
-    when both parts have the forms the schemas allow."""
+def _ns(p) -> str | None:
+    """A payload's own namespace, `subject.ns`, or None when it has none."""
+    subj = p.get("subject") if isinstance(p, dict) else None
+    ns = subj.get("ns") if isinstance(subj, dict) else None
+    return ns if isinstance(ns, str) else None
+
+
+def _key(ref, ns: str | None = None) -> tuple | None:
+    """A subject reference as (ns, record_type, local_id), the key a release uses for its records,
+    when each part has the form the schemas allow. A reference without `ns` names a subject in the
+    referring record's own namespace, passed as `ns` (docs/core.md, References), so the same
+    local ID in two namespaces gives two keys."""
     if not isinstance(ref, dict):
         return None
     rt, lid = ref.get("record_type"), ref.get("local_id")
-    if isinstance(rt, str) and isinstance(lid, str) and RECORD_TYPE.fullmatch(rt) and LOCAL_ID.fullmatch(lid):
-        return rt, lid
+    ref_ns = ref["ns"] if "ns" in ref else ns
+    if (isinstance(rt, str) and isinstance(lid, str) and RECORD_TYPE.fullmatch(rt) and LOCAL_ID.fullmatch(lid)
+            and (ref_ns is None or (isinstance(ref_ns, str) and NS.fullmatch(ref_ns)))):
+        return ref_ns, rt, lid
     return None
 
 
 def _own_key(p) -> tuple | None:
-    """A payload's own (record_type, local_id)."""
+    """A payload's own (ns, record_type, local_id)."""
     if isinstance(p, dict) and isinstance(p.get("subject"), dict):
-        return _key({"record_type": p.get("record_type"), "local_id": p["subject"].get("local_id")})
+        return _key({"record_type": p.get("record_type"), "local_id": p["subject"].get("local_id")}, _ns(p))
     return None
+
+
+def show_key(k: tuple) -> str:
+    """A key for a message: the record type and local ID, and the namespace when there is one."""
+    return f"{k[1]} {k[2]}" + (f" in {k[0]}" if k[0] else "")
 
 
 def term_scheme(uri: str) -> str:
@@ -306,20 +323,21 @@ class AccessionIndex:
         if not isinstance(p, dict):
             return
         body = p.get("body") if isinstance(p.get("body"), dict) else {}
+        ns = _ns(p)
         k = _own_key(p)
-        if k is not None and k[0] == "PRV_ENTITY":
+        if k is not None and k[1] == "PRV_ENTITY":
             self.held.add(k)
             if p.get("kind") == "set" and isinstance(body.get("members"), list):
                 members = self.sets.setdefault(k, set())
                 for m in body["members"]:
-                    mk = _key(m)
-                    if mk is not None and mk[0] == "PRV_ENTITY":
+                    mk = _key(m, ns)
+                    if mk is not None and mk[1] == "PRV_ENTITY":
                         members.add(mk)
         if p.get("record_type") == "PRV_DECISION" and p.get("kind") == "accession" \
                 and body.get("outcome") == "accessioned" and isinstance(p.get("about"), list):
             for a in p["about"]:
-                k = _key(a.get("ref")) if isinstance(a, dict) else None
-                if k is not None and k[0] == "PRV_ENTITY":
+                k = _key(a.get("ref"), ns) if isinstance(a, dict) else None
+                if k is not None and k[1] == "PRV_ENTITY":
                     self.about.add(k)
 
     def resolve(self) -> tuple[set, set]:

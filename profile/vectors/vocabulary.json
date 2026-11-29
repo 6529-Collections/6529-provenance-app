@@ -1,5 +1,5 @@
 {
-  "description": "The optional vocabulary checks (docs/vocabularies.md). shapes: whether an identifier has the form of its scheme. values: the findings for one value at a place the schema types as a URI reference (uri_ref), a V1.2 vocabulary term (vocab_term), an EDTF date (edtf) or a language tag (lang_tag). policies: a policy, payloads, and the finding codes expected for each payload in order; the checks read each payload where its schema types these values, with the current schema for a payload that names no profile. bad_policies: policies the checker refuses, with a fragment of the message. profile/tools/check.py runs these in its self-test. The Getty IDs are real: ULAN 500012368 is Mary Cassatt, AAT 300025103 is artists (visual artists), AAT 300033618 is paintings, TGN 7007567 is New York.",
+  "description": "The optional vocabulary checks (docs/vocabularies.md). shapes: whether an identifier has the form of its scheme. values: the findings for one value at a place the schema types as a URI reference (uri_ref), a V1.2 vocabulary term (vocab_term), an EDTF date (edtf) or a language tag (lang_tag). policies: a policy, payloads, the finding codes expected for each payload in order, and the accessioned subjects none of the payloads holds, each as [ns, record_type, local_id]; the checks read each payload where its schema types these values, with the current schema for a payload that names no profile. bad_policies: policies the checker refuses, with a fragment of the message. profile/tools/check.py runs these in its self-test. The Getty IDs are real: ULAN 500012368 is Mary Cassatt, AAT 300025103 is artists (visual artists), AAT 300033618 is paintings, TGN 7007567 is New York.",
   "shapes": [
     {
       "scheme": "ulan",
@@ -600,6 +600,7 @@
           "record_type": "PRV_DECISION",
           "kind": "accession",
           "subject": {
+            "ns": "example",
             "local_id": "ACC-1"
           },
           "about": [
@@ -626,6 +627,7 @@
           "record_type": "PRV_ENTITY",
           "kind": "set",
           "subject": {
+            "ns": "example",
             "local_id": "LOT-1"
           },
           "body": {
@@ -654,6 +656,7 @@
           "record_type": "PRV_ENTITY",
           "kind": "work",
           "subject": {
+            "ns": "example",
             "local_id": "W1"
           },
           "body": {
@@ -672,6 +675,7 @@
           "record_type": "PRV_ENTITY",
           "kind": "work",
           "subject": {
+            "ns": "example",
             "local_id": "W2"
           },
           "body": {
@@ -684,6 +688,7 @@
           "record_type": "PRV_ENTITY",
           "kind": "work",
           "subject": {
+            "ns": "example",
             "local_id": "W3"
           },
           "body": {
@@ -702,6 +707,7 @@
           "record_type": "PRV_DECISION",
           "kind": "accession",
           "subject": {
+            "ns": "example",
             "local_id": "ACC-2"
           },
           "about": [
@@ -721,6 +727,7 @@
           "record_type": "PRV_DECISION",
           "kind": "accession",
           "subject": {
+            "ns": "example",
             "local_id": "ACC-3"
           },
           "about": [
@@ -740,6 +747,7 @@
           "record_type": "PRV_ENTITY",
           "kind": "work",
           "subject": {
+            "ns": "example",
             "local_id": "W4"
           },
           "body": {
@@ -771,8 +779,100 @@
       ],
       "missing": [
         [
+          "example",
           "PRV_ENTITY",
           "OUTSIDE"
+        ]
+      ]
+    },
+    {
+      "name": "namespaces keep subjects apart",
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1",
+        "accession_number": {}
+      },
+      "payloads": [
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "ns": "archive",
+            "local_id": "ACC-1"
+          },
+          "about": [
+            {
+              "role": "primary",
+              "ref": {
+                "record_type": "PRV_ENTITY",
+                "local_id": "W1"
+              }
+            }
+          ],
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "museum",
+            "local_id": "W1"
+          },
+          "body": {
+            "label": {
+              "en": "Same local ID, another namespace"
+            }
+          }
+        },
+        {
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "ns": "archive",
+            "local_id": "ACC-2"
+          },
+          "about": [
+            {
+              "role": "primary",
+              "ref": {
+                "ns": "museum",
+                "record_type": "PRV_ENTITY",
+                "local_id": "W2"
+              }
+            }
+          ],
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "museum",
+            "local_id": "W2"
+          },
+          "body": {
+            "label": {
+              "en": "Named with its namespace"
+            }
+          }
+        }
+      ],
+      "expect": [
+        [],
+        [],
+        [],
+        [
+          "VOCAB_ACCESSION"
+        ]
+      ],
+      "missing": [
+        [
+          "archive",
+          "PRV_ENTITY",
+          "W1"
         ]
       ]
     },

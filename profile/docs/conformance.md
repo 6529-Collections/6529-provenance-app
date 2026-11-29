@@ -156,7 +156,9 @@ failure:
    - the `PUBLIC_DOCUMENT_V1` schema hash;
    - the three registration calls release 2 sent, re-encoded by `tools/prv/abi.py`;
    - release 3's file index: its CID against `rootCid`, its RFC 8785 form, its 702 entries, and
-     the entry for the text copied beside it.
+     the entry for the text copied beside it;
+   - a file index that is an array, or whose `files` is one, which the file-index check reports
+     and never raises on.
 5. **Integer and nesting vectors.** Each token in
    [`vectors/integers.json`](../vectors/integers.json) gets the verdict and canonical form the file
    gives ([Numbers](core.md#numbers)). Each payload in [`vectors/depth.json`](../vectors/depth.json)
@@ -168,7 +170,9 @@ failure:
    to a few bytes, two content files fail once their sum passes it, and a sealed record's
    disclosed payload counts against the same limit as its stub. A payload with 20,000 malformed
    language tags of three-byte characters lists fewer than 200 vocabulary findings, within 64 KiB
-   of UTF-8, in both vocabulary modes, and the count at the end gives all 20,000.
+   of UTF-8, in both vocabulary modes, and the count at the end gives all 20,000. A language map
+   whose keys are a lone surrogate, `\ud800` in JSON, and `en-a` gets both reported, the surrogate
+   as its escape, and fails with `SCHEMA`.
 7. **Family pages.** Each page under `docs/families/` lists every kind its schema allows.
 8. **Record vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
    concludes for every example. A valid one has its subject ID, and the Keccak-256, SHA-256,
@@ -185,12 +189,21 @@ failure:
     term for every field of its version's schemas. The `-r2` contexts map a set's `members` one
     triple each, and the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
-    self-test starts on 127.0.0.1. It refuses a redirect to the other one unless `--allow-origin`
-    names it, and follows one within its own origin. A byte budget stops it after two of three
-    records, and the same command then resumes. It checks the records already written, fetches a
-    changed one again and removes a stopped write. A gateway that sends one byte every 0.2 seconds
-    is stopped by a 1-second time budget. A folder of another manifest, and one with other `.json`
-    files, are refused.
+    self-test starts on 127.0.0.1:
+    - It refuses a redirect to the other gateway unless `--allow-origin` names it, and follows one
+      within its own origin. It follows a redirect whose 100-byte body would take 20 seconds
+      without reading the body. Five redirects in a request pass, and a sixth is refused, as are
+      redirects back and forth between the two gateways.
+    - A byte budget that fits the run exactly passes, for bodies with and without a stated length.
+      One that runs out on the third of three records stops the run without reading that record,
+      and says `--max-bytes` must cover the manifest and the next record.
+    - The same command then resumes. It checks the records already written, fetches a changed one
+      again and removes a stopped write. A resume whose deadline passes while it checks the
+      records is not recorded complete, and the records stay.
+    - A run into a folder another run holds is refused, and a run after it ends is not.
+    - Gateways that send the body, or the status line and headers, one byte every 0.2 seconds are
+      stopped by a 1-second time budget.
+    - A folder of another manifest, and one with other `.json` files, are refused.
 12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
    nine families have examples under V1.0, V1.1 and V1.2.
