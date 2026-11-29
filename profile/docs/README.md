@@ -66,15 +66,14 @@ optional:
 
 The Sepolia Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, registered the nine
 V1.2 schemas on 28 November 2026 in one Safe transaction
-([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f), block 12,233,078), so it can take V1.2 records. Its record types
-and canonicalizations stay as registered. Its declaration still names `PRV_PROFILE_V1.1`, the
-version of the records it holds; a later version of the declaration names `PRV_PROFILE_V1.2` once
-the registry publishes V1.2 records.
+([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f), block 12,233,078). Its record types and canonicalizations stay as registered. Its release 2, of 29
+November 2026, holds version 2 of all 589 Museum records under V1.2, and version 2 of its
+declaration names `PRV_PROFILE_V1.2`.
 
 ## V1.1
 
-V1.1 is registered on the Sepolia Museum registry, which holds the catalog as V1.1 records. Its
-nine schemas, `PRV_*_V1.1`, change seven things from V1.0:
+V1.1 is registered on the Sepolia Museum registry, whose release 1 holds the catalog as V1.1
+records. Its nine schemas, `PRV_*_V1.1`, change seven things from V1.0:
 
 | V1.0 | V1.1 | Why |
 | --- | --- | --- |
@@ -108,8 +107,8 @@ extensions are opaque to the core rules ([core.md](core.md#extensions)).
    publish profile families from the start, while no Museum subject exists on mainnet. The second
    was tested on Sepolia: the
    [Sepolia Museum registry](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
-   holds the whole catalog as profile V1.1 records from its first release, and each record names
-   its old record as evidence.
+   holds the whole catalog as profile records from its first release, V1.1 in release 1 and V1.2 in
+   release 2, and each record names its old record as evidence.
 3. Relations without evidence of their own can be published as subjects or embedded in the
    describing record, which saves a new subject per edge.
 4. `effective_at` for a document is the adoption of the revision in v1. First publication is the

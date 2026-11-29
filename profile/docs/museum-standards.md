@@ -44,8 +44,9 @@ subject ID always derives from the ID the institution minted, and external IDs g
 because an external ID can turn out wrong or move. It is the same rule that keeps a museum from
 reusing an accession number.
 
-The 6529 Network Museum's catalog lists 26 accession numbers and 21 CAIP-19 tokens, and no ULAN or
-Wikidata ID.
+Release 2 of the 6529 Network Museum's catalog lists 26 accession numbers, 21 CAIP-19 tokens, 12
+Wikidata IDs and 6 Getty ULAN IDs. It classifies 60 records and 33 creator roles with Getty AAT
+terms.
 
 ## CIDOC CRM
 
