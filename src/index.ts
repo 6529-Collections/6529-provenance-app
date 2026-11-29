@@ -17,6 +17,7 @@ export * from "./labels.js";
 export * from "./locations.js";
 export * from "./pack.js";
 export * from "./publish.js";
+export * from "./senders.js";
 export * from "./reconcile.js";
 export * from "./recordsImport.js";
 export * from "./registry.js";

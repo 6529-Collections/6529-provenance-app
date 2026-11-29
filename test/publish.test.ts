@@ -4,19 +4,16 @@ import { encodeAbiParameters, encodeEventTopics, size, type Address, type Hex } 
 import { provenanceRegistryAbi } from "../src/abi/provenanceRegistry.js";
 import { encodeAction, type RecordInput } from "../src/actions.js";
 import { maxRecordsWithin, planRelease, type Measure } from "../src/pack.js";
+import { PublishError, sendPlan, validatePublishPlan, type PublishPlan } from "../src/publish.js";
 import {
   collectingSender,
   DESKTOP_FORWARDED_SENDER,
   eip1193Sender,
   exportForScript,
-  PublishError,
   readSenderCapability,
-  sendPlan,
   STANDARD_SENDER,
-  validatePublishPlan,
-  type PublishPlan,
   type PublishSender,
-} from "../src/publish.js";
+} from "../src/senders.js";
 
 const Z = `0x${"00".repeat(32)}` as Hex;
 const FROM: Address = "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94";
