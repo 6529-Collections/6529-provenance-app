@@ -18,10 +18,10 @@ pnpm build
 node examples/export-lido.mjs museum-lido.xml
 ```
 
-On 29 November 2026, at Sepolia block 12,237,618, it read release 2 of the Museum registry
+On 29 November 2026, at Sepolia block 12,237,825, it read release 2 of the Museum registry
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`RELEASE=2 FROM_BLOCK=12234267`). All 589 versions
 matched their digest, canonical form and CID, and it wrote 29 LIDO records, one per work, in
-179,599 bytes:
+178,759 bytes:
 
 | The records that carry                          | Count |
 | ----------------------------------------------- | ----: |

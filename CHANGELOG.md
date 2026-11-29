@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Docs: the LIDO and PREMIS pages give the sizes of the release 2 exports that toolkit 0.4.2
+  writes, at Sepolia block 12,237,825: 178,759 and 3,805,014 bytes.
+
 ## 0.4.2 (2026-11-29)
 
 Fixes from the independent follow-up review of 29 November 2026
