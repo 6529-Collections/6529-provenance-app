@@ -940,11 +940,32 @@ def schema_fields(version: str = "1.1") -> set:
     return names
 
 
+# The JSON-LD contexts (docs/json-ld.md): each file's schema version, and either the SHA-256 its
+# bytes keep or the containers its membership terms map to. The first two map a set's members to
+# one RDF list and are kept byte for byte, so a reader can reproduce a graph made with them; the
+# r2 contexts give each member its own la:has_member triple and the order its own property.
+CONTEXTS = {
+    "prv-v1.1.context.jsonld": ("1.1", "0x628be5f55354eb57b7655ad0b99594e7699b3103402ed58bfa33b0a2cda13a23", None),
+    "prv-v1.2.context.jsonld": ("1.2", "0xcf13b44f3585d030c93081dcf8e5bdf1b1ca013a4cbf530e9d42dfae627f20dc", None),
+    "prv-v1.1-r2.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.2-r2.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+}
+
+
 def check_jsonld_context() -> list[str]:
-    """context/prv-v1.1.context.jsonld and context/prv-v1.2.context.jsonld are well-formed JSON-LD
-    1.1 contexts, each with a term for every field of its version's schemas (docs/json-ld.md)."""
-    return [f"JSON-LD context V{v}: {m}" for v in ("1.1", "1.2") for m in
-            jsonld.context_problems(load(ROOT / f"context/prv-v{v}.context.jsonld"), schema_fields(v))]
+    """The files in CONTEXTS are well-formed JSON-LD 1.1 contexts, each with a term for every
+    field of its version's schemas. The earlier two keep their bytes; the r2 ones map a set's
+    members one triple each (docs/json-ld.md)."""
+    out = []
+    for name, (version, sha, containers) in CONTEXTS.items():
+        f = ROOT / "context" / name
+        doc = load(f)
+        out += [f"JSON-LD context {name}: {m}" for m in jsonld.context_problems(doc, schema_fields(version))]
+        if sha is not None and hex0x(sha256(f.read_bytes())) != sha:
+            out.append(f"JSON-LD context {name}: its bytes changed; it is kept as published, so a new context gets a new file")
+        if containers is not None:
+            out += [f"JSON-LD context {name}: {m}" for m in jsonld.container_problems(doc, containers)]
+    return out
 
 
 RECORD_VECTORS = ROOT / "vectors/records.json"
@@ -1428,7 +1449,7 @@ def self_test() -> int:
     vocabulary = check_vocabulary_vectors()
     print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
     context = check_jsonld_context()
-    print(f"JSON-LD context: {'ok' if not context else 'FAIL'}")
+    print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
     problems += sepolia + vectors + depth + hostile + records + vocabulary + context
     for m in problems:
         print("  " + m)

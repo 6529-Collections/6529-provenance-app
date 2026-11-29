@@ -3,8 +3,9 @@
 
 They check what a JSON-LD 1.1 processor would refuse or silently misread in a context: unknown
 keywords, a compact IRI whose prefix is not a prefix, a term that shadows a prefix, an unknown
-`@type` or `@container`, and a field of the V1.1 schemas with no term. They do not run JSON-LD
-expansion; a processor does that."""
+`@type` or `@container`, a field of its version's schemas with no term, and a term whose
+container is not the one the profile gives it, such as a set's `members` as an RDF list. They do
+not run JSON-LD expansion; a processor does that."""
 
 from __future__ import annotations
 
@@ -109,4 +110,20 @@ def _body_problems(ctx: dict, outer_prefixes: dict, where: str, top: bool = Fals
                 out.append(f"{at}.@context: an object")
             else:
                 out += _body_problems(sub, prefixes, f"{at}.@context")
+    return out
+
+
+def container_problems(doc, expect: dict) -> list[str]:
+    """Each term in `expect` is defined at the top of the context with the container it maps to.
+    With `@set` each array item gets its own triple; with `@list` the array becomes one RDF list,
+    so the property's one triple points to the list's head."""
+    ctx = doc.get("@context") if isinstance(doc, dict) else None
+    if not isinstance(ctx, dict):
+        return ['the document is {"@context": {...}}']
+    out = []
+    for term, want in expect.items():
+        d = ctx.get(term)
+        got = d.get("@container") if isinstance(d, dict) else None
+        if got != want:
+            out.append(f"{term}: container {got!r}, expected {want!r}")
     return out

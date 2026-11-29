@@ -176,9 +176,9 @@ failure:
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
    and each policy there gives the findings it lists. The policies it marks as bad are refused, and
    the example policies under `vocabularies/` load ([vocabularies.md](vocabularies.md)).
-10. **JSON-LD contexts.** `context/prv-v1.1.context.jsonld` and `context/prv-v1.2.context.jsonld` are
-    JSON-LD 1.1 syntax, and each has a term for every field of its version's schemas
-    ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+10. **JSON-LD contexts.** The four files under `context/` are JSON-LD 1.1 syntax, and each has a
+    term for every field of its version's schemas. The `-r2` contexts map a set's `members` one
+    triple each, and the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
    nine families have examples under V1.0, V1.1 and V1.2.
