@@ -194,7 +194,9 @@ Any failure after `sendPlan` starts sending throws a `PublishError`:
 `onSent` and a sender's `onSubmitted` are observers. `sendPlan` records each mined step, and reads
 an opener's release ID, before it calls `onSent`. An observer that throws stops sending after the
 transaction it observed, with a `PublishError` whose `steps` include that transaction and its
-hash, whose `failedIndex` is the next transaction, and whose `cause` is the observer's error.
+hash, whose `failedIndex` is the next transaction, and whose `cause` is the observer's error. A
+throw of `undefined` stops sending too. A sender of your own whose observer threw returns
+`observerFailed: true` with `observerError` in its `SentTx`.
 
 A transaction with a `hash` can still be mined, dropped or replaced. Look it up before you plan
 again. Then:
