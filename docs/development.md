@@ -93,6 +93,7 @@ pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.1
 | Current version                                  | A model of the registry's `findCurrent` and `current` |
 | SafeTx signatures                                | Keys made for each run with viem                      |
 | Manifest reconciliation                          | A stub client, with forged and malformed rows         |
+| File indexes                                     | The Museum catalog's index, and test-built indexes    |
 | Publish plan validation, opened release ID       | Hand-built plans, and a mock provider's receipt logs  |
 | Registry iterators, fetch size limits            | A stub client and a stubbed `fetch`                   |
 | A shared fork's revert                           | A stubbed JSON-RPC node that answers `evm_revert`     |

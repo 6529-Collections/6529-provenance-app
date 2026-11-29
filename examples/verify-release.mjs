@@ -11,8 +11,9 @@
 //
 // It prints the registry's build, the release, the manifest reconciliation, and for every version
 // in the release whether the bytes fetched by its own CID match the digest, the canonical form and
-// the CID. With --files it fetches the file index the release names in rootCid and checks each
-// file's size, SHA-256 and CID. It exits 1 on any mismatch or failed fetch.
+// the CID. With --files it fetches the file index the release names in rootCid and checks its bytes
+// against that CID and its format (fetchFileIndex), then checks each listed file's size, SHA-256
+// and CID. It exits 1 on any mismatch, failed fetch, or index it could not verify.
 import { createHash } from "node:crypto";
 import {
   canonicalizationAliasesFor,
@@ -20,6 +21,7 @@ import {
   checkRegistry,
   cidToString,
   fetchContent,
+  fetchFileIndex,
   hex,
   makeClient,
   parseCidV1,
@@ -102,24 +104,29 @@ await eachLimited(versions, 8, async (v) => {
 });
 console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
 
+// With --files, the index is untrusted input: nothing in it is used until its bytes give the
+// header's rootCid and it follows the file index format.
+let index;
 if (withFiles) {
-  // The index is untrusted input: its shape is checked before anything in it is used.
-  const index = await fetchContent({ cid: header.rootCid });
-  const parsed = JSON.parse(new TextDecoder().decode(index.bytes));
-  const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  if (!isObject(parsed) || !isObject(parsed.files)) throw new Error("the file index has no files object");
-  const files = Object.entries(parsed.files);
+  try {
+    index = await fetchFileIndex(header.rootCid);
+    const root =
+      index.layout === "unixfs" ? "dag-pb CIDv1, raw leaves, 1 MiB chunks" : `${index.codec ?? "unknown"} CIDv1`;
+    const size = index.size === undefined ? "" : `, ${index.size} bytes`;
+    console.log(`index: ${index.status} (${root}${size}${index.status === "verified" ? ", RFC 8785" : ""})`);
+    for (const p of index.problems) issues.push(`file index ${index.status}: ${p}`);
+  } catch (e) {
+    issues.push(`file index: ${e.message}`);
+  }
+  if (index?.status !== "verified") console.log("files: not checked, because the file index did not verify");
+}
+const indexVerified = index?.status === "verified";
+if (indexVerified) {
+  const files = Object.entries(index.index.files);
   let ok = 0;
   let total = 0;
   await eachLimited(files, 8, async ([path, entry]) => {
     try {
-      if (
-        !isObject(entry) ||
-        typeof entry.cid !== "string" ||
-        !Number.isSafeInteger(entry.bytes) ||
-        typeof entry.sha256 !== "string"
-      )
-        throw new Error("the index entry is not {cid, bytes, sha256}");
       const cid = hex(parseCidV1(entry.cid));
       // fetchContent's own size limit is the guard; 174 MiB is the largest file a single UnixFS
       // root addresses, and the bytes are checked against the index's size after the fetch.
@@ -145,6 +152,7 @@ const good =
   release.headerCid === "match" &&
   matches === header.recordCount &&
   versions.length === header.recordCount &&
+  (!withFiles || indexVerified) &&
   issues.length === 0;
 console.log(good ? "OK" : "NOT OK");
 if (!good) process.exitCode = 1;

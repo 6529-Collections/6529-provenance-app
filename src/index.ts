@@ -11,6 +11,7 @@ export * from "./client.js";
 export * from "./current.js";
 export * from "./dryrun.js";
 export * from "./fetchContent.js";
+export * from "./fileIndex.js";
 export * from "./governance.js";
 export * from "./jcs.js";
 export * from "./labels.js";

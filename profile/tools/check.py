@@ -1189,18 +1189,29 @@ def check_sepolia() -> list[str]:
     return out
 
 
+def file_index_path_ok(path: str) -> bool:
+    """A relative path with / between non-empty segments, none of them . or .., and no backslash or
+    control character (profile/docs/file-index.md)."""
+    return (path != "" and "\\" not in path and not re.search(r"[\x00-\x1f\x7f]", path)
+            and not path.startswith("/") and all(seg not in ("", ".", "..") for seg in path.split("/")))
+
+
 def file_index_errors(idx: dict, expected_files: int | None = None) -> list[str]:
     out = []
-    if set(idx) - {"kind", "catalog", "files"} or idx.get("kind") != PROFILE["fileIndex"]["kind"]:
-        out.append("file index: wrong kind or unknown top-level field")
-    files = idx.get("files", {})
+    if (set(idx) - {"kind", "catalog", "files"} or idx.get("kind") != PROFILE["fileIndex"]["kind"]
+            or not isinstance(idx.get("catalog", ""), str)):
+        out.append("file index: wrong kind, catalog not a string, or unknown top-level field")
+    files = idx.get("files")
+    if not isinstance(files, dict):
+        return out + ["file index: files is not an object"]
     if expected_files is not None and len(files) != expected_files:
         out.append(f"file index: {len(files)} files, expected {expected_files}")
     for path, e in files.items():
-        if (path.startswith("/") or "\\" in path or ".." in path.split("/")
+        if (not file_index_path_ok(path) or not isinstance(e, dict)
                 or set(e) != {"sha256", "bytes", "cid"}
-                or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
-                or not isinstance(e["bytes"], int) or not re.fullmatch(r"b[a-z2-7]{58,}", e["cid"])):
+                or not isinstance(e["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
+                or type(e["bytes"]) is not int or not 0 <= e["bytes"] <= 2**53 - 1
+                or not isinstance(e["cid"], str) or not re.fullmatch(r"b[a-z2-7]{58,}", e["cid"])):
             out.append(f"file index: bad entry {path}")
         elif e["bytes"] <= ONE_MIB and e["cid"] != raw_cid_from_sha256(bytes.fromhex(e["sha256"])):
             out.append(f"file index: {path} is one raw block but its CID does not match its sha256")
