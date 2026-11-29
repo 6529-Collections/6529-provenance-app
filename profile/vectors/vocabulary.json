@@ -1,5 +1,5 @@
 {
-  "description": "The optional vocabulary checks (docs/vocabularies.md). shapes: whether a value has the form of its scheme. policies: a policy, payloads, and the finding codes expected for each payload in order. bad_policies: policies the checker refuses, with a fragment of the message. profile/tools/check.py runs these in its self-test. The Getty IDs are real: ULAN 500012368 is Mary Cassatt, AAT 300025103 is artists (visual artists), TGN 7007567 is New York.",
+  "description": "The optional vocabulary checks (docs/vocabularies.md). shapes: whether an identifier has the form of its scheme. values: the findings for one value at a place the schema types as a URI reference (uri_ref), a V1.2 vocabulary term (vocab_term), an EDTF date (edtf) or a language tag (lang_tag). policies: a policy, payloads, and the finding codes expected for each payload in order; the checks read each payload where its schema types these values, with the current schema for a payload that names no profile. bad_policies: policies the checker refuses, with a fragment of the message. profile/tools/check.py runs these in its self-test. The Getty IDs are real: ULAN 500012368 is Mary Cassatt, AAT 300025103 is artists (visual artists), AAT 300033618 is paintings, TGN 7007567 is New York.",
   "shapes": [
     {
       "scheme": "ulan",
@@ -105,6 +105,321 @@
       "scheme": "caip19",
       "value": "erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
       "ok": false
+    },
+    {
+      "scheme": "ulan",
+      "value": "500０12368",
+      "ok": false
+    },
+    {
+      "scheme": "aat",
+      "value": "http://vocab.getty.edu/aat/30002510٣",
+      "ok": false
+    },
+    {
+      "scheme": "tgn",
+      "value": "१007567",
+      "ok": false
+    },
+    {
+      "scheme": "wikidata",
+      "value": "Q٤٢",
+      "ok": false
+    },
+    {
+      "scheme": "wikidata",
+      "value": "https://www.wikidata.org/wiki/Q４２",
+      "ok": false
+    }
+  ],
+  "values": [
+    {
+      "def": "vocab_term",
+      "value": "http://vocab.getty.edu/aat/300033618",
+      "expect": []
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://vocab.getty.edu/aat/300033618",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://vocab.getty.edu/page/aat/paintings",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "http://vocab.getty.edu/page/aat/300033618",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "http://VOCAB.getty.edu/aat/300033618",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "http://vocab.getty.edu:80/aat/300033618",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "http://vocab.getty.edu/AAT/300033618",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "http://vocab.getty.edu/aat/30003361٨",
+      "expect": [
+        "VOCAB_URI",
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "https:///classification",
+      "expect": [
+        "VOCAB_URI"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://example.org:99999/terms/x",
+      "expect": [
+        "VOCAB_URI"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://example.org/terms/{x}",
+      "expect": [
+        "VOCAB_URI"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://example.org/terms/100%",
+      "expect": [
+        "VOCAB_URI"
+      ]
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://example.org/terms/generative",
+      "expect": []
+    },
+    {
+      "def": "vocab_term",
+      "value": "http://www.wikidata.org/entity/Q483501",
+      "expect": []
+    },
+    {
+      "def": "vocab_term",
+      "value": "https://www.wikidata.org/wiki/Property:P31",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "uri_ref",
+      "value": "http://vocab.getty.edu/ulan/500012368",
+      "expect": []
+    },
+    {
+      "def": "uri_ref",
+      "value": "https://vocab.getty.edu/page/ulan/500012368",
+      "expect": []
+    },
+    {
+      "def": "uri_ref",
+      "value": "http://vocab.getty.edu/ulan/12",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "uri_ref",
+      "value": "https://vocab.getty.edu/page/aat/paintings",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "uri_ref",
+      "value": "http://vocab.getty.edu/cona/700000001",
+      "expect": []
+    },
+    {
+      "def": "uri_ref",
+      "value": "https://www.wikidata.org/wiki/Q0042",
+      "expect": [
+        "VOCAB_ID_SHAPE"
+      ]
+    },
+    {
+      "def": "uri_ref",
+      "value": "https:///classification",
+      "expect": [
+        "VOCAB_URI"
+      ]
+    },
+    {
+      "def": "uri_ref",
+      "value": "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+      "expect": []
+    },
+    {
+      "def": "uri_ref",
+      "value": "doi:10.1000/182",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "2021-21",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "1985-XX-XX",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "../1999",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "1984/..",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "2024-02-29",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "19XX-02-29",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "2021-01-01T23:59:59Z",
+      "expect": []
+    },
+    {
+      "def": "edtf",
+      "value": "..",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "../..",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "2021-12-01T24:00:00Z",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "2021-01-01T29:59:69Z",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "2021-02-31",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "2023-02-29",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "2021-04-31/2021-05-01",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "lang_tag",
+      "value": "en",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-US",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "zh-Hant-TW",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "de-1996",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-a-bc",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-x-private",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-a",
+      "expect": [
+        "VOCAB_LANG"
+      ]
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-x",
+      "expect": [
+        "VOCAB_LANG"
+      ]
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-us-us",
+      "expect": [
+        "VOCAB_LANG"
+      ]
     }
   ],
   "policies": [
@@ -826,6 +1141,122 @@
         [
           "VOCAB_ID_SHAPE"
         ]
+      ]
+    },
+    {
+      "name": "reference positions from the schema (V1.2)",
+      "policy": {
+        "policy": "PRV_VOCABULARY_POLICY_V1"
+      },
+      "payloads": [
+        {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_DECISION",
+          "kind": "accession",
+          "subject": {
+            "ns": "example",
+            "local_id": "D1"
+          },
+          "about": [
+            {
+              "role": "primary",
+              "ref": "https://www.wikidata.org/wiki/Q0042"
+            }
+          ],
+          "body": {
+            "outcome": "accessioned"
+          }
+        },
+        {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_OBSERVATION",
+          "kind": "api_status",
+          "subject": {
+            "ns": "example",
+            "local_id": "O1"
+          },
+          "body": {
+            "method": "http_get",
+            "result": {
+              "source": "http://vocab.getty.edu/ulan/12",
+              "where": "https:///nowhere"
+            }
+          }
+        },
+        {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_ENTITY",
+          "kind": "agent",
+          "subject": {
+            "ns": "example",
+            "local_id": "A1"
+          },
+          "visibility": "sealed",
+          "about": [
+            {
+              "role": "primary",
+              "ref": "https://www.wikidata.org/wiki/Q0042"
+            }
+          ],
+          "sealed": {
+            "digest": "sha256:0x0000000000000000000000000000000000000000000000000000000000000000",
+            "schema": "PRV_ENTITY_V1.2",
+            "reason": "privacy",
+            "public": [
+              "about"
+            ]
+          }
+        },
+        {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_EVENT",
+          "kind": "creation",
+          "subject": {
+            "ns": "example",
+            "local_id": "E1"
+          },
+          "body": {
+            "when": "..",
+            "where": "https:///place",
+            "summary": {
+              "en-a": "A summary"
+            }
+          }
+        },
+        {
+          "profile": "PRV_PROFILE_V1.2",
+          "record_type": "PRV_ENTITY",
+          "kind": "work",
+          "subject": {
+            "ns": "example",
+            "local_id": "W1"
+          },
+          "ext": {
+            "example.org": {
+              "agent": "http://vocab.getty.edu/ulan/12"
+            }
+          },
+          "body": {
+            "label": {
+              "en": "Extension members are not read"
+            }
+          }
+        }
+      ],
+      "expect": [
+        [
+          "VOCAB_ID_SHAPE"
+        ],
+        [],
+        [
+          "VOCAB_ID_SHAPE"
+        ],
+        [
+          "VOCAB_DATE",
+          "VOCAB_URI",
+          "VOCAB_LANG"
+        ],
+        []
       ]
     }
   ],

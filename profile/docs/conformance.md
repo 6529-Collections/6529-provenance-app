@@ -86,9 +86,11 @@ The work one record file can cause is bounded, so the checker can serve untruste
 | One content file, read only with `--evidence-dir` and only from inside it | 64 MiB | `CONTENT_PATH` |
 | All content files of one record, its disclosed payload's included | 256 MiB | `CONTENT_PATH` |
 
-The report is bounded too. It holds at most 200 entries of each kind and 64 KiB of text for one
-record, each message cut to 1,000 characters. The first error of each code is always kept, so the
-verdict and the codes survive the cut, and the report says how many entries it left out. A path in
+The report is bounded too. It holds at most 200 entries of each kind and 64 KiB of message text
+for one record, counted in UTF-8 bytes, each message cut to 1,000 bytes. The first error of each
+code is always kept, so the verdict and the codes survive the cut, and the report says how many
+entries it left out. Vocabulary findings share these limits, and the count by code at the end of a
+run counts every finding ([vocabularies.md](vocabularies.md#turn-the-checks-on)). A path in
 a message keeps at most 240 characters, and a member name or a value it quotes at most 64. The
 schema check stops after 200 errors.
 
@@ -164,7 +166,9 @@ failure:
    passes. A check that raises fails each file with `CHECKER`. A record whose envelope supplies
    `publisher` and `owner` still lists the chain facts. With the per-record content limit lowered
    to a few bytes, two content files fail once their sum passes it, and a sealed record's
-   disclosed payload counts against the same limit as its stub.
+   disclosed payload counts against the same limit as its stub. A payload with 20,000 malformed
+   language tags of three-byte characters lists fewer than 200 vocabulary findings, within 64 KiB
+   of UTF-8, in both vocabulary modes, and the count at the end gives all 20,000.
 7. **Family pages.** Each page under `docs/families/` lists every kind its schema allows.
 8. **Record vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
    concludes for every example. A valid one has its subject ID, and the Keccak-256, SHA-256,
@@ -174,8 +178,9 @@ failure:
    `python profile/tools/check.py --write-vectors` rewrites it after a deliberate change.
 9. **Vocabulary vectors and policies.** Each form in
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
-   and each policy there gives the findings it lists. The policies it marks as bad are refused, and
-   the example policies under `vocabularies/` load ([vocabularies.md](vocabularies.md)).
+   each URI, term, date and language tag there gives the findings it lists, and so does each
+   policy. The policies it marks as bad are refused, and the example policies under
+   `vocabularies/` load ([vocabularies.md](vocabularies.md)).
 10. **JSON-LD contexts.** The four files under `context/` are JSON-LD 1.1 syntax, and each has a
     term for every field of its version's schemas. The `-r2` contexts map a set's `members` one
     triple each, and the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).

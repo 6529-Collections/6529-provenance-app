@@ -20,8 +20,8 @@ optional exports write a registry as Linked Art, LIDO, PREMIS or IIIF.
 | [PREMIS](#premis) | An optional PREMIS 3 export, `toPremis`, from `@6529-collections/provenance-core/premis` ([premis.md](../../docs/standards/premis.md)) |
 | [IIIF](#iiif) | Optional Presentation 3.0 manifests and collections, `buildIiif`, from `@6529-collections/provenance-core/iiif` ([iiif.md](../../docs/standards/iiif.md)) |
 | JSON-LD | Optional contexts for V1.1 and V1.2 payloads, which read a payload as linked data without changing its bytes ([json-ld.md](json-ld.md)) |
-| [EDTF](#edtf) | The schemas check the form of every EDTF date, and V1.2 adds seasons |
-| BCP 47 | The schemas check the form of every language tag |
+| [EDTF](#edtf) | The schemas check every EDTF date against the profile's subset of EDTF, and V1.2 adds seasons ([core.md](core.md#the-edtf-forms-v12-accepts)) |
+| BCP 47 | The schemas check every language tag against the profile's subset of BCP 47 ([core.md](core.md#language-tags)) |
 | [Dublin Core](#dublin-core) | The JSON-LD context maps a document's title, language and format to Dublin Core terms ([json-ld.md](json-ld.md)) |
 
 ## Identifiers, dates and languages
@@ -189,7 +189,9 @@ A record can carry an artist's ULAN ID or a place's TGN ID in `body.identifiers`
 a reference, such as a `created_by` agent or an event's `where`. That helps readers find everything
 else filed under the same name. Under V1.2, an entity's `classified_as`, `materials` and
 `techniques` and an agent role's `role_classified_as` hold AAT terms as URIs, and the schema refuses
-an AAT URI that is not `http://vocab.getty.edu/aat/` and a number. The optional
+a term under `http://vocab.getty.edu/aat/` or `https://vocab.getty.edu/aat/` that is not
+`http://vocab.getty.edu/aat/` and a number. Other AAT addresses, such as Getty's `/page/` form,
+pass the schema, and the vocabulary checks report them ([core.md](core.md#vocabulary-terms)). The optional
 [vocabulary checks](vocabularies.md), `check.py --vocabulary POLICY`, measure a set of records
 against the institution's own policy: which entities must name an authority record, which works
 must name their token, and which roles and licences it uses.

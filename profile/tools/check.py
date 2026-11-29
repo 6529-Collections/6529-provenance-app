@@ -28,7 +28,7 @@ The self-test checks, in order:
 4. Each family page lists every kind its schema allows.
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
-   after them are still checked.
+   after them are still checked; a report, vocabulary findings included, stays within its limits.
 7. The record, vocabulary and JSON-LD context checks against their vectors and files.
 8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1.
 9. Every example under examples/valid passes, and every example under examples/invalid fails
@@ -82,12 +82,23 @@ UINT64_MAX = (1 << 64) - 1
 # (docs/core.md, Nesting).
 MAX_DEPTH = 64
 # What one record's report can hold: at most MAX_DIAGNOSTICS entries of each kind and
-# MAX_DIAGNOSTIC_BYTES of text in all, each message cut to MAX_MESSAGE characters. The first error
-# of each code is always kept, so the verdict and the codes survive the cut; the report says how
-# many entries it left out.
+# MAX_DIAGNOSTIC_BYTES of message text in all, counted in UTF-8 bytes, each message cut to
+# MAX_MESSAGE bytes. The first error of each code is always kept, so the verdict and the codes
+# survive the cut; the report says how many entries it left out.
 MAX_DIAGNOSTICS = 200
 MAX_DIAGNOSTIC_BYTES = 64 << 10
 MAX_MESSAGE = 1000
+
+
+def cut(msg: str, limit: int = MAX_MESSAGE) -> str:
+    """msg in at most `limit` bytes of UTF-8, cut on a character boundary and marked with an
+    ellipsis when cut. A message is first cut to `limit` characters, so a long one is never
+    encoded whole."""
+    head = msg[:limit]
+    b = head.encode("utf-8")
+    if len(b) <= limit and len(head) == len(msg):
+        return msg
+    return b[:limit - 3].decode("utf-8", "ignore") + "…"
 
 
 def _no_duplicates(pairs):
@@ -162,15 +173,16 @@ class Result:
         key = (kind, entry)
         if key in self._seen:
             return
-        if not always and (len(entries) >= MAX_DIAGNOSTICS or self._bytes + len(text) > MAX_DIAGNOSTIC_BYTES):
+        size = len(text.encode("utf-8"))
+        if not always and (len(entries) >= MAX_DIAGNOSTICS or self._bytes + size > MAX_DIAGNOSTIC_BYTES):
             self.omitted += 1
             return
         self._seen.add(key)
-        self._bytes += len(text)
+        self._bytes += size
         entries.append(entry)
 
     def error(self, code: str, msg: str):
-        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        msg = cut(msg)
         first = code not in self._codes
         self._codes.add(code)
         self._keep("error", self.errors, (code, msg), msg, always=first)
@@ -185,7 +197,7 @@ class Result:
         self._keep("chain", self.chain, fact, fact)
 
     def skip(self, code: str, msg: str):
-        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        msg = cut(msg)
         first = ("skip", code) not in self._codes
         self._codes.add(("skip", code))
         self._keep("skip", self.not_checked, (code, msg), msg, always=first)
@@ -193,9 +205,13 @@ class Result:
     def note(self, msg: str):
         self._keep("note", self.notes, msg, msg)
 
-    def vocab(self, code: str, msg: str):
-        """A vocabulary finding (docs/vocabularies.md). It never changes the verdict."""
-        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+    def vocab(self, code: str, msg):
+        """A vocabulary finding (docs/vocabularies.md). It never changes the verdict. msg may be a
+        function that builds the message, called only when the report has room for it."""
+        if len(self.vocabulary) >= MAX_DIAGNOSTICS or self._bytes >= MAX_DIAGNOSTIC_BYTES:
+            self.omitted += 1
+            return
+        msg = cut(msg() if callable(msg) else msg)
         self._keep("vocab", self.vocabulary, (code, msg), msg)
 
 
@@ -265,11 +281,12 @@ def _ref_form_fits(name: str, v) -> bool:
     return isinstance(v, dict) and "registry" not in v
 
 
-def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
-    """Every (def name, path, value) in value at a place the schema types as one of SEMANTIC.
+def semantic_nodes(schema: dict, value, names=SEMANTIC) -> list[tuple[str, str, object]]:
+    """Every (def name, path, value) in value at a place the schema types as one of `names`.
     The walk follows properties, items, $ref, allOf, the branches of oneOf and anyOf the value
-    fits, and then where if holds. It does not need a valid payload: it follows the schema only
-    where the value has the shape the schema names, and the schema reports the rest."""
+    fits, and then where if holds. A member name the schema types through propertyNames is a
+    value too, at its member's path. The walk does not need a valid payload: it follows the
+    schema only where the value has the shape the schema names, and the schema reports the rest."""
     v_ = Validator(schema)
     out: list[tuple[str, str, object]] = []
 
@@ -278,7 +295,7 @@ def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
             return
         name = _ref_name(s)
         if name is not None:
-            if name in SEMANTIC:
+            if name in names:
                 out.append((name, path, v))
             visit(v_._resolve(s["$ref"]), v, path, depth + 1)
         for sub in s.get("allOf", []):
@@ -293,6 +310,9 @@ def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
             visit(s["then"], v, path, depth + 1)
         if isinstance(v, dict):
             props = s.get("properties", {})
+            if isinstance(s.get("propertyNames"), dict):
+                for k in v:
+                    visit(s["propertyNames"], k, child_path(path, k), depth + 1)
             for k, x in v.items():
                 if k in props:
                     visit(props[k], x, child_path(path, k), depth + 1)
@@ -899,9 +919,13 @@ def check_vocabulary_vectors() -> list[str]:
     for c in vec["shapes"]:
         if vocab.shape_ok(c["scheme"], c["value"]) != c["ok"]:
             out.append(f"vocabulary shape {c['scheme']} {c['value']!r}: expected {'ok' if c['ok'] else 'refused'}")
+    for c in vec["values"]:
+        got = [code for code, _ in vocab.value_findings(c["def"], c["value"])]
+        if got != c["expect"]:
+            out.append(f"vocabulary value {c['def']} {c['value']!r}: findings {got}, expected {c['expect']}")
     for case in vec["policies"]:
         policy = vocab.load_policy(case["policy"])
-        results, missing = vocab.check_payloads(case["payloads"], policy)
+        results, missing = vocab.check_payloads(case["payloads"], policy, vocabulary_nodes)
         got = [[c for c, _ in r] for r in results]
         if got != case["expect"]:
             out.append(f"vocabulary policy {case['name']!r}: findings {got}, expected {case['expect']}")
@@ -1059,7 +1083,51 @@ def check_hostile_files() -> list[str]:
             out.append("untrusted input: a check that raises did not fail each file with CHECKER")
         out += check_evidence_budget(d)
         out += check_bounded_report(d)
+        out += check_bounded_vocabulary(d)
         out += check_unsafe_paths(d)
+    return out
+
+
+def check_bounded_vocabulary(d: pathlib.Path) -> list[str]:
+    """A payload with 20,000 malformed language tags, each three bytes a character, gives 20,000
+    vocabulary findings. Both vocabulary modes count all of them in the summary, list only what the
+    per-record limits allow, measured in UTF-8 bytes, and say how many they left out. An accession
+    decision in one file still finds the entity it names in another."""
+    import contextlib
+    import io
+
+    out = []
+    n = 20_000
+    payload = {"profile": "PRV_PROFILE_V1.2", "record_type": "PRV_ENTITY", "kind": "agent",
+               "subject": {"ns": "example", "local_id": "A1"},
+               "body": {"label": {"€" * 70 + f"{i:05d}": "x" for i in range(n)}}}
+    bare = d / "many-tags.json"
+    bare.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    record = d / "many-tags-record.json"
+    record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
+                                               "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
+                                  "payload": payload}, ensure_ascii=False), encoding="utf-8")
+    decision = {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"local_id": "ACC-1"},
+                "about": [{"role": "primary", "ref": {"record_type": "PRV_ENTITY", "local_id": "A1"}}],
+                "body": {"outcome": "accessioned"}}
+    (d / "zz-decision.json").write_text(json.dumps(decision), encoding="utf-8")
+    policy = vocab.load_policy({"policy": vocab.POLICY_LITERAL, "accession_number": {}})
+    for mode, run in (("--vocabulary-only", lambda: vocabulary_only([bare, d / "zz-decision.json"], policy)),
+                      ("--vocabulary", lambda: validate([record, d / "zz-decision.json"], None, policy=policy))):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            run()
+        text = buf.getvalue()
+        listed = [line for line in text.splitlines() if line.startswith("     vocabulary VOCAB_LANG: ")]
+        size = sum(len(line.split(": ", 1)[1].encode("utf-8")) for line in listed)
+        if not listed or size > MAX_DIAGNOSTIC_BYTES or len(listed) >= MAX_DIAGNOSTICS:
+            out.append(f"bounded vocabulary report ({mode}): {len(listed)} findings listed in {size} bytes; "
+                       f"the byte limit is {MAX_DIAGNOSTIC_BYTES}")
+        if "more findings not shown" not in text and "more entries not shown" not in text:
+            out.append(f"bounded vocabulary report ({mode}): no count of the findings left out")
+        if f"VOCAB_LANG {n} in 1 files" not in text or "VOCAB_ACCESSION 1 in 1 files" not in text:
+            out.append(f"bounded vocabulary report ({mode}): the summary does not count every finding: "
+                       f"{text.splitlines()[-1][:200]}")
     return out
 
 
@@ -1434,29 +1502,68 @@ def _payload_of(ex):
     return ex if isinstance(ex, dict) and "record_type" in ex else None
 
 
-def _vocabulary_context(paths: list[pathlib.Path], policy: dict) -> set:
-    """The accessioned entities named across all the files, for the accession check. A file that
-    cannot be read adds nothing here; the main pass reports it."""
+PROFILE_VERSIONS = {f"PRV_PROFILE_V{v}": v for v in ("1.0", "1.1", "1.2")}
+_SCHEMA_DOCS: dict = {}
+
+
+def vocabulary_nodes(p) -> list[tuple[str, str, object]]:
+    """The places a payload's schema types as one of vocab.NODE_DEFS. The payload names its schema
+    by `profile` and `record_type`; one with no known profile is read with its record type's
+    current schema. A record type the profile does not define gives none."""
+    if not isinstance(p, dict) or not isinstance(p.get("record_type"), str):
+        return []
+    version = PROFILE_VERSIONS.get(p.get("profile")) if isinstance(p.get("profile"), str) else None
+    lit = f"{p['record_type']}_V{version or build.CURRENT}"
+    if lit not in SCHEMAS:
+        return []
+    if lit not in _SCHEMA_DOCS:
+        _SCHEMA_DOCS[lit] = load(ROOT / SCHEMAS[lit]["file"])
+    return semantic_nodes(_SCHEMA_DOCS[lit], p, set(vocab.NODE_DEFS))
+
+
+def accession_pass(paths: list[pathlib.Path], policy: dict) -> tuple[set, set, str | None]:
+    """The accessioned entities named across all the files, and those none of them holds, read in
+    a first pass that keeps subject keys only. A file that cannot be read adds nothing here; the
+    second pass reports it. The third value is a note when the pass stopped."""
     if policy.get("accession_number") is None:
-        return set()
-    payloads = []
+        return set(), set(), None
+    index = vocab.AccessionIndex()
     for f in paths:
         try:
-            payloads.append(_payload_of(read_record(f)))
+            index.add(_payload_of(read_record(f)))
         except (OSError, ValueError, OverflowError, RecursionError):
             continue
+        except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+            return set(), set(), f"the accession check stopped ({type(e).__name__}); it is not reported"
+    named, missing = index.resolve()
+    return named, missing, None
+
+
+def vocabulary_findings(payload, policy: dict, named: set, r: Result) -> dict:
+    """Run the vocabulary checks on one payload, keeping what r has room for. Returns the count of
+    each code, every finding counted, kept or not."""
+    counts: dict = {}
     try:
-        named, _ = vocab.accessioned([x for x in payloads if x is not None])
-    except Exception:  # noqa: BLE001 - an optional check never stops the run
-        return set()
-    return named
+        for code, msg in vocab.iter_findings(payload, policy, named, vocabulary_nodes(payload)):
+            counts[code] = counts.get(code, 0) + 1
+            r.vocab(code, msg)
+    except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+        r.note(f"the vocabulary checks stopped on this file ({type(e).__name__}); later findings are not reported")
+    return counts
 
 
 def _vocabulary_summary(counts: dict, records: dict, n: int) -> str:
+    """The run's totals: every finding counted, whether or not a file's report had room to list it."""
     if not counts:
         return f"vocabulary: no findings in {n} files"
     parts = ", ".join(f"{c} {counts[c]} in {records[c]} files" for c in sorted(counts))
     return f"vocabulary: {sum(counts.values())} findings: {parts}"
+
+
+def _tally(found: dict, counts: dict, records: dict) -> None:
+    for c, n in found.items():
+        counts[c] = counts.get(c, 0) + n
+        records[c] = records.get(c, 0) + 1
 
 
 def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=None,
@@ -1467,7 +1574,9 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
     vocabulary policy, each report also lists the vocabulary findings, which never change it."""
     check = check or check_record
     failed = 0
-    named = _vocabulary_context(paths, policy) if policy else set()
+    named, _, stopped = accession_pass(paths, policy) if policy else (set(), set(), None)
+    if stopped:
+        print(f"note: {stopped}")
     counts: dict = {}
     records: dict = {}
     for f in paths:
@@ -1496,16 +1605,7 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
         if isinstance(ex, dict) and "expect" in ex:
             r.note("the file's expect field was ignored; it applies only to the repository's own examples")
         if policy:
-            try:
-                found = vocab.check_payload(_payload_of(ex), policy, named)
-            except Exception as e:  # noqa: BLE001 - an optional check never stops the run
-                found = []
-                r.note(f"the vocabulary checks stopped on this file ({type(e).__name__}); none reported")
-            for c, m in found:
-                r.vocab(c, m)
-                counts[c] = counts.get(c, 0) + 1
-            for c in {c for c, _ in found}:
-                records[c] = records.get(c, 0) + 1
+            _tally(vocabulary_findings(_payload_of(ex), policy, named, r), counts, records)
         if r.errors:
             failed += 1
         print("\n".join(report(f, r)))
@@ -1516,43 +1616,40 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
 
 def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
     """The vocabulary checks alone, on record files or bare payloads. Each file with findings is
-    listed with them, and a summary counts each code. The exit code is 0 unless a file cannot be
-    read; findings never fail a file."""
-    payloads, unread = [], 0
-    for f in paths:
-        try:
-            payloads.append(_payload_of(read_record(f)))
-        except (OSError, ValueError, OverflowError, RecursionError) as e:
-            unread += 1
-            payloads.append(None)
-            print(f"SKIP {display(f)}: {str(e)[:200]}")
-    try:
-        named, missing = vocab.accessioned([x for x in payloads if x is not None]) \
-            if policy.get("accession_number") is not None else (set(), set())
-    except Exception as e:  # noqa: BLE001 - an optional check never stops the run
-        named, missing = set(), set()
-        print(f"note: the accession check stopped ({type(e).__name__}); it is not reported")
+    listed with them, within the report limits of one record, and a summary counts every finding
+    by code. The files are read twice: once for the keys the accession check needs, then one at a
+    time for the checks, so no more than one payload is held at once. The exit code is 0 unless a
+    file cannot be read; findings never fail a file."""
+    named, missing, stopped = accession_pass(paths, policy)
+    if stopped:
+        print(f"note: {stopped}")
     counts: dict = {}
     records: dict = {}
-    for f, x in zip(paths, payloads):
+    unread = 0
+    for f in paths:
         try:
-            found = vocab.check_payload(x, policy, named)
-        except Exception as e:  # noqa: BLE001 - one file's fault never stops the others
-            print(f"{display(f)}\n     note: the vocabulary checks stopped on this file ({type(e).__name__})")
+            x = _payload_of(read_record(f))
+        except (OSError, ValueError, OverflowError, RecursionError) as e:
+            unread += 1
+            print(f"SKIP {display(f)}: {cut(str(e), 200)}")
             continue
-        if not found:
+        r = Result()
+        _tally(vocabulary_findings(x, policy, named, r), counts, records)
+        if not (r.vocabulary or r.notes or r.omitted):
             continue
         print(display(f))
-        for c, m in found[:MAX_DIAGNOSTICS]:
-            print(f"     vocabulary {c}: {m[:MAX_MESSAGE]}")
-        if len(found) > MAX_DIAGNOSTICS:
-            print(f"     {len(found) - MAX_DIAGNOSTICS} more findings not shown (limit {MAX_DIAGNOSTICS} per file)")
-        for c, _ in found:
-            counts[c] = counts.get(c, 0) + 1
-        for c in {c for c, _ in found}:
-            records[c] = records.get(c, 0) + 1
-    for k in sorted(missing):
+        for c, m in r.vocabulary:
+            print(f"     vocabulary {c}: {m}")
+        for m in r.notes:
+            print(f"     note: {m}")
+        if r.omitted:
+            print(f"     {r.omitted} more findings not shown (limits: {MAX_DIAGNOSTICS} per file, "
+                  f"{MAX_DIAGNOSTIC_BYTES} bytes per file)")
+    shown = sorted(missing)[:MAX_DIAGNOSTICS]
+    for k in shown:
         print(f"note: an accession decision names {k[0]} {k[1]}, which is not among the files")
+    if len(missing) > len(shown):
+        print(f"note: {len(missing) - len(shown)} more names not among the files are not shown")
     print(_vocabulary_summary(counts, records, len(paths)))
     return 1 if unread else 0
 
