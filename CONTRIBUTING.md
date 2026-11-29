@@ -1,7 +1,7 @@
 # Contributing
 
-This repository holds `@6529-collections/provenance-core`, the TypeScript package that
-`ProvenanceRegistry` front ends use for reads, verification, governance SafeTxs and publishing
+This repository holds `@6529-collections/provenance-core`, the TypeScript package a
+`ProvenanceRegistry` front end can use for reads, verification, governance SafeTxs and publishing
 transactions, and the draft provenance profile in `profile/`. Changes to the contract, its
 specification or its tests go to [6529-provenance](https://github.com/6529-Collections/6529-provenance).
 
@@ -32,12 +32,21 @@ git commit -s -m "verify: name the JSON Pointer that matched"
 
 Git adds a `Signed-off-by:` line with the `user.name` and `user.email` you configured. Check them
 first with `git config --get user.name` and `git config --get user.email`. Never sign off for
-another person. To add a missing sign-off to the commits on your branch, run
-`git rebase --signoff main` and force-push your branch.
+another person.
 
-GitHub's [DCO app](https://github.com/apps/dco) checks every pull request and reports the
-`DCO` check. It fails a pull request with a commit that lacks a sign-off from its author. The
-sign-off goes in the trailers at the end of the message, where `git commit -s` puts it.
+The project's rule is that every commit carries a `Signed-off-by:` trailer with its author's name
+and email, at the end of the message, where `git commit -s` puts it. A patch you apply for someone
+else keeps their sign-off, and yours goes below it.
+
+GitHub's [DCO app](https://github.com/apps/dco) reports the required `DCO` check on every pull
+request, and checks less than the rule. Its
+[published source](https://github.com/dcoapp/app/blob/1f76e915889f250f194c72e896957aaf4ab066f7/lib/dco.js)
+skips merge commits and commits by GitHub bot accounts. It accepts a sign-off that matches the
+commit's committer as well as its author, and finds a `Signed-off-by:` line anywhere in the
+message. A commit that passes the app and breaks the rule still gets fixed.
+
+To add a missing sign-off to the commits on your branch, run `git rebase --signoff main` and
+force-push your branch.
 
 ## How a change is merged
 
@@ -48,15 +57,18 @@ sign-off goes in the trailers at the end of the message, where `git commit -s` p
   skip them. They
   sit in their own rule set on `main`, "main: required checks, no bypass", which has no bypass
   for anyone, administrators included.
-- A pull request also needs every review conversation resolved and one approval from a member of
-  the `6529provenance-maintainers` team. A push after the approval needs a new one. These rules,
-  and the rule that only maintainers update `main`, are in a second rule set, "main: maintainer
-  review and merge".
-- Only maintainers merge, with a squash merge.
+- A second rule set, "main: maintainer review and merge", asks for one approval from a member of
+  the `6529provenance-maintainers` team, every review conversation resolved, and a new approval
+  after a later push. It lets only maintainers update `main`, with a squash merge.
+- The maintainers team can bypass the second rule set when it merges a pull request. The bypass
+  covers the whole rule set: the approval, the resolved conversations, the new approval after a
+  push and the limit on who updates `main`. Only the team can update `main`, so every merge goes
+  through the bypass and shows as one in the rule history, reviewed or not. The required checks
+  still apply to every merge.
 - GitHub does not let the author of a pull request approve it, and the team has one active
-  reviewer today. While that holds, the second rule set lets the maintainers team skip the
-  approval, and only the approval: the required checks still decide. Each such merge shows as a
-  bypass in the rule history. Pull requests from anyone else need a maintainer's approval.
+  reviewer today, so maintainers merge their own pull requests through the bypass. Every update of
+  `main` in the rule history up to 29 November 2026 used it. A maintainer reviews a pull request
+  from anyone else before merging it.
 
 ## Tests come with the code
 

@@ -308,6 +308,45 @@ class StructureTest(unittest.TestCase):
         self.assertIn("negative-close", self._rules(fenced))
         listed = negative.replace("upgraded.\n\n## B", "upgraded.\n\n- It stores hashes.\n\n## B")
         self.assertNotIn("negative-close", self._rules(listed))
+        # "lacks" negates like "has no".
+        lacks = negative.replace("It has no payable function", "It lacks a payable function")
+        self.assertIn("negative-close", self._rules(lacks))
+
+    # The DCO paragraph of the contract repository's CONTRIBUTING.md at release v1.0.0-beta.1, as
+    # written. It ends on the step that fixes a missing sign-off.
+    OLD_DCO_PARAGRAPH = (
+        "The DCO check is the CI job named `DCO`, which runs\n"
+        "[`tools/check_dco.py`](tools/check_dco.py); it replaced the DCO GitHub app, which never reported a\n"
+        "status here. It fails a pull request with any commit, other than a merge, whose `Signed-off-by:`\n"
+        "line does not carry the email of its author or committer. Commits by GitHub bot accounts, such as\n"
+        "Dependabot, are listed but not counted, because a bot cannot certify the DCO; a maintainer reviews\n"
+        "them. To fix earlier commits on your branch, run `git rebase --signoff main` and force-push your\n"
+        "branch.\n"
+    )
+
+    def test_negative_close_ending_on_a_step(self):
+        page = ("# T\n\nThe registry stores a hash.\n\n## Sign your work\n\n" + self.OLD_DCO_PARAGRAPH
+                + "\n## How a change is merged\n\nText.\n")
+        self.assertNotIn("negative-close", self._rules(page))
+        # Without the step, the same paragraph closes the section on three negations.
+        cut = page.replace(" To fix earlier commits on your branch, run `git rebase --signoff main` and force-push your\nbranch.", "")
+        self.assertNotEqual(cut, page)
+        self.assertIn("negative-close", self._rules(cut))
+        # A step that is itself a negation does not end the check.
+        never = page.replace("To fix earlier commits on your branch, run", "Never skip the check; run")
+        self.assertIn("negative-close", self._rules(never))
+        self.assertTrue(check_writing.instruction("If a commit lacks a sign-off, run `git rebase --signoff main`."))
+        self.assertFalse(check_writing.instruction("When the owner deletes a version, the registry keeps its hash."))
+
+    def test_reworded_caveat_and_disclaimers(self):
+        caveat = ("The registry stores hashes. The content lacks that guarantee: it stays fetchable while someone "
+                  "pins it. The institution is unable to take down content on Arweave.")
+        self.assertIn("opening-caveat", self._rules(self._page(caveat, ["A"])))
+        page = self._page("The registry stores a hash.", ["A"])
+        pile = "Status: no independent audit yet, and not yet on Ethereum mainnet. Do not use it in production.\n"
+        self.assertIn("disclaimer-pile", self._rules(page + pile))
+        two = "It has had no independent audit, and it runs only on a test network.\n"
+        self.assertNotIn("disclaimer-pile", self._rules(page + two))
 
     def test_irregular_past_tense_is_a_verb(self):
         for opening in ("NFTs made digital art permanent.", "The registry kept every version."):
