@@ -18,9 +18,10 @@ pnpm build
 node examples/export-lido.mjs museum-lido.xml
 ```
 
-On 28 November 2026, at Sepolia block 12,232,891, it read release 1 of the Museum registry
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`. All 589 versions matched their digest, canonical form
-and CID, and it wrote 29 LIDO records, one per work, in 163,938 bytes:
+On 29 November 2026, at Sepolia block 12,237,618, it read release 2 of the Museum registry
+`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`RELEASE=2 FROM_BLOCK=12234267`). All 589 versions
+matched their digest, canonical form and CID, and it wrote 29 LIDO records, one per work, in
+179,599 bytes:
 
 | The records that carry                          | Count |
 | ----------------------------------------------- | ----: |
@@ -28,6 +29,7 @@ and CID, and it wrote 29 LIDO records, one per work, in 163,938 bytes:
 | A production date                               |     6 |
 | A CAIP-19 token in `objectPublishedID`          |    13 |
 | A `repositoryWrap` with an accession number     |    13 |
+| A current repository, from a `held_by` relation |     0 |
 | An acquisition event from an accession decision |     8 |
 | A rights statement                              |     8 |
 | An image, in `resourceWrap`                     |    16 |
@@ -49,12 +51,18 @@ const { xml, subjects } = toLido(records, {
 
 Each item of `records` holds a version's `subjectId`, `version` and parsed `payload`, and the chain
 facts the export uses when they are present: `cid`, `publishedAt`, `publisher` and `contentHash`.
-`subjects` lists the subject IDs exported, in document order.
+`subjects` lists the subject IDs exported, in document order. `omitted` lists each subject whose
+newest version maps to nothing, with the reason, and `unresolvedPins` each pinned reference the
+records do not hold ([Which records it reads](#which-records-it-reads)).
 
 ## Which records it reads
 
 The entities of the `kinds` given, `work` by default, become LIDO records, in the order the records
-were given. A deleted version is skipped, and each subject reads as its newest live version. For each
+were given. Each subject reads as its newest version that is not deleted. Only a public, active
+version that the institution does not dispute is mapped: a sealed stub has no public body, and a
+withdrawn, superseded or disputed record is no longer the institution's statement. `omitted` lists
+each subject left out this way. A reference pinned to a version, `{registry, subject, version,
+digest}`, reads that version only, and only when its `contentHash` digest equals the pin's. For each
 work, the export also reads:
 
 - the other entities that name the same thing: they share a CAIP-19 token or an accession number.
@@ -63,6 +71,7 @@ work, the export also reads:
 - the `created_by` relations whose source is one of them;
 - the `documents` relations whose target is one of them, for their sources' files;
 - the `accession` decisions with outcome `accessioned` about one of them;
+- the newest `held_by` relation whose source is one of them, for the current repository;
 - the `PRV_RIGHTS` records about one of them.
 
 ## Field mapping
@@ -77,12 +86,12 @@ LIDO Terminology terms are written as `lido:conceptID` URIs under
 | `category`                                                      | Human-made object (`lido00096`)                                                                                                                                                                                                                                                                                                                                                                |
 | `objectWorkType`                                                | Each Getty AAT identifier, and each `classified_as` term of a V1.2 record, as its URI; otherwise the entity's kind, such as `work`, as a term                                                                                                                                                                                                                                                  |
 | `titleSet`                                                      | `body.label`, one `appellationValue` per language                                                                                                                                                                                                                                                                                                                                              |
-| `repositorySet`                                                 | Of type Current repository (`lido00475`). `repositoryName` is the institution that decided the accession, and each `workID`, of type Accession number (`lido00189`), is an `accession_number` identifier                                                                                                                                                                                       |
+| `repositorySet`                                                 | Each `workID`, of type Accession number (`lido00189`), is an `accession_number` identifier. Only with a `held_by` relation, the record's dated custody statement, is the set of type Current repository (`lido00475`), with that relation's target as `repositoryName`. An accession decision names who decided when it took effect, not who holds the work now.                               |
 | `objectDescriptionSet`                                          | `body.description`, one value per language                                                                                                                                                                                                                                                                                                                                                     |
 | Production event (`lido00007`)                                  | `eventActor`: the agents of `body.created_by` and of the `created_by` relations, one per agent with every role it holds. `eventDate`: `body.date` as `displayDate`, and its EDTF range as `earliestDate` and `latestDate`                                                                                                                                                                      |
 | Production event, V1.2 terms                                    | `eventMaterialsTech`: a V1.2 record's `materials` and `techniques`, each a `termMaterialsTech` of type `material` or `technique` with the term's URI as its `conceptID`. A role's `role_classified_as` terms are further `roleActor` concepts of its actor. A season date, such as `2021-21`, gives its year as the earliest and latest date; winter, `24`, runs to February of the next year. |
 | Change of legal title event (`lido00001`, labelled Acquisition) | One per accession decision: `eventID` is the decision's subject ID, `eventActor` its `decided_by`, `eventDate` its `effective_at`, and `eventDescriptionSet` its `body.text`                                                                                                                                                                                                                   |
-| `rightsWorkSet`                                                 | One per rights record: `rightsType` is the licence URI and name, or the status when there is no licence; `rightsDate` is `valid`; each `rightsHolder` is one of `holders`                                                                                                                                                                                                                      |
+| `rightsWorkSet`                                                 | One per rights record: `rightsType` is the licence URI and name, or the status when there is no licence, and a second `rightsType` names the scope, such as `scope: all listed uses`; `rightsDate` is `valid`; each `rightsHolder` is one of `holders`                                                                                                                                         |
 | `recordType`                                                    | Item-level record (`lido00141`)                                                                                                                                                                                                                                                                                                                                                                |
 | `recordSource`                                                  | The first agent in the work record's `assertion.asserted_by`                                                                                                                                                                                                                                                                                                                                   |
 | `recordInfoSet`                                                 | Of type Metadata (`lido00913`): the subject ID and version, a link to the record's own CID, and the version's `publishedAt`                                                                                                                                                                                                                                                                    |
@@ -98,7 +107,7 @@ An actor's or legal body's IDs are the URIs its identifiers name (ULAN, Wikidata
 - `member_of` relations, so collections and sets do not appear.
 - Decisions other than accessions with outcome `accessioned`: gift acceptances, deaccessions,
   attributions.
-- A rights record's `terms`, `scope` and `jurisdiction`.
+- A rights record's `terms` and `jurisdiction`.
 - Relation qualifiers, such as display order or media context.
 - Evidence, assertion modes and revisions.
 - Measurements, culture, places and subjects, which the profile has no fields for. A V1.2 record's
@@ -109,10 +118,15 @@ An actor's or legal body's IDs are the URIs its identifiers name (ULAN, Wikidata
 - The element names, order and cardinality follow the LIDO v1.1 documentation published on
   20 December 2021 at [lido-schema.org](https://lido-schema.org/schema/latest/lido.html), and the
   term IDs the LIDO Terminology lists. The tests check well-formed XML, the expected output for 15
-  Museum records, and each mapping above. They do not validate against the LIDO XML Schema.
+  Museum records, and each mapping above. They do not validate against the LIDO XML Schema. On 29
+  November 2026 the release 2 export above and the tests' expected output passed the LIDO 1.1 XML
+  Schema, `lido-v1.1.xsd` from lido-schema.org with the GML and XML schemas it imports, under the
+  validator of OpenJDK 21. A portal that applies a LIDO profile, such as Europeana's, adds rules of
+  its own.
 - A work type without an AAT identifier is the profile's kind, which is not an AAT or LIDO term.
-- Role terms are the profile's tokens, such as `artist`, `creator` and
-  `accessioning_institution`, not AAT role URIs.
+- Each role is the profile's token, such as `artist`, `creator` or `accessioning_institution`, as a
+  `roleActor` term. A V1.2 role's `role_classified_as` terms, such as an AAT role URI, are further
+  `roleActor` concepts; a V1.1 role has its token only.
 - `lidoRecID` is unique within one registry. A harvester that merges registries reads
   `lido:source` with it.
 - Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the

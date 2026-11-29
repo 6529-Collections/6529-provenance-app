@@ -299,6 +299,9 @@ fails, and exits 1 when one fails. On the release 1 output above it printed:
 IIIF Presentation 3 schema: 22 of 22 resources pass
 ```
 
+The export of release 2, at Sepolia block 12,237,414 on 29 November 2026, passed the same way: 22
+of 22, with and without a `providerId`.
+
 The schema checks each resource's JSON: the properties it requires and allows, value types,
 http(s) ids, language maps and `rights` values. It does not show that a viewer displays the output
 as intended or that the image URLs resolve. It says nothing about the IIIF Image API, since the output

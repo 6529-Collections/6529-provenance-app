@@ -1,10 +1,115 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (2026-11-29)
 
-- Docs: the Sepolia Museum registry's release 2 holds version 2 of all 589 records under profile
-  V1.2. REVIEWING.md, the profile's README and docs index, the museum-standards page and the
-  registry pin's comment say so.
+Fixes from the independent follow-up review of 29 November 2026
+([docs/review-dispositions.md](docs/review-dispositions.md)). Not published to npm; the git tag
+`v0.4.2` is the release. The contract, the ABI pin, the registry pin and the registered profile
+schemas are unchanged.
+
+### Official schemas in every test run
+
+- `scripts/standards-schemas.mjs` checks IIIF output against the IIIF presentation validator's
+  Presentation 3 schema (commit `749b0da`) and Linked Art output against the Linked Art API 1.0
+  class schemas (linked-art/json-validator `43277cc`), and expands it with the official Linked Art
+  context in jsonld.js's safe mode. It pins each file by commit and SHA-256 and fetches it from
+  GitHub once. `pnpm test` runs it on the golden exports and on invented records; `--iiif DIR` and
+  `--linked-art DIR` check an export. `ajv` and `jsonld` are dev dependencies; the package's only
+  dependency is still viem.
+
+### IIIF
+
+- The `provider` Agent's `id` is the new `providerId` option, an http(s) URI. Without it the output
+  has no `provider`; the registry's CAIP-10 ID stays in `metadata`. `providerHomepage` needs
+  `providerId`. With 0.4.1 no resource of release 2 passed the schema; now 22 of 22 do, for both
+  releases ([iiif.md](docs/standards/iiif.md#validation)).
+- A Manifest's `rights` comes only from the one current licence to reproduce its entity's images,
+  scope `image_reproduction`, and a Collection never gets one. Every rights statement about an
+  entity is listed in `metadata` as "Rights statement", with its scope, status, validity and
+  jurisdiction ([rule](docs/standards/iiif.md#rights)). Only a subject's latest version counts.
+- Image sizes must be positive safe integers. The Collection walk no longer recurses, and
+  `maxCollectionDepth` (32) and `maxCollectionSteps` (1,000,000) bound it. New option `asOf`.
+
+### Linked Art
+
+- Every document passes its Linked Art API 1.0 class schema and expands with the official context:
+  522 of 522 for each Museum release, against 0 of 336 with 0.4.1
+  ([linked-art.md](docs/standards/linked-art.md#validation)). Language references carry no
+  `notation`, and a longer tag stays in the label. A record citation dates its publication on the
+  record ID's `AttributeAssignment`. A text's file and a work's files are `DigitalObject`
+  documents that `digitally_carries` or `digitally_shows` them. Rights on a class without
+  `subject_to` are a licence statement, and a `Right` keeps its scope, validity and jurisdiction in
+  a statement. An activity's things that are not objects or sets are in `influenced_by`. `part_of`
+  names one whole, and a person or group is a member of a group only.
+- A decision is mapped as the act of deciding and never as an `Acquisition`. Only a `sale` or
+  `transfer` of a `HumanMadeObject` that names a party and cites evidence states a transfer of
+  title. Activities use the `event` segment in their IDs.
+- A pinned reference resolves only when the export maps that version with that digest; versions
+  take a new `digest` field. One export maps one registry, and versions of two throw a
+  `RangeError`.
+
+### LIDO and PREMIS
+
+- The shared catalog maps only public, active, undisputed versions, accepts a sealed stub with no
+  `body`, resolves a pinned reference to that exact version when its digest matches, and both
+  exports report `omitted` and `unresolvedPins`.
+- PREMIS: a rights statement keeps its scope in `rightsGranted` and names what it is about. It links
+  only the image files of the thing itself under scope `image_reproduction`, and no record version.
+  A sealed or withdrawn version keeps its object and fixity. The new `owners` option, the
+  registry's owner history, gives each event the owner at its time as authorizer; `owner` alone
+  authorizes nothing. `release.sealedBy` names the sealer.
+- LIDO: a current repository comes only from a `held_by` relation, not from an accession decision,
+  and each rights statement names its scope.
+- On 29 November 2026 the release 2 exports passed the LIDO 1.1 and PREMIS 3.0 XML Schemas.
+
+### File index, CIDs and publishing
+
+- `verifyFileIndex` and `fetchFileIndex` check a release's file index against its `rootCid` before
+  anything reads it. A single-block CID is checked by its hash, a dag-pb root is rebuilt with raw
+  leaves and 1 MiB chunks, and other roots are `unsupported`. The index form is checked too: RFC
+  8785 bytes, no duplicate keys, fields and paths.
+- `examples/verify-release.mjs --files` prints an `index:` line and needs a verified index for `OK`.
+  `examples/read-release.mjs` returns no `fileIndex` unless the index verified, and reads the
+  registry's owner history and the release's sealer for the PREMIS export.
+- The file index format states its path rule and how an index over 1 MiB is added; the profile
+  checker applies the same rule.
+- `parseCid` and `parseCidV1` refuse base32 text that is not a CIDv1 and `Qm` text that is not a
+  CIDv0. `vectors/cid.json` adds the case, and `pnpm vectors:write` now writes its `text` section.
+- New `SentTx.observerFailed`: `sendPlan` stops when `onSubmitted` or `onSent` throws `undefined`.
+- `pnpm test:fork`, `test:live` and `vectors:write` run through `scripts/vitest-env.mjs` and work in
+  the Windows command prompt.
+
+### Profile tools
+
+- `fetch_release.py` follows a redirect only to the gateway's origin and each `--allow-origin`, and
+  stops a run at a time and byte budget (`--max-seconds`, default 3600; `--max-bytes`, default
+  1 GiB). It writes each record through a temporary file and a rename, and resumes a stopped run,
+  checking each record already written against its CID and digest.
+- The vocabulary checks follow the payload's schema to its references, terms, EDTF dates and
+  language tags, `about` and `evidence` included, and no longer read `ext` or an observation's free
+  `result`. IDs take ASCII digits only. A V1.2 term on Getty's host must be
+  `http://vocab.getty.edu/aat/` and the ID. New advisory codes `VOCAB_URI`, `VOCAB_DATE` and
+  `VOCAB_LANG`. Verdicts and the V1.2 schemas are unchanged.
+- Report limits count UTF-8 bytes. With a vocabulary policy the checker reads a release twice,
+  keeping subject keys only, and the summary counts every finding.
+- `context/prv-v1.1-r2.context.jsonld` and `prv-v1.2-r2.context.jsonld` give each set member its own
+  `la:has_member` triple and add `member_order`. The earlier two files keep their bytes.
+- `core.md` lists the EDTF forms and the language-tag subset the V1.2 schemas accept. The CENTURY
+  #31 V1.2 example names what release 2's record carries.
+
+### Docs
+
+- The Sepolia Museum registry's release 2 holds version 2 of all 589 records under profile V1.2.
+  REVIEWING.md, the profile's README and docs index, the museum-standards page and the registry
+  pin's comment say so.
+- profile/docs/museum-standards.md corrects its Linked Art, Getty, Wikidata, LIDO, Spectrum,
+  PREMIS, IIIF, identifier, EDTF and language-tag statements, and links the export validation
+  sections. The README and REVIEWING.md describe the 6529.io page as a reader and verifier of its
+  own, which does not use this package.
+- CONTRIBUTING.md separates the sign-off rule from what the DCO app checks and gives the full reach
+  of the review bypass. `tools/check_writing.py`, as in the contract repository: `negative-close`
+  passes a paragraph that ends on a step to take, and the structural rules catch a few more
+  phrasings. WRITING.md records that the check is a heuristic aid.
 
 ## 0.4.1 (2026-11-29)
 

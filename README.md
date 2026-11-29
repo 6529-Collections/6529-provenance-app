@@ -3,16 +3,16 @@
 [6529 Provenance](https://github.com/6529-Collections/6529-provenance) keeps what gives a work of
 art its meaning on Ethereum, beside the art: why a museum collected it, what its curators wrote,
 where it sits in the artist's work, and every change to that record. A museum, a
-collection or the artist publishes it. This package is its TypeScript toolkit. A wallet, a marketplace, a museum site or a script uses it to read that record
+collection or the artist publishes it. This package is its TypeScript toolkit. A wallet, a marketplace, a museum site or a script can use it to read that record
 straight from the chain and check every file against the hash its owner published, with no 6529
 server involved. The owner uses it to run its registry from a Safe and to publish releases. It
 depends only on [viem](https://viem.sh) and has no user interface.
 
-The first record is the 6529 Network Museum's catalog: 589 records on the Sepolia test network,
-which [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows after your
-browser checks each one.
+The first record is the 6529 Network Museum's catalog: 589 records on the Sepolia test network.
+[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows them with a reader
+and verifier of its own, independent of this package, after your browser checks each one.
 
-**Status:** version 0.4.0 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.4.2 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
@@ -81,11 +81,14 @@ then decides only where bytes come from.
 - Splits a release into transactions for a publisher key and hands them to a sender you inject.
   Each transaction fits the sending wallet's calldata limit and a gas limit simulated on the chain.
 - Optionally, from `@6529-collections/provenance-core/iiif`, builds IIIF Presentation 3.0 Manifests
-  and Collections from profile records: each image a record names becomes a Canvas, with the
-  record's label, creators and licence beside it ([docs/standards/iiif.md](docs/standards/iiif.md)).
+  and Collections from profile records: each image a record names is painted on a Canvas, with the
+  record's label, creators and rights statements beside it. Every test run checks the output
+  against the IIIF presentation validator's Presentation 3 schema
+  ([docs/standards/iiif.md](docs/standards/iiif.md#validation)).
 - Exports an institution's records as [Linked Art](https://linked.art/) JSON-LD, the museum data
-  format built on CIDOC CRM, from its own entry point, `@6529-collections/provenance-core/linked-art`
-  ([docs/standards/linked-art.md](docs/standards/linked-art.md)).
+  format built on CIDOC CRM, from its own entry point, `@6529-collections/provenance-core/linked-art`.
+  Every test run checks each document against its Linked Art API 1.0 class schema and expands it
+  with the official context ([docs/standards/linked-art.md](docs/standards/linked-art.md#validation)).
 - Exports records to museum and archive standards, from optional entry points that the main one
   leaves out. `@6529-collections/provenance-core/lido` writes LIDO 1.1 for aggregators
   ([lido.md](docs/standards/lido.md)). `@6529-collections/provenance-core/premis` writes PREMIS 3
@@ -93,9 +96,11 @@ then decides only where bytes come from.
 - Ships plain JSON test vectors in [vectors/](vectors/): inputs and expected outputs that a second
   implementation, such as the 6529-client Rust core, checks itself against.
 
-The provenance routes in `6529seize-frontend`, 6529 Desktop and scripts need the same checks. With
-one implementation, a record that one of them shows as matching matches in the others, and a SafeTx
-decodes to the same calls on every signing screen.
+The provenance routes in `6529seize-frontend`, 6529 Desktop and scripts need the same checks. The
+`/museum/network-onchain` page at frontend commit `d91c0af` has its own reader and verifier and does
+not use this package. The [vectors](vectors/) let it and any other implementation check that they
+agree: a record that one of them shows as matching matches in the others, and a SafeTx decodes to
+the same calls on every signing screen.
 
 The repository also holds the draft [6529 provenance profile](profile/README.md): the record types,
 JSON Schemas, subject-ID rule and canonicalizations an institution registers on a registry, with
