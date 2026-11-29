@@ -93,7 +93,12 @@ and text inside double quotes, so a page can quote a fault to describe it:
                      negations: more than two thirds of its claims, with
                      three or more in all ("has no", "makes no", "cannot").
                      Pointers and instructions ("Do not post ...") are not
-                     claims.
+                     claims, and a paragraph that ends on a step to take
+                     ("To fix it, run ...") does not close on negations.
+
+The rules match the phrasings above and close variants. A fault in other words
+passes them, so a page with no hits still gets a reader's pass against
+docs/WRITING.md.
 
 To keep a line that a rule hits, say why in a comment on that line, or on its
 own line just before the paragraph:
@@ -703,12 +708,12 @@ def parallel(sentence: str) -> bool:
 LIMIT = re.compile(
     r"\b(another matter|only (while|if|when|until|as long as|for as long as)|cannot|can['’]?t|does not|"
     r"do not|doesn['’]?t|don['’]?t|is not|are not|isn['’]?t|aren['’]?t|unless|except|no longer|"
-    r"never)\b", I)
+    r"never|lacks?|lacking|unable to|no way to)\b", I)
 # Negations, read in the last paragraph of a section.
 NEGATION = re.compile(
     r"\b(has no|have no|holds? no|makes? no|calls? no|takes? no|needs? no|cannot|can['’]?t|does not|"
     r"do not|doesn['’]?t|don['’]?t|is not|are not|isn['’]?t|aren['’]?t|never|no longer|nothing|"
-    r"nobody)\b", I)
+    r"nobody|lacks?|lacking|unable to|no way to)\b", I)
 # A sentence whose job is to send the reader to another page, read with its links in.
 POINT_TO = re.compile(
     r"^\W*(read|see|start with|go to|follow)\b.*?\]\(|"
@@ -719,18 +724,47 @@ POINT_TO = re.compile(
 # purpose: an honest status line names two (audit and deployment), and a third is the pile.
 DISCLAIMERS = {
     "audit": re.compile(
-        r"\bpre-audit\b|\bunaudited\b|\bnot (been |yet )?audited\b|\bno (external )?audit\b|"
-        r"\bhas not had an? (external )?audit\b", I),
+        r"\bpre-audit\b|\bunaudited\b|\bnot (been |yet )*(independently |externally )?audited\b|"
+        r"\bno (external |independent |security |third-party )?audits?\b|"
+        r"\bhas not had an? (external |independent )?audit\b|\bunreviewed by auditors\b", I),
     "deployment": re.compile(
-        r"\bnot (deployed|published|live|released) (on|to)\b|\bnot on (ethereum )?(mainnet|npm)\b|"
-        r"\b(sepolia|test) only\b|\bonly on sepolia\b|\btest (registr(y|ies)|network|deployments?)\b|\btestnet\b", I),
+        r"\bnot (yet )?(deployed|published|live|released) (on|to)\b|\bnot (yet )?on (ethereum )?(mainnet|npm)\b|"
+        r"\b(sepolia|test) only\b|\bonly on (a |the )?(sepolia|test ?net(work)?)\b|"
+        r"\btest (registr(y|ies)|network|deployments?)\b|\btestnet\b", I),
     "reliance": re.compile(
         r"\b(do not|don['’]?t|never) rely\b|\bbefore you rely\b|\bnot ready\b|\bat your own risk\b|"
-        r"\bnot for (production|real)\b", I),
+        r"\bnot for (production|real)\b|\b(do not|don['’]?t|never) use (it|this|them) (in|for) production\b", I),
     "denial": re.compile(r"\bit is not the\b|\bis not (the|a|an) [^.]{0,30}\b(record|product|release|version)\b", I),
 }
 SLOGAN_WORDS = 7
 INSTRUCTION = re.compile(rf"(do not|don['’]?t|never|{'|'.join(sorted(IMPERATIVE))})\b", I)
+# A purpose or condition before an instruction: "To fix earlier commits, run ...".
+LEAD_CLAUSE = re.compile(r"(to|if|when|before|after|once|for)\b[^,.;:]*,\s*", I)
+# An adverb before the imperative: "To fix it, carefully run ...".
+LEAD_ADVERB = re.compile(r"[a-z]+ly\s+", I)
+
+
+def action(sentence: str) -> str | None:
+    """The imperative part of an instruction, after any leading purpose or condition clause and
+    adverb, or None when the sentence is not an instruction. A negation in the leading clause ("If
+    a commit lacks a sign-off, run ...") is not part of the action."""
+    s = sentence.strip(" *_")
+    if INSTRUCTION.match(s):
+        return s
+    lead = LEAD_CLAUSE.match(s)
+    if not lead:
+        return None
+    step = s[lead.end():]
+    adverb = LEAD_ADVERB.match(step)
+    for part in (step, step[adverb.end():] if adverb else step):
+        if INSTRUCTION.match(part):
+            return part
+    return None
+
+
+def instruction(sentence: str) -> bool:
+    """An imperative, alone or after a leading purpose or condition clause."""
+    return action(sentence) is not None
 
 
 def caveat(text: str, where: list[int], hit) -> None:
@@ -785,10 +819,14 @@ def rhythm(seq, hit) -> None:
         if last:
             # Pointers and instructions ("Do not post details") are not claims.
             rest = [LINK.sub(r"\1", s) for _, s in told
-                    if not POINT_TO.search(s.strip()) and not INSTRUCTION.match(s.strip(" *_"))]
+                    if not POINT_TO.search(s.strip()) and not instruction(s)]
             negative = [s for s in rest if NEGATION.search(s)]
             count = sum(len(NEGATION.findall(s)) for s in rest)
-            if rest and 3 * len(negative) > 2 * len(rest) and count >= 3:
+            # A paragraph that ends on a step to take ("To fix it, run ...") gives the reader something
+            # to do, so it does not close on negations.
+            step = action(told[-1][1]) if told else None
+            acts = step is not None and not NEGATION.search(step)
+            if rest and not acts and 3 * len(negative) > 2 * len(rest) and count >= 3:
                 hit(where[0], "negative-close", f"{count} negations: {negative[0].strip()}")
     for run in runs:
         if len(run) >= 2:

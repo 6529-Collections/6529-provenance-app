@@ -30,20 +30,37 @@ describes the convention of naming an index in `rootCid`.
 | Field | Meaning |
 | --- | --- |
 | `kind` | `6529-provenance file index v1` |
-| `catalog` | Optional: the ID of the catalog or manifest the files belong to |
-| `files` | Each relative path, with `/` separators and no `..` segment, mapped to `{sha256, bytes, cid}` |
+| `catalog` | Optional: a string, the ID of the catalog or manifest the files belong to |
+| `files` | An object mapping each path to an entry with exactly `sha256`, `bytes` and `cid` |
 | `sha256` | 64 lowercase hex digits, without `0x` |
-| `bytes` | The file's size |
-| `cid` | The base32 CIDv1 the file was added under |
+| `bytes` | The file's size, an integer from 0 to 2^53 - 1 |
+| `cid` | The lowercase base32 CIDv1 the file was added under |
+
+The index has no other field, and no entry has another field. A path is relative, with `/`
+between its segments:
+
+- it does not start with `/`;
+- every segment is non-empty, so a path has no `//` and does not end with `/`;
+- no segment is `.` or `..`;
+- it holds no backslash and no control character, U+0000 to U+001F or U+007F.
 
 The `sha256` values carry no `0x` prefix, unlike the profile's payload fields. Release 3 of the
 earlier catalog registry `0xee91…` was anchored in this form first, so the format keeps it.
 
 ## The bytes and the CID
 
-The index is serialized under [RFC8785_JCS](canonicalization/RFC8785_JCS.md) and added to IPFS as
-those bytes. Up to 1 MiB it is one raw block, and `rootCid` is its raw CIDv1, so the SHA-256 of
-the fetched bytes checks it. The Museum catalog's index is 153,071 bytes, one block.
+The index is serialized under [RFC8785_JCS](canonicalization/RFC8785_JCS.md), with no duplicate
+member name, and added to IPFS as those bytes. Up to 1 MiB it is one raw block, and `rootCid` is
+its raw CIDv1, so the SHA-256 of the fetched bytes checks it. The Museum catalog's index is
+153,071 bytes, one block.
+
+An index over 1 MiB is added like a large file: CIDv1, raw leaves, 1 MiB chunks and the balanced
+layout, the settings of `ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576`. Its
+`rootCid` is then a dag-pb root, and a reader rebuilds that root from the index bytes a gateway
+serves and compares the two CIDs. Bytes that do not rebuild the root fail the check. The same
+bytes added with other settings give another root, so a reader cannot tell such an index from other
+bytes and reports it as a mismatch. A root the reader cannot check, such as one over a hash
+function it does not compute, leaves the index unsupported, and the reader does not read it.
 
 Each file is added with raw leaves and 1 MiB chunks. A file up to 1 MiB is one raw block, and its
 `cid` is the raw CIDv1 of its `sha256`; the checker tests every such entry. A larger file is
@@ -52,11 +69,18 @@ chunked, and its CID does not derive from its hash, so a reader finds it through
 ## A reader's check
 
 1. Read `rootCid` from the release header and fetch the index by it.
-2. Check the index bytes against the CID, and that re-serializing them under RFC 8785 gives the
-   same bytes.
-3. Fetch any file by its `cid`, and compare its SHA-256 and size with the entry.
+2. Check the index bytes against the CID before reading them: a raw CIDv1 by the SHA-256 of the
+   bytes, a dag-pb root by rebuilding it as above.
+3. Parse the bytes as UTF-8 JSON with no duplicate member name, and check that re-serializing them
+   under RFC 8785 gives the same bytes.
+4. Check the fields and paths against the format above, and that each entry of at most 1 MiB has
+   the raw CIDv1 of its `sha256` as its `cid`.
+5. Fetch any file by its `cid`, and compare its SHA-256 and size with the entry.
 
-The checker runs steps 2 and 3 on [`examples/sepolia/file-index-release-3.json`](../examples/sepolia/file-index-release-3.json)
+A reader uses no entry of an index that fails step 2, 3 or 4. The package's `verifyFileIndex`
+runs steps 2 to 4 ([verifying.md](../../docs/verifying.md#file-indexes)).
+
+The checker runs steps 2 to 5 on [`examples/sepolia/file-index-release-3.json`](../examples/sepolia/file-index-release-3.json)
 with the one file copied beside it, and compares the index's CID with the `rootCid` that release 3
 of the earlier catalog registry `0xee91…` holds. That CID is also the `rootCid` of release 1 of the
 Sepolia Museum registry `0x10e1…`.

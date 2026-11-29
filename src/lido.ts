@@ -5,10 +5,13 @@
 // docs/standards/lido.md gives the field mapping and what is not mapped.
 import {
   type AgentRole,
+  type CatalogOmission,
   type CatalogRecord,
   type ContentRef,
   type ProfileRef,
   RecordCatalog,
+  bodyOf,
+  isChainRef,
   edtfRange,
   identifierUri,
   identifiers,
@@ -67,6 +70,13 @@ export interface LidoExport {
   xml: string;
   /** The subject IDs of the entities exported, in document order. */
   subjects: string[];
+  /**
+   * The newest versions left out of every mapping, and why: deleted, sealed, withdrawn or
+   * superseded, or disputed.
+   */
+  omitted: CatalogOmission[];
+  /** Pinned references (`{registry, subject, version, digest}`) the export does not hold, and why. */
+  unresolvedPins: { pin: string; reason: string }[];
 }
 
 const lido = (name: string): string => `lido:${name}`;
@@ -106,7 +116,11 @@ function agentIds(
   registry: string,
 ): XmlElement[] {
   if (typeof ref === "string") return [identifier(name, ref, LIDO_TERMS.uri)];
-  if (agent === undefined) return [];
+  // A record in another registry, or one the export does not hold, keeps its registry and subject.
+  if (agent === undefined)
+    return isChainRef(ref)
+      ? [identifier(name, ref.subject, LIDO_TERMS.local, ref.registry.toLowerCase())]
+      : [];
   const out: XmlElement[] = [];
   for (const i of identifiers(agent)) {
     const uri = identifierUri(i.scheme, i.value);
@@ -128,7 +142,7 @@ function legalBody(
     attrs,
     agentIds("legalBodyID", agent, ref, ctx.registry),
     agent !== undefined
-      ? appellations("legalBodyName", agent.payload.body["label"], agent.payload.subject.local_id)
+      ? appellations("legalBodyName", bodyOf(agent)["label"], agent.payload.subject.local_id)
       : typeof ref !== "string" && "local_id" in ref
         ? el(lido("legalBodyName"), undefined, el(lido("appellationValue"), undefined, ref.local_id))
         : undefined,
@@ -164,7 +178,7 @@ function eventActor(a: Actor, ctx: Ctx, lang: string): XmlElement {
         undefined,
         agentIds("actorID", a.agent, a.ref, ctx.registry),
         a.agent !== undefined
-          ? appellations("nameActorSet", a.agent.payload.body["label"], name)
+          ? appellations("nameActorSet", bodyOf(a.agent)["label"], name)
           : el(lido("nameActorSet"), undefined, el(lido("appellationValue"), undefined, name)),
       ),
       a.roles.map((role) => concept("roleActor", undefined, role)),
@@ -180,7 +194,7 @@ function terms(value: unknown): string[] {
 
 /** The distinct V1.2 terms that a body field holds across the records of one thing. */
 function termsOf(things: CatalogRecord[], field: string): string[] {
-  return [...new Set(things.flatMap((t) => terms(t.payload.body[field])))];
+  return [...new Set(things.flatMap((t) => terms(bodyOf(t)[field])))];
 }
 
 /** The production's materials and techniques (V1.2), as LIDO's `eventMaterialsTech`. */
@@ -233,11 +247,11 @@ function creators(things: CatalogRecord[], ctx: Ctx): Actor[] {
     byKey.set(key, seen);
   };
   for (const t of things) {
-    for (const c of (t.payload.body["created_by"] as AgentRole[] | undefined) ?? [])
+    for (const c of (bodyOf(t)["created_by"] as AgentRole[] | undefined) ?? [])
       add(c.agent, t, c.role, terms(c.role_classified_as));
     for (const rel of ctx.catalog.relations("created_by", "source", t)) {
-      const target = rel.payload.body["target"] as ProfileRef;
-      const qualifier = rel.payload.body["qualifier"] as { role?: unknown } | undefined;
+      const target = bodyOf(rel)["target"] as ProfileRef;
+      const qualifier = bodyOf(rel)["qualifier"] as { role?: unknown } | undefined;
       add(target, rel, typeof qualifier?.role === "string" ? qualifier.role : undefined);
     }
   }
@@ -249,14 +263,12 @@ function accessions(things: CatalogRecord[], ctx: Ctx): CatalogRecord[] {
   const set = new Set(things);
   return ctx.catalog
     .ofType("PRV_DECISION", ["accession"])
-    .filter(
-      (d) => d.payload.body["outcome"] === "accessioned" && ctx.catalog.about(d).some((t) => set.has(t)),
-    )
+    .filter((d) => bodyOf(d)["outcome"] === "accessioned" && ctx.catalog.about(d).some((t) => set.has(t)))
     .sort((a, b) => (a.payload.effective_at < b.payload.effective_at ? -1 : 1));
 }
 
 function decidedBy(decision: CatalogRecord, ctx: Ctx): Actor[] {
-  return ((decision.payload.body["decided_by"] as AgentRole[] | undefined) ?? []).map((d) => ({
+  return ((bodyOf(decision)["decided_by"] as AgentRole[] | undefined) ?? []).map((d) => ({
     ref: d.agent,
     agent: ctx.catalog.resolve(d.agent, decision),
     roles: [d.role],
@@ -273,7 +285,7 @@ function eventWrap(
 ): XmlElement | undefined {
   const sets: XmlElement[] = [];
   const made = creators(things, ctx);
-  const date = work.payload.body["date"] as string | undefined;
+  const date = bodyOf(work)["date"] as string | undefined;
   const madeOf = materialsTech(things);
   if (made.length > 0 || date !== undefined || madeOf !== undefined) {
     sets.push(
@@ -304,7 +316,7 @@ function eventWrap(
           concept("eventType", LIDO_TERMS.changeOfLegalTitle, "Change of legal title", "en"),
           decidedBy(d, ctx).map((a) => eventActor(a, ctx, lang)),
           dateSet(d.payload.effective_at, { earliest: day, latest: day }),
-          langEntries(d.payload.body["text"]).map(([l, v]) =>
+          langEntries(bodyOf(d)["text"]).map(([l, v]) =>
             el(
               lido("eventDescriptionSet"),
               undefined,
@@ -318,6 +330,35 @@ function eventWrap(
   return sets.length === 0 ? undefined : el(lido("eventWrap"), undefined, sets);
 }
 
+/**
+ * The holder that the newest current `held_by` relation from any of the things names: the record's
+ * dated custody statement. An accession decision says who decided, at the time it took effect, and
+ * so names no current holder.
+ */
+function custodian(things: CatalogRecord[], ctx: Ctx): Actor | undefined {
+  const rels = things
+    .flatMap((t) => ctx.catalog.relations("held_by", "source", t))
+    .sort((a, b) =>
+      a.payload.effective_at > b.payload.effective_at
+        ? -1
+        : a.payload.effective_at < b.payload.effective_at
+          ? 1
+          : 0,
+    );
+  for (const rel of rels) {
+    const ref = bodyOf(rel)["target"] as ProfileRef | undefined;
+    if (ref === undefined) continue;
+    return {
+      ref,
+      agent: ctx.catalog.resolve(ref, rel),
+      roles: [],
+      roleTerms: [],
+      key: ctx.catalog.refKey(ref, rel),
+    };
+  }
+  return undefined;
+}
+
 function repositoryWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefined {
   const numbers = [
     ...new Set(
@@ -328,16 +369,16 @@ function repositoryWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       ),
     ),
   ];
-  const holders = new Map<string, Actor>();
-  for (const d of accessions(things, ctx)) for (const a of decidedBy(d, ctx)) holders.set(a.key, a);
-  if (numbers.length === 0 && holders.size === 0) return undefined;
-  const holder = [...holders.values()][0];
+  const holder = custodian(things, ctx);
+  if (numbers.length === 0 && holder === undefined) return undefined;
+  // Only a custody statement makes the set the current repository; accession numbers alone name the
+  // object as the accessioning institution numbered it.
   return el(
     lido("repositoryWrap"),
     undefined,
     el(
       lido("repositorySet"),
-      { "lido:type": LIDO_TERMS.currentRepository },
+      holder === undefined ? undefined : { "lido:type": LIDO_TERMS.currentRepository },
       holder !== undefined && legalBody("repositoryName", holder.agent, holder.ref, ctx),
       numbers.map((n) => el(lido("workID"), { "lido:type": LIDO_TERMS.accessionNumber }, n)),
     ),
@@ -352,16 +393,25 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
     lido("rightsWorkWrap"),
     undefined,
     rights.map((r) => {
-      const b = r.payload.body;
+      const b = bodyOf(r);
       const licence = b["licence"] as { name: string; uri?: string } | undefined;
       const valid = b["valid"] as string | undefined;
       const range = valid === undefined ? undefined : edtfRange(valid);
       return el(
         lido("rightsWorkSet"),
         undefined,
-        licence !== undefined
-          ? concept("rightsType", licence.uri, licence.name)
-          : concept("rightsType", undefined, String(b["status"])),
+        // One untyped rightsType per set, as LIDO 1.1's Schematron requires; its term also names the
+        // use the statement covers, so it does not read as a grant over every use of the work.
+        concept(
+          "rightsType",
+          licence?.uri,
+          [
+            licence?.name ?? String(b["status"]),
+            typeof b["scope"] === "string" ? `scope: ${b["scope"].replace(/_/g, " ")}` : undefined,
+          ]
+            .filter((t) => t !== undefined)
+            .join("; "),
+        ),
         range !== undefined &&
           el(
             lido("rightsDate"),
@@ -386,14 +436,13 @@ interface Resource {
 function resources(things: CatalogRecord[], ctx: Ctx): Resource[] {
   const out = new Map<string, Resource>();
   const take = (entity: CatalogRecord): void => {
-    for (const m of (entity.payload.body["media"] as { role: string; content: ContentRef }[] | undefined) ??
-      [])
+    for (const m of (bodyOf(entity)["media"] as { role: string; content: ContentRef }[] | undefined) ?? [])
       if (!out.has(m.content.cid)) out.set(m.content.cid, { content: m.content, role: m.role });
   };
   for (const t of things) take(t);
   for (const t of things)
     for (const rel of ctx.catalog.relations("documents", "target", t)) {
-      const source = ctx.catalog.resolve(rel.payload.body["source"] as ProfileRef, rel);
+      const source = ctx.catalog.resolve(bodyOf(rel)["source"] as ProfileRef, rel);
       if (source !== undefined && source.payload.record_type === "PRV_ENTITY") take(source);
     }
   return [...out.values()];
@@ -449,7 +498,7 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
   for (const uri of termsOf(things, "classified_as"))
     workTypes.push(concept("objectWorkType", uri, undefined));
   if (workTypes.length === 0) workTypes.push(concept("objectWorkType", undefined, p.kind));
-  const asserted = (p as { assertion?: { asserted_by?: AgentRole[] } }).assertion?.asserted_by?.[0];
+  const asserted = p.assertion?.asserted_by?.[0];
   const source = asserted === undefined ? undefined : ctx.catalog.resolve(asserted.agent, work);
   return el(
     lido("lido"),
@@ -464,16 +513,16 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
       el(
         lido("objectIdentificationWrap"),
         undefined,
-        el(lido("titleWrap"), undefined, appellations("titleSet", p.body["label"], p.subject.local_id)),
+        el(lido("titleWrap"), undefined, appellations("titleSet", bodyOf(work)["label"], p.subject.local_id)),
         repositoryWrap(things, ctx),
-        langEntries(p.body["description"]).length > 0 &&
+        langEntries(bodyOf(work)["description"]).length > 0 &&
           el(
             lido("objectDescriptionWrap"),
             undefined,
             el(
               lido("objectDescriptionSet"),
               undefined,
-              langEntries(p.body["description"]).map(([l, v]) =>
+              langEntries(bodyOf(work)["description"]).map(([l, v]) =>
                 el(lido("descriptiveNoteValue"), { "xml:lang": l }, v),
               ),
             ),
@@ -540,7 +589,12 @@ export function toLido(records: readonly CatalogRecord[], options: LidoOptions):
     },
     works.map((w) => lidoRecord(w, ctx, options.lang ?? "en")),
   );
-  return { xml: xmlDocument(root), subjects: works.map((w) => w.subjectId) };
+  return {
+    xml: xmlDocument(root),
+    subjects: works.map((w) => w.subjectId),
+    omitted: catalog.omitted(),
+    unresolvedPins: catalog.unresolvedPins(),
+  };
 }
 
 export type { CatalogRecord, ContentRef, LangMap, ProfileRecord, ProfileRef } from "./recordCatalog.js";

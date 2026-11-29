@@ -2,7 +2,7 @@
 
 6529 provenance keeps an institution's curatorial record on Ethereum, where any front end can read
 and check it without a 6529 server. Its off-chain half has two parts: the TypeScript package that
-front ends use to read, verify, govern and publish a `ProvenanceRegistry`, and the draft record
+a front end can use to read, verify, govern and publish a `ProvenanceRegistry`, and the draft record
 profile in `profile/`.
 The contract runs only on Sepolia and has not been audited, with no audit planned. The package is
 not on npm, and the profile is a draft. The contract has its own reading order in
@@ -24,6 +24,7 @@ Read the rows below in order. Each one names the page or file that owns a fact.
 | [docs/standards/](docs/standards)                                                                                                              | The optional Linked Art, IIIF, LIDO and PREMIS exports: what each maps and leaves out. They read no chain and check no digest ([SECURITY.md](SECURITY.md#what-the-package-is-trusted-with))                                                                                   |
 | [`src/abi/`](src/abi) and [`src/config/`](src/config)                                                                                          | The ABI pinned to a contract tag, the known builds by code hash, and the registry pins. `pnpm abi:check` compares the files with `src/abi/pin.json`, as CI does. With `CONTRACT_REPO` it also compares them with the tag ([The ABI pin](docs/development.md#the-abi-pin))     |
 | [docs/development.md](docs/development.md#checks)                                                                                              | Every check CI runs, and the [fork tests](docs/development.md#fork-tests) on an Anvil fork of Sepolia                                                                                                                                                                         |
+| [docs/review-dispositions.md](docs/review-dispositions.md)                                                                                     | Each finding of an external review, and whether it was fixed or why it stays                                                                                                                                                                                                  |
 
 ## The profile
 
@@ -48,7 +49,8 @@ One Sepolia test registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of contr
 release 1 from the chain and IPFS, and `RELEASE=2 node examples/verify-release.mjs --files` checks
 release 2 ([README](README.md#check-the-live-release-yourself)). The demo at
 [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads this registry and
-checks each record and image in the browser before showing it.
+checks each record and image in the browser before showing it. It does so with its own reader and
+verifier; frontend commit `d91c0af` has no dependency on this package.
 
 ## Run it
 

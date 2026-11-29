@@ -6,12 +6,15 @@
 import type { Address, Hex } from "viem";
 import { decodeCidBytes, parseCidV1 } from "./cid.js";
 import {
+  type CatalogOmission,
   type CatalogRecord,
   type ContentRef,
   HASH_ALGORITHM_NAMES,
   RecordCatalog,
+  bodyOf,
   edtfRange,
   isoTime,
+  labelOf,
   pickText,
 } from "./recordCatalog.js";
 import { type XmlElement, el, textEl, xmlDocument } from "./xml.js";
@@ -29,15 +32,37 @@ export interface FileIndex {
   files: Readonly<Record<string, { sha256: string; bytes: number; cid: string }>>;
 }
 
+/** One owner of a registry and the time it became owner, as the registry's `ownerAt` returns it. */
+export interface RegistryOwner {
+  owner: Address;
+  /** Unix seconds: the block time of the change that made this account owner. */
+  since: number;
+}
+
 export interface PremisOptions {
   /** The registry the records come from, as a CAIP-10 account ID: `eip155:11155111:0x10e1…`. */
   registry: string;
-  /** The registry's owner account, an agent of every publication. */
+  /**
+   * The registry's owners in order, from `ownerCount` and `ownerAt`. The authorizer of a
+   * publication, deletion or sealing is the owner at the event's time; an event in the same second
+   * as an ownership change, or with no owners given, names no authorizer.
+   */
+  owners?: readonly RegistryOwner[];
+  /**
+   * An owner account with no time. It is listed as an agent and authorizes no event: an owner read
+   * at one block says nothing about who owned the registry when an earlier event happened.
+   */
   owner?: Address;
-  /** The file index of the release, to describe each file it lists. */
+  /**
+   * The file index of the release, to describe each file it lists. Pass it only after checking its
+   * bytes against the release's `rootCid` (`verifyFileIndex`): the export takes its digests as given.
+   */
   fileIndex?: FileIndex;
-  /** The release the file index belongs to. With `sealedAt`, its sealing becomes an event. */
-  release?: { id: number; rootCid?: string; sealedAt?: number; transactionHash?: Hex };
+  /**
+   * The release the file index belongs to. With `sealedAt`, its sealing becomes an event; `sealedBy`,
+   * from the release header, is the account that sealed it.
+   */
+  release?: { id: number; rootCid?: string; sealedAt?: number; sealedBy?: Address; transactionHash?: Hex };
   /** The language for text taken from language maps; `en` by default. */
   lang?: string;
 }
@@ -49,7 +74,20 @@ export interface PremisExport {
   events: number;
   agents: number;
   rightsStatements: number;
+  /**
+   * The newest versions whose statements feed no mapping, and why: deleted, sealed, withdrawn or
+   * superseded, or disputed. Each still becomes an object with its identifiers and fixity.
+   */
+  omitted: CatalogOmission[];
+  /** Pinned references (`{registry, subject, version, digest}`) the export does not hold, and why. */
+  unresolvedPins: { pin: string; reason: string }[];
 }
+
+/**
+ * The media roles whose files are the thing itself: a rights statement about the thing can cover
+ * them. A documentation file, such as a photograph of an installation, has rights of its own.
+ */
+const OWN_MEDIA_ROLES: ReadonlySet<string> = new Set(["component", "manifestation", "derivative"]);
 
 const premis = (name: string): string => `premis:${name}`;
 
@@ -115,12 +153,20 @@ interface FileObject {
 /**
  * Writes PREMIS 3 for record versions and files. Every version given becomes a file object with
  * its CID and registry identifiers and its fixity: the registry's digest and, for a raw CID, the
- * SHA-256 the CID carries. Each publication with a known time becomes an `ingestion` event, and each
- * deletion with a known time a `deletion` event. Each file the file index lists, and each file a
- * current entity names in `body.media`, becomes a file object with its SHA-256. The publishers and
- * the owner become agents, and each current `PRV_RIGHTS` record a rights statement linked to the
- * objects of the records it is about. The caller checks each payload against the registry's digest
- * first; this function reads no chain and fetches nothing.
+ * SHA-256 the CID carries. A sealed, withdrawn or disputed version keeps its object; only its
+ * statement feeds no mapping. Each publication with a known time becomes an `ingestion` event, and
+ * each deletion with a known time a `deletion` event, with the owner at that time as authorizer.
+ * Each file the file index lists, and each file a current entity names in `body.media`, becomes a
+ * file object with its SHA-256.
+ *
+ * Each current `PRV_RIGHTS` record becomes a rights statement with its scope as the act granted and
+ * the thing it is about in a note. A statement links only the files it covers: a current licence,
+ * permission or restriction with scope `image_reproduction` covers the image files of the thing
+ * itself (`body.media` roles `component`, `manifestation` and `derivative`). It links no record
+ * version: a statement about a thing grants nothing over the record that describes it. A pinned
+ * `about` reference names only the version it pins, and only when the digest matches. The caller
+ * checks each payload against the registry's digest first; this function reads no chain and
+ * fetches nothing.
  */
 export function toPremis(records: readonly CatalogRecord[], options: PremisOptions): PremisExport {
   if (records.length === 0) throw new Error("PREMIS needs at least one object: no records were given");
@@ -136,32 +182,41 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
   const objectId = (r: CatalogRecord): Ident =>
     r.cid !== undefined ? { type: "IPFS CID", value: r.cid } : versionId(r);
 
-  // Rights statements, and the subjects each one covers.
-  const rightsBySubject = new Map<string, Ident[]>();
+  // Rights statements, the things each one is about, and the files each one covers.
   const rightsRecords = catalog.ofType("PRV_RIGHTS");
   const rightsId = (r: CatalogRecord): Ident => ({
-    type: "ProvenanceRegistry subject",
-    value: `${registry}/${r.subjectId}`,
+    type: "ProvenanceRegistry version",
+    value: `${registry}/${r.subjectId}/${r.version}`,
   });
-  const mediaRights = new Map<string, Ident[]>();
-  // The subjects a rights record is about, deleted or not: a rights statement still covers the
-  // versions of a subject whose versions are all deleted.
-  const coveredBy = (r: CatalogRecord): CatalogRecord[] => {
+  // The things a rights record is about in the primary role, deleted or not: a statement about a
+  // subject whose versions are all deleted still stands. A pin names only its own version.
+  const aboutOf = (r: CatalogRecord): CatalogRecord[] => {
     const out = new Map<string, CatalogRecord>();
     for (const a of r.payload.about ?? []) {
+      if (a.role !== "primary") continue;
       const hit = catalog.resolveAny(a.ref, r);
-      if (hit !== undefined) out.set(hit.subjectId.toLowerCase(), hit);
+      if (hit !== undefined) out.set(`${hit.subjectId.toLowerCase()}/${hit.version}`, hit);
     }
     return [...out.values()];
   };
-  for (const r of rightsRecords) {
-    for (const t of coveredBy(r)) {
-      const key = t.subjectId.toLowerCase();
-      rightsBySubject.set(key, [...(rightsBySubject.get(key) ?? []), rightsId(r)]);
-      for (const m of (t.payload.body["media"] as { content: ContentRef }[] | undefined) ?? [])
-        mediaRights.set(m.content.cid, [...(mediaRights.get(m.content.cid) ?? []), rightsId(r)]);
+  // The files a statement covers: see the function comment.
+  const coveredFiles = (r: CatalogRecord): ContentRef[] => {
+    const b = bodyOf(r);
+    if (b["scope"] !== "image_reproduction") return [];
+    if (!["licence", "permission", "restriction", "takedown"].includes(r.payload.kind)) return [];
+    const out: ContentRef[] = [];
+    for (const t of aboutOf(r))
+      for (const m of (bodyOf(t)["media"] as { role: string; content: ContentRef }[] | undefined) ?? [])
+        if (OWN_MEDIA_ROLES.has(m.role) && m.content.media_type.startsWith("image/")) out.push(m.content);
+    return out;
+  };
+  const mediaRights = new Map<string, Ident[]>();
+  for (const r of rightsRecords)
+    for (const c of coveredFiles(r)) {
+      const list = mediaRights.get(c.cid) ?? [];
+      if (!list.some((i) => i.value === rightsId(r).value)) list.push(rightsId(r));
+      mediaRights.set(c.cid, list);
     }
-  }
 
   // Events and agents.
   const events: XmlElement[] = [];
@@ -173,7 +228,20 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     agents.set(id.value, seen);
     return id;
   };
-  const owner = options.owner === undefined ? undefined : addAgent(options.owner, "Registry owner");
+  if (options.owner !== undefined) addAgent(options.owner, "Registry owner when the export was read");
+  const owners = [...(options.owners ?? [])].sort((a, b) => a.since - b.since);
+  // The owner at a time, or undefined when no owner is known then or an ownership change happened in
+  // the same second, which the block time alone cannot order.
+  const ownerAt = (seconds: number): Ident | undefined => {
+    let at: RegistryOwner | undefined;
+    for (const o of owners) if (o.since <= seconds) at = o;
+    if (at === undefined || (at.since === seconds && owners[0] !== at)) return undefined;
+    return addAgent(at.owner, "Registry owner");
+  };
+  const authorizer = (seconds: number): { agent: Ident; role: string }[] => {
+    const o = ownerAt(seconds);
+    return o === undefined ? [] : [{ agent: o, role: "authorizer" }];
+  };
   const event = (
     id: Ident,
     type: string,
@@ -225,7 +293,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       const linked: { agent: Ident; role: string }[] = [];
       if (r.publisher !== undefined)
         linked.push({ agent: addAgent(r.publisher, "Publisher"), role: "implementer" });
-      if (owner !== undefined) linked.push({ agent: owner, role: "authorizer" });
+      linked.push(...authorizer(r.publishedAt));
       event(
         id,
         "ingestion",
@@ -243,7 +311,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         "deletion",
         r.deletedAt,
         `The registry ${registry} cleared the version's CID, Arweave ID and label${tx(r.deletionTransactionHash)}; its hash stays`,
-        owner === undefined ? [] : [{ agent: owner, role: "authorizer" }],
+        authorizer(r.deletedAt),
         [ids[0]!],
       );
       linkedEvents.push(id);
@@ -301,13 +369,6 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         linkedEvents.map((e) =>
           el(premis("linkingEventIdentifier"), undefined, idPair("linkingEventIdentifier", e.type, e.value)),
         ),
-        (rightsBySubject.get(r.subjectId.toLowerCase()) ?? []).map((ri) =>
-          el(
-            premis("linkingRightsStatementIdentifier"),
-            undefined,
-            idPair("linkingRightsStatementIdentifier", ri.type, ri.value),
-          ),
-        ),
       ),
     );
   }
@@ -317,7 +378,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
   const mediaTypes = new Map<string, string>();
   const named: ContentRef[] = [];
   for (const e of catalog.ofType("PRV_ENTITY"))
-    for (const m of (e.payload.body["media"] as { content: ContentRef }[] | undefined) ?? []) {
+    for (const m of (bodyOf(e)["media"] as { content: ContentRef }[] | undefined) ?? []) {
       mediaTypes.set(m.content.cid, m.content.media_type);
       named.push(m.content);
     }
@@ -369,7 +430,12 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       "ingestion",
       options.release.sealedAt,
       `Release ${options.release.id} of ${registry} was sealed${options.release.transactionHash === undefined ? "" : ` in transaction ${options.release.transactionHash}`}; the release${root} lists the file`,
-      owner === undefined ? [] : [{ agent: owner, role: "authorizer" }],
+      [
+        ...(options.release.sealedBy === undefined
+          ? []
+          : [{ agent: addAgent(options.release.sealedBy, "Sealer"), role: "implementer" }]),
+        ...authorizer(options.release.sealedAt),
+      ],
       [...new Set(indexEntries.map(([, f]) => f.cid))].map((cid) => ({ type: "IPFS CID", value: cid })),
     );
   }
@@ -413,9 +479,19 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
 
   // Rights statements.
   const rights = rightsRecords.map((r) => {
-    const b = r.payload.body;
+    const b = bodyOf(r);
     const licence = b["licence"] as { name: string; uri?: string } | undefined;
     const status = String(b["status"]);
+    const scope = String(b["scope"]);
+    const things = aboutOf(r);
+    // What the statement is about and the use it covers, so a reader does not take it as a
+    // blanket grant over the files it is linked to or the records that describe the thing.
+    const about =
+      things.length === 0
+        ? `About a thing this export does not hold; scope ${scope}.`
+        : `About ${things
+            .map((t) => `${labelOf(t, lang)} (${registry}/${t.subjectId}/${t.version})`)
+            .join(", ")}; scope ${scope}.`;
     const jurisdiction = b["jurisdiction"] as string | undefined;
     const terms = pickText(b["terms"], r.payload.lang ?? lang);
     const valid = b["valid"] as string | undefined;
@@ -440,6 +516,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
           ),
         textEl(premis("licenseTerms"), terms),
         textEl(premis("licenseNote"), licence?.name),
+        el(premis("licenseNote"), undefined, about),
         dates !== undefined && el(premis("licenseApplicableDates"), undefined, dates),
       );
     } else if ((status === "in_copyright" || status === "public_domain") && jurisdiction !== undefined) {
@@ -450,6 +527,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         el(premis("copyrightStatus"), undefined, status === "in_copyright" ? "copyrighted" : "publicdomain"),
         el(premis("copyrightJurisdiction"), undefined, jurisdiction.toLowerCase()),
         textEl(premis("copyrightNote"), terms),
+        el(premis("copyrightNote"), undefined, about),
         dates !== undefined && el(premis("copyrightApplicableDates"), undefined, dates),
       );
     } else {
@@ -460,16 +538,32 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         el(premis("otherRightsBasis"), undefined, status),
         dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
         textEl(premis("otherRightsNote"), terms),
+        el(premis("otherRightsNote"), undefined, about),
       );
     }
     const linked = new Map<string, Ident>();
-    for (const t of coveredBy(r)) {
-      for (const v of records)
-        if (v.subjectId.toLowerCase() === t.subjectId.toLowerCase())
-          linked.set(objectId(v).value, objectId(v));
-      for (const m of (t.payload.body["media"] as { content: ContentRef }[] | undefined) ?? [])
-        linked.set(m.content.cid, { type: "IPFS CID", value: m.content.cid });
-    }
+    for (const c of coveredFiles(r)) linked.set(c.cid, { type: "IPFS CID", value: c.cid });
+    // A restriction, a takedown or a restricted status limits the use in `scope`; a licence,
+    // permission or consent with status licensed or public_domain permits it. Anything else, such
+    // as a copyright status, states a position and grants nothing, so it has no rightsGranted.
+    const restricts =
+      r.payload.kind === "restriction" || r.payload.kind === "takedown" || status === "restricted";
+    const permits =
+      !restricts &&
+      ["licence", "permission", "consent"].includes(r.payload.kind) &&
+      (status === "licensed" || status === "public_domain");
+    const granted =
+      (restricts || permits) &&
+      el(
+        premis("rightsGranted"),
+        undefined,
+        el(premis("act"), undefined, scope),
+        restricts &&
+          el(premis("restriction"), undefined, r.payload.kind === "licence" ? status : r.payload.kind),
+        permits && dates !== undefined && el(premis("termOfGrant"), undefined, dates),
+        restricts && dates !== undefined && el(premis("termOfRestriction"), undefined, dates),
+        el(premis("rightsGrantedNote"), undefined, `${r.payload.kind}, status ${status}`),
+      );
     const id = rightsId(r);
     return el(
       premis("rights"),
@@ -484,6 +578,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         ),
         el(premis("rightsBasis"), undefined, basis),
         info,
+        granted,
         [...linked.values()].map((o) =>
           el(
             premis("linkingObjectIdentifier"),
@@ -525,6 +620,8 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     events: events.length,
     agents: agentEls.length,
     rightsStatements: rights.length,
+    omitted: catalog.omitted(),
+    unresolvedPins: catalog.unresolvedPins(),
   };
 }
 

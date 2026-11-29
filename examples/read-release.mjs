@@ -14,6 +14,7 @@ import {
   canonicalizationKindFor,
   cidToString,
   fetchContent,
+  fetchFileIndex,
   makeClient,
   provenanceRegistryAbi,
   readAllVersions,
@@ -53,7 +54,14 @@ export async function readRelease() {
   const regs = await readRegistrations(client, registry, overview, blockNumber);
   const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
   const header = await read("getRelease", [releaseId]);
-  const owner = await read("owner");
+  // Every owner the registry has had, with the time each became owner: the authorizer of an event is
+  // the owner at its time, not the owner at the block read.
+  const ownerCount = Number(await read("ownerCount"));
+  const owners = [];
+  for (let i = 0; i < ownerCount; i++) {
+    const o = await read("ownerAt", [BigInt(i)]);
+    owners.push({ owner: o.owner, since: Number(o.since) });
+  }
   const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
     (v) => v.releaseId === releaseId,
   );
@@ -115,25 +123,30 @@ export async function readRelease() {
   const sequence = new Map(versions.map((v) => [`${v.subjectId}/${v.version}`, v.sequence]));
   records.sort((a, b) => sequence.get(`${a.subjectId}/${a.version}`) - sequence.get(`${b.subjectId}/${b.version}`));
 
-  // The file index the release names in rootCid; fetchContent checks its bytes against the raw CID.
+  // The file index the release names in rootCid. An export takes file fixity from it only when
+  // fetchFileIndex verified its bytes against the CID and its format; otherwise fileIndex stays
+  // undefined and the reason is an issue.
   let fileIndex;
   if (header.rootCid && header.rootCid !== "0x") {
-    const index = await fetchContent({ cid: header.rootCid });
-    const parsed = JSON.parse(new TextDecoder().decode(index.bytes));
-    if (parsed === null || typeof parsed !== "object" || parsed.files === null || typeof parsed.files !== "object")
-      throw new Error("the file index has no files object");
-    fileIndex = parsed;
+    try {
+      const index = await fetchFileIndex(header.rootCid);
+      if (index.status === "verified") fileIndex = index.index;
+      else for (const p of index.problems) issues.push(`file index ${index.status}: ${p}`);
+    } catch (e) {
+      issues.push(`file index: ${e.message}`);
+    }
   }
 
   return {
     registry,
     caip10: `eip155:${CHAIN_ID}:${registry.toLowerCase()}`,
     blockNumber,
-    owner,
+    owners,
     release: {
       id: releaseId,
       recordCount: header.recordCount,
       sealedAt: header.isSealed ? Number(header.sealedAt) : undefined,
+      sealedBy: header.isSealed ? header.sealedBy : undefined,
       rootCid: fileIndex === undefined ? undefined : cidToString(header.rootCid),
       transactionHash: sealTx,
     },

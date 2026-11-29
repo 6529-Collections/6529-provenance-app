@@ -27,4 +27,6 @@ const lido = toLido(r.records, {
 });
 writeFileSync(out, lido.xml);
 console.log(`LIDO: ${lido.subjects.length} records, ${Buffer.byteLength(lido.xml)} bytes, written to ${out}`);
+for (const o of lido.omitted) console.log(`  omitted: ${o.subjectId}/${o.version}: ${o.reason}`);
+for (const p of lido.unresolvedPins) console.log(`  unresolved pin: ${p.pin}: ${p.reason}`);
 if (r.issues.length > 0) process.exitCode = 1;

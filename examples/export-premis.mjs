@@ -8,8 +8,9 @@
 // It reads every version in the release, checks it against the registry, and fetches the file index
 // the release names in rootCid (read-release.mjs lists the settings). Then it writes one PREMIS
 // document: an object per version and per indexed file, an event per publication and for the seal,
-// the owner and publishers as agents, and the rights statements. It exits 1 when a version does not
-// match.
+// the publishers, the sealer and the owner at each event's time as agents, and the rights statements.
+// It describes indexed files only when the index verified against rootCid. It exits 1 when a version
+// does not match or the index does not verify.
 import { Buffer } from "node:buffer";
 import { writeFileSync } from "node:fs";
 import { toPremis } from "../dist/premis.js";
@@ -25,7 +26,7 @@ for (const i of r.issues) console.log(`  issue: ${i}`);
 
 const premis = toPremis(r.records, {
   registry: r.caip10,
-  owner: r.owner,
+  owners: r.owners,
   fileIndex: r.fileIndex,
   release: r.release,
 });
@@ -35,4 +36,6 @@ console.log(
     `${count(premis.agents, "agent")}, ${count(premis.rightsStatements, "rights statement")}, ` +
     `${Buffer.byteLength(premis.xml)} bytes, written to ${out}`,
 );
+for (const o of premis.omitted) console.log(`  omitted: ${o.subjectId}/${o.version}: ${o.reason}`);
+for (const p of premis.unresolvedPins) console.log(`  unresolved pin: ${p.pin}: ${p.reason}`);
 if (r.issues.length > 0) process.exitCode = 1;

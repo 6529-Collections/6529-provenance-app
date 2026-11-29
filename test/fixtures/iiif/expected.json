@@ -25,17 +25,6 @@
             ]
           }
         },
-        "provider": [
-          {
-            "id": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
-            "type": "Agent",
-            "label": {
-              "en": [
-                "6529 Network Museum catalog registry, profile v1 (Sepolia test)"
-              ]
-            }
-          }
-        ],
         "metadata": [
           {
             "label": {
@@ -174,17 +163,6 @@
             ]
           }
         },
-        "provider": [
-          {
-            "id": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
-            "type": "Agent",
-            "label": {
-              "en": [
-                "6529 Network Museum catalog registry, profile v1 (Sepolia test)"
-              ]
-            }
-          }
-        ],
         "metadata": [
           {
             "label": {
@@ -325,17 +303,6 @@
             ]
           }
         },
-        "provider": [
-          {
-            "id": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
-            "type": "Agent",
-            "label": {
-              "en": [
-                "6529 Network Museum catalog registry, profile v1 (Sepolia test)"
-              ]
-            }
-          }
-        ],
         "metadata": [
           {
             "label": {
@@ -439,17 +406,6 @@
             ]
           }
         },
-        "provider": [
-          {
-            "id": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
-            "type": "Agent",
-            "label": {
-              "en": [
-                "6529 Network Museum catalog registry, profile v1 (Sepolia test)"
-              ]
-            }
-          }
-        ],
         "metadata": [
           {
             "label": {
@@ -553,17 +509,6 @@
             ]
           }
         },
-        "provider": [
-          {
-            "id": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
-            "type": "Agent",
-            "label": {
-              "en": [
-                "6529 Network Museum catalog registry, profile v1 (Sepolia test)"
-              ]
-            }
-          }
-        ],
         "metadata": [
           {
             "label": {
@@ -680,17 +625,6 @@
           ]
         }
       },
-      "provider": [
-        {
-          "id": "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03",
-          "type": "Agent",
-          "label": {
-            "en": [
-              "6529 Network Museum catalog registry, profile v1 (Sepolia test)"
-            ]
-          }
-        }
-      ],
       "items": [
         {
           "id": "https://example.org/iiif/collection/0x34b4832d83054a33ee8a6aa72465ed33ddbd5abf103fc8aa37d7866865921a51.json",

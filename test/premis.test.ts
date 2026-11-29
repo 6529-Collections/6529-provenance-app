@@ -6,9 +6,11 @@ import type { CatalogRecord } from "../src/recordCatalog.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
 
 const { records, bytes } = loadRecords();
+// The Safe owned the registry before the first fixture record was published.
+const SINCE = Math.min(...chain.records.map((r) => r.publishedAt)) - 3600;
 const options = {
   registry: chain.registry,
-  owner: chain.owner,
+  owners: [{ owner: chain.owner, since: SINCE }],
   fileIndex: chain.fileIndex,
   release: chain.release,
 };
@@ -66,6 +68,50 @@ describe("toPremis", () => {
     expect(premis.xml).toContain("<premis:linkingAgentRole>authorizer</premis:linkingAgentRole>");
   });
 
+  it("credits each event to the owner at its time, and no owner without one", () => {
+    const authorizers = (xml: string): string[] =>
+      [...xml.matchAll(/<premis:event>[\s\S]*?<\/premis:event>/g)].map((m) => {
+        const block = m[0];
+        const at = block.indexOf("<premis:linkingAgentRole>authorizer</premis:linkingAgentRole>");
+        if (at < 0) return "none";
+        const before = block.slice(0, at);
+        return before.slice(
+          before.lastIndexOf("<premis:linkingAgentIdentifierValue>") + 36,
+          before.lastIndexOf("</premis:linkingAgentIdentifierValue>"),
+        );
+      });
+    const safe = `eip155:11155111:${chain.owner.toLowerCase()}`;
+    expect(new Set(authorizers(premis.xml))).toEqual(new Set([safe]));
+    // An owner read at one block authorizes nothing: it says nothing about earlier events.
+    const snapshot = toPremis(records, { registry: chain.registry, owner: chain.owner });
+    expect(new Set(authorizers(snapshot.xml))).toEqual(new Set(["none"]));
+    expect(snapshot.xml).toContain(
+      "<premis:agentName>Registry owner when the export was read</premis:agentName>",
+    );
+    // An ownership change between the publications splits them; one in the same second names neither.
+    const next = "0x2222222222222222222222222222222222222222";
+    const split = toPremis(records, {
+      registry: chain.registry,
+      owners: [
+        { owner: chain.owner, since: SINCE },
+        { owner: next, since: 1795868300 },
+      ],
+    });
+    const who = authorizers(split.xml);
+    expect(who).toContain(safe);
+    expect(who).toContain(`eip155:11155111:${next}`);
+    const tie = toPremis(records, {
+      registry: chain.registry,
+      owners: [
+        { owner: chain.owner, since: SINCE },
+        { owner: next, since: 1795868424 },
+      ],
+    });
+    const decision = chain.records.find((r) => r.file.endsWith("6529NM-ACC-2026-001.json"))!;
+    const event = tie.xml.slice(tie.xml.indexOf(`${decision.subjectId}/1/RecordPublished`));
+    expect(event.slice(0, event.indexOf("</premis:event>"))).not.toContain("authorizer");
+  });
+
   it("describes indexed files by path, SHA-256, size and media type", () => {
     const [path, f] = Object.entries(chain.fileIndex.files).find(([p]) => p.endsWith(".webp"))!;
     const x = objectOf(premis.xml, f.cid);
@@ -76,7 +122,7 @@ describe("toPremis", () => {
     expect(x).toContain(`<premis:originalName>${path}</premis:originalName>`);
   });
 
-  it("states a licence as a license basis linked to the object the record is about", () => {
+  it("states a licence with its scope and the thing it is about, and links nothing it does not cover", () => {
     const x = premis.xml.slice(premis.xml.indexOf("<premis:rights>"));
     expect(x).toContain("<premis:rightsBasis>license</premis:rightsBasis>");
     expect(x).toContain(
@@ -85,11 +131,49 @@ describe("toPremis", () => {
     expect(x).toContain("<premis:licenseNote>CC BY-NC 4.0</premis:licenseNote>");
     const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
     expect(x).toContain(
-      `<premis:linkingObjectIdentifierValue>${object.cid}</premis:linkingObjectIdentifierValue>`,
+      `<premis:licenseNote>About CENTURY #31 (${chain.registry}/${object.subjectId}/1); scope all_listed_uses.</premis:licenseNote>`,
     );
-    expect(objectOf(premis.xml, object.cid)).toContain(
-      `<premis:linkingRightsStatementIdentifierValue>${chain.registry}/${rights.subjectId}</premis:linkingRightsStatementIdentifierValue>`,
+    expect(x).toContain("<premis:act>all_listed_uses</premis:act>");
+    expect(x).toContain(
+      `<premis:rightsStatementIdentifierValue>${chain.registry}/${rights.subjectId}/1</premis:rightsStatementIdentifierValue>`,
     );
+    // "All listed uses" does not say which files it covers, and a statement about a thing grants
+    // nothing over the record that describes it.
+    expect(x).not.toContain("premis:linkingObjectIdentifier");
+    expect(premis.xml).not.toContain("premis:linkingRightsStatementIdentifier");
+  });
+
+  it("links an image-reproduction licence to the thing's own images only", () => {
+    const media = records.find((r) => r.payload.subject.local_id === "6529NM-MED-0034")!;
+    const image = (media.payload.body!["media"] as { content: { cid: string } }[])[0]!.content.cid;
+    const about = (scope: string, kind = "licence"): CatalogRecord => ({
+      ...rights,
+      payload: {
+        ...rights.payload,
+        kind,
+        about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "6529NM-MED-0034" } }],
+        body: { ...rights.payload.body, scope },
+      },
+    });
+    const covered = toPremis([...records.filter((r) => r !== rights), about("image_reproduction")], options);
+    expect(wellFormedProblem(covered.xml)).toBeUndefined();
+    const x = covered.xml.slice(covered.xml.indexOf("<premis:rights>"));
+    expect(x).toContain(
+      `<premis:linkingObjectIdentifierValue>${image}</premis:linkingObjectIdentifierValue>`,
+    );
+    expect(x.split("<premis:linkingObjectIdentifierValue>").length - 1).toBe(1);
+    expect(objectOf(covered.xml, image)).toContain("<premis:linkingRightsStatementIdentifierValue>");
+    expect(objectOf(covered.xml, media.cid!)).not.toContain("premis:linkingRightsStatementIdentifier");
+    // A display licence covers no file; the image is a derivative, so a documentation role would not either.
+    const display = toPremis([...records.filter((r) => r !== rights), about("display")], options);
+    expect(display.xml.slice(display.xml.indexOf("<premis:rights>"))).not.toContain(
+      "premis:linkingObjectIdentifier",
+    );
+    const restriction = toPremis(
+      [...records.filter((r) => r !== rights), about("image_reproduction", "restriction")],
+      options,
+    );
+    expect(restriction.xml).toContain("<premis:restriction>restriction</premis:restriction>");
   });
 
   it("states copyright with a jurisdiction, and other positions as other rights", () => {
@@ -126,7 +210,12 @@ describe("toPremis", () => {
     const deleted: CatalogRecord = { ...first, version: 2, deleted: true, deletedAt: 1795900000 };
     const out = toPremis([...records, deleted], {
       ...options,
-      release: { ...chain.release, sealedAt: 1795868424, transactionHash: chain.records[0]!.transactionHash },
+      release: {
+        ...chain.release,
+        sealedAt: 1795868424,
+        sealedBy: chain.owner,
+        transactionHash: chain.records[0]!.transactionHash,
+      },
     });
     expect(wellFormedProblem(out.xml)).toBeUndefined();
     expect(out.xml).toContain("<premis:eventType>deletion</premis:eventType>");
@@ -134,6 +223,11 @@ describe("toPremis", () => {
     expect(out.xml).toContain(`names the file index ${chain.release.rootCid}, which lists the file`);
     // 15 publications, the second version's publication and its deletion, and the release.
     expect(out.events).toBe(18);
+    const seal = out.xml.slice(out.xml.indexOf("/release/1/ReleaseSealed</premis:eventIdentifierValue>"));
+    expect(seal.slice(0, seal.indexOf("</premis:event>"))).toContain(
+      "<premis:linkingAgentRole>implementer</premis:linkingAgentRole>",
+    );
+    expect(out.xml).toContain("<premis:agentName>Sealer</premis:agentName>");
   });
 
   it("describes a file an entity names that the index does not list", () => {
@@ -142,17 +236,96 @@ describe("toPremis", () => {
     expect(out.xml).toContain("<premis:formatName>image/webp</premis:formatName>");
   });
 
-  it("keeps a rights statement's links to a subject whose versions are all deleted", () => {
+  it("grants an act only for a permission, and dates a restriction as a restriction", () => {
+    const variant = (kind: string, body: Record<string, unknown>): string => {
+      const r: CatalogRecord = {
+        ...rights,
+        payload: { ...rights.payload, kind, body: { ...rights.payload.body, ...body } },
+      };
+      const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+      expect(wellFormedProblem(xml)).toBeUndefined();
+      return xml.slice(xml.indexOf("<premis:rights>"));
+    };
+    const licensed = variant("licence", { valid: "2020/2030" });
+    expect(licensed).toContain("<premis:act>all_listed_uses</premis:act>");
+    expect(licensed).toContain("<premis:termOfGrant>");
+    expect(licensed).not.toContain("premis:restriction>");
+    // A licence whose status is restricted permits nothing: the act is restricted.
+    const restricted = variant("licence", { status: "restricted", valid: "2020/2030" });
+    expect(restricted).toContain("<premis:restriction>restricted</premis:restriction>");
+    expect(restricted).toContain("<premis:termOfRestriction>");
+    expect(restricted).not.toContain("<premis:termOfGrant>");
+    const restriction = variant("restriction", { status: "restricted", valid: "2020/2030" });
+    expect(restriction).toContain("<premis:restriction>restriction</premis:restriction>");
+    expect(restriction).toContain("<premis:termOfRestriction>");
+    // A copyright status states a position and grants nothing.
+    const status = variant("copyright_status", {
+      status: "in_copyright",
+      jurisdiction: "US",
+      licence: undefined,
+    });
+    expect(status).not.toContain("premis:rightsGranted");
+  });
+
+  it("still names a subject whose versions are all deleted in its rights statement", () => {
     const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
     const out = toPremis(
       records.map((r) => (r.subjectId === object.subjectId ? { ...r, deleted: true } : r)),
       { registry: chain.registry },
     );
     const x = out.xml.slice(out.xml.indexOf("<premis:rights>"));
-    expect(x).toContain(
-      `<premis:linkingObjectIdentifierValue>${object.cid}</premis:linkingObjectIdentifierValue>`,
+    expect(x).toContain(`About CENTURY #31 (${chain.registry}/${object.subjectId}/1)`);
+    expect(out.omitted).toEqual([
+      { subjectId: object.subjectId, version: 1, reason: "the version is deleted" },
+    ]);
+  });
+
+  it("names only the pinned version of what a statement is about, and only when its digest matches", () => {
+    const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
+    const pinned = (version: number, digest: string): CatalogRecord => ({
+      ...rights,
+      payload: {
+        ...rights.payload,
+        about: [
+          { role: "primary", ref: { registry: chain.registry, subject: object.subjectId, version, digest } },
+        ],
+      },
+    });
+    const others = records.filter((r) => r !== rights);
+    const hit = toPremis([...others, pinned(1, object.digest)], options);
+    expect(hit.xml).toContain(`About CENTURY #31 (${chain.registry}/${object.subjectId}/1)`);
+    expect(hit.unresolvedPins).toEqual([]);
+    const miss = toPremis([...others, pinned(1, `0x${"ab".repeat(32)}`)], options);
+    expect(miss.xml).toContain("About a thing this export does not hold");
+    expect(miss.unresolvedPins).toEqual([
+      { pin: `${object.subjectId}/1`, reason: "the version's digest differs from the pinned digest" },
+    ]);
+    const absent = toPremis([...others, pinned(2, object.digest)], options);
+    expect(absent.unresolvedPins).toEqual([
+      { pin: `${object.subjectId}/2`, reason: "the export does not hold that version" },
+    ]);
+  });
+
+  it("keeps a sealed stub's identity and fixity, maps nothing from it, and says why", () => {
+    const entity = records.find((r) => r.payload.subject.local_id === "6529NM-MED-0034")!;
+    const { body: _hidden, ...rest } = entity.payload;
+    const stub: CatalogRecord = { ...entity, payload: { ...rest, visibility: "sealed" } };
+    const out = toPremis([...records.filter((r) => r !== entity), stub], options);
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
+    expect(objectOf(out.xml, entity.cid!)).toContain(
+      "<premis:messageDigestAlgorithm>Keccak-256</premis:messageDigestAlgorithm>",
     );
-    expect(objectOf(out.xml, object.cid)).toContain("<premis:linkingRightsStatementIdentifierValue>");
+    expect(out.omitted).toEqual([
+      { subjectId: entity.subjectId, version: entity.version, reason: "visibility sealed: no public body" },
+    ]);
+    // Its image comes only from the file index now.
+    expect(out.objects).toBe(premis.objects);
+    const withdrawn = toPremis(
+      records.map((r) => (r === rights ? { ...r, payload: { ...r.payload, status: "withdrawn" } } : r)),
+      options,
+    );
+    expect(withdrawn.rightsStatements).toBe(0);
+    expect(withdrawn.omitted).toContainEqual(expect.objectContaining({ subjectId: rights.subjectId }));
   });
 
   it("describes content listed at two paths as one object with both paths", () => {

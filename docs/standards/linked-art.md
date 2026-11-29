@@ -2,10 +2,11 @@
 
 `exportLinkedArt` turns an institution's profile records into [Linked Art](https://linked.art/)
 JSON-LD, the museum data format built on CIDOC CRM. Each work, object, artist, collection, text and
-decision becomes a Linked Art document that a collection site, an aggregator or a JSON-LD tool reads
-as it reads any museum's data. Every document cites the registry records it came from, with the
-registry, the version, the publisher's account and the IPFS address of the payload, so a reader can
-check each statement against the chain.
+decision becomes a Linked Art document, and each file that carries a text or shows a work becomes a
+DigitalObject document. Every document keeps to the shapes the Linked Art API 1.0 class schemas
+allow and expands with the official Linked Art context ([Validation](#validation)). Every document
+cites the registry records it came from, with the registry, the version, the publisher's account and
+the IPFS address of the payload, so a reader can check each statement against the chain.
 
 The export is optional. It has its own entry point, `@6529-collections/provenance-core/linked-art`,
 which the main entry point does not load, and it adds no dependency.
@@ -27,21 +28,23 @@ per document under `linked-art-out/`, named after the document's `id`, with `rep
 them.
 `BASE_URI` sets the URI the documents are published under; the default,
 `https://example.org/linked-art/`, is a placeholder. `GATEWAY`, `REGISTRY`, `RELEASE`, `BLOCK`,
-`SEPOLIA_RPC_URL` and `OUT` set the rest. On 28 November 2026, at Sepolia block 12,232,903, it
+`SEPOLIA_RPC_URL` and `OUT` set the rest. On 29 November 2026, at Sepolia block 12,237,626, it
 printed:
 
 ```text
-registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12232903, release 1: 589 versions
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12237626, release 1: 589 versions
 versions that match: 589 of 589
-documents: 336 (4 Activity, 48 DigitalObject, 3 Group, 189 LinguisticObject, 44 Person, 19 Set, 29 VisualItem)
-skipped: 3, notes: 258, written to linked-art-out/
+documents: 522 (4 Activity, 234 DigitalObject, 3 Group, 189 LinguisticObject, 44 Person, 19 Set, 29 VisualItem)
+skipped: 3, notes: 260, written to linked-art-out/
 ```
 
-The 589 records become 336 documents. Of the other 253, 250 add to those documents: 233 relations,
-8 rights records and 9 observations. The three skipped versions are the registry declaration and two
-observations of pages on 6529.io, which are not records in the release. The 258 notes are relation
-qualifiers with no Linked Art property, such as `selection_status`, and the nine observations'
-results.
+The 589 records become 336 subject documents and 186 file documents, one for the file of each text
+that has one. Of the other 253 records, 250 add to the subject documents: 233 relations, 8 rights
+records and 9 observations. The three skipped versions are the registry declaration and two
+observations of pages on 6529.io, which are not records in the release. Of the 260 notes, 249 are
+relation qualifiers with no Linked Art property, such as `selection_status`, nine are the
+observations' results, and two say that the two accession decisions state no Acquisition. Release
+2 gives the same counts.
 
 In code, pass versions you have already checked:
 
@@ -54,51 +57,81 @@ const { documents, skipped, notes } = exportLinkedArt(versions, {
 });
 ```
 
-Each version is `{registry, subjectId, version, cid, publisher, publishedAt, payload}`, with the
-registry as a CAIP-10 account ID and the payload parsed from bytes that match the registry's digest.
-The export reads no network and checks no digest.
+Each version is `{registry, subjectId, version, cid, publisher, publishedAt, digest, payload}`,
+with the registry as a CAIP-10 account ID, `digest` the registry's content digest, and the payload
+parsed from bytes that match it. The export reads no network and checks no digest. All versions
+come from one registry: document IDs hold the subject ID, which two registries can share, so the
+export throws a `RangeError` for versions of two registries, and each registry gets a base URI of
+its own.
 
 ## What each record becomes
 
 The export works on the whole set of versions, not one record at a time, because Linked Art keeps
 some facts on the other end of an edge from the profile. A set's members carry `member_of`, a
-relation becomes a property of its source, and a rights record becomes a `subject_to` of the thing
-it is about.
+relation becomes a property of its source, and a file says what it carries or shows.
 
-| Profile record                                                                                             | Linked Art                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PRV_ENTITY` `work`                                                                                        | `VisualItem`: the artwork as visual content, whatever carries it                                                                             |
-| `object`, `edition`, `component` with a CAIP-19 token identifier; `token`, `digital_object`, `environment` | `DigitalObject`. An object and a work with the same token are linked by `digitally_shows`.                                                   |
-| `object`, `edition`, `component` without a token; `physical_tag`                                           | `HumanMadeObject`, linked to a work with the same token by `shows`                                                                           |
-| `agent`                                                                                                    | `Person`                                                                                                                                     |
-| `group`                                                                                                    | `Group`                                                                                                                                      |
-| `place`                                                                                                    | `Place`                                                                                                                                      |
-| `collection`, `set`, `program`                                                                             | `Set`. A collection is also classified as Collection (AAT 300025976).                                                                        |
-| `exhibition`                                                                                               | `PropositionalObject`, classified as Exhibition (AAT 300417531)                                                                              |
-| `publication`                                                                                              | `LinguisticObject`                                                                                                                           |
-| `PRV_DOCUMENT`                                                                                             | `LinguisticObject` carried by a `DigitalObject` at the text's CID                                                                            |
-| `PRV_DECISION` `accession`, `deaccession`                                                                  | A Provenance Activity (AAT 300055863) whose `Acquisition` transfers title of the objects to, or from, the deciding body                      |
-| Any other `PRV_DECISION`                                                                                   | `Activity` carried out by the deciding body, with the decision's text, outcome and objects                                                   |
-| `PRV_EVENT` `sale`, `transfer`                                                                             | A Provenance Activity whose `Acquisition` transfers title from the seller to the buyer                                                       |
-| `PRV_EVENT` `exhibition_showing`                                                                           | `Activity` classified as Exhibiting (AAT 300054766), at its place                                                                            |
-| Any other `PRV_EVENT`                                                                                      | `Activity` with its time, place, participants and objects                                                                                    |
-| `PRV_RELATION`                                                                                             | A property of the source: see the next table                                                                                                 |
-| `PRV_RIGHTS`                                                                                               | A `Right` in the `subject_to` of the thing it is about, classified by the licence URI, with the terms as a licence statement (AAT 300435434) |
-| `PRV_OBSERVATION`                                                                                          | Cited in the `subject_of` of the thing observed                                                                                              |
+| Profile record                                                                                             | Linked Art                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PRV_ENTITY` `work`                                                                                        | `VisualItem`: the artwork as visual content, whatever carries it                                                                            |
+| `object`, `edition`, `component` with a CAIP-19 token identifier; `token`, `digital_object`, `environment` | `DigitalObject`. An object and a work with the same token are linked by `digitally_shows`.                                                  |
+| `object`, `edition`, `component` without a token; `physical_tag`                                           | `HumanMadeObject`, linked to a work with the same token by `shows`                                                                          |
+| `agent`                                                                                                    | `Person`                                                                                                                                    |
+| `group`                                                                                                    | `Group`                                                                                                                                     |
+| `place`                                                                                                    | `Place`                                                                                                                                     |
+| `collection`, `set`, `program`                                                                             | `Set`. A collection is also classified as Collection (AAT 300025976).                                                                       |
+| `exhibition`                                                                                               | `PropositionalObject`, classified as Exhibition (AAT 300417531)                                                                             |
+| `publication`                                                                                              | `LinguisticObject`                                                                                                                          |
+| `PRV_DOCUMENT`                                                                                             | `LinguisticObject`. Its file is a `DigitalObject` document at the text's CID that `digitally_carries` it.                                   |
+| `PRV_DECISION`, any kind                                                                                   | `Activity` carried out by the deciding body, classified by its kind and outcome, with its text, its time and what it concerns               |
+| `PRV_EVENT` `sale`, `transfer`                                                                             | A Provenance Activity (AAT 300055863) whose `Acquisition` transfers title from the seller to the buyer, when the event qualifies; see below |
+| `PRV_EVENT` `exhibition_showing`                                                                           | `Activity` classified as Exhibiting (AAT 300054766), at its place                                                                           |
+| Any other `PRV_EVENT`                                                                                      | `Activity` with its time, place, participants and objects                                                                                   |
+| `PRV_RELATION`                                                                                             | A property of the source: see the next table                                                                                                |
+| `PRV_RIGHTS`                                                                                               | On a `VisualItem` or `LinguisticObject`, a `Right` in `subject_to`; on any other class, a licence statement (AAT 300435434). See below.     |
+| `PRV_OBSERVATION`                                                                                          | Cited in the `subject_of` of the thing observed                                                                                             |
 
-| Relation kind  | Linked Art                                                                                                                                                                  |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `created_by`   | The maker in the source's `created_by` or `produced_by`. A `publisher` becomes a Publishing activity (AAT 300054686) in `used_for`, and any other role a classified `part`. |
-| `member_of`    | `member_of` the target set or group. `display_order` becomes a Sort Value (AAT 300456575) for that set.                                                                     |
-| `component_of` | `part_of` the target, when both have the same class                                                                                                                         |
-| `documents`    | From a text, `about` the target. From a file whose media are all images, a `representation` of the target; from any other file, a `subject_of` the target.                  |
-| `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`.                                                                 |
-| `same_as`      | `equivalent`, when the target is a URI                                                                                                                                      |
+A decision is the institution's act of deciding. It names who decided, not who gave or received
+title, and its outcome can be a refusal, so it is never an `Acquisition`: a declined accession moves
+nothing, and an accepted one does not say who received title. An `accession` or `deaccession`
+decision gets a note saying so. An event states a completed transfer of title, a Provenance
+Activity with an `Acquisition`, only when all of these hold:
+
+- its kind is `sale` or `transfer`;
+- it names at least one `HumanMadeObject`, the only class whose title the Linked Art API transfers;
+- a participant gave title (`seller`, `from`, `donor`, `transferor`, `previous_owner`) or received
+  it (`buyer`, `to`, `recipient`, `transferee`, `new_owner`);
+- it cites evidence.
+
+Otherwise it is an `Activity` with a note giving the reason, the named parties in `participant` and
+the objects in `used_specific_object`.
+
+An activity lists what it concerns in `used_specific_object` when that is a `HumanMadeObject` or a
+`Set`, the two classes the API allows there, and in `influenced_by` otherwise. In CIDOC CRM, "used
+specific object" is a narrower form of "was influenced by".
+
+A rights record keeps the use, time and place it covers. A `Right` carries the licence URI, the
+status and the scope as Types, and the holders in `possessed_by`. In `referred_to_by` it has a
+statement such as `licence: scope image reproduction; status licensed; valid 2020/..; jurisdiction
+international`, then the terms. The API's `Right` has no time span or place, so validity and
+jurisdiction stay in that statement. A class whose API schema has no `subject_to`, such as a
+`DigitalObject`, gets one licence statement with the licence name and URI, the same qualifiers and
+the holders' names, then the terms.
+
+| Relation kind  | Linked Art                                                                                                                                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `created_by`   | The maker in the source's `created_by` or `produced_by`. A `publisher` becomes a Publishing activity (AAT 300054686) in `used_for`, and any other role a classified `part`.                                                               |
+| `member_of`    | `member_of` the target set or group. `display_order` becomes a Sort Value (AAT 300456575) for that set. A person or group is a member of a group only, as the API allows.                                                                 |
+| `component_of` | `part_of` the target, when both have the same class. The API gives a `HumanMadeObject`, `DigitalObject` or `Activity` one whole, so a second `component_of` from such a source is skipped; a `VisualItem` or text can be part of several. |
+| `documents`    | From a text, `about` the target. From a file whose media are all images, the file `digitally_shows` a target `VisualItem` and is a `representation` of any other target; from any other file, a `subject_of` the target.                  |
+| `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`.                                                                                                                               |
+| `same_as`      | `equivalent`, when the target is a URI                                                                                                                                                                                                    |
 
 Every document also has:
 
 - Names in `identified_by`, one Primary Name (AAT 300404670) per language of the label, with the
-  language as its AAT term (English, Dutch) or its Library of Congress ISO 639 URI.
+  language as its AAT term (English, Dutch) or its Library of Congress ISO 639 URI, by the tag's
+  primary subtag. The API's language reference takes an id, a type and a label only, so a longer
+  tag stays in the label: `en-GB` is "English (en-GB)".
 - Identifiers in `identified_by`: an accession number classified as AAT 300312355, a CAIP-19 token
   or any other scheme classified by the profile's term for it. A ULAN, AAT, TGN or Wikidata ID
   becomes an `equivalent` URI.
@@ -117,23 +150,42 @@ Every document also has:
   the page it resolves to defines the kind.
 - A `subject_of` entry per record it carries, its own first. The entry names the record type, the
   subject and the version, and carries the record ID `<registry>/<subject ID>/<version>`, the
-  publisher as a CAIP-10 account, the publication time and the payload's address at `contentUrl`.
+  publisher as a CAIP-10 account and the payload's address at `contentUrl`. The API's embedded text
+  has no creation, so the publication time is on the record ID, in the `AttributeAssignment` that
+  assigned it.
+
+A work's own files and images, and a text's file, are `DigitalObject` documents of their own,
+because the API gives a `VisualItem` and a `LinguisticObject` no property for the file. A file
+document has the format and the file's address at `contentUrl`, and says what it shows
+(`digitally_shows`) or carries (`digitally_carries`). A work's other files, such as a note, are a
+`subject_of` it.
 
 Document IDs are `<baseUri><segment>/<subject ID>`, with segments after the Linked Art API's
-endpoints: `visual`, `digital`, `object`, `person`, `group`, `place`, `set`, `text`, `work`, `event`
-and `provenance`.
+endpoints: `visual`, `digital`, `object`, `person`, `group`, `place`, `set`, `text`, `work` and
+`event`. A file document's ID is `<baseUri>digital/<subject ID>/<CID>`, under the subject it belongs
+to.
+
+## References
+
+A subject reference, or a record reference without a version, names the subject's current version:
+its document. A pinned reference, `{registry, subject, version, digest}`, names one statement. It
+resolves only when the export maps that version and the version's `digest` equals the pin's.
+Otherwise the reference is left out, and `notes` says why: the export maps another version, the
+digest differs, the version was given no digest, or the pin lacks one of the two fields.
 
 ## What it does not carry
 
 - Profile V1.0 records, sealed records, withdrawn and superseded records, records the institution
   marks as disputed, attestations and the registry declaration. `skipped` lists each with its reason.
 - Only the latest version of each subject in the input is mapped.
-- A reference to a subject that is not in the input. `notes` lists each.
+- A reference to a subject that is not in the input, or a pin the input does not hold
+  ([References](#references)). `notes` lists each.
 - Relation qualifiers other than a `created_by` role and a `member_of` display order; the kinds
   `derived_from`, `bound_to`, `corroborates` and `disputes`; `same_as` to a record in another
   registry.
 - An observation's method and result. Its record is cited on the thing observed.
-- A decision's `authority` and `vote`, a document's `translation_of`, a right's `jurisdiction`.
+- A decision's `authority` and `vote`, and a document's `translation_of`.
+- A person or group in a `Set`, and a second whole a component is part of. `notes` lists each.
 - Assertion mode and certainty, evidence, revision history and `ext` fields. The cited record holds
   them.
 - An agent's or a place's `date`: the profile's date for a thing's existence has no single Linked
@@ -142,8 +194,10 @@ and `provenance`.
 
 These are partly mapped:
 
-- An accession's `Acquisition` names the institution as the recipient and leaves the previous owner
-  out, since the decision does not name one. Its time is the decision's effective time.
+- A transfer of title of a `DigitalObject`, such as a token: the API transfers title of a
+  `HumanMadeObject` only, so the event or decision lists the object in `influenced_by` and states no
+  `Acquisition` of it.
+- A right's validity and jurisdiction: they are in its statement, as text.
 - An exhibition showing lists its objects in `used_specific_object` one by one; the Linked Art API
   expects a Set of the exhibited objects there.
 - A participant's role in an event other than seller or buyer is dropped; the agent stays in
@@ -153,10 +207,41 @@ These are partly mapped:
   cannot tell it is an image. The Museum's file records keep their media type in `ext`, which a
   profile reader does not read; 23 of the Museum's `documents` relations point from such records.
 
-## Check the output
+## Validation
 
-The tests in [`test/linkedArt.test.ts`](../../test/linkedArt.test.ts) export 29 records of the
-Museum's release and compare the result with a reviewed copy. They check that every property and
-class in the output is a term of the Linked Art context, `https://linked.art/ns/v1/linked-art.json`,
-as of 28 November 2026, and that every link between documents resolves. The output has not been run
-through the Linked Art JSON schemas or a Linked Art consumer.
+Two checks run on every document, in every `pnpm test` and so in CI, through
+[`scripts/standards-schemas.mjs`](../../scripts/standards-schemas.mjs):
+
+- **The Linked Art API 1.0 class schemas** of
+  [linked-art/json-validator](https://github.com/linked-art/json-validator) at commit
+  `43277cc20e088de0611868bb34ea2cf4d279016e`: each document against the schema for its `type`, such
+  as `text.json` for a `LinguisticObject`, and an `Activity` classified as a Provenance Activity
+  against `provenance.json`. The schemas declare draft 2020-12 but use draft-07's array form of
+  `items` once; the repository's own runner reads them as draft-07, and so does this check.
+  `provenance.json` refers to a `LegalRight` definition that `core.json` lacks at that commit, so
+  any value that reaches it fails.
+- **JSON-LD expansion** with the official context, `https://linked.art/ns/v1/linked-art.json`, as
+  `docs/ns/v1/linked-art.json` holds it at commit `7650a86504e77b2f49b119956786676c6b84071c` of
+  [linked-art/linked.art](https://github.com/linked-art/linked.art), in jsonld.js's safe mode, which
+  fails on any term the context does not define.
+
+The script fetches each file once from GitHub at its commit and checks its SHA-256 before use. The
+tests in [`test/linkedArt.test.ts`](../../test/linkedArt.test.ts) and
+[`test/standards-schemas.test.ts`](../../test/standards-schemas.test.ts) run both checks on the
+golden export of 29 Museum records, 17 documents. They run them on invented records too, which reach the classes
+and shapes the Museum's release does not, such as a `HumanMadeObject`, a `Place`, an exhibition, a
+transfer of title, a text's file and a work's files. They also compare the golden export with a
+reviewed copy and check that every link between documents resolves.
+
+To check an export, run `node scripts/standards-schemas.mjs --linked-art linked-art-out`. On 29
+November 2026 the exports of both Museum releases, at Sepolia blocks 12,237,615 (release 2) and
+12,237,626 (release 1), passed both checks:
+
+```text
+Linked Art class schemas: 522 of 522 documents pass (digital.json 234/234, event.json 4/4, group.json 3/3, image.json 29/29, person.json 44/44, set.json 19/19, text.json 189/189)
+Linked Art JSON-LD expansion: 522 of 522 documents expand
+```
+
+The checks show that the documents have the shapes the Linked Art API describes and use only terms
+the context defines. They do not show that a particular Linked Art consumer accepts them, and no
+consumer was run on them.

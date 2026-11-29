@@ -3,7 +3,7 @@
 // emits, and the versions it skips.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { keccak256, type Address, type Hex } from "viem";
 import { parseProfileJson } from "../src/jcs.js";
 import {
@@ -14,6 +14,7 @@ import {
   type ProfilePayload,
   type ProfileVersion,
 } from "../src/linkedArt/index.js";
+import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
 
 const DIR = join(import.meta.dirname, "fixtures", "linked-art");
 const BASE = "https://example.org/linked-art/";
@@ -41,6 +42,7 @@ const museum: ProfileVersion[] = index.records.map((row) => ({
   cid: row.cid,
   publisher: row.publisher,
   publishedAt: row.publishedAt,
+  digest: row.digest,
   payload: parseProfileJson(new TextDecoder().decode(bytesOf(row))) as unknown as ProfilePayload,
 }));
 const run = (versions: ProfileVersion[]) => exportLinkedArt(versions, { baseUri: BASE, contentUrl: GATEWAY });
@@ -152,31 +154,35 @@ describe("exportLinkedArt on Museum records", () => {
     });
   });
 
-  it("makes the accession a Provenance Activity whose Acquisition transfers title to the Museum", () => {
-    const accession = documents.find((d) => String(d["id"]).includes("/provenance/"))!;
-    expect(accession["classified_as"]).toContainEqual({
-      id: "http://vocab.getty.edu/aat/300055863",
-      type: "Type",
-      _label: "Provenance Activity",
-    });
-    const [part] = accession["part"] as LinkedArtNode[];
-    expect(part).toMatchObject({
-      type: "Acquisition",
-      transferred_title_to: [{ type: "Group", _label: "6529 Network Museum" }],
-    });
-    expect(part!["transferred_title_of"]).toContainEqual(
+  it("keeps the accession decision an Activity that concerns the objects, with no Acquisition", () => {
+    const accession = documents.find(
+      (d) =>
+        d["type"] === "Activity" &&
+        (d["classified_as"] as LinkedArtNode[]).some((t) => String(t["id"]).endsWith("#kind-accession")),
+    )!;
+    expect(accession["classified_as"]).not.toContainEqual(
+      expect.objectContaining({ id: "http://vocab.getty.edu/aat/300055863" }),
+    );
+    expect(accession["classified_as"]).toContainEqual(
+      expect.objectContaining({ _label: "accessioned", type: "Type" }),
+    );
+    expect(accession["part"]).toBeUndefined();
+    expect(accession["carried_out_by"]).toContainEqual(expect.objectContaining({ type: "Group" }));
+    // A DigitalObject is not an object the API's `used_specific_object` takes; P15 holds it.
+    expect(accession["influenced_by"]).toContainEqual(
       expect.objectContaining({ _label: "CENTURY #31", type: "DigitalObject" }),
     );
   });
 
-  it("puts the licence on the thing it is about as a Right classified by its URI", () => {
+  it("gives a DigitalObject's licence as a statement with its URI and the use it covers", () => {
     const object = byLabel(documents, "DigitalObject", "CENTURY #31");
-    const [right] = object["subject_to"] as LinkedArtNode[];
-    expect(right!["classified_as"]).toContainEqual({
-      id: "https://creativecommons.org/licenses/by-nc/4.0/",
-      type: "Type",
-      _label: "CC BY-NC 4.0",
-    });
+    expect(object["subject_to"]).toBeUndefined();
+    const statements = (object["referred_to_by"] as LinkedArtNode[]).map((s) => String(s["content"]));
+    expect(statements).toContainEqual(
+      expect.stringMatching(
+        /^CC BY-NC 4\.0 \(https:\/\/creativecommons\.org\/licenses\/by-nc\/4\.0\/\); scope /,
+      ),
+    );
   });
 
   it("cites every record it carries, with its registry, version, publisher and file", () => {
@@ -191,8 +197,19 @@ describe("exportLinkedArt on Museum records", () => {
     const own = (object["subject_of"] as LinkedArtNode[])[0]!;
     const row = index.records.find((r) => r.local_id === "6529NM.2026.001.01")!;
     expect(own["identified_by"]).toContainEqual(
-      expect.objectContaining({ content: `${index.registry}/${row.subjectId}/1` }),
+      expect.objectContaining({
+        content: `${index.registry}/${row.subjectId}/1`,
+        assigned_by: [
+          expect.objectContaining({
+            type: "AttributeAssignment",
+            timespan: expect.objectContaining({
+              begin_of_the_begin: new Date(row.publishedAt * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+            }),
+          }),
+        ],
+      }),
     );
+    expect(own["created_by"]).toBeUndefined();
     expect(own["digitally_carried_by"]).toEqual([
       {
         type: "DigitalObject",
@@ -230,6 +247,7 @@ const TERMS = new Set([
   "created_by",
   "current_custodian",
   "digitally_carried_by",
+  "digitally_carries",
   "digitally_shown_by",
   "digitally_shows",
   "end_of_the_end",
@@ -239,8 +257,8 @@ const TERMS = new Set([
   "influenced_by",
   "language",
   "member_of",
-  "notation",
   "part",
+  "participant",
   "part_of",
   "possessed_by",
   "produced_by",
@@ -290,8 +308,21 @@ function walk(node: unknown, visit: (n: LinkedArtNode) => void): void {
 }
 
 describe("the documents' terms", () => {
+  let checks: StandardsChecks;
+  beforeAll(async () => {
+    checks = await loadStandardsChecks();
+  }, 60_000);
+
+  it("passes the Linked Art class schemas and expands, invented records included", async () => {
+    const { documents } = run([...museum.map((v) => ({ ...v, registry: REG })), ...invented(), ...edges()]);
+    for (const doc of documents) {
+      expect(checks.checkLinkedArt(doc), String(doc["id"])).toEqual([]);
+      expect(await checks.expandLinkedArt(doc), String(doc["id"])).toEqual([]);
+    }
+  });
+
   it("uses only Linked Art properties and classes, and every internal link resolves", () => {
-    const { documents } = run([...museum, ...invented()]);
+    const { documents } = run([...museum.map((v) => ({ ...v, registry: REG })), ...invented(), ...edges()]);
     const ids = new Set(documents.map((d) => d["id"]));
     for (const doc of documents) {
       expect(doc["@context"]).toBe("https://linked.art/ns/v1/linked-art.json");
@@ -363,6 +394,7 @@ function invented(): ProfileVersion[] {
       record_type: "PRV_EVENT",
       kind: "transfer",
       subject: { ns: "example.org", local_id: "EX-EV-0003" },
+      evidence: [{ class: "B", ref: "https://example.org/archive/deed-1950", label: "Deed of transfer" }],
       body: {
         when: "1950",
         objects: [ref("EX-W-0001")],
@@ -370,6 +402,96 @@ function invented(): ProfileVersion[] {
           { agent: ref("EX-A-0001"), role: "seller" },
           { agent: ref("EX-A-0002"), role: "buyer" },
         ],
+      },
+    }),
+    version({
+      record_type: "PRV_EVENT",
+      kind: "transfer",
+      subject: { ns: "example.org", local_id: "EX-EV-0004" },
+      body: {
+        when: "1960",
+        objects: [ref("EX-W-0001")],
+        participants: [{ agent: ref("EX-A-0002"), role: "seller" }],
+      },
+    }),
+    version({
+      record_type: "PRV_DECISION",
+      kind: "accession",
+      subject: { ns: "example.org", local_id: "EX-D-0001" },
+      about: [{ role: "primary", ref: ref("EX-W-0001") }],
+      body: {
+        decided_by: [{ agent: ref("EX-I-0001"), role: "committee" }],
+        text: { en: "Declined." },
+        outcome: "declined",
+      },
+    }),
+  ];
+}
+
+/** Records that reach the shapes the Museum's release does not: files of texts and works, rights on a work, pins. */
+function edges(): ProfileVersion[] {
+  const file = (cid: string, media_type: string) => ({
+    cid,
+    sha256: `0x${"11".repeat(32)}`,
+    bytes: 10,
+    media_type,
+    canonicalization: media_type.startsWith("text/") ? "RAW_BYTES_LF" : "RAW_BYTES",
+  });
+  return [
+    ent("EX-W-0101", "work", {
+      label: { en: "A work with files" },
+      media: [
+        { role: "manifestation", content: file("bafkreiworkfile", "text/html") },
+        { role: "documentation", content: file("bafkreiworkphoto", "image/jpeg") },
+        { role: "documentation", content: file("bafkreiworknote", "text/plain") },
+      ],
+    }),
+    ent("EX-A-0101", "agent", { label: { "en-GB": "A member" } }),
+    ent("EX-X-0101", "exhibition", { label: { en: "An exhibition" }, description: { en: "Shown once." } }),
+    ent("EX-W-0102", "object", { label: { en: "A frame" } }),
+    ent("EX-W-0103", "object", { label: { en: "A framed print" } }),
+    ent("EX-M-0102", "digital_object", { label: { en: "A file part" } }),
+    ent("EX-M-0103", "digital_object", { label: { en: "A file whole" } }),
+    ent("EX-W-0104", "work", { label: { en: "A panel" } }),
+    ent("EX-W-0105", "work", { label: { en: "A diptych" } }),
+    ...[
+      ["EX-R-0101", "EX-W-0102", "EX-W-0103"],
+      ["EX-R-0102", "EX-M-0102", "EX-M-0103"],
+      ["EX-R-0103", "EX-W-0104", "EX-W-0105"],
+    ].map(([id, source, target]) =>
+      version({
+        record_type: "PRV_RELATION",
+        kind: "component_of",
+        subject: { ns: "example.org", local_id: id },
+        body: { source: ref(source!), target: ref(target!) },
+      }),
+    ),
+    ent("EX-S-0101", "set", {
+      label: { en: "A set with a person" },
+      members: [ref("EX-A-0101"), ref("EX-W-0101")],
+    }),
+    version({
+      record_type: "PRV_DOCUMENT",
+      kind: "essay",
+      subject: { ns: "example.org", local_id: "EX-T-0101" },
+      body: {
+        title: { en: "An essay" },
+        content_lang: "en-GB",
+        content: file("bafkreiessay", "text/markdown"),
+      },
+    }),
+    version({
+      record_type: "PRV_RIGHTS",
+      kind: "licence",
+      subject: { ns: "example.org", local_id: "EX-W-0101/image_reproduction" },
+      about: [{ role: "primary", ref: ref("EX-W-0101") }],
+      body: {
+        scope: "image_reproduction",
+        status: "licensed",
+        licence: { name: "CC BY 4.0", uri: "https://creativecommons.org/licenses/by/4.0/" },
+        valid: "2020/..",
+        jurisdiction: "international",
+        holders: [{ agent: ref("EX-A-0101"), role: "rights_holder" }],
       },
     }),
   ];
@@ -397,8 +519,11 @@ describe("exportLinkedArt on invented events", () => {
     ]);
   });
 
-  it("makes a transfer an Acquisition from the seller to the buyer", () => {
+  it("makes a transfer with parties and evidence an Acquisition from the seller to the buyer", () => {
     const transfer = documents.find((d) => d["_label"] === "transfer EX-EV-0003")!;
+    expect(transfer["classified_as"]).toContainEqual(
+      expect.objectContaining({ id: "http://vocab.getty.edu/aat/300055863" }),
+    );
     expect(transfer["part"]).toEqual([
       expect.objectContaining({
         type: "Acquisition",
@@ -406,6 +531,34 @@ describe("exportLinkedArt on invented events", () => {
         transferred_title_from: [expect.objectContaining({ _label: "A seller" })],
         transferred_title_to: [expect.objectContaining({ _label: "A buyer" })],
       }),
+    ]);
+  });
+
+  it("states no Acquisition for a transfer without evidence or a sale without parties", () => {
+    const result = run(invented());
+    for (const label of ["transfer EX-EV-0004", "sale EX-EV-1938-0001"]) {
+      const event = result.documents.find((d) => d["_label"] === label)!;
+      expect(event["part"], label).toBeUndefined();
+      expect(event["classified_as"], label).not.toContainEqual(
+        expect.objectContaining({ id: "http://vocab.getty.edu/aat/300055863" }),
+      );
+      expect(event["used_specific_object"], label).toEqual([
+        expect.objectContaining({ type: "HumanMadeObject", _label: "Untitled" }),
+      ]);
+    }
+    const notes = result.notes.map((n) => n.note);
+    expect(notes).toContain("no Acquisition: the event cites no evidence of the transfer");
+    expect(notes).toContain("no Acquisition: the event names no one who gave or received title");
+    const later = result.documents.find((d) => d["_label"] === "transfer EX-EV-0004")!;
+    expect(later["participant"]).toEqual([expect.objectContaining({ _label: "A buyer" })]);
+  });
+
+  it("keeps a declined accession the act of deciding, which moves no title", () => {
+    const declined = documents.find((d) => d["_label"] === "accession EX-D-0001")!;
+    expect(declined["part"]).toBeUndefined();
+    expect(declined["classified_as"]).toContainEqual(expect.objectContaining({ _label: "declined" }));
+    expect(declined["used_specific_object"]).toEqual([
+      expect.objectContaining({ type: "HumanMadeObject", _label: "Untitled" }),
     ]);
   });
 
@@ -417,9 +570,12 @@ describe("exportLinkedArt on invented events", () => {
       end_of_the_end: "1938-11-30T23:59:59Z",
     });
     const langs = (sale["referred_to_by"] as LinkedArtNode[]).map(
-      (s) => (s["language"] as LinkedArtNode[])[0]!["notation"],
+      (s) => (s["language"] as LinkedArtNode[])[0],
     );
-    expect(langs).toEqual(["en", "de"]);
+    expect(langs).toEqual([
+      { id: "http://vocab.getty.edu/aat/300388277", type: "Language", _label: "English" },
+      { id: "http://id.loc.gov/vocabulary/iso639-1/de", type: "Language", _label: "de" },
+    ]);
   });
 
   it("gives a physical object a Production with its date, and a name per language", () => {
@@ -432,6 +588,133 @@ describe("exportLinkedArt on invented events", () => {
       "Untitled",
       "Sans titre",
     ]);
+  });
+});
+
+describe("files, rights on a work, and references the API shapes differently", () => {
+  const { documents, notes } = run(edges());
+
+  it("gives a text's file its own DigitalObject that carries it", () => {
+    const essay = byLabel(documents, "LinguisticObject", "An essay");
+    expect(essay["digitally_carried_by"]).toBeUndefined();
+    expect(essay["language"]).toEqual([
+      { id: "http://vocab.getty.edu/aat/300388277", type: "Language", _label: "English (en-GB)" },
+    ]);
+    const file = documents.find((d) => d["_label"] === "Text of An essay")!;
+    expect(file).toMatchObject({
+      type: "DigitalObject",
+      format: "text/markdown",
+      access_point: [{ id: GATEWAY("bafkreiessay"), type: "DigitalObject" }],
+      digitally_carries: [{ id: essay["id"], type: "LinguisticObject", _label: "An essay" }],
+    });
+    expect(String(file["id"])).toBe(`${String(essay["id"]).replace("/text/", "/digital/")}/bafkreiessay`);
+  });
+
+  it("lets a work's files show it, and keeps a note file as a text about it", () => {
+    const work = byLabel(documents, "VisualItem", "A work with files");
+    expect(work["representation"]).toBeUndefined();
+    expect(work["digitally_shown_by"]).toBeUndefined();
+    const shows = documents.filter((d) =>
+      (d["digitally_shows"] as LinkedArtNode[] | undefined)?.some((r) => r["id"] === work["id"]),
+    );
+    expect(shows.map((d) => [d["_label"], d["format"]]).sort()).toEqual([
+      ["File of A work with files", "text/html"],
+      ["Image of A work with files", "image/jpeg"],
+    ]);
+    expect(work["subject_of"]).toContainEqual({
+      type: "LinguisticObject",
+      digitally_carried_by: [
+        {
+          type: "DigitalObject",
+          format: "text/plain",
+          access_point: [{ id: GATEWAY("bafkreiworknote"), type: "DigitalObject" }],
+        },
+      ],
+    });
+  });
+
+  it("puts a work's licence in a Right with the use, dates and place it covers", () => {
+    const work = byLabel(documents, "VisualItem", "A work with files");
+    const [right] = work["subject_to"] as LinkedArtNode[];
+    expect(right!["classified_as"]).toContainEqual({
+      id: "https://creativecommons.org/licenses/by/4.0/",
+      type: "Type",
+      _label: "CC BY 4.0",
+    });
+    expect(right!["timespan"]).toBeUndefined();
+    expect((right!["referred_to_by"] as LinkedArtNode[])[0]!["content"]).toBe(
+      "licence: scope image reproduction; status licensed; valid 2020/..; jurisdiction international",
+    );
+    expect(right!["possessed_by"]).toEqual([expect.objectContaining({ type: "Person", _label: "A member" })]);
+  });
+
+  it("makes a component part of one whole, and a work part of a list of wholes", () => {
+    const part = byLabel(documents, "DigitalObject", "A file part");
+    expect(part["part_of"]).toEqual(
+      expect.objectContaining({ type: "DigitalObject", _label: "A file whole" }),
+    );
+    expect(byLabel(documents, "HumanMadeObject", "A frame")["part_of"]).toEqual(
+      expect.objectContaining({ _label: "A framed print" }),
+    );
+    expect(byLabel(documents, "VisualItem", "A panel")["part_of"]).toEqual([
+      expect.objectContaining({ type: "VisualItem", _label: "A diptych" }),
+    ]);
+  });
+
+  it("notes a person in a Set, which the API's member_of does not take", () => {
+    const person = byLabel(documents, "Person", "A member");
+    expect(person["member_of"]).toBeUndefined();
+    expect(notes.map((n) => n.note)).toContain(
+      "member of A set with a person: a Person is a member of a Group only in Linked Art",
+    );
+    expect(byLabel(documents, "VisualItem", "A work with files")["member_of"]).toBeDefined();
+  });
+});
+
+describe("pinned references", () => {
+  const thing = ent("EX-W-0201", "object", { label: { en: "A pinned thing" } });
+  const pinnedThing: ProfileVersion = { ...thing, version: 2, digest: keccak256("0x02") };
+  const essay = (pin: Record<string, unknown>) =>
+    version({
+      record_type: "PRV_DOCUMENT",
+      kind: "essay",
+      subject: { ns: "example.org", local_id: "EX-T-0201" },
+      about: [{ role: "primary", ref: { registry: REG, subject: thing.subjectId, ...pin } }],
+      body: { title: { en: "About a pinned thing" } },
+    });
+  const about = (pin: Record<string, unknown>) => {
+    const result = run([pinnedThing, essay(pin)]);
+    return {
+      doc: byLabel(result.documents, "LinguisticObject", "About a pinned thing"),
+      notes: result.notes,
+    };
+  };
+
+  it("resolves a pin to the version the export maps when the digest matches", () => {
+    expect(about({ version: 2, digest: keccak256("0x02") }).doc["about"]).toEqual([
+      expect.objectContaining({ _label: "A pinned thing" }),
+    ]);
+    expect(about({}).doc["about"]).toEqual([expect.objectContaining({ _label: "A pinned thing" })]);
+  });
+
+  it.each([
+    [{ version: 1, digest: keccak256("0x01") }, "pins version 1, which the export does not map"],
+    [{ version: 2, digest: keccak256("0x03") }, "pins a digest that differs from the version's"],
+    [{ version: 2 }, "pins a version without both version and digest"],
+  ])("leaves %j unresolved and says why", (pin, why) => {
+    const { doc, notes } = about(pin);
+    expect(doc["about"]).toBeUndefined();
+    expect(notes.map((n) => n.note).join("\n")).toContain(why);
+  });
+});
+
+describe("registries", () => {
+  it("maps one registry per export", () => {
+    const other = {
+      ...ent("EX-W-0301", "object", { label: { en: "Elsewhere" } }),
+      registry: `${REG.slice(0, -1)}2`,
+    };
+    expect(() => run([ent("EX-W-0302", "object", { label: { en: "Here" } }), other])).toThrow(RangeError);
   });
 });
 

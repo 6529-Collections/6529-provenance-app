@@ -67,7 +67,7 @@ describe("toLido", () => {
     expect(x).toContain(
       `<lido:conceptID lido:type="${LIDO_TERMS.uri}">https://creativecommons.org/licenses/by-nc/4.0/</lido:conceptID>`,
     );
-    expect(x).toContain("<lido:term>CC BY-NC 4.0</lido:term>");
+    expect(x).toContain("<lido:term>CC BY-NC 4.0; scope: all listed uses</lido:term>");
   });
 
   it("names the artist once, with the roles from the entity and from the relation", () => {
@@ -129,6 +129,71 @@ describe("toLido", () => {
     const out = toLido([...records, newer, deleted], { registry: chain.registry });
     expect(out.subjects.filter((s) => s === W0024)).toHaveLength(1);
     expect(recordOf(out.xml, W0024)).toContain("Version two");
+  });
+
+  it("names a current repository only from a custody statement, not from an accession decision", () => {
+    const x = recordOf(lido.xml, W0001);
+    expect(x).toContain("<lido:repositorySet>");
+    expect(x).not.toContain(LIDO_TERMS.currentRepository);
+    const decision = records.find((r) => r.payload.record_type === "PRV_DECISION")!;
+    const heldBy: CatalogRecord = {
+      ...decision,
+      subjectId: `0x${"cd".repeat(32)}`,
+      payload: {
+        ...decision.payload,
+        record_type: "PRV_RELATION",
+        kind: "held_by",
+        subject: { ns: decision.payload.subject.ns, local_id: "6529NM-REL-HELD" },
+        about: [],
+        body: {
+          source: { record_type: "PRV_ENTITY", local_id: "6529NM.2026.001.01" },
+          target: { record_type: "PRV_ENTITY", local_id: "6529NM-I-0001" },
+        },
+      },
+    };
+    const held = recordOf(toLido([...records, heldBy], { registry: chain.registry }).xml, W0001);
+    const set = held.slice(held.indexOf("<lido:repositorySet"), held.indexOf("</lido:repositorySet>"));
+    expect(set).toContain(`lido:type="${LIDO_TERMS.currentRepository}"`);
+    expect(set).toContain('<lido:appellationValue xml:lang="en">6529 Network Museum</lido:appellationValue>');
+    // A holder the export does not hold keeps its registry and subject.
+    const elsewhere = "eip155:1:0x2222222222222222222222222222222222222222";
+    const away: CatalogRecord = {
+      ...heldBy,
+      subjectId: `0x${"ce".repeat(32)}`,
+      payload: {
+        ...heldBy.payload,
+        effective_at: "2030-01-01T00:00:00Z",
+        subject: { ns: decision.payload.subject.ns, local_id: "6529NM-REL-HELD-2" },
+        body: { ...heldBy.payload.body, target: { registry: elsewhere, subject: `0x${"ab".repeat(32)}` } },
+      },
+    };
+    const moved = recordOf(toLido([...records, heldBy, away], { registry: chain.registry }).xml, W0001);
+    const now = moved.slice(moved.indexOf("<lido:repositorySet"), moved.indexOf("</lido:repositorySet>"));
+    expect(now).toContain(`lido:source="${elsewhere}">0x${"ab".repeat(32)}</lido:legalBodyID>`);
+    expect(now).not.toContain("6529 Network Museum");
+  });
+
+  it("leaves out a sealed or withdrawn work and says why", () => {
+    const w = records.find((r) => r.subjectId === W0024)!;
+    const { body: _hidden, ...rest } = w.payload;
+    const sealed = toLido(
+      [...records.filter((r) => r !== w), { ...w, payload: { ...rest, visibility: "sealed" } }],
+      {
+        registry: chain.registry,
+      },
+    );
+    expect(sealed.subjects).not.toContain(W0024);
+    expect(sealed.omitted).toEqual([
+      { subjectId: W0024, version: 1, reason: "visibility sealed: no public body" },
+    ]);
+    const withdrawn = toLido(
+      [...records.filter((r) => r !== w), { ...w, payload: { ...w.payload, status: "withdrawn" } }],
+      { registry: chain.registry },
+    );
+    expect(withdrawn.subjects).not.toContain(W0024);
+    expect(withdrawn.omitted[0]!.reason).toBe(
+      "status withdrawn: the institution no longer states it as current",
+    );
   });
 
   it("escapes markup and drops characters XML cannot hold", () => {

@@ -339,10 +339,6 @@
       <premis:linkingEventIdentifierType>ProvenanceRegistry event</premis:linkingEventIdentifierType>
       <premis:linkingEventIdentifierValue>eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171/1/RecordPublished</premis:linkingEventIdentifierValue>
     </premis:linkingEventIdentifier>
-    <premis:linkingRightsStatementIdentifier>
-      <premis:linkingRightsStatementIdentifierType>ProvenanceRegistry subject</premis:linkingRightsStatementIdentifierType>
-      <premis:linkingRightsStatementIdentifierValue>eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512</premis:linkingRightsStatementIdentifierValue>
-    </premis:linkingRightsStatementIdentifier>
   </premis:object>
   <premis:object xsi:type="premis:file">
     <premis:objectIdentifier>
@@ -987,15 +983,15 @@
       <premis:agentIdentifierType>CAIP-10</premis:agentIdentifierType>
       <premis:agentIdentifierValue>eip155:11155111:0x87bd1be4fbdef9251c318b4870542217aa2adb68</premis:agentIdentifierValue>
     </premis:agentIdentifier>
-    <premis:agentName>Registry owner</premis:agentName>
     <premis:agentName>Publisher</premis:agentName>
+    <premis:agentName>Registry owner</premis:agentName>
     <premis:agentNote>An Ethereum account.</premis:agentNote>
   </premis:agent>
   <premis:rights>
     <premis:rightsStatement>
       <premis:rightsStatementIdentifier>
-        <premis:rightsStatementIdentifierType>ProvenanceRegistry subject</premis:rightsStatementIdentifierType>
-        <premis:rightsStatementIdentifierValue>eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512</premis:rightsStatementIdentifierValue>
+        <premis:rightsStatementIdentifierType>ProvenanceRegistry version</premis:rightsStatementIdentifierType>
+        <premis:rightsStatementIdentifierValue>eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0xb75094e65e53cf03c43558ca8c5772bcf0eb6b577b5bc34d0387bcc2ba771512/1</premis:rightsStatementIdentifierValue>
       </premis:rightsStatementIdentifier>
       <premis:rightsBasis>license</premis:rightsBasis>
       <premis:licenseInformation>
@@ -1005,11 +1001,12 @@
         </premis:licenseDocumentationIdentifier>
         <premis:licenseTerms>The Museum owns the token and the donor's full transferable interest. Copyright remains separate. Object-specific retained Art Blocks metadata states CC BY-NC 4.0, whose official legal code affirmatively permits the reviewed noncommercial Museum uses subject to its attribution and other conditions.</premis:licenseTerms>
         <premis:licenseNote>CC BY-NC 4.0</premis:licenseNote>
+        <premis:licenseNote>About CENTURY #31 (eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03/0x660601ba82f5de584629bb9d5f4fa3bc77a8fa149fab40bd9204c75330e6e171/1); scope all_listed_uses.</premis:licenseNote>
       </premis:licenseInformation>
-      <premis:linkingObjectIdentifier>
-        <premis:linkingObjectIdentifierType>IPFS CID</premis:linkingObjectIdentifierType>
-        <premis:linkingObjectIdentifierValue>bafkreiemexoyptztykkuureq4ofpczbqhzjmukfgjewvjdbuyiwmvzppqi</premis:linkingObjectIdentifierValue>
-      </premis:linkingObjectIdentifier>
+      <premis:rightsGranted>
+        <premis:act>all_listed_uses</premis:act>
+        <premis:rightsGrantedNote>licence, status licensed</premis:rightsGrantedNote>
+      </premis:rightsGranted>
     </premis:rightsStatement>
   </premis:rights>
 </premis:premis>

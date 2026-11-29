@@ -240,6 +240,46 @@ manifest lists. On 28 November 2026 release 1 of the Sepolia Museum registry
 `bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe`: 589 rows, each matching the chain
 ([test/live/reconcile.live.test.ts](../test/live/reconcile.live.test.ts)).
 
+## File indexes
+
+A release's `rootCid` can name a file index: every file the release refers to, each with its
+SHA-256, size and CID, in the format [file-index.md](../profile/docs/file-index.md) defines.
+`fetchFileIndex(rootCid, options)` fetches it from the same locations as `fetchContent`, and
+`verifyFileIndex(bytes, rootCid)` checks it before anything reads it:
+
+1. It checks the bytes against the root CID. A single-block CIDv1 (`cidCoversBytes`) is checked
+   by its multihash. A dag-pb root over SHA-256 is rebuilt from the bytes with `unixfsFileCidV1`,
+   the settings the format uses for an index over 1 MiB, and compared. A gateway serves a dag-pb
+   root as the reassembled file, so those are the bytes to pass.
+2. It parses the bytes as UTF-8 JSON with no duplicate member name, and checks that they give the
+   same bytes when written again under RFC 8785.
+3. It checks the fields, the paths and each entry against the format. `fileIndexPathProblem`
+   checks one path.
+
+| `status`      | Meaning                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `verified`    | The bytes give the root CID, are in RFC 8785 form and follow the format; `index` holds the parsed index                          |
+| `mismatch`    | The package checks this kind of root CID, and the bytes do not give it, including a dag-pb root built with other import settings |
+| `unsupported` | The package cannot check the root CID: another codec or hash function, a CID that does not decode, or a dag-pb root over 174 MiB |
+| `invalid`     | The bytes give the root CID but are not I-JSON, not in RFC 8785 form, or break the format                                        |
+
+`index` is set only when the status is `verified`. For every other status, `problems` gives the
+reasons, at most 20 of them (`FILE_INDEX_MAX_PROBLEMS`) and then a count of the rest. Bytes from a
+location that do not give the root CID count as a failed attempt, and `fetchFileIndex` tries the
+next location. A root CID it cannot check returns `unsupported` without a fetch. When locations
+answered but none served bytes that give the root CID, the status is `mismatch`; when none answered,
+`fetchFileIndex` throws with the attempts. A `verified` index shows that the bytes are the ones the
+release header names. It trusts the RPC endpoint that read the header, and it says nothing about a
+file until you fetch that file and compare it with its entry.
+
+`examples/verify-release.mjs --files` checks the listed files only when the index is `verified`, and
+prints `OK` only then. `examples/read-release.mjs`, which the PREMIS and LIDO examples read a
+release with, returns no file index otherwise and lists the reason as an issue. The unit tests check
+the Museum catalog's raw index and a 7,000-entry index over 1 MiB under a dag-pb root. They also
+check a tampered copy of each, a dag-pb root built with 256 KiB chunks, and roots that are
+unsupported or do not decode. Both releases of the Sepolia Museum registry name the same raw index,
+so the dag-pb check has run only in the unit tests.
+
 ## Schema documents
 
 A schema's document hash can use a different algorithm and canonicalization from the records that

@@ -67,11 +67,20 @@ export interface ProfileVersion {
   publisher?: Address | undefined;
   /** The block time of the publishing transaction, in Unix seconds. */
   publishedAt?: number | undefined;
+  /**
+   * The registry's digest of the version's content. A pinned reference, `{registry, subject,
+   * version, digest}`, resolves to this version only when its digest equals this one.
+   */
+  digest?: Hex | undefined;
   payload: ProfilePayload;
 }
 
 export interface LinkedArtOptions {
-  /** The URI the documents are published under, ending in "/". Each document's `id` starts with it. */
+  /**
+   * The URI the documents are published under, ending in "/". Each document's `id` starts with it.
+   * Document ids hold the subject ID, which two registries can share, so one export maps the
+   * versions of one registry, and each registry needs a base URI of its own.
+   */
   baseUri: string;
   /** Turns a CID into the URL of its bytes. The default is `ipfs://<cid>`. */
   contentUrl?: (cid: string) => string;

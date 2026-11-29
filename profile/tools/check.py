@@ -28,8 +28,10 @@ The self-test checks, in order:
 4. Each family page lists every kind its schema allows.
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
-   after them are still checked.
-7. Every example under examples/valid passes, and every example under examples/invalid fails
+   after them are still checked; a report, vocabulary findings included, stays within its limits.
+7. The record, vocabulary and JSON-LD context checks against their vectors and files.
+8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1.
+9. Every example under examples/valid passes, and every example under examples/invalid fails
    with the error code it names in `expect`.
 
 Validating FILE... treats each file as untrusted input: `{"envelope": ..., "payload": ...}`,
@@ -80,12 +82,25 @@ UINT64_MAX = (1 << 64) - 1
 # (docs/core.md, Nesting).
 MAX_DEPTH = 64
 # What one record's report can hold: at most MAX_DIAGNOSTICS entries of each kind and
-# MAX_DIAGNOSTIC_BYTES of text in all, each message cut to MAX_MESSAGE characters. The first error
-# of each code is always kept, so the verdict and the codes survive the cut; the report says how
-# many entries it left out.
+# MAX_DIAGNOSTIC_BYTES of message text in all, counted in UTF-8 bytes, each message cut to
+# MAX_MESSAGE bytes. The first error of each code is always kept, so the verdict and the codes
+# survive the cut; the report says how many entries it left out.
 MAX_DIAGNOSTICS = 200
 MAX_DIAGNOSTIC_BYTES = 64 << 10
 MAX_MESSAGE = 1000
+
+
+def cut(msg: str, limit: int = MAX_MESSAGE) -> str:
+    """msg in at most `limit` bytes of UTF-8, cut on a character boundary and marked with an
+    ellipsis when cut. A message is first cut to `limit` characters, so a long one is never
+    encoded whole. A lone surrogate, which a JSON escape such as \\ud800 can put in a member name
+    and so in a path, has no UTF-8 form; it is written as its escape, so every message encodes
+    and prints."""
+    head = msg[:limit]
+    b = head.encode("utf-8", "backslashreplace")
+    if len(b) <= limit and len(head) == len(msg):
+        return b.decode("utf-8")
+    return b[:limit - 3].decode("utf-8", "ignore") + "…"
 
 
 def _no_duplicates(pairs):
@@ -160,15 +175,16 @@ class Result:
         key = (kind, entry)
         if key in self._seen:
             return
-        if not always and (len(entries) >= MAX_DIAGNOSTICS or self._bytes + len(text) > MAX_DIAGNOSTIC_BYTES):
+        size = len(text.encode("utf-8", "backslashreplace"))
+        if not always and (len(entries) >= MAX_DIAGNOSTICS or self._bytes + size > MAX_DIAGNOSTIC_BYTES):
             self.omitted += 1
             return
         self._seen.add(key)
-        self._bytes += len(text)
+        self._bytes += size
         entries.append(entry)
 
     def error(self, code: str, msg: str):
-        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        msg = cut(msg)
         first = code not in self._codes
         self._codes.add(code)
         self._keep("error", self.errors, (code, msg), msg, always=first)
@@ -183,7 +199,7 @@ class Result:
         self._keep("chain", self.chain, fact, fact)
 
     def skip(self, code: str, msg: str):
-        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+        msg = cut(msg)
         first = ("skip", code) not in self._codes
         self._codes.add(("skip", code))
         self._keep("skip", self.not_checked, (code, msg), msg, always=first)
@@ -191,9 +207,13 @@ class Result:
     def note(self, msg: str):
         self._keep("note", self.notes, msg, msg)
 
-    def vocab(self, code: str, msg: str):
-        """A vocabulary finding (docs/vocabularies.md). It never changes the verdict."""
-        msg = msg if len(msg) <= MAX_MESSAGE else msg[:MAX_MESSAGE] + "…"
+    def vocab(self, code: str, msg):
+        """A vocabulary finding (docs/vocabularies.md). It never changes the verdict. msg may be a
+        function that builds the message, called only when the report has room for it."""
+        if len(self.vocabulary) >= MAX_DIAGNOSTICS or self._bytes >= MAX_DIAGNOSTIC_BYTES:
+            self.omitted += 1
+            return
+        msg = cut(msg() if callable(msg) else msg)
         self._keep("vocab", self.vocabulary, (code, msg), msg)
 
 
@@ -263,11 +283,12 @@ def _ref_form_fits(name: str, v) -> bool:
     return isinstance(v, dict) and "registry" not in v
 
 
-def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
-    """Every (def name, path, value) in value at a place the schema types as one of SEMANTIC.
+def semantic_nodes(schema: dict, value, names=SEMANTIC) -> list[tuple[str, str, object]]:
+    """Every (def name, path, value) in value at a place the schema types as one of `names`.
     The walk follows properties, items, $ref, allOf, the branches of oneOf and anyOf the value
-    fits, and then where if holds. It does not need a valid payload: it follows the schema only
-    where the value has the shape the schema names, and the schema reports the rest."""
+    fits, and then where if holds. A member name the schema types through propertyNames is a
+    value too, at its member's path. The walk does not need a valid payload: it follows the
+    schema only where the value has the shape the schema names, and the schema reports the rest."""
     v_ = Validator(schema)
     out: list[tuple[str, str, object]] = []
 
@@ -276,7 +297,7 @@ def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
             return
         name = _ref_name(s)
         if name is not None:
-            if name in SEMANTIC:
+            if name in names:
                 out.append((name, path, v))
             visit(v_._resolve(s["$ref"]), v, path, depth + 1)
         for sub in s.get("allOf", []):
@@ -291,6 +312,9 @@ def semantic_nodes(schema: dict, value) -> list[tuple[str, str, object]]:
             visit(s["then"], v, path, depth + 1)
         if isinstance(v, dict):
             props = s.get("properties", {})
+            if isinstance(s.get("propertyNames"), dict):
+                for k in v:
+                    visit(s["propertyNames"], k, child_path(path, k), depth + 1)
             for k, x in v.items():
                 if k in props:
                     visit(props[k], x, child_path(path, k), depth + 1)
@@ -897,15 +921,20 @@ def check_vocabulary_vectors() -> list[str]:
     for c in vec["shapes"]:
         if vocab.shape_ok(c["scheme"], c["value"]) != c["ok"]:
             out.append(f"vocabulary shape {c['scheme']} {c['value']!r}: expected {'ok' if c['ok'] else 'refused'}")
+    for c in vec["values"]:
+        got = [code for code, _ in vocab.value_findings(c["def"], c["value"])]
+        if got != c["expect"]:
+            out.append(f"vocabulary value {c['def']} {c['value']!r}: findings {got}, expected {c['expect']}")
     for case in vec["policies"]:
         policy = vocab.load_policy(case["policy"])
-        results, missing = vocab.check_payloads(case["payloads"], policy)
+        results, missing = vocab.check_payloads(case["payloads"], policy, vocabulary_nodes)
         got = [[c for c, _ in r] for r in results]
         if got != case["expect"]:
             out.append(f"vocabulary policy {case['name']!r}: findings {got}, expected {case['expect']}")
         want_missing = {tuple(m) for m in case.get("missing", [])}
         if missing != want_missing:
-            out.append(f"vocabulary policy {case['name']!r}: unresolved {sorted(missing)}, expected {sorted(want_missing)}")
+            out.append(f"vocabulary policy {case['name']!r}: unresolved {sorted(map(str, missing))}, "
+                       f"expected {sorted(map(str, want_missing))}")
     for case in vec["bad_policies"]:
         try:
             vocab.load_policy(case["policy"])
@@ -940,11 +969,32 @@ def schema_fields(version: str = "1.1") -> set:
     return names
 
 
+# The JSON-LD contexts (docs/json-ld.md): each file's schema version, and either the SHA-256 its
+# bytes keep or the containers its membership terms map to. The first two map a set's members to
+# one RDF list and are kept byte for byte, so a reader can reproduce a graph made with them; the
+# r2 contexts give each member its own la:has_member triple and the order its own property.
+CONTEXTS = {
+    "prv-v1.1.context.jsonld": ("1.1", "0x628be5f55354eb57b7655ad0b99594e7699b3103402ed58bfa33b0a2cda13a23", None),
+    "prv-v1.2.context.jsonld": ("1.2", "0xcf13b44f3585d030c93081dcf8e5bdf1b1ca013a4cbf530e9d42dfae627f20dc", None),
+    "prv-v1.1-r2.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.2-r2.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+}
+
+
 def check_jsonld_context() -> list[str]:
-    """context/prv-v1.1.context.jsonld and context/prv-v1.2.context.jsonld are well-formed JSON-LD
-    1.1 contexts, each with a term for every field of its version's schemas (docs/json-ld.md)."""
-    return [f"JSON-LD context V{v}: {m}" for v in ("1.1", "1.2") for m in
-            jsonld.context_problems(load(ROOT / f"context/prv-v{v}.context.jsonld"), schema_fields(v))]
+    """The files in CONTEXTS are well-formed JSON-LD 1.1 contexts, each with a term for every
+    field of its version's schemas. The earlier two keep their bytes; the r2 ones map a set's
+    members one triple each (docs/json-ld.md)."""
+    out = []
+    for name, (version, sha, containers) in CONTEXTS.items():
+        f = ROOT / "context" / name
+        doc = load(f)
+        out += [f"JSON-LD context {name}: {m}" for m in jsonld.context_problems(doc, schema_fields(version))]
+        if sha is not None and hex0x(sha256(f.read_bytes())) != sha:
+            out.append(f"JSON-LD context {name}: its bytes changed; it is kept as published, so a new context gets a new file")
+        if containers is not None:
+            out += [f"JSON-LD context {name}: {m}" for m in jsonld.container_problems(doc, containers)]
+    return out
 
 
 RECORD_VECTORS = ROOT / "vectors/records.json"
@@ -1036,7 +1086,288 @@ def check_hostile_files() -> list[str]:
             out.append("untrusted input: a check that raises did not fail each file with CHECKER")
         out += check_evidence_budget(d)
         out += check_bounded_report(d)
+        out += check_bounded_vocabulary(d)
+        out += check_lone_surrogates(d)
         out += check_unsafe_paths(d)
+    return out
+
+
+def check_lone_surrogates(d: pathlib.Path) -> list[str]:
+    """A language map whose first key is a lone surrogate, written in JSON as \\ud800, and whose
+    second is en-a: both vocabulary modes report both keys, and the record fails with SCHEMA, so a
+    member name with no UTF-8 form stops no check."""
+    import contextlib
+    import io
+
+    payload = {"profile": "PRV_PROFILE_V1.2", "record_type": "PRV_ENTITY", "kind": "agent",
+               "subject": {"ns": "example", "local_id": "A1"}, "body": {"label": {"\ud800": "x", "en-a": "y"}}}
+    bare = d / "surrogate.json"
+    bare.write_text(json.dumps(payload), encoding="utf-8")
+    record = d / "surrogate-record.json"
+    record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
+                                               "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
+                                  "payload": payload}), encoding="utf-8")
+    policy = vocab.load_policy({"policy": vocab.POLICY_LITERAL})
+    out = []
+    for mode, run in (("--vocabulary-only", lambda: vocabulary_only([bare], policy)),
+                      ("--vocabulary", lambda: validate([record], None, policy=policy))):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            run()
+        text = buf.getvalue()
+        if (text.count("vocabulary VOCAB_LANG:") != 2 or "\\ud800" not in text or "stopped" in text
+                or "\ud800" in text or (mode == "--vocabulary" and "error CHECKER" in text)):
+            out.append(f"lone surrogate ({mode}): a member name with no UTF-8 form stopped a check: "
+                       f"{text.strip()[:200]!a}")
+    return out
+
+
+def check_bounded_vocabulary(d: pathlib.Path) -> list[str]:
+    """A payload with 20,000 malformed language tags, each three bytes a character, gives 20,000
+    vocabulary findings. Both vocabulary modes count all of them in the summary, list only what the
+    per-record limits allow, measured in UTF-8 bytes, and say how many they left out. An accession
+    decision in one file still finds the entity it names in another."""
+    import contextlib
+    import io
+
+    out = []
+    n = 20_000
+    payload = {"profile": "PRV_PROFILE_V1.2", "record_type": "PRV_ENTITY", "kind": "agent",
+               "subject": {"ns": "example", "local_id": "A1"},
+               "body": {"label": {"€" * 70 + f"{i:05d}": "x" for i in range(n)}}}
+    bare = d / "many-tags.json"
+    bare.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    record = d / "many-tags-record.json"
+    record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
+                                               "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
+                                  "payload": payload}, ensure_ascii=False), encoding="utf-8")
+    decision = {"record_type": "PRV_DECISION", "kind": "accession", "subject": {"ns": "example", "local_id": "ACC-1"},
+                "about": [{"role": "primary", "ref": {"record_type": "PRV_ENTITY", "local_id": "A1"}}],
+                "body": {"outcome": "accessioned"}}
+    (d / "zz-decision.json").write_text(json.dumps(decision), encoding="utf-8")
+    policy = vocab.load_policy({"policy": vocab.POLICY_LITERAL, "accession_number": {}})
+    for mode, run in (("--vocabulary-only", lambda: vocabulary_only([bare, d / "zz-decision.json"], policy)),
+                      ("--vocabulary", lambda: validate([record, d / "zz-decision.json"], None, policy=policy))):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            run()
+        text = buf.getvalue()
+        listed = [line for line in text.splitlines() if line.startswith("     vocabulary VOCAB_LANG: ")]
+        size = sum(len(line.split(": ", 1)[1].encode("utf-8")) for line in listed)
+        if not listed or size > MAX_DIAGNOSTIC_BYTES or len(listed) >= MAX_DIAGNOSTICS:
+            out.append(f"bounded vocabulary report ({mode}): {len(listed)} findings listed in {size} bytes; "
+                       f"the byte limit is {MAX_DIAGNOSTIC_BYTES}")
+        if "more findings not shown" not in text and "more entries not shown" not in text:
+            out.append(f"bounded vocabulary report ({mode}): no count of the findings left out")
+        if f"VOCAB_LANG {n} in 1 files" not in text or "VOCAB_ACCESSION 1 in 1 files" not in text:
+            out.append(f"bounded vocabulary report ({mode}): the summary does not count every finding: "
+                       f"{text.splitlines()[-1][:200]}")
+    return out
+
+
+def check_fetch_release() -> list[str]:
+    """tools/fetch_release.py against two gateways on this machine. It follows a redirect only to an
+    approved origin, at most five in a request, and reads no redirect's body. It stops when its byte
+    or time budget runs out, even while a gateway sends its headers a byte at a time, and reads no
+    byte past the byte budget of a body whose length is stated. A second run resumes, checking the
+    records already written again and fetching only the rest, and a run past its deadline is not
+    recorded complete. A folder another run holds is refused."""
+    import contextlib
+    import http.server
+    import io
+    import tempfile
+    import threading
+    import time
+
+    import fetch_release as fr
+
+    records = [json.dumps({"record": i}).encode() for i in range(3)]
+    rows = [{"cid": raw_cid_string(b), "digest": hex0x(keccak256(b)), "local_id": f"R{i}"} for i, b in enumerate(records)]
+    manifest = json.dumps({"records": rows}).encode()
+    blobs = {raw_cid_string(b): b for b in [*records, manifest]}
+    mcid = raw_cid_string(manifest)
+    total = len(manifest) + sum(map(len, records))
+    hits: dict = {}
+
+    class Gateway(http.server.BaseHTTPRequestHandler):
+        def drip(self, data: bytes) -> None:  # one byte every 0.2 seconds
+            for i in range(len(data)):
+                self.wfile.write(data[i:i + 1])
+                self.wfile.flush()
+                time.sleep(0.2)
+
+        def do_GET(self):  # noqa: N802 - http.server's name
+            parts = self.path.strip("/").split("/")
+            route, cid = parts[0], parts[-1]
+            hits[cid] = hits.get(cid, 0) + 1
+            try:
+                if route == "away":
+                    self.redirect(f"{self.server.other}/ipfs/{cid}")
+                elif route == "home":
+                    self.redirect(f"/ipfs/{cid}")
+                elif route == "slowredirect":  # a redirect whose 100-byte body would take 20 seconds
+                    self.send_response(302)
+                    self.send_header("Location", f"/ipfs/{cid}")
+                    self.send_header("Content-Length", "100")
+                    self.end_headers()
+                    self.drip(b"x" * 100)
+                elif route == "hops" and int(parts[1]):  # /hops/N/cid: N more redirects, between the gateways
+                    self.redirect(f"{self.server.other}/hops/{int(parts[1]) - 1}/{cid}")
+                elif route == "flip":  # back and forth between the gateways, without end
+                    self.redirect(f"{self.server.other}/flip/{cid}")
+                elif route == "stallhead":  # the status line and headers one byte at a time
+                    self.drip(b"HTTP/1.0 200 OK\r\nContent-Length: 10\r\nX-Slow: " + b"y" * 40 + b"\r\n\r\n")
+                elif cid in blobs:
+                    body = blobs[cid]
+                    self.send_response(200)
+                    if route != "nolen":  # nolen: no Content-Length; the body ends when the connection does
+                        self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    if route == "drip":
+                        self.drip(body)
+                    else:
+                        self.wfile.write(body)
+                else:
+                    self.send_error(404)
+            except OSError:
+                pass
+
+        def redirect(self, location: str) -> None:
+            self.send_response(302)
+            self.send_header("Location", location)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *_args):
+            pass
+
+    servers = [http.server.ThreadingHTTPServer(("127.0.0.1", 0), Gateway) for _ in range(2)]
+    a_url, b_url = (f"http://127.0.0.1:{s.server_address[1]}" for s in servers)
+    servers[0].other, servers[1].other = b_url, a_url
+    for s in servers:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+
+    def run(*args, budget=None):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = fr.main([mcid, *map(str, args)], budget)
+        return code, buf.getvalue()
+
+    def short(text: str) -> str:
+        return text.strip()[:200]
+
+    out = []
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = pathlib.Path(tmp)
+            code, text = run(t / "away", "--gateway", f"{a_url}/away/")
+            if code != 1 or "not an approved origin" not in text or (t / "away").exists():
+                out.append(f"fetch_release: a redirect to another origin was followed: {short(text)}")
+            code, text = run(t / "allowed", "--gateway", f"{a_url}/away/", "--allow-origin", b_url)
+            if code != 0 or len(list((t / "allowed").glob("*.json"))) != 3:
+                out.append(f"fetch_release: a redirect to an allowed origin failed: {short(text)}")
+            code, text = run(t / "home", "--gateway", f"{a_url}/home/")
+            if code != 0:
+                out.append(f"fetch_release: a redirect within the gateway's origin failed: {short(text)}")
+            code, text = run(t / "slowredirect", "--gateway", f"{a_url}/slowredirect/", "--max-seconds", 5)
+            if code != 0:
+                out.append(f"fetch_release: a redirect's body was read: {short(text)}")
+            code, text = run(t / "hops5", "--gateway", f"{a_url}/hops/5/", "--allow-origin", b_url)
+            if code != 0:
+                out.append(f"fetch_release: five redirects in a request were refused: {short(text)}")
+            code, text = run(t / "hops6", "--gateway", f"{a_url}/hops/6/", "--allow-origin", b_url)
+            if code != 1 or "more than 5" not in text:
+                out.append(f"fetch_release: a sixth redirect was followed: {short(text)}")
+            code, text = run(t / "flip", "--gateway", f"{a_url}/flip/", "--allow-origin", b_url)
+            if code != 1 or "more than 5" not in text:
+                out.append(f"fetch_release: redirects between two approved URLs did not stop: {short(text)}")
+
+            # Byte budgets: an exact fit passes, with and without a stated length, and a budget that
+            # runs out on the third record reads nothing of it.
+            for route in ("ipfs", "nolen"):
+                code, text = run(t / f"exact-{route}", "--gateway", f"{a_url}/{route}/", "--max-bytes", total)
+                if code != 0:
+                    out.append(f"fetch_release: a {route} run that fits its byte budget exactly failed: {short(text)}")
+            part = t / "part"
+            cap = len(manifest) + len(records[0]) + len(records[1])
+            spent = fr.Budget(fr.DEFAULT_MAX_SECONDS, cap)
+            code, text = run(part, "--gateway", f"{a_url}/ipfs/", budget=spent)
+            names = sorted(p.name for p in part.glob("*.json"))
+            if (code != 1 or "byte budget" not in text or "--max-bytes must cover" not in text
+                    or names != ["0000-R0.json", "0001-R1.json"] or spent.used > cap):
+                out.append(f"fetch_release: the byte budget did not stop the run after two records, or read past "
+                           f"it ({spent.used} of {cap} bytes): {names}, {short(text)}")
+            else:
+                (part / "0001-R1.json").write_bytes(b"{}")  # a file changed since: fetched again
+                (part / f"{fr.TEMP_PREFIX}left.tmp").write_bytes(b"partial")  # a stopped write: removed
+                before = hits.get(rows[0]["cid"], 0)
+                code, text = run(part, "--gateway", f"{a_url}/ipfs/")
+                state = fr.read_state(part)
+                if (code != 0 or "1 of them already there" not in text or hits.get(rows[0]["cid"], 0) != before
+                        or (part / "0001-R1.json").read_bytes() != records[1] or any(part.glob("*.tmp"))
+                        or not state or state.get("complete") is not True):
+                    out.append(f"fetch_release: the second run did not resume: {short(text)}")
+
+                # The deadline passes once the manifest is read, while the records are checked
+                # again: the run is not recorded complete, and the records stay.
+                holder: dict = {}
+
+                def late_clock():
+                    b = holder.get("budget")
+                    past = (b is not None and b.used >= len(manifest)
+                            and threading.current_thread() is threading.main_thread())
+                    return 1e9 if past else 0.0
+
+                late = fr.Budget(fr.DEFAULT_MAX_SECONDS, fr.DEFAULT_MAX_BYTES, clock=late_clock)
+                holder["budget"] = late
+                code, text = run(part, "--gateway", f"{a_url}/ipfs/", budget=late)
+                state = fr.read_state(part)
+                if (code != 1 or "time budget" not in text or not state or state.get("complete") is not False
+                        or len(list(part.glob("*.json"))) != 3):
+                    out.append(f"fetch_release: a run past its deadline was recorded complete: {short(text)}")
+
+            # A folder another run holds, then the same folder once it is free: the lock file a run
+            # leaves behind does not block the next.
+            busy = t / "busy"
+            busy.mkdir()
+            other_run = fr.Claim(busy)
+            if not other_run.acquire():
+                out.append("fetch_release: could not take a free folder's claim")
+            code, text = run(busy, "--gateway", f"{a_url}/ipfs/")
+            if code != 1 or "another fetch_release.py run" not in text or any(busy.glob("*.json")):
+                out.append(f"fetch_release: a folder another run holds was written to: {short(text)}")
+            other_run.release()
+            code, text = run(busy, "--gateway", f"{a_url}/ipfs/")
+            if code != 0 or not (busy / fr.LOCK).exists():
+                out.append(f"fetch_release: a released claim blocked the next run: {short(text)}")
+
+            # A folder another manifest's run started, and one with foreign .json files.
+            other = t / "other"
+            other.mkdir()
+            (other / fr.STATE).write_text(json.dumps({"tool": fr.STATE_TOOL, "manifest": "bafkreiother"}))
+            code, text = run(other, "--gateway", f"{a_url}/ipfs/")
+            if code != 1 or "another manifest" not in text:
+                out.append("fetch_release: a folder of another manifest was not refused")
+            foreign = t / "foreign"
+            foreign.mkdir()
+            (foreign / "x.json").write_text("{}")
+            code, text = run(foreign, "--gateway", f"{a_url}/ipfs/")
+            if code != 1 or "already holds .json files" not in text:
+                out.append("fetch_release: a folder with other .json files was not refused")
+
+            # Gateways that send a body, or the status line and headers, one byte every 0.2 seconds,
+            # under a 1-second budget.
+            for route in ("drip", "stallhead"):
+                start = time.monotonic()
+                code, text = run(t / route, "--gateway", f"{a_url}/{route}/", "--max-seconds", 1)
+                took = time.monotonic() - start
+                if code != 1 or "time budget" not in text or took > 3:
+                    out.append(f"fetch_release: a gateway that sends its {route} slowly was not stopped by the "
+                               f"time budget ({took:.1f} s): {short(text)}")
+    finally:
+        for s in servers:
+            s.shutdown()
+            s.server_close()
     return out
 
 
@@ -1181,26 +1512,61 @@ def check_sepolia() -> list[str]:
     if rfc8785.dumps(idx) != b:
         out.append("file index is not in RFC 8785 form")
     out += file_index_errors(idx, fi["files"])
+    files = idx.get("files") if isinstance(idx, dict) else None
     for path, local in fi["localCopies"].items():
         lb = (SEPOLIA / local).read_bytes()
-        e = idx["files"].get(path)
-        if e is None or e["sha256"] != sha256(lb).hex() or e["bytes"] != len(lb) or e["cid"] != raw_cid_string(lb):
+        e = files.get(path) if isinstance(files, dict) else None
+        if (not isinstance(e, dict) or e.get("sha256") != sha256(lb).hex() or e.get("bytes") != len(lb)
+                or e.get("cid") != raw_cid_string(lb)):
             out.append(f"file index entry for {path} does not match {local}")
+    return out + check_file_index_rules()
+
+
+def check_file_index_rules() -> list[str]:
+    """file_index_errors reports an index of the wrong shape, never raises on it: a top-level array,
+    files as an array, and an entry that is not an object."""
+    kind = PROFILE["fileIndex"]["kind"]
+    out = []
+    for name, idx in (("a top-level array", []), ("a top-level string", "x"),
+                      ("files as an array", {"kind": kind, "files": []}),
+                      ("an entry that is not an object", {"kind": kind, "files": {"a.txt": []}})):
+        try:
+            errs = file_index_errors(idx)
+        except Exception as e:  # noqa: BLE001 - the failure this test looks for
+            out.append(f"file index rules: {name} raised {type(e).__name__}")
+            continue
+        if not errs:
+            out.append(f"file index rules: {name} was accepted")
     return out
 
 
-def file_index_errors(idx: dict, expected_files: int | None = None) -> list[str]:
+def file_index_path_ok(path: str) -> bool:
+    """A relative path with / between non-empty segments, none of them . or .., and no backslash or
+    control character (profile/docs/file-index.md)."""
+    return (path != "" and "\\" not in path and not re.search(r"[\x00-\x1f\x7f]", path)
+            and not path.startswith("/") and all(seg not in ("", ".", "..") for seg in path.split("/")))
+
+
+def file_index_errors(idx, expected_files: int | None = None) -> list[str]:
+    """What is wrong with a parsed file index (docs/file-index.md); empty when nothing is. A value
+    of the wrong shape is reported, never raised on."""
+    if not isinstance(idx, dict):
+        return ["file index: not a JSON object"]
     out = []
-    if set(idx) - {"kind", "catalog", "files"} or idx.get("kind") != PROFILE["fileIndex"]["kind"]:
-        out.append("file index: wrong kind or unknown top-level field")
-    files = idx.get("files", {})
+    if (set(idx) - {"kind", "catalog", "files"} or idx.get("kind") != PROFILE["fileIndex"]["kind"]
+            or not isinstance(idx.get("catalog", ""), str)):
+        out.append("file index: wrong kind, catalog not a string, or unknown top-level field")
+    files = idx.get("files")
+    if not isinstance(files, dict):
+        return out + ["file index: files is not an object"]
     if expected_files is not None and len(files) != expected_files:
         out.append(f"file index: {len(files)} files, expected {expected_files}")
     for path, e in files.items():
-        if (path.startswith("/") or "\\" in path or ".." in path.split("/")
+        if (not file_index_path_ok(path) or not isinstance(e, dict)
                 or set(e) != {"sha256", "bytes", "cid"}
-                or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
-                or not isinstance(e["bytes"], int) or not re.fullmatch(r"b[a-z2-7]{58,}", e["cid"])):
+                or not isinstance(e["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
+                or type(e["bytes"]) is not int or not 0 <= e["bytes"] <= 2**53 - 1
+                or not isinstance(e["cid"], str) or not re.fullmatch(r"b[a-z2-7]{58,}", e["cid"])):
             out.append(f"file index: bad entry {path}")
         elif e["bytes"] <= ONE_MIB and e["cid"] != raw_cid_from_sha256(bytes.fromhex(e["sha256"])):
             out.append(f"file index: {path} is one raw block but its CID does not match its sha256")
@@ -1276,29 +1642,68 @@ def _payload_of(ex):
     return ex if isinstance(ex, dict) and "record_type" in ex else None
 
 
-def _vocabulary_context(paths: list[pathlib.Path], policy: dict) -> set:
-    """The accessioned entities named across all the files, for the accession check. A file that
-    cannot be read adds nothing here; the main pass reports it."""
+PROFILE_VERSIONS = {f"PRV_PROFILE_V{v}": v for v in ("1.0", "1.1", "1.2")}
+_SCHEMA_DOCS: dict = {}
+
+
+def vocabulary_nodes(p) -> list[tuple[str, str, object]]:
+    """The places a payload's schema types as one of vocab.NODE_DEFS. The payload names its schema
+    by `profile` and `record_type`; one with no known profile is read with its record type's
+    current schema. A record type the profile does not define gives none."""
+    if not isinstance(p, dict) or not isinstance(p.get("record_type"), str):
+        return []
+    version = PROFILE_VERSIONS.get(p.get("profile")) if isinstance(p.get("profile"), str) else None
+    lit = f"{p['record_type']}_V{version or build.CURRENT}"
+    if lit not in SCHEMAS:
+        return []
+    if lit not in _SCHEMA_DOCS:
+        _SCHEMA_DOCS[lit] = load(ROOT / SCHEMAS[lit]["file"])
+    return semantic_nodes(_SCHEMA_DOCS[lit], p, set(vocab.NODE_DEFS))
+
+
+def accession_pass(paths: list[pathlib.Path], policy: dict) -> tuple[set, set, str | None]:
+    """The accessioned entities named across all the files, and those none of them holds, read in
+    a first pass that keeps subject keys only. A file that cannot be read adds nothing here; the
+    second pass reports it. The third value is a note when the pass stopped."""
     if policy.get("accession_number") is None:
-        return set()
-    payloads = []
+        return set(), set(), None
+    index = vocab.AccessionIndex()
     for f in paths:
         try:
-            payloads.append(_payload_of(read_record(f)))
+            index.add(_payload_of(read_record(f)))
         except (OSError, ValueError, OverflowError, RecursionError):
             continue
+        except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+            return set(), set(), f"the accession check stopped ({type(e).__name__}); it is not reported"
+    named, missing = index.resolve()
+    return named, missing, None
+
+
+def vocabulary_findings(payload, policy: dict, named: set, r: Result) -> dict:
+    """Run the vocabulary checks on one payload, keeping what r has room for. Returns the count of
+    each code, every finding counted, kept or not."""
+    counts: dict = {}
     try:
-        named, _ = vocab.accessioned([x for x in payloads if x is not None])
-    except Exception:  # noqa: BLE001 - an optional check never stops the run
-        return set()
-    return named
+        for code, msg in vocab.iter_findings(payload, policy, named, vocabulary_nodes(payload)):
+            counts[code] = counts.get(code, 0) + 1
+            r.vocab(code, msg)
+    except Exception as e:  # noqa: BLE001 - an optional check never stops the run
+        r.note(f"the vocabulary checks stopped on this file ({type(e).__name__}); later findings are not reported")
+    return counts
 
 
 def _vocabulary_summary(counts: dict, records: dict, n: int) -> str:
+    """The run's totals: every finding counted, whether or not a file's report had room to list it."""
     if not counts:
         return f"vocabulary: no findings in {n} files"
     parts = ", ".join(f"{c} {counts[c]} in {records[c]} files" for c in sorted(counts))
     return f"vocabulary: {sum(counts.values())} findings: {parts}"
+
+
+def _tally(found: dict, counts: dict, records: dict) -> None:
+    for c, n in found.items():
+        counts[c] = counts.get(c, 0) + n
+        records[c] = records.get(c, 0) + 1
 
 
 def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=None,
@@ -1309,7 +1714,9 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
     vocabulary policy, each report also lists the vocabulary findings, which never change it."""
     check = check or check_record
     failed = 0
-    named = _vocabulary_context(paths, policy) if policy else set()
+    named, _, stopped = accession_pass(paths, policy) if policy else (set(), set(), None)
+    if stopped:
+        print(f"note: {stopped}")
     counts: dict = {}
     records: dict = {}
     for f in paths:
@@ -1338,16 +1745,7 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
         if isinstance(ex, dict) and "expect" in ex:
             r.note("the file's expect field was ignored; it applies only to the repository's own examples")
         if policy:
-            try:
-                found = vocab.check_payload(_payload_of(ex), policy, named)
-            except Exception as e:  # noqa: BLE001 - an optional check never stops the run
-                found = []
-                r.note(f"the vocabulary checks stopped on this file ({type(e).__name__}); none reported")
-            for c, m in found:
-                r.vocab(c, m)
-                counts[c] = counts.get(c, 0) + 1
-            for c in {c for c, _ in found}:
-                records[c] = records.get(c, 0) + 1
+            _tally(vocabulary_findings(_payload_of(ex), policy, named, r), counts, records)
         if r.errors:
             failed += 1
         print("\n".join(report(f, r)))
@@ -1358,43 +1756,40 @@ def validate(paths: list[pathlib.Path], evidence: pathlib.Path | None, check=Non
 
 def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
     """The vocabulary checks alone, on record files or bare payloads. Each file with findings is
-    listed with them, and a summary counts each code. The exit code is 0 unless a file cannot be
-    read; findings never fail a file."""
-    payloads, unread = [], 0
-    for f in paths:
-        try:
-            payloads.append(_payload_of(read_record(f)))
-        except (OSError, ValueError, OverflowError, RecursionError) as e:
-            unread += 1
-            payloads.append(None)
-            print(f"SKIP {display(f)}: {str(e)[:200]}")
-    try:
-        named, missing = vocab.accessioned([x for x in payloads if x is not None]) \
-            if policy.get("accession_number") is not None else (set(), set())
-    except Exception as e:  # noqa: BLE001 - an optional check never stops the run
-        named, missing = set(), set()
-        print(f"note: the accession check stopped ({type(e).__name__}); it is not reported")
+    listed with them, within the report limits of one record, and a summary counts every finding
+    by code. The files are read twice: once for the keys the accession check needs, then one at a
+    time for the checks, so no more than one payload is held at once. The exit code is 0 unless a
+    file cannot be read; findings never fail a file."""
+    named, missing, stopped = accession_pass(paths, policy)
+    if stopped:
+        print(f"note: {stopped}")
     counts: dict = {}
     records: dict = {}
-    for f, x in zip(paths, payloads):
+    unread = 0
+    for f in paths:
         try:
-            found = vocab.check_payload(x, policy, named)
-        except Exception as e:  # noqa: BLE001 - one file's fault never stops the others
-            print(f"{display(f)}\n     note: the vocabulary checks stopped on this file ({type(e).__name__})")
+            x = _payload_of(read_record(f))
+        except (OSError, ValueError, OverflowError, RecursionError) as e:
+            unread += 1
+            print(f"SKIP {display(f)}: {cut(str(e), 200)}")
             continue
-        if not found:
+        r = Result()
+        _tally(vocabulary_findings(x, policy, named, r), counts, records)
+        if not (r.vocabulary or r.notes or r.omitted):
             continue
         print(display(f))
-        for c, m in found[:MAX_DIAGNOSTICS]:
-            print(f"     vocabulary {c}: {m[:MAX_MESSAGE]}")
-        if len(found) > MAX_DIAGNOSTICS:
-            print(f"     {len(found) - MAX_DIAGNOSTICS} more findings not shown (limit {MAX_DIAGNOSTICS} per file)")
-        for c, _ in found:
-            counts[c] = counts.get(c, 0) + 1
-        for c in {c for c, _ in found}:
-            records[c] = records.get(c, 0) + 1
-    for k in sorted(missing):
-        print(f"note: an accession decision names {k[0]} {k[1]}, which is not among the files")
+        for c, m in r.vocabulary:
+            print(f"     vocabulary {c}: {m}")
+        for m in r.notes:
+            print(f"     note: {m}")
+        if r.omitted:
+            print(f"     {r.omitted} more findings not shown (limits: {MAX_DIAGNOSTICS} per file, "
+                  f"{MAX_DIAGNOSTIC_BYTES} bytes per file)")
+    shown = sorted(missing, key=lambda k: (k[0] or "", k[1], k[2]))[:MAX_DIAGNOSTICS]
+    for k in shown:
+        print(f"note: an accession decision names {cut(vocab.show_key(k), 400)}, which is not among the files")
+    if len(missing) > len(shown):
+        print(f"note: {len(missing) - len(shown)} more names not among the files are not shown")
     print(_vocabulary_summary(counts, records, len(paths)))
     return 1 if unread else 0
 
@@ -1417,8 +1812,10 @@ def self_test() -> int:
     vocabulary = check_vocabulary_vectors()
     print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
     context = check_jsonld_context()
-    print(f"JSON-LD context: {'ok' if not context else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + vocabulary + context
+    print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
+    fetch = check_fetch_release()
+    print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
+    problems += sepolia + vectors + depth + hostile + records + vocabulary + context + fetch
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))
