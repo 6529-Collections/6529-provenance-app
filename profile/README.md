@@ -40,7 +40,7 @@ terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The S
 registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered the
 nine `PRV_*_V1.1` and then the nine `PRV_*_V1.2` ([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f)), with the hashes
 and CIDs in [`profile.json`](profile.json). It holds the Museum's catalog as 589 V1.1 records in
-release 1
+release 1, and as version 2 of each, under V1.2, in release 2
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 An earlier Sepolia test registry, the Sepolia Museum profile registry
 `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e`, holds the same catalog under the earlier

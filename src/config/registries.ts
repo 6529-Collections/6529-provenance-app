@@ -20,7 +20,8 @@ export const SEPOLIA_TEST_SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2
 
 /**
  * The registries governance SafeTxs are built for. The Sepolia Museum registry runs build
- * v1.0.0-beta.1 and holds the 6529 Network Museum catalog as 589 profile V1.1 records in release 1.
+ * v1.0.0-beta.1 and holds the 6529 Network Museum catalog: 589 profile V1.1 records in release 1,
+ * and version 2 of each, under profile V1.2, in release 2.
  */
 export const registryPins: readonly RegistryPin[] = [
   {

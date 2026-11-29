@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Docs: the Sepolia Museum registry's release 2 holds version 2 of all 589 records under profile
+  V1.2. REVIEWING.md, the profile's README and docs index, the museum-standards page and the
+  registry pin's comment say so.
+
 ## 0.4.1 (2026-11-29)
 
 No change in behavior or exports. `src/publish.ts` is split in two: planning and sending stay in

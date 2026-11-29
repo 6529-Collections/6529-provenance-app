@@ -41,8 +41,8 @@ Read the rows below in order. Each one names the page or file that owns a fact.
 | [profile/docs/README.md](profile/docs/README.md#open-questions)                                                                              | The open questions                                                                                                           |
 
 One Sepolia test registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of contract
-`v1.0.0-beta.1`, runs the profile and holds the 6529 Network Museum's catalog as 589 profile V1.1
-records. It has registered the V1.2 schemas too
+`v1.0.0-beta.1`, runs the profile and holds the 6529 Network Museum's catalog. Release 1 holds its
+589 records under profile V1.1, and release 2 holds version 2 of each under profile V1.2
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of that
 release from the chain and IPFS
