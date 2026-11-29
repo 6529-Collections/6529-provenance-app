@@ -1,5 +1,5 @@
 {
-  "$comment": "CENTURY #31 as a V1.2 entity: the V1.1 example's facts, classified with Getty AAT terms. The terms show the fields' use; the Museum's own record does not carry them.",
+  "$comment": "CENTURY #31 as a V1.2 entity: the V1.1 example's facts, classified with Getty AAT terms to show each field. The Museum's own record is version 2 of 6529NM-W-0001 in release 2 of the Sepolia Museum registry 0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03. It classifies the work as AAT 300266042 and 300386810 and the artist role as AAT 300025103, and gives no materials or techniques. This example shares 300266042 and 300025103 with it; its 300133025, its materials and its techniques are illustrative.",
   "envelope": {
     "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
     "recordType": "PRV_ENTITY",
