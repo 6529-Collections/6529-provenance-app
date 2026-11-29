@@ -141,12 +141,15 @@ In CI the `fork` job runs on every pull request and is meant to be a required ch
 request changes nothing under `src/`, `test/`, `vectors/` or `scripts/`, nor `package.json` or the
 lockfile, the job reports success without starting Anvil.
 
-The `test:fork` and `test:live` scripts set their environment variable in POSIX shell syntax, which
-the Windows command prompt does not run. On Windows, set it in the shell and call Vitest, for
-example from Git Bash:
+The `test:fork`, `test:live` and `vectors:write` scripts set their environment variable through
+[`scripts/vitest-env.mjs`](../scripts/vitest-env.mjs), which takes `NAME=value` arguments, sets
+them, and runs Vitest with the rest. They work the same in the Windows command prompt, PowerShell
+and a POSIX shell. On 29 November 2026, on Windows Server 2025 with Node 24.16.0 and Anvil 1.7.1,
+`pnpm test:fork` and `pnpm test:live` passed when run from `cmd.exe`, pnpm's default script shell
+on Windows. To run another Vitest command with a variable set:
 
 ```bash
-FORK=1 pnpm exec vitest run test/fork
+node scripts/vitest-env.mjs FORK=1 run test/fork/flows.fork.test.ts
 ```
 
 ## The writing check
