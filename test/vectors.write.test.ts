@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Writes vectors/*.json from the cases below: WRITE_VECTORS=1 pnpm vitest run test/vectors.write.test.ts
+// Writes vectors/*.json from the cases below: pnpm vectors:write, which sets WRITE_VECTORS=1.
 // Inputs are fixed here. Outputs marked with a "source" come from outside this code (RFC 8785,
 // FIPS 180, the contract repository's Museum vectors, a Safe execution on Sepolia); the others are
 // this implementation's output, kept so a second implementation can be compared with it.
@@ -9,12 +9,14 @@ import { it } from "vitest";
 import { bytesToHex, hexToBytes, keccak256, sha256, toHex, zeroAddress, type Hex } from "viem";
 import { encodeAction, literalId, type Action, type RecordInput } from "../src/actions.js";
 import {
+  base32Encode,
   cidCoversBytes,
   cidProblem,
   cidToString,
   decodeCidBytes,
   encodeCidV1,
   parseCid,
+  parseCidV1,
   rawCidV1,
 } from "../src/cid.js";
 import { legacyRegistries } from "../src/config/registries.js";
@@ -200,7 +202,7 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
   });
   write("cid.json", {
     description:
-      "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else.",
+      "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else. text: CIDs as a release manifest row or a records file gives them, read to the binary CIDv1 the registry would hold (parseCidV1). A CIDv0 reads as the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare equal. The text's form and the CID's version agree: base32 text (b or B) decodes to a CIDv1, whose first byte is 0x01, and Qm text to a CIDv0, the 34-byte SHA-256 multihash; 0x hex is the binary form of either. Each invalid text must be refused, whatever the version it is compared with.",
     unixfs: {
       description:
         "The CID of a file added to IPFS with CIDv1, raw leaves, a fixed 1 MiB chunker and the balanced layout. Byte k of the file is k mod 251. Up to 1 MiB the file is one raw block; above it, a dag-pb root whose links name the raw leaves in order, each with an empty name and the leaf's size, and whose UnixFS data is a File with the total size and each leaf's size.",
@@ -224,6 +226,36 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
       { name: "CIDv0, 34 bytes starting 0x12", cid: bytesToHex(v0) },
       { name: "100 bytes starting 0x02", cid: `0x02${"ab".repeat(99)}` },
     ].map((c) => ({ ...c, accepted: cidProblem(c.cid as Hex) === undefined })),
+    text: {
+      valid: [
+        { name: "base32 CIDv1", text: v.cidText },
+        { name: "base32upper CIDv1, multibase prefix B", text: v.cidText.toUpperCase() },
+        { name: "the same CIDv1 in hex", text: v.cid },
+        { name: "a dag-pb CIDv1", text: unixfsCases[1]!.text },
+        {
+          name: "the same file's CIDv0 reads as that CIDv1",
+          text: "QmVSFxhiMowUXt8fStnJQwBU7fG83td6YeYu1LuncTHuSc",
+        },
+      ].map((c) => ({ ...c, cid: bytesToHex(parseCidV1(c.text)) })),
+      invalid: [
+        { name: "empty text", text: "" },
+        { name: "spaces around the text", text: ` ${v.cidText}` },
+        { name: "longer than the hex of a 64-byte CID", text: `0x01${"00".repeat(65)}` },
+        { name: "a digest one byte short of its multihash length", text: v.cidText.slice(0, -2) },
+        {
+          name: "34 to 64 bytes starting 0x01, so CID-1 accepts it, but the multihash claims 33 bytes of a 32-byte digest",
+          text: `0x01551221${v.sha256.slice(2)}`,
+        },
+        { name: "a complete identity CID under the registry's 34 bytes", text: "bafkqaaa" },
+        { name: "base58 text that is not a CIDv0", text: "QmQmQm" },
+        { name: "base32 text of a bare CIDv0 multihash, which is not a CIDv1", text: `b${base32Encode(v0)}` },
+        {
+          name: "a multibase prefix this package does not read",
+          text: "zb2rhe5P4gXftAwvA4eXQ5HJwsER2owDyS9sKaQRRVQPn93bA",
+        },
+        { name: "hex with an odd number of digits", text: "0x015" },
+      ],
+    },
   });
 
   // Verification ----------------------------------------------------------------------------

@@ -22,8 +22,9 @@ record profile in [profile/](profile/README.md) is draft V1.2. The registry it r
 [`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
 and IPFS alone. It reads the registry's build and the release header, and reconciles the manifest
 with the release. It then fetches every version's bytes by the version's own CID and checks them
-against its digest, canonical form and CID. With `--files` it also checks every file in the
-release's file index by size, SHA-256 and CID.
+against its digest, canonical form and CID. With `--files` it also fetches the release's file
+index, checks it against the header's `rootCid` and the index format, and then checks every file it
+lists by size, SHA-256 and CID.
 
 ```bash
 git clone https://github.com/6529-Collections/6529-provenance-app.git
@@ -33,13 +34,14 @@ pnpm build
 node examples/verify-release.mjs --files
 ```
 
-On 28 November 2026, at Sepolia block 12,230,559, it printed:
+On 29 November 2026, at Sepolia block 12,237,227, it printed:
 
 ```text
-registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12230559: build v1.0.0-beta.1
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12237227: build v1.0.0-beta.1
 release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
 manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
 versions: 589 of 589 match their digest, canonical form and CID
+index: verified (raw CIDv1, 153071 bytes, RFC 8785)
 files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
 OK
 ```
@@ -70,6 +72,8 @@ then decides only where bytes come from.
   digest and form alone ([verifying.md](docs/verifying.md#the-check)).
 - Reconciles a sealed release with its manifest, the list of the records the release holds, in
   the format [docs/release-manifest.md](docs/release-manifest.md) defines.
+- Checks the file index a release names in `rootCid` against that CID and the index format before
+  it reads any entry ([verifying.md](docs/verifying.md#file-indexes)).
 - Builds the SafeTxs the owner Safe signs for registrations, publisher keys, deletions, freeze,
   successor and ownership, to the rules 6529 Desktop's wallet forwarding enforces. It decodes them
   into named calls, produces the typed data for `eth_signTypedData_v4`, and posts signed SafeTxs to

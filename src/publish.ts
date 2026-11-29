@@ -473,17 +473,22 @@ export async function sendPlan(
       }
       releaseId = opened;
     }
+    // Whether an observer threw is kept apart from what it threw, which can be `undefined`. A
+    // sender that sets only `observerError` still counts as one whose observer threw.
+    let observerFailed =
+      typeof sent === "object" && (sent.observerFailed === true || sent.observerError !== undefined);
     let observerError = typeof sent === "object" ? sent.observerError : undefined;
     let observer = "the sender's onSubmitted callback";
-    if (observerError === undefined) {
+    if (!observerFailed) {
       try {
         o.onSent?.(tx, hash);
       } catch (e) {
+        observerFailed = true;
         observerError = e;
         observer = "the onSent callback";
       }
     }
-    if (observerError !== undefined) {
+    if (observerFailed) {
       const why = observerError instanceof Error ? observerError.message : String(observerError);
       throw new PublishError(
         `Transaction ${tx.index + 1} (${tx.description}) is mined${hash ? ` as ${hash}` : ""}, but ${observer} threw: ${why}. Nothing more was sent; this error carries every mined step and the release ID.`,

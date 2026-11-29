@@ -392,6 +392,60 @@ describe("sendPlan when an observer throws", () => {
     expect(err.steps.map((s) => s.hash)).toEqual([`0x${"ab".repeat(32)}`]);
     expect(err.message).toMatch(/onSent callback threw: UI gone/);
   });
+
+  // JavaScript lets code throw undefined; that still counts as a throw.
+  it("stops when onSubmitted throws undefined", async () => {
+    const m = mockProvider();
+    const sender = eip1193Sender(m.provider, STANDARD_SENDER, {
+      pollMs: 1,
+      onSubmitted: () => {
+        throw undefined;
+      },
+    });
+    let onSentCalls = 0;
+    const err = (await sendPlan(plan(), sender, {
+      onSent: () => {
+        onSentCalls++;
+      },
+    }).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err.message).toMatch(/is mined as 0xabab.*onSubmitted callback threw: undefined/);
+    expect(err).toMatchObject({ failedIndex: 1, releaseId: 3 });
+    expect(err.steps.map((s) => s.hash)).toEqual([`0x${"ab".repeat(32)}`]);
+    expect(onSentCalls).toBe(0);
+    expect(m.calls.filter((c) => c.method === "eth_sendTransaction")).toHaveLength(1);
+  });
+
+  it("returns observerFailed from the sender when onSubmitted throws undefined", async () => {
+    const m = mockProvider();
+    const sender = eip1193Sender(m.provider, STANDARD_SENDER, {
+      pollMs: 1,
+      onSubmitted: () => {
+        throw undefined;
+      },
+    });
+    const p = plan();
+    const sent = await sender.send(p.txs[0]!, p);
+    expect(sent).toMatchObject({
+      hash: `0x${"ab".repeat(32)}`,
+      observerFailed: true,
+      observerError: undefined,
+    });
+  });
+
+  it("stops when onSent throws undefined", async () => {
+    const m = mockProvider({ logs: [releaseOpenedLog(3)] });
+    const err = (await sendPlan(opening(), eip1193Sender(m.provider, STANDARD_SENDER, 1), {
+      onSent: () => {
+        throw undefined;
+      },
+    }).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ failedIndex: 1, releaseId: 3, hash: undefined });
+    expect(err.steps.map((s) => s.hash)).toEqual([`0x${"ab".repeat(32)}`]);
+    expect(err.message).toMatch(/onSent callback threw: undefined/);
+    expect(m.calls.filter((c) => c.method === "eth_sendTransaction")).toHaveLength(1);
+  });
 });
 
 describe("eip1193Sender and the wallet's chain", () => {
