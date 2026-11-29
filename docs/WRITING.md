@@ -6,7 +6,7 @@ and `$comment` fields of vectors and examples, release notes and commit messages
 people and to AI agents alike.
 
 The repository holds two things. `@6529-collections/provenance-core` is the TypeScript library
-that front ends use to read a `ProvenanceRegistry`, check content against it, and build the
+a front end can use to read a `ProvenanceRegistry`, check content against it, and build the
 transactions its owner signs. The draft 6529 provenance profile says what a record in a registry
 means. Readers
 come here to check claims: what a verification proves, what a signer is about to approve, what a
@@ -408,22 +408,22 @@ quote a fault to describe it.
 The strict rules fail CI. A hit on one of them is a fault unless an opt-out comment gives the
 reason it is not.
 
-| Rule                         | Hits                                                                                                                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `banned`, `glossary`         | a banned word or phrase, or one of the glossary's "Words we do not use"                                                                                                     |
-| `ids`, `process`             | an internal decision number, a section sign or release-candidate tag; talk about how the work was organized                                                                 |
-| `emdash`, `exclaim`, `emoji` | an em dash, an exclamation mark, an emoji                                                                                                                                   |
-| `opening`                    | a first paragraph after the title that describes the page, starts with Why, How, What, Which or Who, asks a question, repeats the title, or is mostly links to other pages  |
-| `defensive-heading`          | a heading about alternatives, "why not", "vs", "compared with", "instead of" or "unlike" before the last third of the page's sections, or anywhere in a README              |
-| `mind-reading`               | "a reviewer is likely to", "you might wonder", "the obvious question"                                                                                                       |
-| `self-reference`             | "this page", "this document", "this section", "this guide", "on this page"                                                                                                  |
-| `what-why`                   | "X says what ...; this page gives the reasons"                                                                                                                              |
-| `opening-caveat`             | an opening paragraph that spends two or more sentences, a third of it or more, on limits: "cannot", "does not", "only while", "unless", "another matter"                    |
-| `slogan-opener`              | two paragraphs in a row that open with a slogan of 7 words or fewer before the sentences that explain it: "Nobody grants access."                                           |
-| `pointer-ending`             | two or more paragraphs in one section that end by sending the reader to another page: "SECURITY.md lists every limit." A paragraph that is only the pointer does not count. |
-| `disclaimer-pile`            | one paragraph with three kinds of disclaimer: audit, deployment, reliance ("do not rely", "not ready") and denial ("it is not the Museum's record")                         |
-| `negative-close`             | a section or opening that ends on a paragraph made of negations, three or more: "has no", "makes no", "cannot be". Instructions such as "Do not post details" do not count. |
-| `opt-out`                    | an opt-out comment without a reason, or naming an unknown rule; it fails every strict run                                                                                   |
+| Rule                         | Hits                                                                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `banned`, `glossary`         | a banned word or phrase, or one of the glossary's "Words we do not use"                                                                                                                                      |
+| `ids`, `process`             | an internal decision number, a section sign or release-candidate tag; talk about how the work was organized                                                                                                  |
+| `emdash`, `exclaim`, `emoji` | an em dash, an exclamation mark, an emoji                                                                                                                                                                    |
+| `opening`                    | a first paragraph after the title that describes the page, starts with Why, How, What, Which or Who, asks a question, repeats the title, or is mostly links to other pages                                   |
+| `defensive-heading`          | a heading about alternatives, "why not", "vs", "compared with", "instead of" or "unlike" before the last third of the page's sections, or anywhere in a README                                               |
+| `mind-reading`               | "a reviewer is likely to", "you might wonder", "the obvious question"                                                                                                                                        |
+| `self-reference`             | "this page", "this document", "this section", "this guide", "on this page"                                                                                                                                   |
+| `what-why`                   | "X says what ...; this page gives the reasons"                                                                                                                                                               |
+| `opening-caveat`             | an opening paragraph that spends two or more sentences, a third of it or more, on limits: "cannot", "does not", "only while", "unless", "another matter"                                                     |
+| `slogan-opener`              | two paragraphs in a row that open with a slogan of 7 words or fewer before the sentences that explain it: "Nobody grants access."                                                                            |
+| `pointer-ending`             | two or more paragraphs in one section that end by sending the reader to another page: "SECURITY.md lists every limit." A paragraph that is only the pointer does not count.                                  |
+| `disclaimer-pile`            | one paragraph with three kinds of disclaimer: audit, deployment, reliance ("do not rely", "not ready") and denial ("it is not the Museum's record")                                                          |
+| `negative-close`             | a section or opening that ends on a paragraph made of three or more negations: "has no", "cannot be", "lacks". Instructions do not count, and a paragraph that ends on a step ("To fix it, run ...") passes. |
+| `opt-out`                    | an opt-out comment without a reason, or naming an unknown rule; it fails every strict run                                                                                                                    |
 
 The flagged rules print hits for a person to read; each hit needs a look and a reason to keep it.
 
@@ -466,6 +466,12 @@ python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,g
 It reads Markdown only, so read JSDoc, comments, error messages, schema descriptions and commit
 messages against the rules yourself. It does not check tone, bold lead-ins, whether a comparison
 argues, or whether a command works; the checklist below covers those.
+
+The check is a heuristic aid. Its structural rules match the phrasings in the tables above and a
+few close variants, so the same fault in other words passes: a slogan of nine words, or a
+disclaimer or pointer phrased another way. A page with no hits can still break a rule. A reader's
+pass against the rules and the [checklist](#reviewer-checklist) decides whether a page is right,
+and the check points at places to look.
 
 ## Reviewer checklist
 
