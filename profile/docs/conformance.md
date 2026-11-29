@@ -179,7 +179,14 @@ failure:
 10. **JSON-LD contexts.** The four files under `context/` are JSON-LD 1.1 syntax, and each has a
     term for every field of its version's schemas. The `-r2` contexts map a set's `members` one
     triple each, and the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
-11. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
+11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
+    self-test starts on 127.0.0.1. It refuses a redirect to the other one unless `--allow-origin`
+    names it, and follows one within its own origin. A byte budget stops it after two of three
+    records, and the same command then resumes. It checks the records already written, fetches a
+    changed one again and removes a stopped write. A gateway that sends one byte every 0.2 seconds
+    is stopped by a 1-second time budget. A folder of another manifest, and one with other `.json`
+    files, are refused.
+12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
    nine families have examples under V1.0, V1.1 and V1.2.
 

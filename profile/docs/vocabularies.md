@@ -107,6 +107,15 @@ On 28 November 2026 the download kept 589 of 589 records, and the two policies f
 | `VOCAB_ROLE` | | 0 | Every role is one of the four the policy lists |
 | `VOCAB_ID_SHAPE` | 0 | 0 | |
 
+The gateway is untrusted. `fetch_release.py` follows a redirect only to the gateway's own origin
+and to each origin given with `--allow-origin`. The whole run stops when it has read 1 GiB or
+spent an hour, or the limits `--max-bytes` and `--max-seconds` give. It refuses a record over
+16 MiB and a manifest over 64 MiB. Each record is written to a temporary file and renamed into
+place, and `.fetch-release-state` in the folder names the manifest and whether the run completed.
+The same command, run again after a stop, resumes: it checks each record already in the folder
+against its row's CID and digest, keeps the ones that match and fetches the rest. It refuses a
+folder that holds `.json` files with no state for the same manifest, so two releases never mix.
+
 The manifest CID is release 1's `manifestCid`, from the contract repository's
 [deployments page](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).
 `fetch_release.py` reads no chain state: that the manifest belongs to the release is what the

@@ -29,7 +29,9 @@ The self-test checks, in order:
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
    after them are still checked.
-7. Every example under examples/valid passes, and every example under examples/invalid fails
+7. The record, vocabulary and JSON-LD context checks against their vectors and files.
+8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1.
+9. Every example under examples/valid passes, and every example under examples/invalid fails
    with the error code it names in `expect`.
 
 Validating FILE... treats each file as untrusted input: `{"envelope": ..., "payload": ...}`,
@@ -1061,6 +1063,130 @@ def check_hostile_files() -> list[str]:
     return out
 
 
+def check_fetch_release() -> list[str]:
+    """tools/fetch_release.py against gateways on this machine: it follows a redirect only to an
+    approved origin, stops when its byte or time budget runs out, and a second run resumes,
+    checking the records already written again and fetching only the rest."""
+    import contextlib
+    import http.server
+    import io
+    import tempfile
+    import threading
+    import time
+
+    import fetch_release as fr
+
+    records = [json.dumps({"record": i}).encode() for i in range(3)]
+    rows = [{"cid": raw_cid_string(b), "digest": hex0x(keccak256(b)), "local_id": f"R{i}"} for i, b in enumerate(records)]
+    manifest = json.dumps({"records": rows}).encode()
+    blobs = {raw_cid_string(b): b for b in [*records, manifest]}
+    mcid = raw_cid_string(manifest)
+    hits: dict = {}
+
+    class Gateway(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 - http.server's name
+            route, _, cid = self.path.rpartition("/")
+            hits[cid] = hits.get(cid, 0) + 1
+            if route == "/away":
+                self.send_response(302)
+                self.send_header("Location", f"{self.server.other}/ipfs/{cid}")
+                self.end_headers()
+            elif route == "/home":
+                self.send_response(302)
+                self.send_header("Location", f"/ipfs/{cid}")
+                self.end_headers()
+            elif cid in blobs:
+                body = blobs[cid]
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                try:
+                    if route == "/drip":  # one byte every 0.2 seconds
+                        for i in range(len(body)):
+                            self.wfile.write(body[i:i + 1])
+                            self.wfile.flush()
+                            time.sleep(0.2)
+                    else:
+                        self.wfile.write(body)
+                except OSError:
+                    pass
+            else:
+                self.send_error(404)
+
+        def log_message(self, *_args):
+            pass
+
+    servers = [http.server.ThreadingHTTPServer(("127.0.0.1", 0), Gateway) for _ in range(2)]
+    a_url, b_url = (f"http://127.0.0.1:{s.server_address[1]}" for s in servers)
+    servers[0].other, servers[1].other = b_url, a_url
+    for s in servers:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+
+    def run(*args):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = fr.main([mcid, *map(str, args)])
+        return code, buf.getvalue()
+
+    out = []
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = pathlib.Path(tmp)
+            code, text = run(t / "away", "--gateway", f"{a_url}/away/")
+            if code != 1 or "not an approved origin" not in text or (t / "away").exists():
+                out.append(f"fetch_release: a redirect to another origin was followed: {text.strip()[:200]}")
+            code, text = run(t / "allowed", "--gateway", f"{a_url}/away/", "--allow-origin", b_url)
+            if code != 0 or len(list((t / "allowed").glob("*.json"))) != 3:
+                out.append(f"fetch_release: a redirect to an allowed origin failed: {text.strip()[:200]}")
+            code, text = run(t / "home", "--gateway", f"{a_url}/home/")
+            if code != 0:
+                out.append(f"fetch_release: a redirect within the gateway's origin failed: {text.strip()[:200]}")
+
+            # A byte budget that runs out on the third record, then a run that resumes.
+            part = t / "part"
+            budget = len(manifest) + len(records[0]) + len(records[1])
+            code, text = run(part, "--gateway", f"{a_url}/ipfs/", "--max-bytes", budget)
+            names = sorted(p.name for p in part.glob("*.json"))
+            if code != 1 or "byte budget" not in text or names != ["0000-R0.json", "0001-R1.json"]:
+                out.append(f"fetch_release: the byte budget did not stop the run after two records: {names}, {text.strip()[:200]}")
+            (part / "0001-R1.json").write_bytes(b"{}")  # a file changed since: fetched again
+            (part / f"{fr.TEMP_PREFIX}left.tmp").write_bytes(b"partial")  # a stopped write: removed
+            before = hits.get(rows[0]["cid"], 0)
+            code, text = run(part, "--gateway", f"{a_url}/ipfs/")
+            state = fr.read_state(part)
+            if (code != 0 or "1 of them already there" not in text or hits.get(rows[0]["cid"], 0) != before
+                    or (part / "0001-R1.json").read_bytes() != records[1] or any(part.glob("*.tmp"))
+                    or not state or state.get("complete") is not True):
+                out.append(f"fetch_release: the second run did not resume: {text.strip()[:200]}")
+
+            # A folder another manifest's run started, and one with foreign .json files.
+            other = t / "other"
+            other.mkdir()
+            (other / fr.STATE).write_text(json.dumps({"tool": fr.STATE_TOOL, "manifest": "bafkreiother"}))
+            code, text = run(other, "--gateway", f"{a_url}/ipfs/")
+            if code != 1 or "another manifest" not in text:
+                out.append("fetch_release: a folder of another manifest was not refused")
+            foreign = t / "foreign"
+            foreign.mkdir()
+            (foreign / "x.json").write_text("{}")
+            code, text = run(foreign, "--gateway", f"{a_url}/ipfs/")
+            if code != 1 or "already holds .json files" not in text:
+                out.append("fetch_release: a folder with other .json files was not refused")
+
+            # A gateway that sends one byte every 0.2 seconds, under a 1-second budget.
+            start = time.monotonic()
+            code, text = run(t / "slow", "--gateway", f"{a_url}/drip/", "--max-seconds", 1)
+            took = time.monotonic() - start
+            if code != 1 or "time budget" not in text or took > 5:
+                out.append(f"fetch_release: a slow gateway was not stopped by the time budget ({took:.1f} s): "
+                           f"{text.strip()[:200]}")
+    finally:
+        for s in servers:
+            s.shutdown()
+            s.server_close()
+    return out
+
+
 def check_bounded_report(d: pathlib.Path) -> list[str]:
     """A record with 20,000 members the schema refuses, each with a 200-character name, fails with
     a report held to the limits, which says how much it left out."""
@@ -1450,7 +1576,9 @@ def self_test() -> int:
     print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
     context = check_jsonld_context()
     print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + vocabulary + context
+    fetch = check_fetch_release()
+    print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
+    problems += sepolia + vectors + depth + hostile + records + vocabulary + context + fetch
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))

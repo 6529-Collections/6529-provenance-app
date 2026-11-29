@@ -91,7 +91,7 @@ fit is partial.
 | [`vocabularies/`](vocabularies) | Example vocabulary policies for the optional checks ([vocabularies.md](docs/vocabularies.md)) |
 | [`context/`](context) | The optional JSON-LD contexts for V1.1 and V1.2 payloads, in two editions that differ in how a set's members expand ([json-ld.md](docs/json-ld.md)) |
 | [`tools/check.py`](tools/check.py) | The conformance checker ([conformance.md](docs/conformance.md)), with the optional vocabulary checks ([vocabularies.md](docs/vocabularies.md)) |
-| [`tools/fetch_release.py`](tools/fetch_release.py) | Downloads a release's records by the CIDs its manifest lists, keeping each only if its bytes match |
+| [`tools/fetch_release.py`](tools/fetch_release.py) | Downloads a release's records by the CIDs its manifest lists, keeping each only if its bytes match, within a time and byte budget, and resumes a stopped run ([vocabularies.md](docs/vocabularies.md#the-museums-catalog)) |
 | [`tools/bootstrap.py`](tools/bootstrap.py) | Prints the registration calls as calldata; sends nothing |
 | [`tools/build.py`](tools/build.py) | Regenerates `profile.json` and the schemas |
 
