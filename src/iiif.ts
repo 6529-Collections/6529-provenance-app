@@ -51,7 +51,7 @@ export interface IiifSourceRecord {
 export interface IiifOptions {
   /** Where the output will be served, an http(s) URI ending in "/". Every id starts with it. */
   baseUri: string;
-  /** The registry the records come from, as a CAIP-10 account ID. */
+  /** The registry the records come from, as a CAIP-10 account ID. It is listed in `metadata`. */
   registry: string;
   /** Width and height of each image to paint, by the file's CID as the record gives it. */
   imageSizes: ReadonlyMap<string, { width: number; height: number }>;
@@ -59,8 +59,23 @@ export interface IiifOptions {
   gateway?: string | undefined;
   /** The language of the field names this module writes, such as "Creator". Default `en`. */
   fieldLanguage?: string | undefined;
-  /** A web page about the publishing institution, added as the provider's homepage. */
+  /**
+   * An http(s) URI that identifies the publishing institution, written as the `id` of the
+   * `provider` Agent. The registry declaration names the institution but carries no such URI, so
+   * without this option the build writes no `provider`.
+   */
+  providerId?: string | undefined;
+  /** An http(s) web page about the publishing institution, added as the provider's homepage. Needs `providerId`. */
   providerHomepage?: string | undefined;
+  /** The moment a rights statement's `valid` interval is judged at. Default: when `buildIiif` runs. */
+  asOf?: Date | undefined;
+  /** How deep Collections may nest, the Collection itself counted. Default 32. */
+  maxCollectionDepth?: number | undefined;
+  /**
+   * How many member and documenting records the Collection walk may look up in total, repeats
+   * included. Default 1,000,000. It bounds the work and the output an untrusted catalog can cause.
+   */
+  maxCollectionSteps?: number | undefined;
 }
 
 /** A IIIF language map: values per BCP 47 tag, or under `none`. */
@@ -174,6 +189,15 @@ const PAINTED_ROLES = new Set(["component", "manifestation", "derivative"]);
 const DOCUMENTATION_ROLE = "documentation";
 // The profile versions the manifests read. V1.2 adds vocabulary terms, listed in the metadata.
 const PROFILES = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
+// The rights scope that covers the images a Manifest paints. PRV_RIGHTS.md names it for image
+// reproduction, and spectrum.md maps Spectrum's Reproduction procedure to it. Another scope, such as
+// `display` or `all_listed_uses`, names a use the record or the institution defines, which this
+// module cannot read as permission to copy the images.
+const REPRODUCTION_SCOPE = "image_reproduction";
+// Kinds that can withhold the images whatever their scope, so any one of them blocks `rights`.
+const BLOCKING_KINDS = new Set(["restriction", "takedown"]);
+const DEFAULT_MAX_COLLECTION_DEPTH = 32;
+const DEFAULT_MAX_COLLECTION_STEPS = 1_000_000;
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -243,20 +267,44 @@ interface Entry {
   body: Rec;
 }
 
-function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
-  // The latest public V1.1 or V1.2 version of each subject; a reader gives older versions no say here.
-  const out = new Map<string, Entry>();
+/** The latest version of each subject, whatever its visibility or profile. */
+function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
+  const out = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
     const p = rec.payload;
-    if (!PROFILES.has(p.profile) || p.visibility !== "public" || !isRec(p.body)) continue;
     const key = keyOf(p.subject.ns, p.record_type, p.subject.local_id);
     const seen = out.get(key);
-    if (!seen || rec.version > seen.rec.version) out.set(key, { rec, key, body: p.body });
+    if (!seen || rec.version > seen.version) out.set(key, rec);
   }
   return out;
 }
 
+const readable = (p: ProfilePayload): p is ProfilePayload & { body: Rec } =>
+  PROFILES.has(p.profile) && p.visibility === "public" && isRec(p.body);
+
+function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
+  // The latest version of each subject, when it is public and under V1.1 or V1.2. An older public
+  // version of a subject whose latest version is sealed is superseded, so it has no say here.
+  const out = new Map<string, Entry>();
+  for (const [key, rec] of latestVersions(records))
+    if (readable(rec.payload)) out.set(key, { rec, key, body: rec.payload.body });
+  return out;
+}
+
 const active = (e: Entry): boolean => e.rec.payload.status === "active";
+
+/** The keys of the subjects a record's `about` names in the primary role. */
+function primaryAbout(p: ProfilePayload): Set<string> {
+  const out = new Set<string>();
+  const about: unknown = p.about;
+  if (!Array.isArray(about)) return out;
+  for (const a of about) {
+    if (!isRec(a) || a["role"] !== "primary") continue;
+    const key = refKey(a["ref"], p.subject.ns);
+    if (key) out.add(key);
+  }
+  return out;
+}
 
 function endsInSlash(uri: string, what: string): string {
   // No whitespace, control characters, query or fragment: every id is this prefix plus a path.
@@ -264,6 +312,20 @@ function endsInSlash(uri: string, what: string): string {
   if (control || !/^https?:\/\/[^\s?#]+\/$/.test(uri))
     throw new Error(`${what} must be an http(s) URI ending in "/", got "${uri}"`);
   return uri;
+}
+
+/** An http(s) URI with a host, printable ASCII only, without the characters RFC 3986 excludes. */
+function httpUri(uri: string, what: string): string {
+  const ascii = [...uri].every((c) => c.charCodeAt(0) > 0x20 && c.charCodeAt(0) < 0x7f);
+  if (!ascii || !/^https?:\/\/[^/?#<>"{}|\\^`]+([/?#][^<>"{}|\\^`]*)?$/.test(uri))
+    throw new Error(`${what} must be an http(s) URI with a host, got "${uri}"`);
+  return uri;
+}
+
+function positiveInteger(n: number | undefined, fallback: number, what: string): number {
+  if (n === undefined) return fallback;
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error(`${what} must be a positive integer, got ${n}`);
+  return n;
 }
 
 /** The IIIF type of a linked file, from its media type. */
@@ -275,10 +337,64 @@ function linkType(mediaType: string): string {
   return "Dataset";
 }
 
-/** Creative Commons and RightsStatements.org URIs, written as the http URIs those specifications define. */
+/**
+ * A Creative Commons licence or public-domain tool, or a RightsStatements.org statement, written as
+ * the http URI those specifications define. These are the values IIIF's `rights` takes without a
+ * registered extension.
+ */
 function rightsUri(uri: string): string | undefined {
-  const m = /^https?:\/\/(creativecommons\.org|rightsstatements\.org)(\/.*)$/.exec(uri);
-  return m ? `http://${m[1]}${m[2]}` : undefined;
+  const m =
+    /^https?:\/\/(creativecommons\.org\/(?:licenses|publicdomain)\/[^\s?#<>"{}|\\^`]+|rightsstatements\.org\/vocab\/[^\s?#<>"{}|\\^`]+)$/.exec(
+      uri,
+    );
+  return m ? `http://${m[1]}` : undefined;
+}
+
+/** Milliseconds since 1970 for a UTC date; `Date.UTC` would read years 0 to 99 as 1900 to 1999. */
+function utc(year: number, month: number, day: number, h = 0, m = 0, s = 0): number {
+  const d = new Date(Date.UTC(2000, 0, 1, h, m, s));
+  d.setUTCFullYear(year, month - 1, day);
+  return d.getTime();
+}
+
+/**
+ * The span one EDTF date covers, as [first millisecond, first millisecond after]. Only an exact
+ * year, month, day or UTC second counts. An uncertain, approximate or unspecified date (`?`, `~`,
+ * `%`, `X`), a season or a year before 0000 gives undefined: it does not say whether a given moment
+ * falls inside it.
+ */
+function exactSpan(s: string): [number, number] | undefined {
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})Z)?)?)?$/.exec(s);
+  if (!m) return undefined;
+  const year = Number(m[1]);
+  if (m[2] === undefined) return [utc(year, 1, 1), utc(year + 1, 1, 1)];
+  const month = Number(m[2]);
+  if (month < 1 || month > 12) return undefined;
+  if (m[3] === undefined) return [utc(year, month, 1), utc(year, month + 1, 1)];
+  const day = Number(m[3]);
+  if (day < 1 || day > (utc(year, month + 1, 1) - utc(year, month, 1)) / 86_400_000) return undefined;
+  if (m[4] === undefined) return [utc(year, month, day), utc(year, month, day + 1)];
+  const [h, min, sec] = [Number(m[4]), Number(m[5]), Number(m[6])];
+  if (h > 23 || min > 59 || sec > 59) return undefined;
+  const t = utc(year, month, day, h, min, sec);
+  return [t, t + 1000];
+}
+
+/**
+ * Whether an EDTF date or interval, as a rights statement's `valid` gives it, covers the moment
+ * `at`. Undefined when the value is not one this module can decide: see `exactSpan`. An open end
+ * (`..`) has no limit on its side; a lone `..` decides nothing.
+ */
+function edtfCovers(valid: string, at: Date): boolean | undefined {
+  const sides = valid.split("/");
+  if (sides.length > 2) return undefined;
+  const [a, b] = sides.length === 2 ? (sides as [string, string]) : [valid, valid];
+  if (sides.length === 1 && valid === "..") return undefined;
+  const start = a === ".." ? -Infinity : exactSpan(a)?.[0];
+  const end = b === ".." ? Infinity : exactSpan(b)?.[1];
+  if (start === undefined || end === undefined || start >= end) return undefined;
+  const t = at.getTime();
+  return start <= t && t < end;
 }
 
 /**
@@ -306,13 +422,34 @@ export function iiifImageNeeds(records: readonly IiifSourceRecord[]): IiifImageN
  *   Manifests of entities that `documents` it or a member;
  * - one top Collection listing every non-empty Collection and every Manifest.
  *
- * Only the latest public version of each subject counts, and only active records. The result is
- * plain JSON, ready to write at each file's `path`. It never fetches and never throws on a field
- * it cannot read: it leaves the field out, and `skipped` lists what was left out and why.
+ * Only the latest public version of each subject counts, and only active records. Every rights
+ * statement about an entity is listed in its `metadata`; a Manifest's `rights` is set only when one
+ * statement passes the rule in docs/standards/iiif.md. The result is plain JSON, ready to write at
+ * each file's `path`. It never fetches. It throws only on an invalid option; a field it cannot read
+ * is left out, and `skipped` lists what was left out and why.
  */
 export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOptions): IiifBuild {
   const base = endsInSlash(options.baseUri, "baseUri");
   const gateway = endsInSlash(options.gateway ?? "https://media.6529.io/ipfs/", "gateway");
+  const providerId = options.providerId === undefined ? undefined : httpUri(options.providerId, "providerId");
+  const homepage =
+    options.providerHomepage === undefined
+      ? undefined
+      : httpUri(options.providerHomepage, "providerHomepage");
+  if (homepage !== undefined && providerId === undefined)
+    throw new Error("providerHomepage needs providerId: the homepage belongs to the provider Agent");
+  const asOf = options.asOf ?? new Date();
+  if (Number.isNaN(asOf.getTime())) throw new Error("asOf must be a valid Date");
+  const maxDepth = positiveInteger(
+    options.maxCollectionDepth,
+    DEFAULT_MAX_COLLECTION_DEPTH,
+    "maxCollectionDepth",
+  );
+  const maxSteps = positiveInteger(
+    options.maxCollectionSteps,
+    DEFAULT_MAX_COLLECTION_STEPS,
+    "maxCollectionSteps",
+  );
   const fl = options.fieldLanguage ?? "en";
   const field = (s: string): LanguageMap => ({ [fl]: [s] });
   const plain = (s: string): LanguageMap => ({ none: [s] });
@@ -340,7 +477,6 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const documents = new Map<string, string[]>(); // source -> targets
   const documentedBy = new Map<string, string[]>(); // target -> sources
   const memberOf = new Map<string, string[]>(); // container -> members, in record order
-  const rightsFor = new Map<string, Rec[]>();
   const push = (m: Map<string, string[]>, k: string, v: string): void => {
     const list = m.get(k) ?? [];
     if (!list.includes(v)) list.push(v);
@@ -356,54 +492,111 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         push(documents, source, target);
         push(documentedBy, target, source);
       } else if (p.kind === "member_of") push(memberOf, target, source);
-    } else if (p.record_type === "PRV_RIGHTS") {
-      for (const a of p.about ?? []) {
-        if (a.role !== "primary") continue;
-        const key = refKey(a.ref, p.subject.ns);
-        if (key) rightsFor.set(key, [...(rightsFor.get(key) ?? []), e.body]);
-      }
     }
+  }
+  // Every active rights statement about an entity, by the entity's key, readable or not. A sealed
+  // stub, or a record under another profile, still says that a statement exists; its body is unread.
+  const rightsFor = new Map<string, IiifSourceRecord[]>();
+  for (const rec of latestVersions(records).values()) {
+    const p = rec.payload;
+    if (p.record_type !== "PRV_RIGHTS" || p.status !== "active") continue;
+    for (const key of primaryAbout(p)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
   }
 
   const indexPath = "collection/index.json";
   const indexId = base + indexPath;
   const skipped: IiifSkip[] = [];
-  const provider: IiifAgent[] | undefined = institution
-    ? [
-        {
-          id: options.registry,
-          type: "Agent",
-          label: toIiif(institution),
-          ...(options.providerHomepage
-            ? {
-                homepage: [
-                  {
-                    id: options.providerHomepage,
-                    type: "Text",
-                    label: toIiif(institution),
-                    format: "text/html",
-                  },
-                ],
-              }
-            : {}),
-        },
-      ]
-    : undefined;
+  const provider: IiifAgent[] | undefined =
+    institution && providerId
+      ? [
+          {
+            id: providerId,
+            type: "Agent",
+            label: toIiif(institution),
+            ...(homepage
+              ? {
+                  homepage: [{ id: homepage, type: "Text", label: toIiif(institution), format: "text/html" }],
+                }
+              : {}),
+          },
+        ]
+      : undefined;
   const requiredStatement: IiifLabelValue | undefined = institution
     ? { label: field("Published by"), value: toIiif(institution) }
     : undefined;
 
-  const recordLink = (e: Entry): IiifLink[] =>
-    e.rec.cid
+  const recordUrl = (rec: IiifSourceRecord): string | undefined => (rec.cid ? gateway + rec.cid : undefined);
+  const recordLink = (e: Entry): IiifLink[] => {
+    const url = recordUrl(e.rec);
+    return url
       ? [
           {
-            id: gateway + e.rec.cid,
+            id: url,
             type: "Dataset",
             format: "application/json",
             label: field(`${e.rec.payload.record_type} record, version ${e.rec.version}`),
           },
         ]
       : [];
+  };
+
+  // The rights statements about an entity in local ID order, each listed with its qualifiers. A
+  // statement whose body is not read is listed by its kind, visibility and profile.
+  const statementsAbout = (e: Entry): IiifSourceRecord[] =>
+    [...(rightsFor.get(e.key) ?? [])].sort((a, b) => {
+      const [x, y] = [a.payload.subject, b.payload.subject];
+      return x.local_id !== y.local_id
+        ? x.local_id < y.local_id
+          ? -1
+          : 1
+        : x.ns < y.ns
+          ? -1
+          : x.ns > y.ns
+            ? 1
+            : 0;
+    });
+  const statementText = (rec: IiifSourceRecord): string => {
+    const p = rec.payload;
+    const parts = [`kind ${p.kind}`];
+    if (readable(p)) {
+      const b = p.body;
+      const licence = isRec(b["licence"]) ? b["licence"] : undefined;
+      const named = [licence ? str(licence["name"]) : undefined, licence ? str(licence["uri"]) : undefined];
+      parts.push(`scope ${str(b["scope"]) ?? "not given"}`, `status ${str(b["status"]) ?? "not given"}`);
+      if (named.some((s) => s !== undefined)) parts.push(`licence ${named.filter((s) => s).join(", ")}`);
+      const valid = str(b["valid"]);
+      if (valid) parts.push(`valid ${valid}`);
+      const jurisdiction = str(b["jurisdiction"]);
+      if (jurisdiction) parts.push(`jurisdiction ${jurisdiction}`);
+    } else parts.push(`visibility ${p.visibility}`, `profile ${p.profile}`, "body not read");
+    const url = recordUrl(rec);
+    parts.push(`record ${p.subject.local_id} version ${rec.version}${url ? `, ${url}` : ""}`);
+    return parts.join("; ");
+  };
+
+  /**
+   * The `rights` of a Manifest: the http form of the licence URI of the one statement about the
+   * entity that covers reproducing its images now, everywhere. Undefined when no statement, or more
+   * than one, could set it. docs/standards/iiif.md states the rule.
+   */
+  const rightsOf = (e: Entry): string | undefined => {
+    const statements = rightsFor.get(e.key) ?? [];
+    // A statement whose body is not read could conflict, and so could a restriction or a takedown.
+    if (statements.some((r) => !readable(r.payload) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
+    const scoped = statements.filter((r) => r.payload.body?.["scope"] === REPRODUCTION_SCOPE);
+    if (scoped.length !== 1) return undefined;
+    const r = scoped[0]!;
+    const b = r.payload.body ?? {};
+    if (r.payload.kind !== "licence" || b["status"] !== "licensed") return undefined;
+    const licence = isRec(b["licence"]) ? b["licence"] : undefined;
+    const uri = licence ? str(licence["uri"]) : undefined;
+    const mapped = uri ? rightsUri(uri) : undefined;
+    if (!mapped) return undefined;
+    if (b["valid"] !== undefined && (typeof b["valid"] !== "string" || edtfCovers(b["valid"], asOf) !== true))
+      return undefined;
+    if (b["jurisdiction"] !== undefined && b["jurisdiction"] !== "international") return undefined;
+    return mapped;
+  };
 
   const commonMetadata = (e: Entry): IiifLabelValue[] => {
     const p = e.rec.payload;
@@ -450,28 +643,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     for (const t of documents.get(e.key) ?? [])
       addTo(documented, labelOf(t) ?? plain(t.split("\u0000")[2] ?? ""));
     if (Object.keys(documented).length > 0) md.push({ label: field("Documents"), value: documented });
-    const licences = (rightsFor.get(e.key) ?? [])
-      .map((r) => {
-        const licence = isRec(r["licence"]) ? r["licence"] : undefined;
-        const name = licence ? str(licence["name"]) : undefined;
-        const status = str(r["status"]);
-        return name ? (status ? `${name} (${status})` : name) : undefined;
-      })
-      .filter((s): s is string => s !== undefined);
-    if (licences.length > 0) md.push({ label: field("Licence"), value: { none: licences } });
+    for (const r of statementsAbout(e))
+      md.push({ label: field("Rights statement"), value: field(statementText(r)) });
     md.push({ label: field("Record"), value: plain(`${p.subject.local_id}, version ${e.rec.version}`) });
     md.push({ label: field("Registry"), value: plain(options.registry) });
     return md;
-  };
-
-  const rightsOf = (e: Entry): string | undefined => {
-    for (const r of rightsFor.get(e.key) ?? []) {
-      const licence = isRec(r["licence"]) ? r["licence"] : undefined;
-      const uri = licence ? str(licence["uri"]) : undefined;
-      const mapped = uri ? rightsUri(uri) : undefined;
-      if (mapped) return mapped;
-    }
-    return undefined;
   };
 
   const describe = <T extends "Manifest" | "Collection">(
@@ -481,7 +657,8 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   ): Omit<IiifDescriptive, "metadata"> & { type: T } => {
     const label = langMap(e.body["label"]);
     const summary = langMap(e.body["description"]);
-    const rights = rightsOf(e);
+    // A Collection paints nothing, so a statement about reproducing images never sets its `rights`.
+    const rights = type === "Manifest" ? rightsOf(e) : undefined;
     return {
       "@context": IIIF_PRESENTATION_3_CONTEXT,
       id,
@@ -531,25 +708,29 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         continue;
       }
       const size = options.imageSizes.get(m.content.cid);
-      if (!size || !(size.width > 0) || !(size.height > 0)) {
+      if (!size) {
         skipped.push({ localId, cid: m.content.cid, reason: "no width and height given for this image" });
+        continue;
+      }
+      // IIIF dimensions are positive integers; a safe integer also survives a JSON round trip.
+      const { width, height } = size;
+      if (!Number.isSafeInteger(width) || width < 1 || !Number.isSafeInteger(height) || height < 1) {
+        skipped.push({
+          localId,
+          cid: m.content.cid,
+          reason: `width and height must be positive safe integers, got ${width} x ${height}`,
+        });
         continue;
       }
       const n = canvases.length + 1;
       const canvasId = `${base}manifest/${subjectId}/canvas/${n}`;
-      const body: IiifImage = {
-        id: url,
-        type: "Image",
-        format: m.content.mediaType,
-        width: size.width,
-        height: size.height,
-      };
+      const body: IiifImage = { id: url, type: "Image", format: m.content.mediaType, width, height };
       canvases.push({
         id: canvasId,
         type: "Canvas",
         label: field(`Image ${n} (${m.role})`),
-        width: size.width,
-        height: size.height,
+        width,
+        height,
         items: [
           {
             id: `${canvasId}/page`,
@@ -589,84 +770,171 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   for (const e of all) {
     if (e.rec.payload.record_type !== "PRV_ENTITY") continue;
     const members: string[] = [];
+    const seen = new Set<string>();
+    const addMember = (k: string | undefined): void => {
+      if (k === undefined || seen.has(k)) return;
+      seen.add(k);
+      members.push(k);
+    };
     const listed = e.body["members"];
-    if (Array.isArray(listed))
-      for (const m of listed) {
-        const k = refKey(m, e.rec.payload.subject.ns);
-        if (k && !members.includes(k)) members.push(k);
-      }
-    for (const k of memberOf.get(e.key) ?? []) if (!members.includes(k)) members.push(k);
+    if (Array.isArray(listed)) for (const m of listed) addMember(refKey(m, e.rec.payload.subject.ns));
+    for (const k of memberOf.get(e.key) ?? []) addMember(k);
     if (members.length > 0) containers.set(e.key, members);
   }
-  const collectionByKey = new Map<string, IiifFile<IiifCollection> | null>();
-  const building = new Set<string>();
   const ref = (f: IiifFile<IiifManifest> | IiifFile<IiifCollection>): IiifReference => ({
     id: f.json.id,
     type: f.json.type,
     label: f.json.label,
   });
-  const collectionFor = (key: string): IiifFile<IiifCollection> | null => {
-    if (collectionByKey.has(key)) return collectionByKey.get(key) ?? null;
-    const e = entries.get(key);
-    const members = containers.get(key);
-    if (!e || !members || building.has(key)) return null; // a cycle lists the container once, at its first visit
-    building.add(key);
-    const items: IiifReference[] = [];
-    const add = (r: IiifReference | undefined): void => {
-      if (r && !items.some((i) => i.id === r.id)) items.push(r);
-    };
-    for (const m of members) {
-      const own = manifestByKey.get(m);
-      if (own) add(ref(own));
-      // A member with members of its own is listed as its Collection, which already lists the
-      // Manifests that document it.
-      const nested = containers.has(m) ? collectionFor(m) : null;
-      if (nested) add(ref(nested));
-      else
-        for (const d of documentedBy.get(m) ?? []) {
-          const doc = manifestByKey.get(d);
-          if (doc) add(ref(doc));
-        }
+  const localIdOf = (key: string): string => entries.get(key)?.rec.payload.subject.local_id ?? "";
+
+  // The walk keeps its own stack, so a deep or looping catalog cannot exhaust the call stack. Each
+  // Collection is built once, after the Collections nested in it. A container met again while it is
+  // still being built (a membership loop) is listed by its Manifests at that point.
+  interface Frame {
+    key: string;
+    members: string[];
+    next: number;
+    items: IiifReference[];
+    ids: Set<string>;
+    thumbnail?: IiifImage[] | undefined;
+    depth: number; // how deep the Collections nested in this one go, itself counted
+    tooDeep: boolean;
+    pending?: string | undefined; // a member whose Collection is being built
+  }
+  const collectionByKey = new Map<string, IiifFile<IiifCollection> | null>();
+  const depthOf = new Map<string, number>();
+  const tooDeep = new Set<string>();
+  const building = new Set<string>();
+  let steps = 0;
+  let spent = false;
+  const step = (): boolean => {
+    if (steps >= maxSteps) spent = true;
+    else steps++;
+    return !spent;
+  };
+  const budgetReason = `the Collection walk reached its limit of ${maxSteps} lookups before this Collection was complete`;
+  const add = (f: Frame, file: IiifFile<IiifManifest> | IiifFile<IiifCollection>): void => {
+    if (f.ids.has(file.json.id)) return;
+    if (f.items.length === 0) f.thumbnail = file.json.thumbnail;
+    f.ids.add(file.json.id);
+    f.items.push(ref(file));
+  };
+  // The member's Collection when it has one, else the Manifests of records that document it. A
+  // Collection that nests one left out for depth is too deep itself.
+  const listMember = (f: Frame, m: string, nested: IiifFile<IiifCollection> | null): void => {
+    if (nested) {
+      add(f, nested);
+      f.depth = Math.max(f.depth, 1 + (depthOf.get(m) ?? 1));
+      return;
     }
-    for (const d of documentedBy.get(key) ?? []) {
+    if (tooDeep.has(m)) f.tooDeep = true;
+    for (const d of documentedBy.get(m) ?? []) {
+      if (!step()) return;
       const doc = manifestByKey.get(d);
-      if (doc) add(ref(doc));
+      if (doc) add(f, doc);
     }
-    building.delete(key);
+  };
+  const frame = (key: string): Frame => {
+    building.add(key);
+    return {
+      key,
+      members: containers.get(key) ?? [],
+      next: 0,
+      items: [],
+      ids: new Set(),
+      depth: 1,
+      tooDeep: false,
+    };
+  };
+  const finish = (f: Frame): void => {
+    building.delete(f.key);
+    const e = entries.get(f.key);
+    if (!e) {
+      collectionByKey.set(f.key, null); // unreachable: every container key comes from an entry
+      return;
+    }
     const localId = e.rec.payload.subject.local_id;
-    if (items.length === 0) {
+    if (f.tooDeep || f.depth > maxDepth) {
+      tooDeep.add(f.key);
+      skipped.push({ localId, reason: `its Collections would nest more than ${maxDepth} deep` });
+      collectionByKey.set(f.key, null);
+      return;
+    }
+    if (f.items.length === 0) {
       skipped.push({
         localId,
         reason: "no member, and no record documenting it or a member, has a Manifest",
       });
-      collectionByKey.set(key, null);
-      return null;
+      collectionByKey.set(f.key, null);
+      return;
     }
     const subjectId = e.rec.subjectId.toLowerCase();
     const path = `collection/${subjectId}.json`;
-    // The first item's thumbnail, whether that item is a Manifest or a nested Collection.
-    const firstId = items[0]?.id;
-    const thumbnail = [...manifestByKey.values(), ...collectionByKey.values()].find(
-      (f) => f?.json.id === firstId,
-    )?.json.thumbnail;
     const seeAlso = recordLink(e);
-    const file: IiifFile<IiifCollection> = {
+    depthOf.set(f.key, f.depth);
+    collectionByKey.set(f.key, {
       path,
       localId,
       subjectId,
       json: {
         ...describe(e, base + path, "Collection"),
         metadata: commonMetadata(e),
-        ...(thumbnail ? { thumbnail } : {}),
+        ...(f.thumbnail ? { thumbnail: f.thumbnail } : {}),
         ...(seeAlso.length > 0 ? { seeAlso } : {}),
         partOf: [{ id: indexId, type: "Collection" }],
-        items,
+        items: f.items,
       },
-    };
-    collectionByKey.set(key, file);
-    return file;
+    });
   };
-  for (const key of containers.keys()) collectionFor(key);
+  for (const root of containers.keys()) {
+    if (collectionByKey.has(root)) continue;
+    if (spent) {
+      skipped.push({ localId: localIdOf(root), reason: budgetReason });
+      collectionByKey.set(root, null);
+      continue;
+    }
+    const stack: Frame[] = [frame(root)];
+    while (stack.length > 0 && !spent) {
+      const f = stack[stack.length - 1]!;
+      if (f.pending !== undefined) {
+        const m = f.pending;
+        f.pending = undefined;
+        listMember(f, m, collectionByKey.get(m) ?? null);
+        continue;
+      }
+      if (f.next < f.members.length) {
+        const m = f.members[f.next++]!;
+        if (!step()) break;
+        const own = manifestByKey.get(m);
+        if (own) add(f, own);
+        if (containers.has(m) && !collectionByKey.has(m) && !building.has(m)) {
+          f.pending = m;
+          stack.push(frame(m));
+        } else listMember(f, m, collectionByKey.get(m) ?? null);
+        continue;
+      }
+      // After the members, the Manifests of records that document the container itself.
+      let complete = true;
+      for (const d of documentedBy.get(f.key) ?? []) {
+        if (!step()) {
+          complete = false;
+          break;
+        }
+        const doc = manifestByKey.get(d);
+        if (doc) add(f, doc);
+      }
+      if (!complete) break;
+      stack.pop();
+      finish(f);
+    }
+    // Out of steps: every Collection still open is incomplete, so none of them is written.
+    for (const f of stack.reverse()) {
+      building.delete(f.key);
+      skipped.push({ localId: localIdOf(f.key), reason: budgetReason });
+      collectionByKey.set(f.key, null);
+    }
+  }
 
   const byLocalId = <T extends { localId: string }>(a: T, b: T): number =>
     a.localId < b.localId ? -1 : a.localId > b.localId ? 1 : 0;
