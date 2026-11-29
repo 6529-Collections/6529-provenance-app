@@ -1,11 +1,35 @@
 # JSON-LD
 
-[`context/prv-v1.2.context.jsonld`](../context/prv-v1.2.context.jsonld) lets a JSON-LD processor
-read a V1.2 payload, unchanged, as linked data, and
-[`context/prv-v1.1.context.jsonld`](../context/prv-v1.1.context.jsonld) a V1.1 payload. A label becomes an `rdfs:label` in its language, an
-identifier a CIDOC CRM identifier, a set's members a Linked Art membership in order, a date an EDTF
-date. A reference given as a Getty or Wikidata URI becomes a link to that record. The context is
-optional. No registry registers it, and it changes no record's bytes, hash or CID.
+[`context/prv-v1.2-r2.context.jsonld`](../context/prv-v1.2-r2.context.jsonld) lets a JSON-LD
+processor read a V1.2 payload, unchanged, as linked data, and
+[`context/prv-v1.1-r2.context.jsonld`](../context/prv-v1.1-r2.context.jsonld) a V1.1 payload. A
+label becomes an `rdfs:label` in its language, an identifier a CIDOC CRM identifier, each member
+of a set a Linked Art member of it, a date an EDTF date. A reference given as a Getty or Wikidata
+URI becomes a link to that record. The context is optional. No registry registers it, no schema or
+payload names it, and it changes no record's bytes, hash or CID.
+
+## Two editions
+
+Each payload version has two context files. They differ in one term, a set's `members`:
+
+| File | `members` becomes |
+| --- | --- |
+| `prv-v1.1-r2.context.jsonld`, `prv-v1.2-r2.context.jsonld` | One `la:has_member` triple from the set to each member, as Linked Art's own context gives |
+| `prv-v1.1.context.jsonld`, `prv-v1.2.context.jsonld` | One `la:has_member` triple from the set to an RDF list that holds the members in order |
+
+A reader that joins the graph with Linked Art data, or asks which sets hold a work, uses the
+`-r2` files. The earlier two keep their bytes, so a graph made with them can be made again. The
+self-test fails if either changes. A new edition of a context gets a new file.
+
+The `-r2` contexts carry a set's order in its own term, `member_order`, as `prv:member_order`, an RDF
+list. No payload field has that name. A context maps each field to one property, so `members`
+cannot give both the membership triples and the list. A reader that wants the order in the graph
+too copies `members` to `member_order` in its own copy of the set's body before expansion, as it
+adds `@context`. Each member is a subject reference, which
+expands to a blank node ([What expands well, and what does not](#what-expands-well-and-what-does-not)).
+The list's nodes are the membership triples' nodes only when the reader first gives each member an
+`@id`. The package's [Linked Art export](../../docs/standards/linked-art.md) keeps the
+order as a sort value on each member instead.
 
 ## Apply it
 
@@ -27,7 +51,8 @@ processor: it uses `@json` values and contexts scoped to a property.
 | `media_type` | `dcterms:format` | Dublin Core |
 | `licence` | `dcterms:license`, whose node is the licence's `uri`, named by its `name` | Dublin Core |
 | `identifiers` | `crm:P1_is_identified_by`, each `value` as `crm:P190_has_symbolic_content` | CIDOC CRM, Linked Art's `identified_by` and `content` |
-| `members` | `la:has_member`, as an ordered list | Linked Art's set membership |
+| `members` | `la:has_member`, one triple to each member; in the earlier contexts, one triple to an ordered list | Linked Art's set membership |
+| `member_order` (`-r2` contexts) | `prv:member_order`, an ordered list; no payload field has this name | |
 | `classified_as` (V1.2) | `crm:P2_has_type`, each term an IRI | CIDOC CRM, Linked Art's `classified_as` |
 | `materials` (V1.2) | `crm:P45_consists_of`, each term an IRI | CIDOC CRM, Linked Art's `made_of` |
 | `techniques` (V1.2) | `crm:P32_used_general_technique`, each term an IRI | CIDOC CRM, Linked Art's `technique` |
@@ -93,15 +118,18 @@ These do not:
 
 ## What the self-test checks
 
-`python profile/tools/check.py` checks the context's syntax and coverage, with the standard library
-only:
+`python profile/tools/check.py` checks the four context files' syntax and coverage, with the
+standard library only:
 
 - the document is one `@context`, of `@version` 1.1;
 - every term definition uses JSON-LD keywords, containers and types only;
 - every compact IRI uses a prefix the context defines, and no term shadows a prefix;
-- every field name in the nine V1.1 schemas, 106 in all, has a term in the V1.1 context, and
-  every one in the nine V1.2 schemas, 110, in the V1.2 context.
+- every field name in the nine V1.1 schemas, 106 in all, has a term in each V1.1 context, and
+  every one in the nine V1.2 schemas, 110, in each V1.2 context;
+- in the `-r2` contexts, `members` has the `@set` container and `member_order` the `@list` one;
+- the earlier two files keep the SHA-256 of their bytes.
 
 It does not expand a payload with a JSON-LD processor, or check the RDF one would produce. No
 processor is among the repository's dependencies, and adding one, such as pyld, would be a new
-dependency.
+dependency. The triples above for `@set` and `@list` are what JSON-LD 1.1 defines for those
+containers; no processor was run on the `-r2` contexts.

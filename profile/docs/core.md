@@ -39,7 +39,7 @@ cannot reject it, because it does not read content.
 | `superseded_by` | with `superseded` | The subject that replaces this one |
 | `assertion` | yes | `{mode, asserted_by, certainty}`; see below |
 | `evidence` | per family | Sources, each with an evidence class |
-| `lang` | yes | The default BCP 47 language of the record's text |
+| `lang` | yes | The default language of the record's text, as a [language tag](#language-tags) |
 | `visibility` | yes | `public`, or `sealed` ([gaps.md](gaps.md#sealed-records)) |
 | `body` | when public | The family's fields |
 | `sealed` | when sealed | `{digest, schema, reason, public}` of the full payload held off-chain; `public` lists the optional fields the stub publishes ([gaps.md](gaps.md#what-a-sealed-stub-publishes)) |
@@ -132,13 +132,67 @@ Under V1.2 the month is 01 to 12, `0X`, `1X` or `XX`, and the day 01 to 31, a di
 `XX`. A season takes the month's place, with no day: `2021-21` is spring 2021, then 22 summer,
 23 autumn and 24 winter. The V1.1 and V1.0 schemas take any two digits or `X` as a month or a day.
 
+### The EDTF forms V1.2 accepts
+
+The V1.2 `edtf` pattern accepts a subset of EDTF levels 0 and 1. A date is a year of four digits
+or `X`, with an optional leading `-`. After the year come a month and a day, a month alone, a
+season or nothing. A full date can add a time, `THH:MM:SSZ`. One qualifier, `?`, `~` or `%`, can
+end a date. An interval is two dates joined by `/`, and `..` stands for either end. The pattern
+checks the form of each part, with hours from 00 to 29 and seconds from 00 to 69. It checks no
+calendar and no clock. Run against the V1.2 schema:
+
+| Value | V1.2 schema | What it means in EDTF |
+| --- | --- | --- |
+| `1938-11~`, `198X`, `1985-XX-XX`, `2021-0X-3X` | accepted | An approximate month, and dates with unspecified digits |
+| `2021-21`, `2021-24` | accepted | Spring and winter 2021 |
+| `../1999`, `1984/..` | accepted | An interval with an open start, and one with an open end |
+| `2021-02-31` | accepted | No date: February has no 31st |
+| `..`, `../..` | accepted | No date: `..` stands for an open end of an interval, and these have a date at neither end |
+| `2021-01-01T29:59:69Z`, `2021-12-01T24:00:00Z` | accepted | No time: the clock stops at 23:59:59 |
+| `2021-25`, `2021-21-05`, `2021-X2`, `2021-13` | refused | No season past 24, no day after a season, no month whose first digit alone is `X`, no month 13 |
+| `1984/`, `1985-04-12/` | refused | Level 1 intervals with an unknown end, which EDTF writes as an empty end |
+| `1938-11-05T10:00:00`, `1938-11-05T10:00:00+01:00` | refused | Level 0 times in local time and with an offset |
+
+The optional vocabulary checks report each accepted value above that names no date or time as
+`VOCAB_DATE` ([vocabularies.md](vocabularies.md)), and never change a verdict. Making the schema
+refuse them, or accept an empty end, changes the V1.2 schemas, which the beta.1 Sepolia registry
+has registered. That takes a new literal, such as `PRV_EVENT_V1.3`, registered on chain like the
+others. No such literal exists.
+
+## Language tags
+
+`lang`, `content_lang`, `label_lang` and the keys of every language map, such as `label` and
+`title`, hold a language tag. The schemas of every version accept the profile's subset of
+[BCP 47](https://www.rfc-editor.org/rfc/rfc5646#section-2.1). A tag starts with a primary language
+of two or three lowercase letters. Any number of subtags follow, each a `-` and one to eight ASCII
+letters and digits. `en`, `en-US`, `zh-Hant-TW` and `de-1996` pass. The pattern does not check the
+order or the length of the subtags BCP 47 defines. Run against the V1.2 schema:
+
+| Tag | Schema | BCP 47 |
+| --- | --- | --- |
+| `en-a` | accepted | Not well-formed: the extension `a` has no subtag after it |
+| `en-x` | accepted | Not well-formed: the private-use `x` has no subtag after it |
+| `x-private` | refused | A well-formed private-use tag |
+| `EN` | refused | Well-formed; BCP 47 tags ignore case |
+
+The optional vocabulary checks report a tag the schema accepts that is not well-formed BCP 47 as
+`VOCAB_LANG`. A schema that follows the BCP 47 grammar takes a new literal too.
+
 ## Vocabulary terms
 
 From V1.2, a record can classify what it describes with terms from a shared vocabulary. A term is
 a URI. A Getty Art & Architecture Thesaurus (AAT) term is `http://vocab.getty.edu/aat/` and its
 numeric ID, as in `http://vocab.getty.edu/aat/300033618` for paintings. A term of another
-vocabulary, such as a Wikidata entity, is any `http` or `https` URI. An AAT URI written with a label instead of
-the ID, or over `https`, fails the schema. A list of terms holds 1 to 64 distinct URIs.
+vocabulary, such as a Wikidata entity, is any `http` or `https` URI. A list of terms holds 1 to 64
+distinct URIs.
+
+The schema refuses a term that starts `http://vocab.getty.edu/aat/` or
+`https://vocab.getty.edu/aat/` in any other form, such as a label in place of the ID or `https`.
+It accepts other AAT addresses, such as Getty's page `https://vocab.getty.edu/page/aat/paintings`
+or the host in upper case, and an `http` or `https` URI with no host, such as
+`https:///classification`. The optional vocabulary checks report these
+([vocabularies.md](vocabularies.md#uris-and-terms)). Making the schema refuse them changes the
+registered V1.2 schemas, so it takes a new literal.
 
 | Field | Where | Says |
 | --- | --- | --- |
