@@ -20,7 +20,8 @@ import {
   signCheckedSafeTx,
 } from "../src/governance.js";
 import { canonicalizeValue } from "../src/jcs.js";
-import { eip1193Sender, ReceiptError, STANDARD_SENDER, type PublishPlan } from "../src/publish.js";
+import type { PublishPlan } from "../src/publish.js";
+import { eip1193Sender, ReceiptError, STANDARD_SENDER } from "../src/senders.js";
 import { ChainMismatchError, checkRegistry, readOverview } from "../src/registry.js";
 import { decodeMultiSendTransactions, safeTxHash } from "../src/safe.js";
 

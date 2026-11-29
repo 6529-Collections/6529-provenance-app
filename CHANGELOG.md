@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 (2026-11-29)
+
+No change in behavior or exports. `src/publish.ts` is split in two: planning and sending stay in
+`src/publish.ts`, and the sender capability and the senders (`readSenderCapability`,
+`eip1193Sender`, `callbackSender`, `collectingSender`, `exportForScript`, `senderLimitProblem`,
+`ReceiptError`) move to `src/senders.ts`. Every file a front end vendors from the main entry point
+now stays under 800 lines. `src/index.ts` exports the same 293 names.
+
 ## 0.4.0 (2026-11-28)
 
 Optional exports to museum and archive standards, and the profile's vocabulary and linked-data

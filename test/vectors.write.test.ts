@@ -21,7 +21,7 @@ import { legacyRegistries } from "../src/config/registries.js";
 import { buildGovernanceSafeTxs, checkGovernanceSafeTx, safeTxTypedDataJson } from "../src/governance.js";
 import { jcsBytes } from "../src/jcs.js";
 import { maxRecordsWithin } from "../src/pack.js";
-import { DESKTOP_FORWARDED_SENDER, STANDARD_SENDER } from "../src/publish.js";
+import { DESKTOP_FORWARDED_SENDER, STANDARD_SENDER } from "../src/senders.js";
 import { encodeMultiSend, safeTxFor, safeTxHash, type SafeTx } from "../src/safe.js";
 import { readCurrentVersion } from "../src/current.js";
 import { normalizeLf, verifyBytes } from "../src/verify.js";

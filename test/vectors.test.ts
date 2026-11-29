@@ -19,7 +19,7 @@ import type { RegistryPin } from "../src/config/registries.js";
 import { checkGovernanceSafeTx, safeTxTypedDataJson } from "../src/governance.js";
 import { canonicalizeValue, jcsBytes, parseProfileJson, parseStrictJson } from "../src/jcs.js";
 import { maxRecordsWithin } from "../src/pack.js";
-import { readSenderCapability } from "../src/publish.js";
+import { readSenderCapability } from "../src/senders.js";
 import { encodeMultiSendTransactions, safeTxHash, type SafeTx } from "../src/safe.js";
 import { readCurrentVersion } from "../src/current.js";
 import { normalizeLf, verifyBytes } from "../src/verify.js";

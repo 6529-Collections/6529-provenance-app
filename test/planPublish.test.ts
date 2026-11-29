@@ -4,7 +4,8 @@ import { type Address, type Hex, type PublicClient } from "viem";
 import { decodeAction, type Action, type RecordInput } from "../src/actions.js";
 import { compactPrefix, dryRun } from "../src/dryrun.js";
 import { PlanError } from "../src/pack.js";
-import { planPublish, STANDARD_SENDER } from "../src/publish.js";
+import { planPublish } from "../src/publish.js";
+import { STANDARD_SENDER } from "../src/senders.js";
 
 const FROM: Address = "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94";
 const REG: Address = "0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850";
