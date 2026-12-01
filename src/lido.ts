@@ -403,7 +403,13 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
     undefined,
     rights.map((r) => {
       const b = bodyOf(r);
-      const licence = b["licence"] as { name: string; uri?: string } | undefined;
+      // A licence the record cites: an object with a string name. Anything else, such as null in a
+      // payload that never passed the schema, is no licence, so the set still says kind and status.
+      const cited = b["licence"] as { name?: unknown; uri?: unknown } | null | undefined;
+      const licence =
+        typeof cited === "object" && cited !== null && typeof cited.name === "string"
+          ? { name: cited.name, uri: typeof cited.uri === "string" ? cited.uri : undefined }
+          : undefined;
       const valid = b["valid"] as string | undefined;
       const range = valid === undefined ? undefined : edtfRange(valid);
       const words = (s: string): string => s.replace(/_/g, " ");

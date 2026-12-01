@@ -2,10 +2,16 @@
 
 ## 0.4.4 (2026-12-01)
 
-The read client turns CCIP-Read (EIP-3668) off. The registry never uses it, and with it on, a
-contract's revert can name a URL that a server reading the registry then fetches. The git tag `v0.4.4`
-is the release. The contract, the ABI pin, the registry pin and the registered profile schemas are
-unchanged.
+The git tag `v0.4.4` is the release. The contract, the ABI pin, the registry pin and the registered
+profile schemas are unchanged.
+
+- The read client turns CCIP-Read (EIP-3668) off. The registry never uses it, and with it on, a
+  contract's revert can name a URL that a server reading the registry then fetches.
+- LIDO reads a cited licence that is not an object with a string name, such as `null` in a payload
+  that never passed the schema, as no licence. The set names its kind and status, and the document
+  is still written.
+- Linked Art reads a payload without `lang` as English, as LIDO and PREMIS do, so the document is
+  still written.
 
 ## 0.4.3 (2026-12-01)
 

@@ -272,8 +272,10 @@ class Exporter {
     return this.term(`families/${family}.md#role-${role}`, words(role));
   }
 
-  private label(map: LangMap | undefined, lang: string, fallback: string): string {
-    return lookupText(map, lang) ?? fallback;
+  private label(map: LangMap | undefined, lang: unknown, fallback: string): string {
+    // `lang` is required, but a payload that never passed the schema may lack it; read it as `en`,
+    // as LIDO and PREMIS do, so one such payload does not stop the whole document.
+    return lookupText(map, typeof lang === "string" ? lang : "en") ?? fallback;
   }
 
   private names(map: LangMap | undefined): LinkedArtNode[] {
