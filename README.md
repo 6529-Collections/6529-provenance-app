@@ -8,10 +8,11 @@ straight from the chain and check every file against the hash its owner publishe
 server involved. The owner uses it to run its registry from a Safe and to publish releases. It
 depends only on [viem](https://viem.sh) and has no user interface.
 
-The first registry holds the 6529 Network Museum's catalog: 3,447 subjects in 4,499 versions over
-three releases on the Sepolia test network. [6529.io/museum/network](https://6529.io/museum/network)
-shows them, built with a copy of this package, and its Verify button checks every record again in
-your browser.
+The first registry holds the 6529 Network Museum's catalog on the Sepolia test network; its
+releases and counts are in the
+[deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).
+[6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
+package, and its Verify button checks every record again in your browser.
 
 **Status:** version 0.4.4 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
@@ -99,8 +100,9 @@ then decides only where bytes come from.
 
 The provenance routes in `6529seize-frontend`, 6529 Desktop and scripts need the same checks.
 6529.io's `/museum/network` vendors this package in `lib/provenance-core`. The [vectors](vectors/)
-let any other implementation check that it agrees with this one. A record that one shows as matching
-matches in the other, and a SafeTx decodes to the same calls on every signing screen.
+give any other implementation the cases to check against this one. On each case, a record that one
+shows as matching matches in the other, and a SafeTx decodes to the same calls on every signing
+screen.
 
 The repository also holds the draft [6529 provenance profile](profile/README.md): the record types,
 JSON Schemas, subject-ID rule and canonicalizations an institution registers on a registry, with
