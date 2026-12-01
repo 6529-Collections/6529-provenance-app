@@ -270,11 +270,15 @@ describe("toLido", () => {
     };
     const licenceUri = "https://creativecommons.org/licenses/by-nc/4.0/";
     const granted = termsFor(variant("e1", "licence", "licensed"));
-    expect(granted.some((t) => t.includes(licenceUri) && t.includes("<lido:term>CC BY-NC 4.0; scope:"))).toBe(true);
+    expect(granted.some((t) => t.includes(licenceUri) && t.includes("<lido:term>CC BY-NC 4.0; scope:"))).toBe(
+      true,
+    );
     // A licence short of a full grant keeps its URI and says its status.
     const restricted = termsFor(variant("e3", "licence", "restricted"));
     expect(
-      restricted.some((t) => t.includes(licenceUri) && t.includes("CC BY-NC 4.0; status: restricted; scope:")),
+      restricted.some(
+        (t) => t.includes(licenceUri) && t.includes("CC BY-NC 4.0; status: restricted; scope:"),
+      ),
     ).toBe(true);
     // A restriction or takedown that cites a licence is not the licence.
     for (const [kind, status, term] of [
