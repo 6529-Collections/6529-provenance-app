@@ -245,7 +245,7 @@ describe("toLido", () => {
     );
   });
 
-  it("names a statement's kind and status unless it grants a licence in full", () => {
+  it("names a licence by its URI and any status short of a full grant, and anything else by kind and status", () => {
     const rightsRecord = records.find((r) => r.payload.record_type === "PRV_RIGHTS")!;
     const variant = (byte: string, kind: string, status: string): CatalogRecord => ({
       ...rightsRecord,
@@ -270,9 +270,14 @@ describe("toLido", () => {
     };
     const licenceUri = "https://creativecommons.org/licenses/by-nc/4.0/";
     const granted = termsFor(variant("e1", "licence", "licensed"));
-    expect(granted.some((t) => t.includes(licenceUri))).toBe(true);
+    expect(granted.some((t) => t.includes(licenceUri) && t.includes("<lido:term>CC BY-NC 4.0; scope:"))).toBe(true);
+    // A licence short of a full grant keeps its URI and says its status.
+    const restricted = termsFor(variant("e3", "licence", "restricted"));
+    expect(
+      restricted.some((t) => t.includes(licenceUri) && t.includes("CC BY-NC 4.0; status: restricted; scope:")),
+    ).toBe(true);
+    // A restriction or takedown that cites a licence is not the licence.
     for (const [kind, status, term] of [
-      ["licence", "restricted", "licence: restricted; licence: CC BY-NC 4.0"],
       ["restriction", "restricted", "restriction: restricted; licence: CC BY-NC 4.0"],
       ["takedown", "restricted", "takedown: restricted; licence: CC BY-NC 4.0"],
     ] as const) {

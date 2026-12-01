@@ -15,7 +15,8 @@ The contract, the ABI pin, the registry pin and the registered profile schemas a
 - A `held_by` or `member_of` whose `when` interval has closed is no longer current: LIDO names no
   repository from it, Linked Art skips it, and IIIF leaves the membership out. LIDO and Linked Art
   take an `asOf` option, now by default.
-- LIDO names a rights record's kind and status unless it grants a licence in full.
+- LIDO says a licence record's status when it is not a full grant, and names a restriction or
+  takedown by its kind and status instead of the licence it cites.
 - IIIF lists a Collection's members by `display_order`, then local ID.
 - One RFC 4647 language lookup for every export: `pt-BR` falls back to `pt`, without regard to case.
 - The Linked Art term base moves from GitHub to `https://6529.io/provenance/terms/`.

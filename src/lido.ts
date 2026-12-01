@@ -409,10 +409,12 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       const words = (s: string): string => s.replace(/_/g, " ");
       const kind = String(r.payload.kind);
       const status = String(b["status"]);
-      // A licence granted in full is named by the licence itself. Any other statement, such as a
-      // restricted licence, a restriction or a takedown that cites a licence, names its kind and
-      // status first and takes no licence URI, so it never reads as the grant.
-      const grant = kind === "licence" && (status === "licensed" || status === "public_domain");
+      // A licence record is named by the licence it cites, with the licence URI, and says its status
+      // unless the licence is granted in full. Any other statement, such as a restriction or a
+      // takedown that cites a licence, names its kind and status first and takes no licence URI,
+      // so it never reads as the licence.
+      const isLicence = kind === "licence" && licence !== undefined;
+      const granted = status === "licensed" || status === "public_domain";
       return el(
         lido("rightsWorkSet"),
         undefined,
@@ -420,10 +422,11 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
         // use the statement covers, so it does not read as a grant over every use of the work.
         concept(
           "rightsType",
-          grant ? licence?.uri : undefined,
+          isLicence ? licence.uri : undefined,
           [
-            grant ? (licence?.name ?? words(status)) : `${words(kind)}: ${words(status)}`,
-            !grant && licence !== undefined ? `licence: ${licence.name}` : undefined,
+            isLicence ? licence.name : `${words(kind)}: ${words(status)}`,
+            isLicence && !granted ? `status: ${words(status)}` : undefined,
+            !isLicence && licence !== undefined ? `licence: ${licence.name}` : undefined,
             typeof b["scope"] === "string" ? `scope: ${words(b["scope"])}` : undefined,
           ]
             .filter((t) => t !== undefined)
