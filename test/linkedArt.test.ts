@@ -500,6 +500,13 @@ function edges(): ProfileVersion[] {
 describe("exportLinkedArt on invented events", () => {
   const { documents } = run(invented());
 
+  it("reads a payload without lang as English instead of dropping the document", () => {
+    const work = ent("EX-W-0099", "object", { label: { en: "No language", fr: "Sans langue" } });
+    const { lang: _lang, ...withoutLang } = work.payload as unknown as Record<string, unknown>;
+    const result = run([{ ...work, payload: withoutLang as unknown as ProfilePayload }]);
+    expect(result.documents.map((d) => d["_label"])).toEqual(["No language"]);
+  });
+
   it("makes an exhibition showing an Exhibiting activity at its place", () => {
     const show = documents.find(
       (d) => (d["referred_to_by"] as LinkedArtNode[] | undefined)?.[0]?.["content"] === "Shown in a gallery.",

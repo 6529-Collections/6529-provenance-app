@@ -299,6 +299,24 @@ describe("toLido", () => {
     }
   });
 
+  it("reads a cited licence that is not an object with a name as no licence", () => {
+    const rightsRecord = records.find((r) => r.payload.record_type === "PRV_RIGHTS")!;
+    for (const licence of [
+      null,
+      "CC BY-NC 4.0",
+      { uri: "https://creativecommons.org/licenses/by-nc/4.0/" },
+    ]) {
+      const r: CatalogRecord = {
+        ...rightsRecord,
+        payload: { ...rightsRecord.payload, body: { ...rightsRecord.payload.body, licence } },
+      };
+      const out = toLido([...records.filter((x) => x !== rightsRecord), r], { registry: chain.registry });
+      // Named by kind and status, as any statement without a licence is.
+      expect(out.xml).toMatch(/<lido:term>licence: [a-z ]+; scope: /);
+      expect(out.xml).not.toContain("creativecommons.org/licenses/by-nc");
+    }
+  });
+
   it("leaves out a sealed or withdrawn work and says why", () => {
     const w = records.find((r) => r.subjectId === W0024)!;
     const { body: _hidden, ...rest } = w.payload;
