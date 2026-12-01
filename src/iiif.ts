@@ -5,6 +5,7 @@
 // passes payloads whose bytes already matched their registry digest, and the pixel size of each
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
 import { pinMatchesDigest } from "./pin.js";
+import { edgeHoldsAt } from "./recordCatalog.js";
 import { subjectDerives } from "./subjectId.js";
 
 export { imageSize, type ImageSize } from "./imageSize.js";
@@ -315,14 +316,6 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
 const stated = (p: ProfilePayload): boolean => p.status === "active" && p.assertion?.mode !== "disputed";
 const active = (e: Entry): boolean => stated(e.rec.payload);
 
-/**
- * Whether a relation holds at `at`, by its `when`, the EDTF time the edge held: a relation with no
- * `when`, or with a single date, says nothing of an end; an interval holds unless it closed before
- * `at` or opens after it.
- */
-const holdsAt = (when: unknown, at: Date): boolean =>
-  typeof when !== "string" || !when.includes("/") || edtfCovers(when, at) !== false;
-
 /** Turns a profile reference into the key of the subject it names, or undefined. */
 type KeyOfRef = (ref: unknown, ns: string) => string | undefined;
 
@@ -545,8 +538,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   for (const e of all) {
     const p = e.rec.payload;
     if (p.record_type === "PRV_RELATION" && stated(p)) {
-      // A membership whose `when` has closed is past: a Collection lists its members now.
-      if (p.kind === "member_of" && !holdsAt(e.body["when"], asOf)) continue;
+      // A membership whose `when` has closed is past: a Collection lists its members now. The test
+      // is the one LIDO and Linked Art use, so the exports agree on every record.
+      if (p.kind === "member_of" && !edgeHoldsAt(e.body["when"], asOf)) continue;
       const source = keyOfRef(e.body["source"], p.subject.ns);
       const target = keyOfRef(e.body["target"], p.subject.ns);
       if (!source || !target) continue;
@@ -563,8 +557,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     }
   }
   // A container's related members in display order: those with a `display_order` first, by it, then
-  // the rest. Ties and the rest go by local ID, so the order never depends on how records arrive.
-  const localOf = (key: string): string => entries.get(key)?.rec.payload.subject.local_id ?? key;
+  // the rest. Ties go by local ID, members the build does not hold after those it does, and then by
+  // key, so the order never depends on how records arrive.
+  const cmp = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
   const inDisplayOrder = (container: string, members: readonly string[]): string[] =>
     [...members].sort((a, b) => {
       const oa = memberOrder.get(`${container} ${a}`);
@@ -574,9 +569,14 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         if (ob === undefined) return -1;
         return oa - ob;
       }
-      const la = localOf(a);
-      const lb = localOf(b);
-      return la < lb ? -1 : la > lb ? 1 : 0;
+      const la = entries.get(a)?.rec.payload.subject.local_id;
+      const lb = entries.get(b)?.rec.payload.subject.local_id;
+      if (la !== lb) {
+        if (la === undefined) return 1;
+        if (lb === undefined) return -1;
+        return cmp(la, lb);
+      }
+      return cmp(a, b);
     });
   // Every active rights statement about an entity, by the entity's key, readable or not. A sealed
   // stub, or a record under another profile, still says that a statement exists; its body is unread.
