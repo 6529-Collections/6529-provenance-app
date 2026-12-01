@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4 (2026-12-01)
+
+The read client turns CCIP-Read (EIP-3668) off. The registry never uses it, and with it on, a
+contract's revert can name a URL that a server reading the registry then fetches. The git tag `v0.4.4`
+is the release. The contract, the ABI pin, the registry pin and the registered profile schemas are
+unchanged.
+
 ## 0.4.3 (2026-12-01)
 
 Fixes from an AI review of the exports and from HugoFaz's comments
