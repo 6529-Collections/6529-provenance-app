@@ -25,8 +25,16 @@ describe("edgeHoldsAt", () => {
     ["2020-21/2026-24", true],
     ["19XX/20XX", true],
     ["-0500/0300", false],
+    ["-0500/-0400", false],
   ])("%s holds on 1 December 2026: %s", (when, holds) => {
     expect(edgeHoldsAt(when, december)).toBe(holds);
+  });
+
+  it("orders years before year 0 by their value", () => {
+    const bce = new Date(Date.UTC(-450, 5, 15)); // 15 June 451 BCE, astronomical year -450
+    expect(edgeHoldsAt("-0500/-0400", bce)).toBe(true);
+    expect(edgeHoldsAt("-0500/-0460", bce)).toBe(false);
+    expect(edgeHoldsAt("-0440/-0400", bce)).toBe(false);
   });
 
   it("judges a month interval by the month the date falls in", () => {

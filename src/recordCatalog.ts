@@ -471,8 +471,18 @@ export function edtfRange(edtf: string): { earliest?: string; latest?: string } 
 export function edgeHoldsAt(when: unknown, at: Date): boolean {
   if (typeof when !== "string" || !when.includes("/")) return true;
   const { earliest, latest } = edtfRange(when);
-  const iso = at.toISOString();
-  if (latest !== undefined && latest < iso.slice(0, latest.length)) return false;
-  if (earliest !== undefined && earliest > iso.slice(0, earliest.length)) return false;
+  // Each bound is a year, a month or a day; `at` is compared at the same precision, as numbers, so
+  // years before year 0 order correctly too.
+  const atParts = [at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate()];
+  const compare = (bound: string): number | undefined => {
+    const m = /^(-?\d+)(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(bound);
+    if (m === null) return undefined;
+    const parts = [m[1], m[2], m[3]].filter((p) => p !== undefined).map(Number);
+    for (let i = 0; i < parts.length; i++)
+      if (parts[i] !== atParts[i]) return parts[i]! < atParts[i]! ? -1 : 1;
+    return 0;
+  };
+  if (latest !== undefined && compare(latest) === -1) return false;
+  if (earliest !== undefined && compare(earliest) === 1) return false;
   return true;
 }

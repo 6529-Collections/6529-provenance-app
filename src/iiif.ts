@@ -597,7 +597,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   for (const rec of records)
     if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
       skipped.push({
-        localId: String((rec.payload.subject as { local_id?: unknown } | null | undefined)?.local_id ?? ""),
+        localId: ((id) => (typeof id === "string" ? id : ""))(
+          (rec.payload.subject as { local_id?: unknown } | null | undefined)?.local_id,
+        ),
         reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
       });
   const provider: IiifAgent[] | undefined =
