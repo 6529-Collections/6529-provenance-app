@@ -551,8 +551,12 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         push(memberOf, target, source);
         const qualifier = e.body["qualifier"];
         const order = isRec(qualifier) ? qualifier["display_order"] : undefined;
-        if (typeof order === "number" && Number.isFinite(order))
-          memberOrder.set(`${target} ${source}`, order);
+        // Two memberships of the same member can give two orders; the smaller wins, so the
+        // order does not depend on which record comes last.
+        const pair = `${target} ${source}`;
+        const seen = memberOrder.get(pair);
+        if (typeof order === "number" && Number.isFinite(order) && (seen === undefined || order < seen))
+          memberOrder.set(pair, order);
       }
     }
   }
@@ -593,7 +597,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   for (const rec of records)
     if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
       skipped.push({
-        localId: rec.payload.subject.local_id,
+        localId: String((rec.payload.subject as { local_id?: unknown } | null | undefined)?.local_id ?? ""),
         reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
       });
   const provider: IiifAgent[] | undefined =

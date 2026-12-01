@@ -8,12 +8,12 @@ export function profileSubjectId(ns: string, recordType: string, localId: string
 /**
  * Whether a payload's subject derives to the subject ID the registry stores it under. A payload
  * published under another subject does not conform to the profile, so no export maps it: it could
- * otherwise stand in for the record whose subject it claims.
+ * otherwise stand in for the record whose subject it claims. A payload without a well-formed
+ * subject derives to nothing, so one malformed record is left out rather than stopping an export.
  */
-export function subjectDerives(
-  subject: { ns: string; local_id: string },
-  recordType: string,
-  subjectId: string,
-): boolean {
-  return profileSubjectId(subject.ns, recordType, subject.local_id).toLowerCase() === subjectId.toLowerCase();
+export function subjectDerives(subject: unknown, recordType: unknown, subjectId: string): boolean {
+  if (subject === null || typeof subject !== "object" || typeof recordType !== "string") return false;
+  const { ns, local_id: localId } = subject as { ns?: unknown; local_id?: unknown };
+  if (typeof ns !== "string" || typeof localId !== "string") return false;
+  return profileSubjectId(ns, recordType, localId).toLowerCase() === subjectId.toLowerCase();
 }

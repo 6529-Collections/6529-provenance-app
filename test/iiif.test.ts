@@ -449,6 +449,19 @@ describe("buildIiif rules", () => {
     expect(ok.manifests[0]!.json.items[0]!.width).toBe(Number.MAX_SAFE_INTEGER);
   });
 
+  it("leaves out a payload with no subject instead of failing the build", () => {
+    const work = entity("W-S", { label: { en: "Kept" }, media: [media("component", "bafks")] });
+    const broken = {
+      ...entity("W-X", { label: { en: "Broken" } }),
+      subject: undefined,
+    } as unknown as ProfilePayload;
+    const b = buildIiif([rec(work), { payload: broken, subjectId: `0x${"ab".repeat(32)}`, version: 1 }], {
+      ...opts([["bafks", 1, 1]]),
+    });
+    expect(b.manifests.map((m) => m.json.label)).toEqual([{ en: ["Kept"] }]);
+    expect(b.skipped.map((s) => s.localId)).toContain("");
+  });
+
   it("never lets a payload published under another subject stand in for the subject it claims", () => {
     const real = entity("W-I", { label: { en: "The real work" }, media: [media("component", "bafki")] });
     const fake = entity("W-I", { label: { en: "An impostor" }, media: [media("component", "bafki")] });
@@ -587,6 +600,10 @@ describe("buildIiif rules", () => {
       buildIiif(records, sizes).collections[0]!.json.items.map((i) => i.label["en"]![0]);
     expect(order(input)).toEqual(["W-OC", "W-OB", "W-OA", "W-OD"]);
     expect(order([...input].reverse())).toEqual(["W-OC", "W-OB", "W-OA", "W-OD"]);
+    // A second membership gives W-OD order 3 and a third order 0.5: the smaller wins, either way round.
+    const twice = [...input, rec(membership("R-OD2", "W-OD", 3)), rec(membership("R-OD3", "W-OD", 0.5))];
+    expect(order(twice)).toEqual(["W-OD", "W-OC", "W-OB", "W-OA"]);
+    expect(order([...twice].reverse())).toEqual(["W-OD", "W-OC", "W-OB", "W-OA"]);
   });
 
   it("sets no rights from a disputed licence", () => {

@@ -119,6 +119,14 @@ describe("toLido", () => {
     expect(toLido(records, { registry: chain.registry }).xml).toMatch(/>ipfs:\/\/bafkrei[a-z2-7]+</);
   });
 
+  it("leaves out a payload with no subject instead of failing the export", () => {
+    const w = records.find((r) => r.subjectId === W0024)!;
+    const broken = { ...w, subjectId: `0x${"ab".repeat(32)}`, payload: { ...w.payload, subject: undefined } };
+    const out = toLido([...records, broken as unknown as CatalogRecord], { registry: chain.registry });
+    expect(out.subjects).toContain(W0024);
+    expect(out.omitted.map((o) => o.subjectId)).toContain(`0x${"ab".repeat(32)}`);
+  });
+
   it("never lets a payload published under another subject stand in for the subject it claims", () => {
     const w = records.find((r) => r.subjectId === W0024)!;
     const impostorId = profileSubjectId(w.payload.subject.ns, "PRV_ENTITY", "6529NM-SOMETHING-ELSE");
