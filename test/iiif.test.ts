@@ -12,9 +12,12 @@ import {
   type IiifSourceRecord,
   type ProfilePayload,
 } from "../src/iiif.js";
+import { profileSubjectId } from "../src/subjectId.js";
 
 const DIR = new URL("./fixtures/iiif/", import.meta.url);
 const REGISTRY = "eip155:11155111:0x10e1c00d13c9281d9aed0c8581c41fea95c2bc03";
+/** The subject ID of the work the rights tests describe, `example` / `PRV_ENTITY` / `W-R`. */
+const W_R_ID = profileSubjectId("example", "PRV_ENTITY", "W-R");
 const BASE = "https://example.org/iiif/";
 // A provider id for the tests only; the Museum has not named one.
 const PROVIDER = "https://example.org/agents/publisher";
@@ -353,9 +356,10 @@ describe("buildIiif rules", () => {
       canonicalization: "RAW_BYTES",
     },
   });
-  const rec = (payload: ProfilePayload, subjectId: string, version = 1): IiifSourceRecord => ({
+  // The registry stores a payload under the subject ID its subject derives to.
+  const rec = (payload: ProfilePayload, version = 1): IiifSourceRecord => ({
     payload,
-    subjectId,
+    subjectId: profileSubjectId(payload.subject.ns, payload.record_type, payload.subject.local_id),
     version,
   });
   const opts = (sizes: [string, number, number][]) => ({
@@ -370,7 +374,7 @@ describe("buildIiif rules", () => {
       media: [media("component", "bafkwork"), media("documentation", "bafkdoc")],
     });
     const b = buildIiif(
-      [rec(work, "0x01")],
+      [rec(work)],
       opts([
         ["bafkwork", 10, 20],
         ["bafkdoc", 30, 40],
@@ -392,7 +396,7 @@ describe("buildIiif rules", () => {
       label: { en: "Only documented" },
       media: [media("documentation", "bafkdoc")],
     });
-    const b = buildIiif([rec(work, "0x02")], opts([["bafkdoc", 30, 40]]));
+    const b = buildIiif([rec(work)], opts([["bafkdoc", 30, 40]]));
     expect(b.manifests).toEqual([]);
     expect(b.skipped).toEqual([
       { localId: "W-2", reason: "no image to paint, so no Manifest (a Manifest needs a Canvas)" },
@@ -408,7 +412,7 @@ describe("buildIiif rules", () => {
         media("derivative", "bafkok"),
       ],
     });
-    const b = buildIiif([rec(work, "0x03")], opts([["bafkok", 5, 5]]));
+    const b = buildIiif([rec(work)], opts([["bafkok", 5, 5]]));
     expect(b.manifests[0]!.json.items).toHaveLength(1);
     expect(b.skipped).toEqual([
       { localId: "W-3", cid: "bafknosize", reason: "no width and height given for this image" },
@@ -430,7 +434,7 @@ describe("buildIiif rules", () => {
       [NaN, 10],
     ] as const) {
       const work = entity("W-D", { label: { en: "Sized" }, media: [media("component", "bafkd")] });
-      const b = buildIiif([rec(work, "0x0d")], opts([["bafkd", w, h]]));
+      const b = buildIiif([rec(work)], opts([["bafkd", w, h]]));
       expect(b.manifests, `${w} x ${h}`).toEqual([]);
       expect(b.skipped[0], `${w} x ${h}`).toEqual({
         localId: "W-D",
@@ -439,10 +443,25 @@ describe("buildIiif rules", () => {
       });
     }
     const ok = buildIiif(
-      [rec(entity("W-E", { label: { en: "Big" }, media: [media("component", "bafke")] }), "0x0e")],
+      [rec(entity("W-E", { label: { en: "Big" }, media: [media("component", "bafke")] }))],
       opts([["bafke", Number.MAX_SAFE_INTEGER, 1]]),
     );
     expect(ok.manifests[0]!.json.items[0]!.width).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it("never lets a payload published under another subject stand in for the subject it claims", () => {
+    const real = entity("W-I", { label: { en: "The real work" }, media: [media("component", "bafki")] });
+    const fake = entity("W-I", { label: { en: "An impostor" }, media: [media("component", "bafki")] });
+    const impostorId = profileSubjectId("example", "PRV_ENTITY", "W-SOMETHING-ELSE");
+    const b = buildIiif(
+      [rec(real), { payload: fake, subjectId: impostorId, version: 2 }],
+      opts([["bafki", 1, 1]]),
+    );
+    expect(b.manifests.map((m) => m.json.label)).toEqual([{ en: ["The real work"] }]);
+    expect(b.skipped).toContainEqual({
+      localId: "W-I",
+      reason: `version 2 under subject ID ${impostorId}: the payload's subject does not derive to it`,
+    });
   });
 
   it("uses only the latest public V1.1 version of an active record", () => {
@@ -458,19 +477,16 @@ describe("buildIiif rules", () => {
       { label: { en: "V1.0" }, media: [media("component", "bafk5")] },
       { profile: "PRV_PROFILE_V1.0" },
     );
-    const b = buildIiif(
-      [rec(v2, "0x05", 2), rec(v1, "0x05", 1), rec(withdrawn, "0x06"), rec(v10, "0x07")],
-      opts([["bafk5", 1, 1]]),
-    );
+    const b = buildIiif([rec(v2, 2), rec(v1, 1), rec(withdrawn), rec(v10)], opts([["bafk5", 1, 1]]));
     expect(b.manifests.map((m) => m.json.label)).toEqual([{ en: ["New"] }]);
   });
 
   it("leaves out a subject whose latest version is sealed, whatever an older version said", () => {
     const v1 = entity("W-8", { label: { en: "Public" }, media: [media("component", "bafk8")] });
     const v2 = sealedOf(v1);
-    const b = buildIiif([rec(v1, "0x08", 1), rec(v2, "0x08", 2)], opts([["bafk8", 1, 1]]));
+    const b = buildIiif([rec(v1, 1), rec(v2, 2)], opts([["bafk8", 1, 1]]));
     expect(b.manifests).toEqual([]);
-    expect(iiifImageNeeds([rec(v1, "0x08", 1), rec(v2, "0x08", 2)])).toEqual([]);
+    expect(iiifImageNeeds([rec(v1, 1), rec(v2, 2)])).toEqual([]);
   });
 
   it("lists each container once when membership loops, with the nested Collection's thumbnail", () => {
@@ -490,12 +506,7 @@ describe("buildIiif rules", () => {
       },
     });
     const built = buildIiif(
-      [
-        rec(a, "0x0a"),
-        rec(b, "0x0b"),
-        rec(memberOf("R1", "A", "B"), "0xa1"),
-        rec(memberOf("R2", "B", "A"), "0xa2"),
-      ],
+      [rec(a), rec(b), rec(memberOf("R1", "A", "B")), rec(memberOf("R2", "B", "A"))],
       opts([["bafka", 4, 3]]),
     );
     const byLabel = Object.fromEntries(built.collections.map((c) => [c.json.label["en"]![0]!, c.json]));
@@ -505,6 +516,100 @@ describe("buildIiif rules", () => {
     expect(byLabel["B"]!.items.map((i) => i.type)).toEqual(["Manifest"]);
     // A's first item is B's Collection, so A shows B's thumbnail.
     expect(byLabel["A"]!.thumbnail?.[0]?.id).toBe("https://media.6529.io/ipfs/bafka");
+  });
+
+  it("puts a work in a Collection only by a membership the institution states now", () => {
+    const work = entity("W-M", { label: { en: "Member" }, media: [media("component", "bafkm")] });
+    const set = entity("S-M", { label: { en: "Set" } }, { kind: "set" });
+    const membership = (
+      extra: Partial<ProfilePayload>,
+      body: Record<string, unknown> = {},
+    ): ProfilePayload => ({
+      profile: "PRV_PROFILE_V1.2",
+      record_type: "PRV_RELATION",
+      kind: "member_of",
+      subject: { ns: "example", local_id: "R-M" },
+      status: "active",
+      visibility: "public",
+      ...extra,
+      body: {
+        source: { record_type: "PRV_ENTITY", local_id: "W-M" },
+        target: { record_type: "PRV_ENTITY", local_id: "S-M" },
+        ...body,
+      },
+    });
+    const items = (rel: ProfilePayload): string[] => {
+      const built = buildIiif([rec(work), rec(set), rec(rel)], {
+        ...opts([["bafkm", 1, 1]]),
+        asOf: new Date("2026-12-01T00:00:00Z"),
+      });
+      return built.collections.flatMap((c) => c.json.items.map((i) => i.type));
+    };
+    expect(items(membership({}))).toEqual(["Manifest"]);
+    expect(items(membership({}, { when: "2020/.." }))).toEqual(["Manifest"]);
+    expect(items(membership({}, { when: "2021" }))).toEqual(["Manifest"]);
+    // Disputed, withdrawn or ended, the membership puts nothing in the Collection.
+    expect(items(membership({ assertion: { mode: "disputed" } }))).toEqual([]);
+    expect(items(membership({ status: "withdrawn" }))).toEqual([]);
+    expect(items(membership({}, { when: "2005/2020" }))).toEqual([]);
+  });
+
+  it("lists a Collection's members by display_order, then local ID, whatever the input order", () => {
+    const set = entity("S-O", { label: { en: "Ordered" } }, { kind: "set" });
+    const works = ["W-OA", "W-OB", "W-OC", "W-OD"].map((id) =>
+      entity(id, { label: { en: id }, media: [media("component", `bafk${id.toLowerCase()}`)] }),
+    );
+    const membership = (id: string, source: string, order?: number): ProfilePayload => ({
+      profile: "PRV_PROFILE_V1.2",
+      record_type: "PRV_RELATION",
+      kind: "member_of",
+      subject: { ns: "example", local_id: id },
+      status: "active",
+      visibility: "public",
+      body: {
+        source: { record_type: "PRV_ENTITY", local_id: source },
+        target: { record_type: "PRV_ENTITY", local_id: "S-O" },
+        ...(order === undefined ? {} : { qualifier: { display_order: order } }),
+      },
+    });
+    const input = [
+      rec(set),
+      ...works.map((w) => rec(w)),
+      rec(membership("R-OA", "W-OA")),
+      rec(membership("R-OB", "W-OB", 2)),
+      rec(membership("R-OC", "W-OC", 1)),
+      rec(membership("R-OD", "W-OD")),
+    ];
+    const sizes = opts(
+      works.map((w) => [`bafk${w.subject.local_id.toLowerCase()}`, 1, 1] as [string, number, number]),
+    );
+    const order = (records: IiifSourceRecord[]) =>
+      buildIiif(records, sizes).collections[0]!.json.items.map((i) => i.label["en"]![0]);
+    expect(order(input)).toEqual(["W-OC", "W-OB", "W-OA", "W-OD"]);
+    expect(order([...input].reverse())).toEqual(["W-OC", "W-OB", "W-OA", "W-OD"]);
+  });
+
+  it("sets no rights from a disputed licence", () => {
+    const work = entity("W-D", { label: { en: "Disputed" }, media: [media("component", "bafkd")] });
+    const licence = (assertion?: { mode: string }): ProfilePayload => ({
+      profile: "PRV_PROFILE_V1.2",
+      record_type: "PRV_RIGHTS",
+      kind: "licence",
+      subject: { ns: "example", local_id: "W-D.RIGHTS.1" },
+      about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "W-D" } }],
+      status: "active",
+      visibility: "public",
+      ...(assertion === undefined ? {} : { assertion }),
+      body: {
+        scope: "image_reproduction",
+        status: "licensed",
+        licence: { name: "CC BY 4.0", uri: "https://creativecommons.org/licenses/by/4.0/" },
+      },
+    });
+    const rights = (l: ProfilePayload) =>
+      buildIiif([rec(work), rec(l)], opts([["bafkd", 1, 1]])).manifests[0]!.json.rights;
+    expect(rights(licence())).toBe("http://creativecommons.org/licenses/by/4.0/");
+    expect(rights(licence({ mode: "disputed" }))).toBeUndefined();
   });
 
   it("refuses a provider id or homepage that is not an http(s) URI, and a homepage alone", () => {
@@ -535,7 +640,7 @@ describe("buildIiif rules", () => {
 
   it("writes no provider when no registry declaration names the institution", () => {
     const work = entity("W-P", { label: { en: "Work" }, media: [media("component", "bafkp")] });
-    const b = buildIiif([rec(work, "0x0f")], { ...opts([["bafkp", 1, 1]]), providerId: PROVIDER });
+    const b = buildIiif([rec(work)], { ...opts([["bafkp", 1, 1]]), providerId: PROVIDER });
     expect(b.manifests[0]!.json.provider).toBeUndefined();
     expect(b.index.json.provider).toBeUndefined();
   });
@@ -592,10 +697,7 @@ describe("buildIiif rules", () => {
     const manifestWith = (statements: ProfilePayload[], extra: Partial<IiifOptions> = {}) => {
       const work = entity("W-R", { label: { en: "Licensed" }, media: [media("component", "bafkr")] });
       const built = buildIiif(
-        [
-          rec(work, "0x0e1"),
-          ...statements.map((s, i) => ({ ...rec(s, `0x0e2${i}`), cid: `bafkrights${i}` })),
-        ],
+        [rec(work), ...statements.map((s, i) => ({ ...rec(s), cid: `bafkrights${i}` }))],
         { ...opts([["bafkr", 1, 1]]), asOf: AS_OF, ...extra },
       );
       return built.manifests[0]!.json;
@@ -698,7 +800,16 @@ describe("buildIiif rules", () => {
         ref: Record<string, unknown>,
       ): ProfilePayload => ({
         ...statement(body, kind),
-        about: [{ role: "primary", ref: { registry: REGISTRY.toUpperCase(), subject: "0x0E1", ...ref } }],
+        about: [
+          {
+            role: "primary",
+            ref: {
+              registry: REGISTRY.toUpperCase(),
+              subject: W_R_ID.toUpperCase().replace("0X", "0x"),
+              ...ref,
+            },
+          },
+        ],
       });
       const restriction = { scope: "commercial_use", status: "restricted" };
       // A restriction that names the work by registry and subject blocks the licence.
@@ -716,11 +827,44 @@ describe("buildIiif rules", () => {
       // Another registry's subject is another thing.
       const elsewhere: ProfilePayload = {
         ...statement(restriction, "restriction"),
-        about: [{ role: "primary", ref: { registry: `${REGISTRY.slice(0, -1)}0`, subject: "0x0e1" } }],
+        about: [{ role: "primary", ref: { registry: `${REGISTRY.slice(0, -1)}0`, subject: W_R_ID } }],
       };
       expect(manifestWith([statement(reproduction()), elsewhere]).rights).toBe(
         "http://creativecommons.org/licenses/by-nc/4.0/",
       );
+    });
+
+    it("resolves a pin written as the schema writes it, with the version's hash algorithm", () => {
+      const digest = `0x${"ab".repeat(32)}`;
+      const build = (statements: ProfilePayload[]) => {
+        const work = entity("W-R", { label: { en: "Licensed" }, media: [media("component", "bafkr")] });
+        return buildIiif(
+          [
+            { ...rec(work), digest, digestAlgorithm: 1 },
+            ...statements.map((s, i) => ({ ...rec(s), cid: `bafkrights${i}` })),
+          ],
+          { ...opts([["bafkr", 1, 1]]), asOf: AS_OF },
+        ).manifests[0]!.json;
+      };
+      const pinned = (body: Record<string, unknown>, kind: string, pin: string): ProfilePayload => ({
+        ...statement(body, kind),
+        about: [{ role: "primary", ref: { registry: REGISTRY, subject: W_R_ID, version: 1, digest: pin } }],
+      });
+      const restriction = { scope: "commercial_use", status: "restricted" };
+      // A restriction pinned to the work in the schema's own form blocks the licence.
+      expect(
+        build([statement(reproduction()), pinned(restriction, "restriction", `keccak256:${digest}`)]).rights,
+      ).toBe(undefined);
+      // A licence pinned that way applies; so does one with a bare digest, as earlier callers wrote it.
+      expect(build([pinned(reproduction(), "licence", `keccak256:${digest}`)]).rights).toBe(
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      );
+      expect(build([pinned(reproduction(), "licence", digest)]).rights).toBe(
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      );
+      // A prefix that names another algorithm, or none the registry has, does not resolve.
+      expect(build([pinned(reproduction(), "licence", `sha256:${digest}`)]).rights).toBeUndefined();
+      expect(build([pinned(reproduction(), "licence", `md5:${digest}`)]).rights).toBeUndefined();
     });
 
     it("names the scope, status, licence, validity, jurisdiction and record of a statement it does not apply", () => {
@@ -757,7 +901,7 @@ describe("buildIiif rules", () => {
       const work = entity("W-R", { label: { en: "Licensed" }, media: [media("component", "bafkr")] });
       const v1 = statement(reproduction());
       const build = (v2: ProfilePayload) =>
-        buildIiif([rec(work, "0x0e1"), rec(v1, "0x0e6", 1), rec(v2, "0x0e6", 2)], {
+        buildIiif([rec(work), rec(v1, 1), rec(v2, 2)], {
           ...opts([["bafkr", 1, 1]]),
           asOf: AS_OF,
         }).manifests[0]!.json;
@@ -794,10 +938,10 @@ describe("buildIiif rules", () => {
         { kind: "set" },
       );
       const work = entity("W-R", { label: { en: "Work" }, media: [media("component", "bafkr")] });
-      const b = buildIiif(
-        [rec(set, "0x0e3"), rec(work, "0x0e4"), rec(statement(reproduction(), "licence", "S-R"), "0x0e5")],
-        { ...opts([["bafkr", 1, 1]]), asOf: AS_OF },
-      );
+      const b = buildIiif([rec(set), rec(work), rec(statement(reproduction(), "licence", "S-R"))], {
+        ...opts([["bafkr", 1, 1]]),
+        asOf: AS_OF,
+      });
       const c = b.collections[0]!.json;
       expect(c.rights).toBeUndefined();
       expect(rightsRows(c)).toHaveLength(1);
@@ -812,9 +956,9 @@ describe("buildIiif rules", () => {
       for (let i = 1; i <= length; i++) {
         const next = i < length ? `C${i + 1}` : "W";
         const body = { label: { en: `C${i}` }, members: [{ record_type: "PRV_ENTITY", local_id: next }] };
-        recs.push(rec(entity(`C${i}`, body, { kind: "set" }), `0xc${i}`));
+        recs.push(rec(entity(`C${i}`, body, { kind: "set" })));
       }
-      recs.push(rec(entity("W", { label: { en: "W" }, media: [media("component", "bafkw")] }), "0xf"));
+      recs.push(rec(entity("W", { label: { en: "W" }, media: [media("component", "bafkw")] })));
       return reverse ? recs.reverse() : recs;
     };
     const sizes = opts([["bafkw", 2, 2]]);
@@ -832,7 +976,11 @@ describe("buildIiif rules", () => {
       expect(b.skipped).toEqual([]);
       const first = b.collections.find((c) => c.localId === "C1")!.json;
       expect(first.items).toEqual([
-        { id: `${BASE}collection/0xc2.json`, type: "Collection", label: { en: ["C2"] } },
+        {
+          id: `${BASE}collection/${profileSubjectId("example", "PRV_ENTITY", "C2")}.json`,
+          type: "Collection",
+          label: { en: ["C2"] },
+        },
       ]);
       expect(first.thumbnail?.[0]?.id).toBe("https://media.6529.io/ipfs/bafkw");
     });
@@ -859,7 +1007,7 @@ describe("buildIiif rules", () => {
       // S1 lists three works; S2 lists a hundred, so the walk runs out inside it.
       const ref = (id: string) => ({ record_type: "PRV_ENTITY", local_id: id });
       const works = Array.from({ length: 103 }, (_, i) =>
-        rec(entity(`W${i}`, { label: { en: `W${i}` }, media: [media("component", `bafk${i}`)] }), `0xa${i}`),
+        rec(entity(`W${i}`, { label: { en: `W${i}` }, media: [media("component", `bafk${i}`)] })),
       );
       const s1 = entity(
         "S1",
@@ -872,7 +1020,7 @@ describe("buildIiif rules", () => {
         { kind: "set" },
       );
       const s3 = entity("S3", { label: { en: "S3" }, members: [ref("W0")] }, { kind: "set" });
-      const b = buildIiif([rec(s1, "0xb1"), rec(s2, "0xb2"), rec(s3, "0xb3"), ...works], {
+      const b = buildIiif([rec(s1), rec(s2), rec(s3), ...works], {
         ...opts(works.map((_, i) => [`bafk${i}`, 1, 1] as [string, number, number])),
         maxCollectionSteps: 50,
       });
@@ -899,11 +1047,11 @@ describe("buildIiif rules", () => {
       const ref = (id: string) => ({ record_type: "PRV_ENTITY", local_id: id });
       const members = Array.from({ length: 300 }, (_, i) => ref(`M${i}`));
       const recs: IiifSourceRecord[] = [
-        rec(entity("D", { label: { en: "D" }, media: [media("component", "bafkdd")] }), "0xd0"),
+        rec(entity("D", { label: { en: "D" }, media: [media("component", "bafkdd")] })),
       ];
       for (let i = 0; i < 300; i++) {
-        recs.push(rec(entity(`S${i}`, { label: { en: `S${i}` }, members }, { kind: "set" }), `0xd1${i}`));
-        recs.push(rec(entity(`M${i}`, { label: { en: `M${i}` } }), `0xd2${i}`));
+        recs.push(rec(entity(`S${i}`, { label: { en: `S${i}` }, members }, { kind: "set" })));
+        recs.push(rec(entity(`M${i}`, { label: { en: `M${i}` } })));
         recs.push({
           payload: {
             profile: "PRV_PROFILE_V1.1",
@@ -914,7 +1062,7 @@ describe("buildIiif rules", () => {
             visibility: "public",
             body: { source: ref("D"), target: ref(`M${i}`) },
           },
-          subjectId: `0xd3${i}`,
+          subjectId: profileSubjectId("example", "PRV_RELATION", `R${i}`),
           version: 1,
         });
       }
@@ -958,11 +1106,14 @@ describe("buildIiif on profile V1.2 vocabulary terms", () => {
         ],
       },
     } as unknown as ProfilePayload;
-    const out = buildIiif([{ payload, subjectId: "0x" + "12".repeat(32), version: 1 }], {
-      baseUri: BASE,
-      registry: REGISTRY,
-      imageSizes: new Map([["bafkreidd", { width: 10, height: 20 }]]),
-    });
+    const out = buildIiif(
+      [{ payload, subjectId: profileSubjectId("example", "PRV_ENTITY", "W-12"), version: 1 }],
+      {
+        baseUri: BASE,
+        registry: REGISTRY,
+        imageSizes: new Map([["bafkreidd", { width: 10, height: 20 }]]),
+      },
+    );
     expect(out.manifests).toHaveLength(1);
     const md = out.manifests[0]!.json.metadata;
     const row = (label: string) => md.find((m) => Object.values(m.label).flat().includes(label))?.value;

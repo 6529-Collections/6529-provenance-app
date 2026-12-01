@@ -72,6 +72,11 @@ export interface ProfileVersion {
    * version, digest}`, resolves to this version only when its digest equals this one.
    */
   digest?: Hex | undefined;
+  /**
+   * The registry's hash algorithm for `digest`: 1 = Keccak-256, 2 = SHA-256. When given, a pin's
+   * `keccak256:` or `sha256:` prefix must name it.
+   */
+  digestAlgorithm?: number | undefined;
   payload: ProfilePayload;
 }
 
@@ -86,6 +91,11 @@ export interface LinkedArtOptions {
   contentUrl?: (cid: string) => string;
   /** Where the profile's own terms are defined. Kinds, roles and outcomes become Types under it. */
   termBase?: string;
+  /**
+   * The time the export describes; now by default. A `member_of` or `held_by` whose `when` interval
+   * closed before it, or opens after it, is not mapped, since Linked Art states both as current.
+   */
+  asOf?: Date;
 }
 
 /** A Linked Art JSON-LD document or node. */

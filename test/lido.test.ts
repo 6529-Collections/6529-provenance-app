@@ -6,6 +6,7 @@ import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
 import { LIDO_TERMS, toLido } from "../src/lido.js";
 import { type CatalogRecord, RecordCatalog, edtfRange, identifierUri } from "../src/recordCatalog.js";
+import { profileSubjectId } from "../src/subjectId.js";
 import { escapeAttr, escapeText } from "../src/xml.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
 
@@ -118,6 +119,26 @@ describe("toLido", () => {
     expect(toLido(records, { registry: chain.registry }).xml).toMatch(/>ipfs:\/\/bafkrei[a-z2-7]+</);
   });
 
+  it("never lets a payload published under another subject stand in for the subject it claims", () => {
+    const w = records.find((r) => r.subjectId === W0024)!;
+    const impostorId = profileSubjectId(w.payload.subject.ns, "PRV_ENTITY", "6529NM-SOMETHING-ELSE");
+    const impostor: CatalogRecord = {
+      ...w,
+      subjectId: impostorId,
+      version: 9,
+      payload: { ...w.payload, body: { ...w.payload.body, label: { en: "An impostor" } } },
+    };
+    const out = toLido([...records, impostor], { registry: chain.registry });
+    expect(out.xml).not.toContain("An impostor");
+    expect(out.subjects).toContain(W0024);
+    expect(out.omitted).toContainEqual({
+      subjectId: impostorId,
+      version: 9,
+      reason:
+        "the payload's subject does not derive to the version's subject ID, so the payload does not conform",
+    });
+  });
+
   it("leaves out a deleted version and resolves to the newest live one", () => {
     const w = records.find((r) => r.subjectId === W0024)!;
     const newer: CatalogRecord = {
@@ -138,7 +159,7 @@ describe("toLido", () => {
     const decision = records.find((r) => r.payload.record_type === "PRV_DECISION")!;
     const heldBy: CatalogRecord = {
       ...decision,
-      subjectId: `0x${"cd".repeat(32)}`,
+      subjectId: profileSubjectId(decision.payload.subject.ns, "PRV_RELATION", "6529NM-REL-HELD"),
       payload: {
         ...decision.payload,
         record_type: "PRV_RELATION",
@@ -159,7 +180,7 @@ describe("toLido", () => {
     const elsewhere = "eip155:1:0x2222222222222222222222222222222222222222";
     const away: CatalogRecord = {
       ...heldBy,
-      subjectId: `0x${"ce".repeat(32)}`,
+      subjectId: profileSubjectId(decision.payload.subject.ns, "PRV_RELATION", "6529NM-REL-HELD-2"),
       payload: {
         ...heldBy.payload,
         effective_at: "2030-01-01T00:00:00Z",
@@ -171,6 +192,94 @@ describe("toLido", () => {
     const now = moved.slice(moved.indexOf("<lido:repositorySet"), moved.indexOf("</lido:repositorySet>"));
     expect(now).toContain(`lido:source="${elsewhere}">0x${"ab".repeat(32)}</lido:legalBodyID>`);
     expect(now).not.toContain("6529 Network Museum");
+  });
+
+  it("names no current repository from a custody whose when has closed, however late it was published", () => {
+    const decision = records.find((r) => r.payload.record_type === "PRV_DECISION")!;
+    const custody = (
+      byte: string,
+      when: string | undefined,
+      effectiveAt: string,
+      target: Record<string, unknown>,
+    ): CatalogRecord => ({
+      ...decision,
+      subjectId: profileSubjectId(decision.payload.subject.ns, "PRV_RELATION", `6529NM-REL-HELD-${byte}`),
+      payload: {
+        ...decision.payload,
+        record_type: "PRV_RELATION",
+        kind: "held_by",
+        effective_at: effectiveAt,
+        subject: { ns: decision.payload.subject.ns, local_id: `6529NM-REL-HELD-${byte}` },
+        about: [],
+        body: {
+          source: { record_type: "PRV_ENTITY", local_id: "6529NM.2026.001.01" },
+          target,
+          ...(when === undefined ? {} : { when }),
+        },
+      },
+    });
+    const museum = { record_type: "PRV_ENTITY", local_id: "6529NM-I-0001" };
+    const elsewhere = {
+      registry: "eip155:1:0x2222222222222222222222222222222222222222",
+      subject: `0x${"ab".repeat(32)}`,
+    };
+    const asOf = new Date("2026-12-01T00:00:00Z");
+    const setOf = (extra: CatalogRecord[]): string => {
+      const x = recordOf(toLido([...records, ...extra], { registry: chain.registry, asOf }).xml, W0001);
+      return x.slice(x.indexOf("<lido:repositorySet"), x.indexOf("</lido:repositorySet>"));
+    };
+    // A past custody published after the current one does not replace it.
+    const now = setOf([
+      custody("c1", undefined, "2026-08-02T00:00:00Z", museum),
+      custody("c2", "1990/1995", "2030-01-01T00:00:00Z", elsewhere),
+    ]);
+    expect(now).toContain(`lido:type="${LIDO_TERMS.currentRepository}"`);
+    expect(now).toContain("6529 Network Museum");
+    expect(now).not.toContain(`0x${"ab".repeat(32)}`);
+    // A custody that closed names no current repository; one still open does.
+    expect(setOf([custody("c3", "2005/2020", "2026-08-02T00:00:00Z", museum)])).not.toContain(
+      LIDO_TERMS.currentRepository,
+    );
+    expect(setOf([custody("c4", "2005/..", "2026-08-02T00:00:00Z", museum)])).toContain(
+      LIDO_TERMS.currentRepository,
+    );
+  });
+
+  it("names a statement's kind and status unless it grants a licence in full", () => {
+    const rightsRecord = records.find((r) => r.payload.record_type === "PRV_RIGHTS")!;
+    const variant = (byte: string, kind: string, status: string): CatalogRecord => ({
+      ...rightsRecord,
+      subjectId: profileSubjectId(
+        rightsRecord.payload.subject.ns,
+        "PRV_RIGHTS",
+        `${rightsRecord.payload.subject.local_id}-${byte}`,
+      ),
+      payload: {
+        ...rightsRecord.payload,
+        kind,
+        subject: {
+          ns: rightsRecord.payload.subject.ns,
+          local_id: `${rightsRecord.payload.subject.local_id}-${byte}`,
+        },
+        body: { ...rightsRecord.payload.body, status },
+      },
+    });
+    const termsFor = (r: CatalogRecord): string[] => {
+      const out = toLido([...records.filter((x) => x !== rightsRecord), r], { registry: chain.registry });
+      return [...out.xml.matchAll(/<lido:rightsType>[\s\S]*?<\/lido:rightsType>/g)].map((m) => m[0]);
+    };
+    const licenceUri = "https://creativecommons.org/licenses/by-nc/4.0/";
+    const granted = termsFor(variant("e1", "licence", "licensed"));
+    expect(granted.some((t) => t.includes(licenceUri))).toBe(true);
+    for (const [kind, status, term] of [
+      ["licence", "restricted", "licence: restricted; licence: CC BY-NC 4.0"],
+      ["restriction", "restricted", "restriction: restricted; licence: CC BY-NC 4.0"],
+      ["takedown", "restricted", "takedown: restricted; licence: CC BY-NC 4.0"],
+    ] as const) {
+      const terms = termsFor(variant("e2", kind, status));
+      expect(terms.some((t) => t.includes(licenceUri))).toBe(false);
+      expect(terms.some((t) => t.includes(term))).toBe(true);
+    }
   });
 
   it("leaves out a sealed or withdrawn work and says why", () => {

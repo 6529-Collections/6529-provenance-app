@@ -82,6 +82,7 @@ await eachLimited(versions, 8, async (v) => {
       publisher: v.publisher,
       publishedAt: Number(v.publishedAt),
       digest: v.contentHash.digest,
+      digestAlgorithm: v.contentHash.algorithm,
       payload: parseProfileJson(new TextDecoder().decode(bytes)),
     });
   } catch (e) {

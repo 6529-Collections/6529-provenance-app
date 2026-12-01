@@ -7,7 +7,7 @@
       "_label": "CENTURY #31",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-object",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-object",
           "type": "Type",
           "_label": "object"
         }
@@ -35,7 +35,7 @@
           "type": "Identifier",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#identifier-caip19",
+              "id": "https://6529.io/provenance/terms/core.md#identifier-caip19",
               "type": "Type",
               "_label": "CAIP-19 asset ID"
             }
@@ -149,7 +149,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM.2026.001.01, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -159,7 +159,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -170,7 +170,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -187,7 +187,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -213,7 +213,7 @@
           "_label": "PRV_OBSERVATION 6529networkmuseum/6529NM.2026.001.COND.01, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -223,7 +223,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -234,7 +234,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -251,7 +251,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -277,7 +277,7 @@
           "_label": "PRV_RIGHTS 6529networkmuseum/6529NM.2026.001.RIGHTS.01, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -287,7 +287,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -298,7 +298,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -315,7 +315,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -345,7 +345,7 @@
       "_label": "Casey retained preservation evidence manifest",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-digital_object",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-digital_object",
           "type": "Type",
           "_label": "digital object"
         }
@@ -376,7 +376,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-MED-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -386,7 +386,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -397,7 +397,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -414,7 +414,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -464,7 +464,7 @@
       "_label": "CENTURY #31 official Art Blocks still",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-digital_object",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-digital_object",
           "type": "Type",
           "_label": "digital object"
         }
@@ -495,7 +495,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-MED-0045, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -505,7 +505,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -516,7 +516,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -533,7 +533,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -563,12 +563,12 @@
       "_label": "gift acceptance 6529NM.2026.001.GAA-01",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#kind-gift_acceptance",
+          "id": "https://6529.io/provenance/terms/families/PRV_DECISION.md#kind-gift_acceptance",
           "type": "Type",
           "_label": "gift acceptance"
         },
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#outcome-formally_accepted",
+          "id": "https://6529.io/provenance/terms/families/PRV_DECISION.md#outcome-formally_accepted",
           "type": "Type",
           "_label": "formally accepted"
         }
@@ -625,7 +625,7 @@
           "_label": "PRV_DECISION 6529networkmuseum/6529NM.2026.001.GAA-01, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -635,7 +635,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -646,7 +646,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -663,7 +663,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -693,12 +693,12 @@
       "_label": "accession 6529NM-ACC-2026-001",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#kind-accession",
+          "id": "https://6529.io/provenance/terms/families/PRV_DECISION.md#kind-accession",
           "type": "Type",
           "_label": "accession"
         },
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DECISION.md#outcome-accessioned",
+          "id": "https://6529.io/provenance/terms/families/PRV_DECISION.md#outcome-accessioned",
           "type": "Type",
           "_label": "accessioned"
         }
@@ -755,7 +755,7 @@
           "_label": "PRV_DECISION 6529networkmuseum/6529NM-ACC-2026-001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -765,7 +765,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -776,7 +776,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -793,7 +793,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -823,7 +823,7 @@
       "_label": "6529 Network Museum",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-group",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-group",
           "type": "Type",
           "_label": "group"
         }
@@ -854,7 +854,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-I-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -864,7 +864,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -875,7 +875,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -892,7 +892,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -922,7 +922,7 @@
       "_label": "Art Blocks",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-group",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-group",
           "type": "Type",
           "_label": "group"
         }
@@ -953,7 +953,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-ORG-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -963,7 +963,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -974,7 +974,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -991,7 +991,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1021,7 +1021,7 @@
       "_label": "Casey Reas",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-agent",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-agent",
           "type": "Type",
           "_label": "agent"
         }
@@ -1052,7 +1052,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-ART-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1062,7 +1062,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1073,7 +1073,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1090,7 +1090,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1125,7 +1125,7 @@
           "_label": "Collection"
         },
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-collection",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-collection",
           "type": "Type",
           "_label": "collection"
         }
@@ -1175,7 +1175,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-PRJ-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1185,7 +1185,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1196,7 +1196,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1213,7 +1213,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1239,7 +1239,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0037, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1249,7 +1249,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1260,7 +1260,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1277,7 +1277,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1307,7 +1307,7 @@
       "_label": "6529NM.2026.001",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-set",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-set",
           "type": "Type",
           "_label": "set"
         }
@@ -1349,7 +1349,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM.2026.001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1359,7 +1359,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1370,7 +1370,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1387,7 +1387,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1417,7 +1417,7 @@
       "_label": "Gift Acquisitions",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-program",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-program",
           "type": "Type",
           "_label": "program"
         }
@@ -1448,7 +1448,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-AP-ENT-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1458,7 +1458,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1469,7 +1469,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1486,7 +1486,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1521,7 +1521,7 @@
           "_label": "Collection"
         },
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-collection",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-collection",
           "type": "Type",
           "_label": "collection"
         }
@@ -1571,7 +1571,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-C-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1581,7 +1581,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1592,7 +1592,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1609,7 +1609,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1635,7 +1635,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1645,7 +1645,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1656,7 +1656,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1673,7 +1673,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1703,7 +1703,7 @@
       "_label": "The System in Seven States",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-set",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-set",
           "type": "Type",
           "_label": "set"
         }
@@ -1734,7 +1734,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-CA-2026-001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1744,7 +1744,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1755,7 +1755,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1772,7 +1772,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1802,7 +1802,7 @@
       "_label": "How the Museum knows and cares for art",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_DOCUMENT.md#kind-essay",
+          "id": "https://6529.io/provenance/terms/families/PRV_DOCUMENT.md#kind-essay",
           "type": "Type",
           "_label": "essay"
         }
@@ -1840,7 +1840,7 @@
           "_label": "PRV_DOCUMENT 6529networkmuseum/6529NM-DOC-0005, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1850,7 +1850,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1861,7 +1861,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -1878,7 +1878,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -1908,7 +1908,7 @@
       "_label": "The System in Seven States",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-publication",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-publication",
           "type": "Type",
           "_label": "publication"
         }
@@ -1967,7 +1967,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-RP-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -1977,7 +1977,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -1988,7 +1988,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2005,7 +2005,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2031,7 +2031,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0114, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2041,7 +2041,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2052,7 +2052,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2069,7 +2069,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2099,7 +2099,7 @@
       "_label": "CENTURY #31",
       "classified_as": [
         {
-          "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/families/PRV_ENTITY.md#kind-work",
+          "id": "https://6529.io/provenance/terms/families/PRV_ENTITY.md#kind-work",
           "type": "Type",
           "_label": "work"
         }
@@ -2127,7 +2127,7 @@
           "type": "Identifier",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#identifier-caip19",
+              "id": "https://6529.io/provenance/terms/core.md#identifier-caip19",
               "type": "Type",
               "_label": "CAIP-19 asset ID"
             }
@@ -2222,7 +2222,7 @@
           "_label": "PRV_ENTITY 6529networkmuseum/6529NM-W-0001, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2232,7 +2232,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2243,7 +2243,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2260,7 +2260,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2286,7 +2286,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0050, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2296,7 +2296,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2307,7 +2307,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2324,7 +2324,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2350,7 +2350,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0122, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2360,7 +2360,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2371,7 +2371,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2388,7 +2388,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2414,7 +2414,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0030, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2424,7 +2424,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2435,7 +2435,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2452,7 +2452,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2478,7 +2478,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0095, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2488,7 +2488,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2499,7 +2499,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2516,7 +2516,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2542,7 +2542,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0002, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2552,7 +2552,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2563,7 +2563,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2580,7 +2580,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }
@@ -2606,7 +2606,7 @@
           "_label": "PRV_RELATION 6529networkmuseum/6529NM-REL-0212, version 1",
           "classified_as": [
             {
-              "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+              "id": "https://6529.io/provenance/terms/core.md#registry-record",
               "type": "Type",
               "_label": "registry record"
             }
@@ -2616,7 +2616,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#registry-record",
+                  "id": "https://6529.io/provenance/terms/core.md#registry-record",
                   "type": "Type",
                   "_label": "registry record"
                 }
@@ -2627,7 +2627,7 @@
                   "type": "AttributeAssignment",
                   "classified_as": [
                     {
-                      "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publication",
+                      "id": "https://6529.io/provenance/terms/core.md#publication",
                       "type": "Type",
                       "_label": "publication"
                     }
@@ -2644,7 +2644,7 @@
               "type": "Identifier",
               "classified_as": [
                 {
-                  "id": "https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/core.md#publisher",
+                  "id": "https://6529.io/provenance/terms/core.md#publisher",
                   "type": "Type",
                   "_label": "publisher account"
                 }

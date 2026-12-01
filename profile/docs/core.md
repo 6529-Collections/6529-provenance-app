@@ -22,7 +22,10 @@ repeats the parts a reader checks against the registry:
 | `version` | `revision.reason` | Version 1 has reason `initial` or `migration`; no later version has `initial` |
 
 A reader that finds a mismatch treats the version as not conforming to the profile. The registry
-cannot reject it, because it does not read content.
+cannot reject it, because it does not read content. The version's bytes can still match its
+digest, so a byte check reports a match: what the mismatch decides is that the record does not
+conform. A reader maps no such record and never lets it answer for the subject its payload
+names. The exports in this package leave it out and list it with the reason.
 
 ## Fields
 

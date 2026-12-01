@@ -697,14 +697,72 @@ describe("pinned references", () => {
     expect(about({}).doc["about"]).toEqual([expect.objectContaining({ _label: "A pinned thing" })]);
   });
 
+  it("resolves a pin written as the schema writes it, and checks its algorithm when the version gives one", () => {
+    const pin = { version: 2, digest: `keccak256:${keccak256("0x02")}` };
+    const labelled = [expect.objectContaining({ _label: "A pinned thing" })];
+    expect(about(pin).doc["about"]).toEqual(labelled);
+    const withAlgorithm = (algorithm: number) =>
+      byLabel(
+        run([{ ...pinnedThing, digestAlgorithm: algorithm }, essay(pin)]).documents,
+        "LinguisticObject",
+        "About a pinned thing",
+      )["about"];
+    expect(withAlgorithm(1)).toEqual(labelled);
+    expect(withAlgorithm(2)).toBeUndefined();
+  });
+
   it.each([
     [{ version: 1, digest: keccak256("0x01") }, "pins version 1, which the export does not map"],
-    [{ version: 2, digest: keccak256("0x03") }, "pins a digest that differs from the version's"],
+    [
+      { version: 2, digest: keccak256("0x03") },
+      "pins a digest or hash algorithm that differs from the version's",
+    ],
+    [
+      { version: 2, digest: `keccak256:${keccak256("0x03")}` },
+      "pins a digest or hash algorithm that differs",
+    ],
+    [{ version: 2, digest: `md5:${keccak256("0x02")}` }, "pins a digest or hash algorithm that differs"],
     [{ version: 2 }, "pins a version without both version and digest"],
   ])("leaves %j unresolved and says why", (pin, why) => {
     const { doc, notes } = about(pin);
     expect(doc["about"]).toBeUndefined();
     expect(notes.map((n) => n.note).join("\n")).toContain(why);
+  });
+});
+
+describe("relations in time", () => {
+  const object = ent("EX-W-0401", "object", { label: { en: "A held thing" } });
+  const set = ent("EX-S-0401", "set", { label: { en: "A set" } });
+  const keeper = ent("EX-I-0401", "group", { label: { en: "A keeper" } });
+  const relation = (kind: string, target: string, when?: string) =>
+    version({
+      record_type: "PRV_RELATION",
+      kind,
+      subject: { ns: "example.org", local_id: `EX-R-0401-${kind}` },
+      body: { source: ref("EX-W-0401"), target: ref(target), ...(when === undefined ? {} : { when }) },
+    });
+  const mapped = (when?: string) => {
+    const result = exportLinkedArt(
+      [object, set, keeper, relation("member_of", "EX-S-0401", when), relation("held_by", "EX-I-0401", when)],
+      { baseUri: BASE, contentUrl: GATEWAY, asOf: new Date("2026-12-01T00:00:00Z") },
+    );
+    const doc = byLabel(result.documents, "HumanMadeObject", "A held thing");
+    return { doc, skipped: result.skipped.map((s) => s.reason) };
+  };
+
+  it("maps membership and custody that hold now, or have no end", () => {
+    for (const when of [undefined, "2020/..", "2021"]) {
+      const { doc } = mapped(when);
+      expect(doc["member_of"]).toEqual([expect.objectContaining({ _label: "A set" })]);
+      expect(doc["current_custodian"]).toEqual([expect.objectContaining({ _label: "A keeper" })]);
+    }
+  });
+
+  it("leaves out membership and custody whose when has closed, and says why", () => {
+    const { doc, skipped } = mapped("1990/1995");
+    expect(doc["member_of"]).toBeUndefined();
+    expect(doc["current_custodian"]).toBeUndefined();
+    expect(skipped.filter((r) => r.includes("does not hold at 2026-12-01T00:00:00.000Z"))).toHaveLength(2);
   });
 });
 

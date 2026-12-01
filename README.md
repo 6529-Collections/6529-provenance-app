@@ -12,7 +12,7 @@ The first record is the 6529 Network Museum's catalog: 589 records on the Sepoli
 [6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) shows them with a reader
 and verifier of its own, independent of this package, after your browser checks each one.
 
-**Status:** version 0.4.2 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.4.3 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
