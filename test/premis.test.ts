@@ -292,14 +292,22 @@ describe("toPremis", () => {
       },
     });
     const others = records.filter((r) => r !== rights);
-    const hit = toPremis([...others, pinned(1, object.digest)], options);
-    expect(hit.xml).toContain(`About CENTURY #31 (${chain.registry}/${object.subjectId}/1)`);
-    expect(hit.unresolvedPins).toEqual([]);
-    const miss = toPremis([...others, pinned(1, `0x${"ab".repeat(32)}`)], options);
-    expect(miss.xml).toContain("About a thing this export does not hold");
-    expect(miss.unresolvedPins).toEqual([
-      { pin: `${object.subjectId}/1`, reason: "the version's digest differs from the pinned digest" },
-    ]);
+    // The schema writes a pin's digest with its algorithm; a bare digest still resolves.
+    for (const digest of [`keccak256:${object.digest}`, object.digest]) {
+      const hit = toPremis([...others, pinned(1, digest)], options);
+      expect(hit.xml).toContain(`About CENTURY #31 (${chain.registry}/${object.subjectId}/1)`);
+      expect(hit.unresolvedPins).toEqual([]);
+    }
+    for (const digest of [`0x${"ab".repeat(32)}`, `sha256:${object.digest}`]) {
+      const miss = toPremis([...others, pinned(1, digest)], options);
+      expect(miss.xml).toContain("About a thing this export does not hold");
+      expect(miss.unresolvedPins).toEqual([
+        {
+          pin: `${object.subjectId}/1`,
+          reason: "the version's digest or hash algorithm differs from the pin's",
+        },
+      ]);
+    }
     const absent = toPremis([...others, pinned(2, object.digest)], options);
     expect(absent.unresolvedPins).toEqual([
       { pin: `${object.subjectId}/2`, reason: "the export does not hold that version" },

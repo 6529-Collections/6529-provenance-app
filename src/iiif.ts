@@ -4,6 +4,10 @@
 // and collections built from profile V1.1 and V1.2 records. Nothing here fetches or checks bytes; the caller
 // passes payloads whose bytes already matched their registry digest, and the pixel size of each
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
+import { pinMatchesDigest } from "./pin.js";
+import { edgeHoldsAt } from "./recordCatalog.js";
+import { subjectDerives } from "./subjectId.js";
+
 export { imageSize, type ImageSize } from "./imageSize.js";
 
 export const IIIF_PRESENTATION_3_CONTEXT = "http://iiif.io/api/presentation/3/context.json";
@@ -33,6 +37,8 @@ export interface ProfilePayload {
   about?: { role: string; ref: ProfileRef }[];
   status: string;
   visibility: string;
+  /** How the institution stands behind the statement; `disputed` means it records and disputes it. */
+  assertion?: { mode?: string } | undefined;
   body?: Record<string, unknown>;
 }
 
@@ -51,6 +57,11 @@ export interface IiifSourceRecord {
    * subject, version, digest}`, speaks for the entity only when it pins this version and digest.
    */
   digest?: string | undefined;
+  /**
+   * The registry's hash algorithm for `digest`: 1 = Keccak-256, 2 = SHA-256. When given, a pin's
+   * `keccak256:` or `sha256:` prefix must name it.
+   */
+  digestAlgorithm?: number | undefined;
 }
 
 export interface IiifOptions {
@@ -277,6 +288,8 @@ function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifS
   const out = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
     const p = rec.payload;
+    // A payload published under another subject never answers for the subject it claims.
+    if (!subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
     const key = keyOf(p.subject.ns, p.record_type, p.subject.local_id);
     const seen = out.get(key);
     if (!seen || rec.version > seen.version) out.set(key, rec);
@@ -296,7 +309,12 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
   return out;
 }
 
-const active = (e: Entry): boolean => e.rec.payload.status === "active";
+/**
+ * Whether the institution states a record as current: it is active and not disputed. A disputed
+ * record is the institution's account of a claim it does not hold, as in the other exports.
+ */
+const stated = (p: ProfilePayload): boolean => p.status === "active" && p.assertion?.mode !== "disputed";
+const active = (e: Entry): boolean => stated(e.rec.payload);
 
 /** Turns a profile reference into the key of the subject it names, or undefined. */
 type KeyOfRef = (ref: unknown, ns: string) => string | undefined;
@@ -489,7 +507,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       ref["version"] === hit.rec.version &&
       digest !== undefined &&
       hit.rec.digest !== undefined &&
-      digest.toLowerCase() === hit.rec.digest.toLowerCase();
+      pinMatchesDigest(digest, hit.rec.digest, hit.rec.digestAlgorithm);
     return pinned ? hit.key : undefined;
   };
 
@@ -510,7 +528,8 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // Relations: who documents whom, and who is a member of what. Rights by the subject they are about.
   const documents = new Map<string, string[]>(); // source -> targets
   const documentedBy = new Map<string, string[]>(); // target -> sources
-  const memberOf = new Map<string, string[]>(); // container -> members, in record order
+  const memberOf = new Map<string, string[]>(); // container -> members
+  const memberOrder = new Map<string, number>(); // container + member -> the relation's display_order
   const push = (m: Map<string, string[]>, k: string, v: string): void => {
     const list = m.get(k) ?? [];
     if (!list.includes(v)) list.push(v);
@@ -518,28 +537,71 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   };
   for (const e of all) {
     const p = e.rec.payload;
-    if (p.record_type === "PRV_RELATION") {
+    if (p.record_type === "PRV_RELATION" && stated(p)) {
+      // A membership whose `when` has closed is past: a Collection lists its members now. The test
+      // is the one LIDO and Linked Art use, so the exports agree on every record.
+      if (p.kind === "member_of" && !edgeHoldsAt(e.body["when"], asOf)) continue;
       const source = keyOfRef(e.body["source"], p.subject.ns);
       const target = keyOfRef(e.body["target"], p.subject.ns);
       if (!source || !target) continue;
       if (p.kind === "documents") {
         push(documents, source, target);
         push(documentedBy, target, source);
-      } else if (p.kind === "member_of") push(memberOf, target, source);
+      } else if (p.kind === "member_of") {
+        push(memberOf, target, source);
+        const qualifier = e.body["qualifier"];
+        const order = isRec(qualifier) ? qualifier["display_order"] : undefined;
+        // Two memberships of the same member can give two orders; the smaller wins, so the
+        // order does not depend on which record comes last.
+        const pair = `${target} ${source}`;
+        const seen = memberOrder.get(pair);
+        if (typeof order === "number" && Number.isFinite(order) && (seen === undefined || order < seen))
+          memberOrder.set(pair, order);
+      }
     }
   }
+  // A container's related members in display order: those with a `display_order` first, by it, then
+  // the rest. Ties go by local ID, members the build does not hold after those it does, and then by
+  // key, so the order never depends on how records arrive.
+  const cmp = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
+  const inDisplayOrder = (container: string, members: readonly string[]): string[] =>
+    [...members].sort((a, b) => {
+      const oa = memberOrder.get(`${container} ${a}`);
+      const ob = memberOrder.get(`${container} ${b}`);
+      if (oa !== ob) {
+        if (oa === undefined) return 1;
+        if (ob === undefined) return -1;
+        return oa - ob;
+      }
+      const la = entries.get(a)?.rec.payload.subject.local_id;
+      const lb = entries.get(b)?.rec.payload.subject.local_id;
+      if (la !== lb) {
+        if (la === undefined) return 1;
+        if (lb === undefined) return -1;
+        return cmp(la, lb);
+      }
+      return cmp(a, b);
+    });
   // Every active rights statement about an entity, by the entity's key, readable or not. A sealed
   // stub, or a record under another profile, still says that a statement exists; its body is unread.
   const rightsFor = new Map<string, IiifSourceRecord[]>();
   for (const rec of latestVersions(records).values()) {
     const p = rec.payload;
-    if (p.record_type !== "PRV_RIGHTS" || p.status !== "active") continue;
+    if (p.record_type !== "PRV_RIGHTS" || !stated(p)) continue;
     for (const key of primaryAbout(p, keyOfRef)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
   }
 
   const indexPath = "collection/index.json";
   const indexId = base + indexPath;
   const skipped: IiifSkip[] = [];
+  for (const rec of records)
+    if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+      skipped.push({
+        localId: ((id) => (typeof id === "string" ? id : ""))(
+          (rec.payload.subject as { local_id?: unknown } | null | undefined)?.local_id,
+        ),
+        reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
+      });
   const provider: IiifAgent[] | undefined =
     institution && providerId
       ? [
@@ -812,7 +874,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     };
     const listed = e.body["members"];
     if (Array.isArray(listed)) for (const m of listed) addMember(keyOfRef(m, e.rec.payload.subject.ns));
-    for (const k of memberOf.get(e.key) ?? []) addMember(k);
+    for (const k of inDisplayOrder(e.key, memberOf.get(e.key) ?? [])) addMember(k);
     if (members.length > 0) containers.set(e.key, members);
   }
   const ref = (f: IiifFile<IiifManifest> | IiifFile<IiifCollection>): IiifReference => ({

@@ -57,8 +57,9 @@ const { documents, skipped, notes } = exportLinkedArt(versions, {
 });
 ```
 
-Each version is `{registry, subjectId, version, cid, publisher, publishedAt, digest, payload}`,
-with the registry as a CAIP-10 account ID, `digest` the registry's content digest, and the payload
+Each version is `{registry, subjectId, version, cid, publisher, publishedAt, digest,
+digestAlgorithm, payload}`, with the registry as a CAIP-10 account ID, `digest` the registry's
+content digest and `digestAlgorithm` its hash algorithm, and the payload
 parsed from bytes that match it. The export reads no network and checks no digest. All versions
 come from one registry: document IDs hold the subject ID, which two registries can share, so the
 export throws a `RangeError` for versions of two registries, and each registry gets a base URI of
@@ -117,14 +118,14 @@ jurisdiction stay in that statement. A class whose API schema has no `subject_to
 `DigitalObject`, gets one licence statement with the licence name and URI, the same qualifiers and
 the holders' names, then the terms.
 
-| Relation kind  | Linked Art                                                                                                                                                                                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `created_by`   | The maker in the source's `created_by` or `produced_by`. A `publisher` becomes a Publishing activity (AAT 300054686) in `used_for`, and any other role a classified `part`.                                                               |
-| `member_of`    | `member_of` the target set or group. `display_order` becomes a Sort Value (AAT 300456575) for that set. A person or group is a member of a group only, as the API allows.                                                                 |
-| `component_of` | `part_of` the target, when both have the same class. The API gives a `HumanMadeObject`, `DigitalObject` or `Activity` one whole, so a second `component_of` from such a source is skipped; a `VisualItem` or text can be part of several. |
-| `documents`    | From a text, `about` the target. From a file whose media are all images, the file `digitally_shows` a target `VisualItem` and is a `representation` of any other target; from any other file, a `subject_of` the target.                  |
-| `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`.                                                                                                                               |
-| `same_as`      | `equivalent`, when the target is a URI                                                                                                                                                                                                    |
+| Relation kind  | Linked Art                                                                                                                                                                                                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `created_by`   | The maker in the source's `created_by` or `produced_by`. A `publisher` becomes a Publishing activity (AAT 300054686) in `used_for`, and any other role a classified `part`.                                                                                                                           |
+| `member_of`    | `member_of` the target set or group. `display_order` becomes a Sort Value (AAT 300456575) for that set. A person or group is a member of a group only, as the API allows. A `when` interval that closed before `asOf`, or opens after it, is skipped, since the property states a current membership. |
+| `component_of` | `part_of` the target, when both have the same class. The API gives a `HumanMadeObject`, `DigitalObject` or `Activity` one whole, so a second `component_of` from such a source is skipped; a `VisualItem` or text can be part of several.                                                             |
+| `documents`    | From a text, `about` the target. From a file whose media are all images, the file `digitally_shows` a target `VisualItem` and is a `representation` of any other target; from any other file, a `subject_of` the target.                                                                              |
+| `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`. A `when` interval that closed before `asOf`, now by default, or opens after it, is skipped.                                                                                               |
+| `same_as`      | `equivalent`, when the target is a URI                                                                                                                                                                                                                                                                |
 
 Every document also has:
 
@@ -145,9 +146,10 @@ Every document also has:
   becomes the creation's `technique`. A role's `role_classified_as` classifies that agent's part of
   the creation, next to the profile's term for the role.
 - The profile's kinds, roles, outcomes and identifier schemes as Types under
-  `https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/`, such as
-  `families/PRV_ENTITY.md#kind-work`. The `termBase` option moves them. The fragment names the term;
-  the page it resolves to defines the kind.
+  `https://6529.io/provenance/terms/`, such as `families/PRV_ENTITY.md#kind-work`. The `termBase`
+  option moves them. The fragment names the term; the page it resolves to defines the kind. Up to
+  v0.4.2 the base was `https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/`;
+  an ID under it names the same term as the ID with the same path under the new base.
 - A `subject_of` entry per record it carries, its own first. The entry names the record type, the
   subject and the version, and carries the record ID `<registry>/<subject ID>/<version>`, the
   publisher as a CAIP-10 account and the payload's address at `contentUrl`. The API's embedded text
@@ -169,7 +171,9 @@ to.
 
 A subject reference, or a record reference without a version, names the subject's current version:
 its document. A pinned reference, `{registry, subject, version, digest}`, names one statement. It
-resolves only when the export maps that version and the version's `digest` equals the pin's.
+resolves only when the export maps that version and the version's `digest` equals the pin's. The
+pin writes its digest as the schema does, `keccak256:0x…` or `sha256:0x…`; when a version carries
+`digestAlgorithm` (1 = Keccak-256, 2 = SHA-256), the prefix must name it.
 Otherwise the reference is left out, and `notes` says why: the export maps another version, the
 digest differs, the version was given no digest, or the pin lacks one of the two fields.
 

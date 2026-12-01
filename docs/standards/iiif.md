@@ -135,8 +135,10 @@ ID shortened:
 ```
 
 Only the latest version of each subject counts, and only when it is public, under profile V1.1 or
-V1.2, with status `active`. A subject whose latest version is sealed is left out, whatever an older
-public version said. An image whose width or height is not an
+V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. A subject
+whose latest version is sealed is left out, whatever an older public version said. A record whose
+payload subject does not derive to the subject ID it was published under does not conform, so it
+counts for no subject, and `skipped` names it. An image whose width or height is not an
 integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the size it was passed.
 
 ## Field mapping
@@ -182,7 +184,9 @@ Every `PRV_RIGHTS` record whose latest version is active and names an entity as 
 gets a "Rights statement" entry. The `about` can name the entity by a subject reference or by a
 record reference to this registry, `{registry, subject}`; a record reference pinned to a version
 names the entity only when it pins the latest version with that version's `digest`, which the
-caller passes with each record. The entry goes in that entity's `metadata`, in local ID order. The entry gives the
+caller passes with each record. A pin writes its digest as the schema does, `keccak256:0x…` or
+`sha256:0x…`; when the caller also passes `digestAlgorithm`, the prefix must name it. A disputed
+statement sets no rights. The entry goes in that entity's `metadata`, in local ID order. The entry gives the
 record's kind, scope, status, licence name and URI, `valid` interval and jurisdiction as the record
 writes them, then the record's local ID, version and payload URL on the gateway. The record's
 `terms` and `holders` are in that payload; they are not copied. A sealed stub that publishes its
@@ -231,8 +235,11 @@ licence of every resource it lists.
 
 ## Collections
 
-An active entity with members gets a Collection: its `body.members`, then the sources of active
-`member_of` relations that point to it. The Collection lists, member by member, the member's own
+An active entity with members gets a Collection: its `body.members`, then the sources of active,
+undisputed `member_of` relations that point to it. Those go by the relation's
+`qualifier.display_order`, then by local ID, so the order does not depend on the order the records
+arrive in. A membership
+whose `when` is an interval that closed before `asOf`, or opens after it, is left out. The Collection lists, member by member, the member's own
 Manifest and either the member's own Collection, when it has members of its own, or the Manifests
 of records that document it. After the members come the Manifests of records that document the
 container itself. In the Museum catalog this gives 4 Collections. Two are sets: "Conflict at Its

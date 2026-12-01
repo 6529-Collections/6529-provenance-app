@@ -1,7 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 (2026-12-01)
 
+Fixes from an AI review of the exports and from HugoFaz's comments
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.4.3` is the release.
+The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged.
+
+- Pins written as the schema writes them, `keccak256:0x…` or `sha256:0x…`, now resolve in every
+  export, and the prefix must name the version's hash algorithm when it is known. IIIF and Linked
+  Art take `digestAlgorithm` beside `digest`; the examples pass it.
+- Every export checks a payload's subject against the version's subject ID. A payload published
+  under another subject is left out and reported, and never answers for the subject it names.
+- IIIF skips disputed and withdrawn records, relations included, as the other exports do.
+- A `held_by` or `member_of` whose `when` interval has closed is no longer current: LIDO names no
+  repository from it, Linked Art skips it, and IIIF leaves the membership out. LIDO and Linked Art
+  take an `asOf` option, now by default.
+- LIDO says a licence record's status when it is not a full grant, and names a restriction or
+  takedown by its kind and status instead of the licence it cites.
+- IIIF lists a Collection's members by `display_order`, then local ID.
+- One RFC 4647 language lookup for every export: `pt-BR` falls back to `pt`, without regard to case.
+- The Linked Art term base moves from GitHub to `https://6529.io/provenance/terms/`.
+- `core.md` says what a payload under the wrong subject is; the integer vectors say what `-0`
+  means.
 - Docs: the LIDO and PREMIS pages give the sizes of the release 2 exports that toolkit 0.4.2
   writes, at Sepolia block 12,237,825: 178,759 and 3,805,014 bytes.
 
