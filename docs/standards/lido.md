@@ -79,6 +79,13 @@ work, the export also reads:
   past, however late it was published;
 - the `PRV_RIGHTS` records about one of them.
 
+A relation's `when` is read as an EDTF date or interval, by the same rule in every export
+(`edgeHoldsAt`). No `when`, or a single date, says nothing of an end, so the relation holds. Each
+end of an interval counts at its own precision, a year, a month or a day, and an open end (`..`)
+bounds nothing. A qualifier (`?`, `~` or `%`) is dropped and the end still counts, so `2005/2020?`
+closed in 2020. An end that is not a year, month or day even then, such as `2020-W05` or a
+five-digit year, is ignored: it bounds nothing on its side, and the relation can still hold.
+
 ## Field mapping
 
 LIDO Terminology terms are written as `lido:conceptID` URIs under
