@@ -276,6 +276,12 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
   const bom = "0xefbbbf";
   // 43 bytes, so an identity CID of it is 47 bytes, inside the registry's 34 to 64 (CID-1).
   const idDoc = enc.encode("# Identity\n\nA text short enough to inline.\n");
+  // {"a": 1, "bb": [true, null]} in DAG-CBOR, keys sorted by length, then the same map with "bb"
+  // first; and an RFC 8785 document with a member named "/".
+  const cborDoc = hexToBytes("0xa261610162626282f5f6");
+  const cborUnsorted = hexToBytes("0xa262626282f5f6616101");
+  const cborExpected = { algorithm: 2, digest: sha256(cborDoc), canonicalization: "RAW_BYTES" };
+  const slashDoc = enc.encode('{"link":{"/":"bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe"}}');
   const idExpected = { algorithm: 2, digest: sha256(idDoc), canonicalization: "RAW_BYTES_LF" };
   type VerifyCase = {
     name: string;
@@ -433,9 +439,39 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
       },
     },
     {
-      name: "dag-cbor CID whose multihash is the SHA-256 of the bytes",
+      name: "dag-cbor CID whose multihash is the SHA-256 of JSON bytes, which are not dag-cbor, is unchecked",
       fetched: v.payloadJcs,
       expected: { ...jcsExpected, cid: bytesToHex(encodeCidV1(0x71, 0x12, hexToBytes(v.sha256 as Hex))) },
+    },
+    {
+      name: "dag-cbor CID over bytes that decode as dag-cbor",
+      fetched: bytesToHex(cborDoc),
+      expected: { ...cborExpected, cid: bytesToHex(encodeCidV1(0x71, 0x12, hexToBytes(sha256(cborDoc)))) },
+    },
+    {
+      name: "dag-cbor CID over bytes whose map keys are out of order is unchecked",
+      fetched: bytesToHex(cborUnsorted),
+      expected: {
+        algorithm: 2,
+        digest: sha256(cborUnsorted),
+        canonicalization: "RAW_BYTES",
+        cid: bytesToHex(encodeCidV1(0x71, 0x12, hexToBytes(sha256(cborUnsorted)))),
+      },
+    },
+    {
+      name: "dag-json CID over JSON bytes",
+      fetched: v.payloadJcs,
+      expected: { ...jcsExpected, cid: bytesToHex(encodeCidV1(0x0129, 0x12, hexToBytes(v.sha256 as Hex))) },
+    },
+    {
+      name: "dag-json CID over JSON with a member named /, a link the package does not decode, is unchecked",
+      fetched: bytesToHex(slashDoc),
+      expected: {
+        algorithm: 1,
+        digest: keccak256(slashDoc),
+        canonicalization: "RFC8785_JCS",
+        cid: bytesToHex(encodeCidV1(0x0129, 0x12, hexToBytes(sha256(slashDoc)))),
+      },
     },
     {
       name: "json codec CID with a Keccak-256 multihash of the bytes",
@@ -508,7 +544,7 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
   });
   write("verify.json", {
     description:
-      "fetched bytes against a registry content hash. The rule: hash the bytes as fetched, compare the result with the digest, check that the bytes are in canonical form, then check the CID. The canonical form comes from the literal in expected.canonicalization: RFC8785_JCS is jcs, RAW_BYTES_LF is lf and RAW_BYTES is raw, the profile's three literals. Any other literal, LF_NORMALIZED, RAW and IDENTITY included, has a meaning only on the registry that registered it: options.aliases, a map from literal to jcs, lf or raw for that registry, gives it, and without an entry its form is unknown. An alias entry is read before the profile's meaning. digestMatch, form and cid are the three answers. verified is true exactly when verdict is match: the fetched bytes hash to the digest, are canonical, and the CID addresses them or is absent. contentVerified is true when the fetched bytes hash to the digest and are canonical, scope whole, whatever the CID: verdicts match, cid-unchecked and cid-mismatch. cid-unchecked: the bytes hash to the digest and are canonical, but the CID cannot be checked from the bytes (cid not-checkable). cid-mismatch: the bytes hash to the digest and are canonical, but the CID does not address them or is not a valid CID. unknown-form: the bytes hash to the digest but the canonicalization is unknown, so their form is unchecked. form is canonical, not-canonical, unknown or invalid (not UTF-8 for JCS or LF text, or not I-JSON). not-canonical: the fetched bytes or their canonical form hash to the digest, but the fetched bytes are not canonical (pretty-printed JSON, a CR byte, a byte order mark); it is a failure. canonical-match: the same case with options.acceptCanonicalForm. member-match: only with options.pointer, or options.tryMembers, which tries each top-level member whose value is an object, in document order; it verifies that member only, never the rest of the file. A pointer and tryMembers read the file after a leading byte order mark. mismatch: neither form hashes to the digest. invalid: the bytes cannot be read under the canonicalization. digestMatch: the fetched bytes as fetched hash to the digest. canonicalDigestMatch: the canonical bytes, of the whole file or of the member, do. cid is checked against the fetched bytes for scope whole and against the member's canonical bytes for scope member; canonicalCid against the canonical bytes when they differ from the fetched bytes, else null. Each is match, mismatch, not-checkable, absent or invalid. A CID is checked from the bytes when it is a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256, keccak-256 or identity multihash: its multihash must be the hash of the bytes, or for identity the bytes themselves; the bytes are not decoded under the codec. A dag-pb CID with sha2-256 is checked by rebuilding the file with CIDv1, raw leaves, a 1 MiB chunker and the balanced layout (cid.json, unixfs); a different CID is not-checkable. Every other CID is not-checkable.",
+      "fetched bytes against a registry content hash. The rule: hash the bytes as fetched, compare the result with the digest, check that the bytes are in canonical form, then check the CID. The canonical form comes from the literal in expected.canonicalization: RFC8785_JCS is jcs, RAW_BYTES_LF is lf and RAW_BYTES is raw, the profile's three literals. Any other literal, LF_NORMALIZED, RAW and IDENTITY included, has a meaning only on the registry that registered it: options.aliases, a map from literal to jcs, lf or raw for that registry, gives it, and without an entry its form is unknown. An alias entry is read before the profile's meaning. digestMatch, form and cid are the three answers. verified is true exactly when verdict is match: the fetched bytes hash to the digest, are canonical, and the CID addresses them or is absent. contentVerified is true when the fetched bytes hash to the digest and are canonical, scope whole, whatever the CID: verdicts match, cid-unchecked and cid-mismatch. cid-unchecked: the bytes hash to the digest and are canonical, but the CID cannot be checked from the bytes (cid not-checkable). cid-mismatch: the bytes hash to the digest and are canonical, but the CID does not address them or is not a valid CID. unknown-form: the bytes hash to the digest but the canonicalization is unknown, so their form is unchecked. form is canonical, not-canonical, unknown or invalid (not UTF-8 for JCS or LF text, or not I-JSON). not-canonical: the fetched bytes or their canonical form hash to the digest, but the fetched bytes are not canonical (pretty-printed JSON, a CR byte, a byte order mark); it is a failure. canonical-match: the same case with options.acceptCanonicalForm. member-match: only with options.pointer, or options.tryMembers, which tries each top-level member whose value is an object, in document order; it verifies that member only, never the rest of the file. A pointer and tryMembers read the file after a leading byte order mark. mismatch: neither form hashes to the digest. invalid: the bytes cannot be read under the canonicalization. digestMatch: the fetched bytes as fetched hash to the digest. canonicalDigestMatch: the canonical bytes, of the whole file or of the member, do. cid is checked against the fetched bytes for scope whole and against the member's canonical bytes for scope member; canonicalCid against the canonical bytes when they differ from the fetched bytes, else null. Each is match, mismatch, not-checkable, absent or invalid. A CID is checked from the bytes when it is a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256, keccak-256 or identity multihash: its multihash must be the hash of the bytes, or for identity the bytes themselves, and the bytes must decode under the codec: json is UTF-8 I-JSON; dag-json is the same with no member named / (the link and bytes forms, which the package does not decode); dag-cbor is one item in DAG-CBOR's strict form (shortest integers and lengths, definite lengths, text keys sorted by length then bytewise with no duplicate, 64-bit floats, false, true and null as the only simple values, tag 42 links only). Bytes the multihash names that do not decode give not-checkable. A dag-pb CID with sha2-256 is checked by rebuilding the file with CIDv1, raw leaves, a 1 MiB chunker and the balanced layout (cid.json, unixfs); a different CID is not-checkable. Every other CID is not-checkable.",
     cases: verifyCases,
   });
 

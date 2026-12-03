@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { bytesToHex, hexToBytes, keccak256, sha256, type Hex } from "viem";
 import {
+  blockDecodeProblem,
   cidCoversBytes,
   cidMatchesBytes,
   decodeCidBytes,
@@ -200,10 +201,12 @@ export interface Expected {
 /**
  * The CID check. `match` and `mismatch` come only from a CID the package can check from the bytes:
  * one of a single-block codec (raw, dag-cbor, dag-json, json) over SHA-256, Keccak-256 or identity,
- * or a dag-pb CID that the 1 MiB raw-leaf UnixFS import reproduces. `computed` is the digest the
- * CID's hash function gives the bytes; for the identity multihash it is the bytes, when they are
- * at most 64 bytes. `not-checkable` is any other CID: dag-pb from other import settings, another
- * hash function, or another codec.
+ * or a dag-pb CID that the 1 MiB raw-leaf UnixFS import reproduces. A single-block CID matches only
+ * when its multihash names the bytes and they decode under its codec (`blockDecodeProblem`).
+ * `computed` is the digest the CID's hash function gives the bytes; for the identity multihash it
+ * is the bytes, when they are at most 64 bytes. `not-checkable` is any other CID: dag-pb from other
+ * import settings, another hash function, another codec, or a single-block CID whose multihash
+ * names the bytes while they do not decode under its codec.
  */
 export type CidCheck =
   | { status: "match"; cid: DecodedCid }
@@ -338,7 +341,18 @@ function checkCid(cidHex: Hex | undefined, bytes: Uint8Array): CidCheck {
     return { status: "invalid", reason: (e as Error).message };
   }
   if (cidCoversBytes(cid)) {
-    if (cidMatchesBytes(cid, bytes)) return { status: "match", cid };
+    if (cidMatchesBytes(cid, bytes)) {
+      // A dag-cbor, dag-json or json CID names a block that decodes under its codec. Bytes that
+      // hash to its digest without decoding, such as plain JSON under a dag-cbor CID, are not the
+      // block it describes, and no node can say more.
+      const problem = blockDecodeProblem(cid.codec, bytes);
+      if (problem === undefined) return { status: "match", cid };
+      return {
+        status: "not-checkable",
+        cid,
+        reason: `The bytes hash to the CID's ${cid.hashName} digest, but ${problem}, so the CID does not address them as a ${cid.codecName} block.`,
+      };
+    }
     // An identity multihash embeds its bytes; the fetched bytes can be megabytes, so they are
     // given only when they would fit in a CID the registry accepts.
     const computed =

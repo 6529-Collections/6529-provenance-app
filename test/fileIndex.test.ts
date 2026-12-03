@@ -164,6 +164,22 @@ describe("verifyFileIndex against the root CID", () => {
     expect(codec).toMatchObject({ status: "unsupported", codec: "0x300" });
   });
 
+  it("verifies an index under a json or dag-json root, and leaves one under dag-cbor unsupported", () => {
+    const b = jcs(small);
+    for (const codec of [0x0200, 0x0129])
+      expect(verifyFileIndex(b, encodeCidV1(codec, 0x12, hexToBytes(sha256(b))))).toMatchObject({
+        status: "verified",
+        layout: "single-block",
+      });
+    // The JSON bytes hash to the dag-cbor root's digest, but they are not a dag-cbor block.
+    const cbor = verifyFileIndex(b, encodeCidV1(0x71, 0x12, hexToBytes(sha256(b))));
+    expect(cbor).toMatchObject({ status: "unsupported", layout: "single-block", codec: "dag-cbor" });
+    expect(cbor.index).toBeUndefined();
+    expect(cbor.problems[0]).toMatch(
+      /^the bytes hash to the root CID's digest, but the bytes are not dag-cbor: .*, so the root CID does not address them as a dag-cbor block$/,
+    );
+  });
+
   it("reports a root CID that does not decode as unsupported", () => {
     const b = jcs(small);
     const r = verifyFileIndex(b, "0x0155122001");
