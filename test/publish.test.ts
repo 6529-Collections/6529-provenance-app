@@ -223,6 +223,27 @@ describe("senders", () => {
     );
   });
 
+  it("refuses a label over the plan's limit, or 128 bytes without one, before any send", async () => {
+    const long = { ...publishOne, records: [{ ...publishOne.records[0]!, label: "x".repeat(200) }] };
+    const p = plan();
+    p.txs[0] = { ...p.txs[0]!, action: long, data: encodeAction(long) };
+    const s = collectingSender();
+    await expect(sendPlan(p, s)).rejects.toThrow(
+      /^Transaction 1, record 1: The label is 200 bytes of UTF-8, over the 128/,
+    );
+    expect(s.collected).toHaveLength(0);
+    await expect(sendPlan({ ...p, maxLabelBytes: 256 }, s)).resolves.toMatchObject({ steps: [{}, {}] });
+    const open = { kind: "openRelease" as const, header: { ...header, label: "x".repeat(129) } };
+    const o = opening();
+    o.txs[0] = { ...o.txs[0]!, action: open, data: encodeAction(open) };
+    expect(() => validatePublishPlan({ ...o, maxLabelBytes: 128 })).toThrow(
+      /^Transaction 1, The label is 129 bytes/,
+    );
+    expect(() => validatePublishPlan({ ...p, maxLabelBytes: -1 })).toThrow(
+      /label limit -1 is not a number of bytes/,
+    );
+  });
+
   it("refuses a transaction whose calldata is not its action's encoding", async () => {
     const p = plan();
     p.txs[1] = { ...p.txs[1]!, data: "0xdeadbeef" };

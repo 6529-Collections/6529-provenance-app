@@ -9,6 +9,8 @@ import {
   encodeAction,
   literalId,
   literalProblem,
+  recordProblem,
+  releaseHeaderProblem,
   requiresOwner,
   type Action,
   type RecordInput,
@@ -119,5 +121,58 @@ describe("actions", () => {
       { kind: "publish", releaseId: 3, records: [sampleRecord] },
     ];
     expect(countRecords(list, 3)).toBe(3);
+  });
+});
+
+describe("labels against the build's limit", () => {
+  const record: RecordInput = {
+    subjectId: `0x${"01".repeat(32)}`,
+    recordType: `0x${"11".repeat(32)}`,
+    schemaId: `0x${"22".repeat(32)}`,
+    contentHash: { algorithm: 2, digest: `0x${"33".repeat(32)}`, canonicalizationId: `0x${"44".repeat(32)}` },
+    effectiveAt: 1n,
+    cid: `0x01551220${"55".repeat(32)}`,
+    arweaveId: `0x${"00".repeat(32)}`,
+    label: "",
+    expectedVersion: 0,
+  };
+  const header = {
+    manifestCid: `0x01551220${"11".repeat(32)}` as Hex,
+    manifestHash: {
+      algorithm: 1,
+      digest: `0x${"22".repeat(32)}` as Hex,
+      canonicalizationId: `0x${"33".repeat(32)}` as Hex,
+    },
+    rootCid: "0x" as Hex,
+    arweaveId: `0x${"00".repeat(32)}` as Hex,
+    sourceCommit: `0x${"00".repeat(20)}` as Hex,
+    label: "",
+  };
+
+  it("counts UTF-8 bytes, against 128 by default", () => {
+    expect(recordProblem({ ...record, label: "x".repeat(128) })).toBeUndefined();
+    expect(recordProblem({ ...record, label: "x".repeat(129) })).toBe(
+      "The label is 129 bytes of UTF-8, over the 128 the registry's build takes; the call would revert with LabelTooLong.",
+    );
+    // 65 characters of two bytes each: 130 bytes.
+    expect(recordProblem({ ...record, label: "\u00e9".repeat(65) })).toMatch(
+      /130 bytes of UTF-8, over the 128/,
+    );
+    expect(releaseHeaderProblem({ ...header, label: "x".repeat(129) })).toMatch(
+      /129 bytes of UTF-8, over the 128/,
+    );
+  });
+
+  it("takes the limit a build gives", () => {
+    expect(recordProblem({ ...record, label: "x".repeat(200) }, { maxLabelBytes: 256 })).toBeUndefined();
+    expect(recordProblem({ ...record, label: "x".repeat(257) }, { maxLabelBytes: 256 })).toMatch(
+      /over the 256/,
+    );
+    expect(
+      releaseHeaderProblem({ ...header, label: "x".repeat(256) }, { maxLabelBytes: 256 }),
+    ).toBeUndefined();
+    expect(releaseHeaderProblem({ ...header, label: "x".repeat(65) }, { maxLabelBytes: 64 })).toMatch(
+      /over the 64/,
+    );
   });
 });
