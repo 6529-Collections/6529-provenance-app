@@ -86,18 +86,25 @@ export function redirectAllowed(from: string | URL, to: string | URL): boolean {
   );
 }
 
-// Fetches `url`, following at most MAX_REDIRECTS redirects that `redirectAllowed` takes, each from
-// the URL before it. A browser hides a redirect's target from script ("opaqueredirect"); there the
-// fetch is made again with the browser following, and the final URL must pass the same rule.
+// Fetches `url`, following at most MAX_REDIRECTS redirects. Each Location resolves against the
+// URL that answered with it, and every target is checked with `redirectAllowed` against `url`, the
+// URL first asked for, never against the hop before it: a chain cannot walk from one subdomain to
+// another. A browser hides a redirect's target from script ("opaqueredirect"); there the fetch is
+// made again with the browser following, and the final URL must pass the same rule. A browser that
+// gives no final URL fails the fetch, since the host it ended on is unknown.
 async function fetchFollowing(url: string, signal: AbortSignal): Promise<Response> {
   let current = url;
   for (let hop = 0; ; hop++) {
     const res = await fetch(current, { signal, redirect: "manual", credentials: "omit" });
     if (res.type === "opaqueredirect") {
       const followed = await fetch(current, { signal, redirect: "follow", credentials: "omit" });
-      if (followed.url && !redirectAllowed(url, followed.url)) {
+      if (!followed.url || !redirectAllowed(url, followed.url)) {
         await followed.body?.cancel();
-        throw new Error(`redirected to ${followed.url}, another host than ${new URL(url).host}`);
+        throw new Error(
+          followed.url
+            ? `redirected to ${followed.url}, another host than ${new URL(url).host}`
+            : `redirected to a URL the browser does not give, so the host it ended on is unknown`,
+        );
       }
       return followed;
     }

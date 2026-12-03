@@ -197,6 +197,22 @@ describe("redirects", () => {
     }
   });
 
+  it("checks every hop against the URL first asked for", async () => {
+    route({
+      "https://a.example/0": { location: "https://x.a.example/1" },
+      "https://x.a.example/1": { location: "https://a.example/2" },
+      "https://a.example/2": PAYLOAD,
+    });
+    expect(await fetchBytes("https://a.example/0")).toEqual(PAYLOAD);
+    // A chain that starts on a subdomain cannot climb to its parent: b.example is neither
+    // x.b.example nor one of its subdomains.
+    route({
+      "https://x.b.example/0": { location: "https://b.example/1" },
+      "https://b.example/1": PAYLOAD,
+    });
+    await expect(fetchBytes("https://x.b.example/0")).rejects.toThrow(/another host than x\.b\.example/);
+  });
+
   it("stops after MAX_REDIRECTS redirects", async () => {
     const routes: Record<string, { location: string }> = {};
     for (let i = 0; i <= MAX_REDIRECTS + 1; i++)
@@ -235,6 +251,9 @@ describe("redirects", () => {
     expect(await fetchBytes("https://dweb.link/ipfs/abc")).toEqual(PAYLOAD);
     answer("https://elsewhere.example/abc");
     await expect(fetchBytes("https://dweb.link/ipfs/abc")).rejects.toThrow(/another host than dweb\.link/);
+    // A browser that gives no final URL fails the fetch: the host it ended on is unknown.
+    answer("");
+    await expect(fetchBytes("https://dweb.link/ipfs/abc")).rejects.toThrow(/host it ended on is unknown/);
   });
 
   it("decides each redirect by scheme, port, user information and host", () => {

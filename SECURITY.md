@@ -54,9 +54,10 @@ package's are these:
   it `acceptVerified` or calls `verifyBytes` on what it returns.
 - `fetchBytes` follows at most 5 redirects, each only to the same scheme, port and host or a
   subdomain of that host, so a location cannot send a server's fetch to another host. The host's
-  own DNS still decides where its name and its subdomains point. A browser hides a redirect's
-  target from script, so there the redirect is followed and the final URL is checked after the
-  request was made.
+  own DNS still decides where its name and its subdomains point. Every hop is checked against the
+  URL first asked for. A browser hides a redirect's target from script, so there the redirect is
+  followed and the final URL is checked after the request was made; with no final URL, the fetch
+  fails.
 - A canonicalization literal means what one registry registered. `canonicalizationKindFor` reads a
   profile literal by its profile meaning only when the registry registered it with the profile
   page's CID, and any other literal only through the registry's alias map. Given a literal alone,

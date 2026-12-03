@@ -518,6 +518,8 @@ function dagCborProblem(bytes: Uint8Array): string | undefined {
           if (((BigInt(arg) >> 52n) & 0x7ffn) === 0x7ffn) fail("NaN or an infinity", start);
           return;
         }
+        // The DAG-CBOR specification's strictness rules encode every float in 64 bits, never in
+        // the half or single form that would hold the same value.
         if (info === 25 || info === 26) fail("a float of fewer than 64 bits", start);
         fail(info === 23 ? "undefined" : "a simple value other than false, true and null", start);
     }
