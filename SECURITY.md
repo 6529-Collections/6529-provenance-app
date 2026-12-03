@@ -40,12 +40,23 @@ package's are these:
   lies can return a wrong owner, wrong versions or a wrong digest, and a verification then compares
   against that wrong digest. The code-hash check does not help, because the same endpoint answers
   it. Use your own node for a check that matters.
+- A read with no block number uses the finalized block the endpoint reports, so a result cannot be
+  undone by a reorg unless the chain's finality fails or the endpoint lies about it. A client set to
+  read the latest block (`blockTag: "latest"`) can show state a reorg later removes. Publishing,
+  governance and the simulations read the latest block, since a transaction runs on it.
 - Gateways, URLs and locations files decide only where bytes come from. A match needs the fetched
   bytes to hash to the digest from the chain and to be in canonical form, so a host cannot make
   other content pass.
-  A host can withhold content or serve content that fails. `fetchContent` on its own checks only a
-  CID it can check from the bytes, never the digest. Before showing bytes as the published ones, a
-  caller passes it `acceptVerified` or calls `verifyBytes` on what it returns.
+  A host can withhold content or serve content that fails. `fetchContent` on its own checks every
+  body, from any location, against the version's CID when the package can check that CID from the
+  bytes, and never the digest. `cidChecked` says whether it did; with no CID, or one it cannot
+  check, a body is returned unchecked. Before showing bytes as the published ones, a caller passes
+  it `acceptVerified` or calls `verifyBytes` on what it returns.
+- `fetchBytes` follows at most 5 redirects, each only to the same scheme, port and host or a
+  subdomain of that host, so a location cannot send a server's fetch to another host. The host's
+  own DNS still decides where its name and its subdomains point. A browser hides a redirect's
+  target from script, so there the redirect is followed and the final URL is checked after the
+  request was made.
 - A canonicalization literal means what one registry registered. `canonicalizationKindFor` reads a
   profile literal by its profile meaning only when the registry registered it with the profile
   page's CID, and any other literal only through the registry's alias map. Given a literal alone,
@@ -66,12 +77,18 @@ package's are these:
   CID the package cannot check from the bytes gives verdict `cid-unchecked` and `verified` false.
   Such a CID is a dag-pb CID made with other import settings than 1 MiB raw-leaf chunks. It can
   also be a CID whose hash function is not SHA-256, Keccak-256 or identity, or whose codec the
-  package does not know. `contentVerified` is then true: the bytes are the published bytes, but whether that
+  package does not know. A dag-cbor, dag-json or json CID is one too when its multihash names bytes
+  that do not decode under its codec. `contentVerified` is then true: the bytes are the published bytes, but whether that
   CID's location holds them is unchecked. A screen that shows `contentVerified` as a plain match says the IPFS location was
   checked when it was not.
-- For a single-block codec (raw, dag-cbor, dag-json, json), the package compares the CID's
-  multihash with the bytes and does not decode the bytes under the codec. A dag-cbor CID over the
-  hash of JSON bytes gives `match`, although an IPFS node would not decode that block as dag-cbor.
+- For a dag-cbor, dag-json or json CID, the package decodes the bytes by the codec's strict rules
+  (`blockDecodeProblem`) before it reports `match`. It does not decode a dag-json link or bytes
+  member, the `/` name, and it refuses dag-cbor that is not in its strict form, so a block another
+  decoder reads can give `not-checkable` here. `fetchContent` refuses a body a dag-pb CID's 1 MiB
+  raw-leaf rebuild does not give, so content added with other import settings is not fetched.
+- `verifyBytes` reports in `pairing` whether the canonicalization's page names the version's hash
+  algorithm. The registry accepts any pair, and a pair the page does not name still gives `match`
+  when the bytes hash to the digest. A screen shows `not-named` beside the verdict.
 - The contract stores a label's bytes without checking that they are UTF-8, and the readers that
   return a version or a release decode a label with U+FFFD for each invalid sequence. Only
   `readVersionLabel`, `readReleaseLabel` and `decodeLabel` show the bytes and whether they are
@@ -88,6 +105,10 @@ package's are these:
 - `checkBeforeSigning` and `planPublish` check the client's chain, and `checkRegistry` and
   `readOverview` check it when given `chainId`. The other read functions trust the client to be on
   the chain the caller means. A registry and a Safe can sit at the same addresses on two chains.
+  `makeClient` builds a client for any chain ID it is given, and the endpoint answers for that
+  chain only when `chainId` is checked.
+- The planner refuses a label over the build's limit only for builds `src/config/builds.ts` lists;
+  code that matches none gets the smallest known limit, 128 bytes.
 - A plan is simulated against the latest block, and state can change before a transaction runs. If
   another publish reaches a subject first, the registry's `expectedVersion` check makes yours
   revert. `sendPlan` sends only a validated, frozen copy of the plan, to the plan's registry, and

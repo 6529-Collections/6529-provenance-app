@@ -15,13 +15,19 @@ and of the profile's [canonicalization pages](../profile/docs/canonicalization/R
 1. Take the bytes. `fetchContent` fetches them by the version's own CID through IPFS gateways
    first, then by its Arweave ID, then from a fallback URL. The default gateways start with 6529's
    (`media.6529.io`, then `ipfs.6529.io`), which pin the content of 6529's registries as single raw
-   blocks, so the CID in the registry resolves there. For a raw CID, bytes from a gateway that do
-   not hash to the CID count as a failed attempt, and `fetchContent` tries the next location. Every
-   gateway is untrusted. Only the comparison in step 3 decides: `fetchContent` makes it when you
-   pass `accept: acceptVerified(expected, options)`, which takes only bytes whose verdict is
-   `match` ([README](../README.md#read-and-verify) has the example). `fetchContent` takes up to
-   32 MiB (`MAX_CONTENT_BYTES`) by default; `maxBytes` raises that to at most 174 MiB
-   (`MAX_FETCH_BYTES`), the largest file `recordFromFile` builds.
+   blocks, so the CID in the registry resolves there. Every gateway is untrusted. A body from any
+   location that the version's CID does not address counts as a failed attempt, and
+   `fetchContent` tries the next location. A single-block CID refuses bytes its multihash does not
+   name. A dag-pb CID over SHA-256 refuses bytes that do not rebuild it with `unixfsFileCidV1`'s
+   import settings, 1 MiB raw-leaf chunks, so content added with other settings is not fetched.
+   The result's `cidChecked` is true when the CID checked the bytes returned, and false with no
+   CID or one the package cannot check. A fetch follows at most 5 redirects (`MAX_REDIRECTS`).
+   `redirectAllowed` takes only a redirect to the same scheme, port and host, or to a subdomain of
+   the host, as arweave.net makes. Only the comparison in step 3 decides: `fetchContent` makes it when you pass
+   `accept: acceptVerified(expected, options)`, which takes only bytes whose verdict is `match`
+   ([README](../README.md#read-and-verify) has the example). `fetchContent` takes up to 32 MiB
+   (`MAX_CONTENT_BYTES`) by default; `maxBytes` raises that to at most 174 MiB (`MAX_FETCH_BYTES`),
+   the largest file `recordFromFile` builds.
 2. Hash the bytes as fetched with the version's algorithm: 1 is Keccak-256, 2 is SHA-256.
 3. Compare the result with the digest. `digestMatch` is true when they are equal.
 4. Check that the bytes are in canonical form, by what the canonicalization means on the
@@ -39,8 +45,11 @@ and of the profile's [canonicalization pages](../profile/docs/canonicalization/R
    `not-checkable`, `absent` or `invalid`. A CIDv1 of a single-block codec (raw `0x55`, dag-cbor
    `0x71`, dag-json `0x0129` or json `0x0200`) addresses one block, which is the content bytes
    themselves. With a SHA-256 or Keccak-256 multihash, the package hashes the fetched bytes and
-   compares; with the identity multihash, it compares the bytes the CID holds. It does not decode
-   the bytes under the codec, so a dag-cbor CID over the hash of JSON bytes is a `match`. A dag-pb
+   compares; with the identity multihash, it compares the bytes the CID holds. Bytes the multihash
+   names must also decode under the codec (`blockDecodeProblem`). For json that is UTF-8 I-JSON,
+   for dag-json the same with no member named `/`, which DAG-JSON reserves for links and bytes,
+   and for dag-cbor one item in DAG-CBOR's strict form. Bytes that do not decode give
+   `not-checkable`, so JSON bytes under a dag-cbor CID are not a `match`. A dag-pb
    CID addresses a graph of blocks. The package rebuilds that graph with the import settings of
    `unixfsFileCidV1` (CIDv1, raw leaves, a 1 MiB chunker, the balanced layout), the settings
    6529's IPFS service uses. When the CIDs agree the status is `match`. When they differ the
@@ -66,6 +75,13 @@ words.
 | `canonical-match` | Only with `acceptCanonicalForm`                                                                                           |
 | `member-match`    | Only with `pointer` or `tryMembers`                                                                                       |
 
+`pairing` says whether the canonicalization's page names the version's algorithm: `named`,
+`not-named` or `unknown` for a canonicalization the package does not know. `RFC8785_JCS` names
+Keccak-256 (1), and `RAW_BYTES_LF` and `RAW_BYTES` name SHA-256 (2)
+(`CANONICALIZATION_ALGORITHMS`). The registry takes any pair, and `pairing` does not change the
+verdict. A screen shows `not-named` beside it as a record that does not follow its
+canonicalization's page.
+
 `contentVerified` is true when the fetched bytes hash to the digest and are in canonical form,
 whatever the CID: verdicts `match`, `cid-unchecked` and `cid-mismatch`. It says the bytes are the
 published bytes. It does not say that the version's IPFS location holds them. A screen that shows
@@ -86,10 +102,12 @@ REG-2). Two registries can give one name two meanings, so the package reads a na
 meaning it can tie to the registry:
 
 - The profile's three literals, `RFC8785_JCS`, `RAW_BYTES_LF` and `RAW_BYTES`, mean what the
-  profile's canonicalization pages say. `PROFILE_CANONICALIZATIONS` lists each one's kind and the
-  CID of its page. `canonicalizationKindFor(registration, aliases)` takes the registry's
-  registration, as `canonicalization(id)` returns it, and reads a profile literal by its profile
-  meaning only when it was registered with that page's CID.
+  profile's canonicalization pages say. The pages are frozen, so each page's CID keeps naming the
+  same bytes ([errata](../profile/docs/canonicalization-errata.md)). `PROFILE_CANONICALIZATIONS`
+  lists each one's kind, the CID of its page and the hash algorithm the page names.
+  `canonicalizationKindFor(registration, aliases)` takes the registry's registration, as
+  `canonicalization(id)` returns it, and reads a profile literal by its profile meaning only when
+  it was registered with that page's CID.
 - Any other registration counts only through an alias map for that registry. An entry names the
   literal, its kind and the spec CID it was registered with. `canonicalizationAliasesFor(chainId,
 registry)` returns the package's map for a registry, from `canonicalizationAliases`: three
@@ -201,7 +219,7 @@ release does not show which records those are. Its header commits to a manifest 
 [release-manifest.md](release-manifest.md) defines the manifest's format, version 1.
 `reconcileRelease(client, registry, releaseId, manifestBytes, options)` checks the manifest bytes
 against the header with `verifyBytes`, then checks each manifest row against the version at the
-row's sequence, all at one block (`options.blockNumber`, or the latest block when it starts). It
+row's sequence, all at one block (`options.blockNumber`, or the finalized block when it starts). It
 reads the manifest's canonicalization as the registry registered it, through
 `canonicalizationKindFor` and the registry's alias map (`options.aliases`, or
 `canonicalizationAliasesFor` by default).
@@ -256,12 +274,12 @@ SHA-256, size and CID, in the format [file-index.md](../profile/docs/file-index.
 3. It checks the fields, the paths and each entry against the format. `fileIndexPathProblem`
    checks one path.
 
-| `status`      | Meaning                                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `verified`    | The bytes give the root CID, are in RFC 8785 form and follow the format; `index` holds the parsed index                          |
-| `mismatch`    | The package checks this kind of root CID, and the bytes do not give it, including a dag-pb root built with other import settings |
-| `unsupported` | The package cannot check the root CID: another codec or hash function, a CID that does not decode, or a dag-pb root over 174 MiB |
-| `invalid`     | The bytes give the root CID but are not I-JSON, not in RFC 8785 form, or break the format                                        |
+| `status`      | Meaning                                                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verified`    | The bytes give the root CID, are in RFC 8785 form and follow the format; `index` holds the parsed index                                                                                                                 |
+| `mismatch`    | The package checks this kind of root CID, and the bytes do not give it, including a dag-pb root built with other import settings                                                                                        |
+| `unsupported` | The package cannot check the root CID: another codec or hash function, a CID that does not decode, a dag-pb root over 174 MiB, or bytes that hash to a dag-cbor, dag-json or json root without decoding under its codec |
+| `invalid`     | The bytes give the root CID but are not I-JSON, not in RFC 8785 form, or break the format                                                                                                                               |
 
 `index` is set only when the status is `verified`. For every other status, `problems` gives the
 reasons, at most 20 of them (`FILE_INDEX_MAX_PROBLEMS`) and then a count of the rest. Bytes from a
@@ -287,11 +305,36 @@ follow it. To check a schema document, read the schema with `readRegistrations` 
 `verifyBytes` with its `documentHash` and `cid`. The bytes are the copy stored on-chain
 (`readSchemaDocument`) when the schema has one, or a copy you fetch by CID or URL.
 
+## The block a read uses
+
+Every registry read in the package reads one block: the block number you pass, or else the block
+the client's read block tag names when the read starts. That is `finalized` by default, the newest
+block the chain's consensus has finalized, so a verified result cannot be reorged away. A release
+shows once its block is final: on 3 December 2026 at 23:21 UTC, PublicNode's Sepolia endpoint
+reported the finalized block 86 blocks, 18 minutes, behind the latest. `makeClient(chainId, rpcUrl, { blockTag: "latest" })` reads the latest block instead;
+on a client you build with viem, `client.extend(readBlockTag("latest"))` does the same.
+`readBlockNumber(client)` gives the block a read would use, to pass to several reads.
+
+An endpoint that has no finalized block fails the read with an error that says so; read at a
+block number or with `latest` there. Planning, simulating and sending a release, and building and
+checking a SafeTx, read the latest block whatever the client's tag: a transaction runs on it.
+
+## Any EVM chain
+
+`makeClient(chainId, rpcUrl)` reads a registry on any EVM chain. A chain `supportedChains` lists
+(Ethereum, Sepolia, a local Anvil) gets viem's definition of it. Any other chain ID gets a minimal
+definition with that ID and the endpoint. Reads batch their calls through Multicall3 when the
+client knows its address: pass it as `multicall3` for such a chain. Without one, each call of a
+batch is its own `eth_call`, at the same block. Pass `chainId` to `checkRegistry` and
+`readOverview` so that an endpoint on another chain fails. The fork tests deploy the beta.1
+registry on a fresh Anvil chain with chain ID 424242 and no Multicall3, and read it at the
+finalized and at the latest block.
+
 ## The current version
 
 A subject's current version is its newest version that is not deleted.
 `readCurrentVersion(client, registry, subjectId)` reads it at one block: `blockNumber`, or the
-latest block when the read starts.
+finalized block when the read starts ([the block a read uses](#the-block-a-read-uses)).
 
 On a registry of `v1.0.0-beta.1` or later, it calls `findCurrent` with a window of 1,000
 versions (`window`). The contract's gas table measures about 2,514 gas per version read at that

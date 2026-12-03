@@ -14,7 +14,7 @@ releases and counts are in the
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.4.4 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.5.0 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
@@ -22,11 +22,12 @@ record profile in [profile/](profile/README.md) is draft V1.2. The registry it r
 ## Check the live release yourself
 
 [`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
-and IPFS alone. It reads the registry's build and the release header, and reconciles the manifest
-with the release. It then fetches every version's bytes by the version's own CID and checks them
-against its digest, canonical form and CID. With `--files` it also fetches the release's file
-index, checks it against the header's `rootCid` and the index format, and then checks every file it
-lists by size, SHA-256 and CID.
+and IPFS alone, at the finalized block. It reads the registry's build and the release header, and
+reconciles the manifest with the release. It then fetches every version's bytes by the version's
+own CID and checks them against its digest, canonical form and CID. It counts the versions whose
+hash algorithm is the one their canonicalization page names. With `--files` it also fetches the
+release's file index, checks it against the header's `rootCid` and the index format, and then
+checks every file it lists by size, SHA-256 and CID.
 
 ```bash
 git clone https://github.com/6529-Collections/6529-provenance-app.git
@@ -36,13 +37,14 @@ pnpm build
 node examples/verify-release.mjs --files
 ```
 
-On 29 November 2026, at Sepolia block 12,237,227, it printed:
+On 3 December 2026, at the finalized Sepolia block 12,265,889, it printed:
 
 ```text
-registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12237227: build v1.0.0-beta.1
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12265889: build v1.0.0-beta.1
 release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
 manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
 versions: 589 of 589 match their digest, canonical form and CID
+pairs: 589 of 589 use the hash algorithm their canonicalization page names; manifest named
 index: verified (raw CIDv1, 153071 bytes, RFC 8785)
 files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
 OK
@@ -50,28 +52,33 @@ OK
 
 Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
 what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
+`CHAIN_ID` and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain.
 
 ## What it does
 
-The package talks to the chain through the RPC endpoint you give it and fetches content from any
-IPFS gateway, Arweave gateway or URL. Its default IPFS gateways are 6529's `media.6529.io` and
-`ipfs.6529.io`, then `ipfs.io` and `dweb.link`. Fetching alone does not check the digest:
-`fetchContent` refuses only gateway bytes that a raw CID does not address. Pass it
-`acceptVerified`, as in [Read and verify](#read-and-verify), and it returns only bytes that hash to
-the digest the registry holds, in canonical form, trying the next location otherwise. A gateway
-then decides only where bytes come from.
+The package talks to the chain through the RPC endpoint you give it, on any EVM chain, and fetches
+content from any IPFS gateway, Arweave gateway or URL. Reads use the finalized block unless you ask
+for the latest. Its default IPFS gateways are 6529's `media.6529.io` and `ipfs.6529.io`, then
+`ipfs.io` and `dweb.link`. Fetching alone does not check the digest: `fetchContent` refuses bytes
+from any location that the version's CID does not address, when the package can check that CID.
+Pass it `acceptVerified`, as in [Read and verify](#read-and-verify), and it returns only bytes that
+hash to the digest the registry holds, in canonical form, trying the next location otherwise. A
+gateway then decides only where bytes come from.
 
-- Reads a registry from contract state, with no event logs: subjects, versions, releases,
-  registrations, deletions, owners and publisher keys, all typed. `checkRegistry` identifies a
-  registry's code by ERC-165 and its code hash. `readCurrentVersion` finds a subject's current
-  version with `findCurrent`, reading at most a set number of versions per call.
+- Reads a registry on any EVM chain from contract state, with no event logs: subjects, versions,
+  releases, registrations, deletions, owners and publisher keys, all typed. Every read is at one
+  block, the finalized one by default ([verifying.md](docs/verifying.md#the-block-a-read-uses)).
+  `checkRegistry` identifies a registry's code by ERC-165 and its code hash. `readCurrentVersion`
+  finds a subject's current version with `findCurrent`, reading at most a set number of versions
+  per call.
 - Checks fetched bytes against a version's content hash. It hashes the bytes as fetched with
   Keccak-256 or SHA-256 and compares the result with the digest. It checks that the bytes are in
   canonical form (RFC 8785 for JSON, UTF-8 with LF line endings for text), and it checks the CID.
   The three answers stay separate. `verified` is true only when the digest matches, the bytes are
   canonical, and the version's CID addresses them or the version has no CID. A CID the package
   cannot check gives verdict `cid-unchecked` and `verified` false; `contentVerified` covers the
-  digest and form alone ([verifying.md](docs/verifying.md#the-check)).
+  digest and form alone ([verifying.md](docs/verifying.md#the-check)). `pairing` says whether the
+  hash algorithm is the one the canonicalization's page names.
 - Reconciles a sealed release with its manifest, the list of the records the release holds, in
   the format [docs/release-manifest.md](docs/release-manifest.md) defines.
 - Checks the file index a release names in `rootCid` against that CID and the index format before
@@ -95,6 +102,8 @@ then decides only where bytes come from.
   leaves out. `@6529-collections/provenance-core/lido` writes LIDO 1.1 for aggregators
   ([lido.md](docs/standards/lido.md)). `@6529-collections/provenance-core/premis` writes PREMIS 3
   preservation metadata with each record's and each file's fixity ([premis.md](docs/standards/premis.md)).
+  Every test run checks that output against the LIDO 1.1 and PREMIS 3.0 XML Schemas
+  ([lido.md](docs/standards/lido.md#validation), [premis.md](docs/standards/premis.md#validation)).
 - Ships plain JSON test vectors in [vectors/](vectors/): inputs and expected outputs that a second
   implementation, such as the 6529-client Rust core, checks itself against.
 
@@ -238,7 +247,9 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
   envelope.
 - The fork tests run on an Anvil fork of Sepolia. The Safe grants a publisher key and batches
   registrations. The key publishes a 40-record release in calls of at most 10 KiB, then resumes a
-  partly filled release and seals it. The Safe deletes a version.
+  partly filled release and seals it. The Safe deletes a version. Another fork test deploys the
+  beta.1 registry on a fresh Anvil chain with chain ID 424242 and no Multicall3, and reads it at the
+  finalized and at the latest block.
 
 Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
 [docs/development.md](docs/development.md) lists every test and check.

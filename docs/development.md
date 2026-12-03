@@ -95,7 +95,10 @@ pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.1
 | Manifest reconciliation                          | A stub client, with forged and malformed rows         |
 | File indexes                                     | The Museum catalog's index, and test-built indexes    |
 | Publish plan validation, opened release ID       | Hand-built plans, and a mock provider's receipt logs  |
-| Registry iterators, fetch size limits            | A stub client and a stubbed `fetch`                   |
+| Registry iterators, fetch size limits, redirects | A stub client and a stubbed `fetch`                   |
+| Codec decoding of single-block CIDs              | Hand-built DAG-CBOR, DAG-JSON and JSON blocks         |
+| Read block tag, reads without Multicall3         | A stub client that answers each call alone            |
+| Label limits per build                           | Plans and records over 128 and 256 bytes              |
 | A shared fork's revert                           | A stubbed JSON-RPC node that answers `evm_revert`     |
 
 `vectors/*.json` hold plain JSON inputs and outputs, and `test/vectors.test.ts` checks this code
@@ -119,9 +122,8 @@ sends nothing. `SEPOLIA_RPC_URL` replaces the endpoint.
 ## Fork tests
 
 `pnpm test:fork` runs the files in `test/fork/` one at a time. Each starts its own Anvil on a free
-port the operating system picks, forked from the latest Sepolia block with chain ID 31337. It forks
-the latest block because some servers behind the public endpoint have pruned state a few hundred
-blocks back. Set `SEPOLIA_RPC_URL` to use another endpoint. Each file checks with
+port the operating system picks. Every file but one forks the latest Sepolia block with chain ID 31337. It forks the latest block because some servers behind the public endpoint have pruned state
+a few hundred blocks back. Set `SEPOLIA_RPC_URL` to use another endpoint. Each of those files checks with
 `anvil_nodeInfo` that the node on its port forks the block it asked for, and stops only that
 process. Owners it impersonates stop being impersonated in a `finally` block.
 
@@ -132,6 +134,11 @@ compiled from the tag with `forge build` (Foundry 1.7.1). The test checks that t
 code hashes to the tag's `runtimeCodeHash` in `src/config/builds.ts`, so a wrong file fails. To
 rebuild it, compile `src/` of the tag in the contract repository and take `bytecode.object` from
 `out/ProvenanceRegistry.sol/ProvenanceRegistry.json`.
+
+`test/fork/anychain.fork.test.ts` starts a fresh Anvil chain with chain ID 424242, which forks
+nothing and has no Multicall3. It deploys the same build there and publishes a record. It then
+reads the record with `makeClient(424242, url)`: at the finalized block before and after 70 blocks
+are mined, and at the latest. It reaches no public network.
 
 A node you already run is used only when `FORK_SHARED_URL` names it. Each file then takes an
 `evm_snapshot` before its tests and reverts to it afterwards, and it still sets balances,

@@ -93,13 +93,19 @@ each registry call. A signer's screen shows those calls, never the hex data.
 1. It stops when the client's chain is not `chainId`, or when the gas limit is over the chain's
    cap. `maxTransactionGas(1)` is 2^24, EIP-7825's cap on mainnet; Sepolia runs the Glamsterdam
    rules and has none here.
-2. It stops at a record or release header the registry would refuse for its shape.
+2. It reads the latest block number and the registry's build at that block. A plan is built on the
+   latest block, whatever block the client's reads use.
+3. It stops at a record or release header the registry would refuse for its shape.
    `recordProblem` and `releaseHeaderProblem` check the zero subject, the hash rule, CID-1, the
-   32-byte Arweave ID, a location, and the 128-byte label.
-3. It reads the latest block number, then `checkPublisher` reads `isPublisher` and `owner` at that
-   block. Any other account would revert with `NotPublisher` (rule REL-1), so planning stops.
-4. Each `publish` call takes as many records as fit the sender's calldata limit and record limit.
-5. Each candidate transaction is simulated with `eth_simulateV1` after the calls it depends on, with
+   32-byte Arweave ID, a location, and the label. A label counts in UTF-8 bytes against the build's
+   `maxLabelBytes` in [builds.ts](../src/config/builds.ts): 128 on every known build, and the
+   smallest known limit, `DEFAULT_MAX_LABEL_BYTES`, for code that matches none. One label over it
+   reverts a whole `publish` call with `LabelTooLong`, so planning stops first. The plan records
+   the limit as `maxLabelBytes`, and `sendPlan` checks every label against it again.
+4. `checkPublisher` reads `isPublisher` and `owner` at that block. Any other account would revert
+   with `NotPublisher` (rule REL-1), so planning stops.
+5. Each `publish` call takes as many records as fit the sender's calldata limit and record limit.
+6. Each candidate transaction is simulated with `eth_simulateV1` after the calls it depends on, with
    the gas limit it is sent with. It fits only when it succeeds at that limit. Every read and
    simulation of one plan uses the same block, which the plan records as `block`.
 
@@ -233,8 +239,9 @@ cap.
 `parseRecordRows(text)` reads a records file. A `subjectId` is exactly 32 bytes of hex, and
 `subject` is the text a subject ID is the keccak256 of; a row gives both only when they agree.
 A record type, schema or canonicalization that starts with `0x` must be the full 32 bytes. An
-effective time is Unix seconds, or an RFC 3339 date-time with a time zone. Each error names its
-row.
+effective time is Unix seconds, or an RFC 3339 date-time with a time zone. A label is refused over
+`maxLabelBytes`, the build's limit, which defaults to `DEFAULT_MAX_LABEL_BYTES`; `recordFromFile`
+cuts a label to the same limit at a code point. Each error names its row.
 
 `recordFromFile(name, bytes, options)` builds a record from a file. It returns the canonical bytes
 it committed to (`canonical`). Pin exactly those bytes with CIDv1, raw leaves and a 1 MiB chunker (`ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576`). The pinned CID then equals the record's CID, which `unixfsFileCidV1` computes: one raw block up to 1 MiB, a dag-pb root over 1 MiB raw leaves above it. It refuses a file over 174 MiB, where the layout adds a second level,
