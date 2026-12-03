@@ -5,9 +5,11 @@
 //   node examples/verify-release.mjs                  # release 1 of the Sepolia Museum registry
 //   node examples/verify-release.mjs --files          # and every file its rootCid index lists
 //
-// Settings, all optional: SEPOLIA_RPC_URL (default: PublicNode's public Sepolia endpoint), REGISTRY
-// (default: the package's registry pin), RELEASE (default 1) and BLOCK (default: the latest block;
-// a past block needs an endpoint that serves its state). Every read uses one block.
+// Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
+// endpoint), CHAIN_ID (default 11155111, Sepolia), REGISTRY (default: the package's registry pin),
+// RELEASE (default 1) and BLOCK (default: the finalized block; a past block needs an endpoint that
+// serves its state). Every read uses one block. For a registry on another EVM chain, set CHAIN_ID,
+// RPC_URL and REGISTRY.
 //
 // It prints the registry's build, the release, the manifest reconciliation, and for every version
 // in the release whether the bytes fetched by its own CID match the digest, the canonical form and
@@ -27,6 +29,7 @@ import {
   parseCidV1,
   provenanceRegistryAbi,
   readAllVersions,
+  readBlockNumber,
   readOverview,
   readRegistrations,
   reconcileRelease,
@@ -35,14 +38,14 @@ import {
   verifyBytes,
 } from "../dist/index.js";
 
-const CHAIN_ID = 11155111;
-const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
+const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = Number(process.env.RELEASE ?? 1);
 const withFiles = process.argv.includes("--files");
 
 const client = makeClient(CHAIN_ID, rpc);
-const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await client.getBlockNumber();
+const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBlockNumber(client);
 const at = { chainId: CHAIN_ID, blockNumber };
 
 // Runs `work` on each item, `width` at a time.

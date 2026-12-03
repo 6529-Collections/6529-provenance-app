@@ -4,8 +4,9 @@
 //   pnpm build
 //   node examples/export-linked-art.mjs              # release 1 of the Sepolia Museum registry
 //
-// Settings, all optional: SEPOLIA_RPC_URL (default: PublicNode's public Sepolia endpoint), REGISTRY
-// (default: the package's registry pin), RELEASE (default 1), BLOCK (default: the latest block),
+// Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
+// endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
+// (default 1), BLOCK (default: the finalized block),
 // BASE_URI (the URI the documents will be published under; default https://example.org/linked-art/),
 // GATEWAY (the IPFS gateway file links use; default https://media.6529.io/ipfs/) and OUT (the folder
 // to write; default linked-art-out).
@@ -24,6 +25,7 @@ import {
   makeClient,
   parseProfileJson,
   readAllVersions,
+  readBlockNumber,
   readOverview,
   readRegistrations,
   registryPins,
@@ -31,8 +33,8 @@ import {
 } from "../dist/index.js";
 import { exportLinkedArt } from "../dist/linkedArt/index.js";
 
-const CHAIN_ID = 11155111;
-const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
+const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = Number(process.env.RELEASE ?? 1);
 const baseUri = process.env.BASE_URI ?? "https://example.org/linked-art/";
@@ -40,7 +42,7 @@ const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
 const out = process.env.OUT ?? "linked-art-out";
 
 const client = makeClient(CHAIN_ID, rpc);
-const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await client.getBlockNumber();
+const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBlockNumber(client);
 const overview = await readOverview(client, registry, { chainId: CHAIN_ID, blockNumber });
 const regs = await readRegistrations(client, registry, overview, blockNumber);
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);

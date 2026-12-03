@@ -174,7 +174,7 @@ describe("vectors/current.json", () => {
       const S = `0x${"00".repeat(32)}` as Hex;
       // The registry answers from the case's calls, in order, and checks each call's arguments.
       const client = {
-        getBlockNumber: async () => 1n,
+        getBlock: async () => ({ number: 1n }),
         getCode: async () => "0x6001",
         readContract: async ({ functionName, args }: { functionName: string; args: readonly unknown[] }) => {
           if (functionName === "getVersion") return { version: args[1] };

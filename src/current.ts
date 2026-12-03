@@ -37,7 +37,8 @@ export const CURRENT_VERSION_WINDOW = 1000;
 
 /**
  * A subject's current version, the newest one not deleted, with a bound on the gas of each call.
- * Every call reads one block: `blockNumber`, or the latest block when the read starts.
+ * Every call reads one block: `blockNumber`, or the finalized block when the read starts (the
+ * latest for a client set to read it, `readBlockTag`).
  *
  * On a registry of a build with `findCurrent`, and on code that matches no known build, it calls
  * `findCurrent(subjectId, fromVersion, window)`; while that returns version 0 with a `resumeAt`

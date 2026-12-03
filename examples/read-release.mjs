@@ -4,11 +4,12 @@
 // CID, with the chain facts the exports take. A version that does not match is left out and listed
 // in `issues`, so no unchecked bytes reach an export.
 //
-// Settings, all optional: SEPOLIA_RPC_URL (default: PublicNode's public Sepolia endpoint), REGISTRY
-// (default: the package's registry pin), RELEASE (default 1), BLOCK (default: the latest block) and
-// FROM_BLOCK, the first block searched for publish and seal events, which give the transaction
-// hashes. FROM_BLOCK defaults to 12229904, the block that deployed the pinned registry, when REGISTRY
-// is not set; otherwise transaction hashes are left out unless FROM_BLOCK is set.
+// Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
+// endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
+// (default 1), BLOCK (default: the finalized block) and FROM_BLOCK, the first block searched for
+// publish and seal events, which give the transaction hashes. FROM_BLOCK defaults to 12229904, the
+// block that deployed the pinned registry, when REGISTRY is not set; otherwise transaction hashes
+// are left out unless FROM_BLOCK is set.
 import {
   canonicalizationAliasesFor,
   canonicalizationKindFor,
@@ -18,13 +19,14 @@ import {
   makeClient,
   provenanceRegistryAbi,
   readAllVersions,
+  readBlockNumber,
   readOverview,
   readRegistrations,
   registryPins,
   verifyBytes,
 } from "../dist/index.js";
 
-const CHAIN_ID = 11155111;
+const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
 
 /** Runs `work` on each item, `width` at a time. */
 async function eachLimited(items, width, work) {
@@ -37,7 +39,7 @@ async function eachLimited(items, width, work) {
 }
 
 export async function readRelease() {
-  const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+  const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
   const registry = process.env.REGISTRY ?? registryPins[0].registry;
   const releaseId = Number(process.env.RELEASE ?? 1);
   const fromBlock = process.env.FROM_BLOCK
@@ -46,7 +48,7 @@ export async function readRelease() {
       ? undefined
       : 12229904n;
   const client = makeClient(CHAIN_ID, rpc);
-  const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await client.getBlockNumber();
+  const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBlockNumber(client);
   const read = (functionName, args = []) =>
     client.readContract({ address: registry, abi: provenanceRegistryAbi, functionName, args, blockNumber });
 

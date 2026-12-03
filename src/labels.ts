@@ -2,7 +2,7 @@
 import { bytesToHex, hexToBytes, type Abi, type Address, type Hex, type PublicClient } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry.js";
 import { legacyGetReleaseAbi } from "./abi/legacy.js";
-import { at, blockFor } from "./read.js";
+import { blockFor } from "./read.js";
 import { readBuild, releaseHasSealedBy } from "./registry.js";
 
 /**
@@ -70,7 +70,7 @@ export async function readVersionLabel(
     abi: versionLabelAbi,
     functionName: "getVersion",
     args: [subjectId, version],
-    ...at(blockNumber),
+    blockNumber: await blockFor(client, blockNumber),
   })) as { label: Hex };
   return decodeLabel(v.label);
 }

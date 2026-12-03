@@ -9,10 +9,11 @@
 //
 // Settings, all optional: IIIF_BASE_URI, where the files will be served (default
 // http://localhost:8080/, so `npx http-server ./iiif-out -p 8080 --cors` serves them as written),
-// GATEWAY (default https://media.6529.io/ipfs/), SEPOLIA_RPC_URL, REGISTRY (default: the package's
-// registry pin), RELEASE (default 1) and IIIF_PROVIDER_ID, an http(s) URI that identifies the
-// institution, which --provider-id overrides. Without one the files carry no `provider`: the
-// registry names the institution but gives no such URI.
+// GATEWAY (default https://media.6529.io/ipfs/), RPC_URL or SEPOLIA_RPC_URL, CHAIN_ID (default
+// 11155111), REGISTRY (default: the package's registry pin), RELEASE (default 1) and
+// IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which --provider-id overrides.
+// Without one the files carry no `provider`: the registry names the institution but gives no such
+// URI. Reads are at the finalized block.
 //
 // Every record is checked against its digest, canonical form and CID before it is mapped, and every
 // image against the SHA-256 and size its record gives before it is measured. It exits 1 if any
@@ -29,6 +30,7 @@ import {
   makeClient,
   parseCidV1,
   readAllVersions,
+  readBlockNumber,
   readOverview,
   readRegistrations,
   registryPins,
@@ -36,8 +38,8 @@ import {
 } from "../dist/index.js";
 import { buildIiif, iiifImageNeeds, imageSize } from "../dist/iiif.js";
 
-const CHAIN_ID = 11155111;
-const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
+const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = Number(process.env.RELEASE ?? 1);
 const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
@@ -61,7 +63,7 @@ try {
 }
 
 const client = makeClient(CHAIN_ID, rpc);
-const blockNumber = await client.getBlockNumber();
+const blockNumber = await readBlockNumber(client);
 const overview = await readOverview(client, registry, { chainId: CHAIN_ID, blockNumber });
 const regs = await readRegistrations(client, registry, overview, blockNumber);
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);

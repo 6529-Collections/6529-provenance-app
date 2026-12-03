@@ -125,7 +125,7 @@ describe("readCurrentVersion", () => {
 
   it("says so when unknown code reverts findCurrent without a named error", async () => {
     const client = {
-      getBlockNumber: async () => 1n,
+      getBlock: async () => ({ number: 1n }),
       getCode: async () => "0x6001",
       readContract: async () =>
         Promise.reject(
@@ -143,7 +143,7 @@ describe("readCurrentVersion", () => {
 
   it("throws a failure that is not a no-current revert", async () => {
     const client = {
-      getBlockNumber: async () => 1n,
+      getBlock: async () => ({ number: 1n }),
       getCode: async () => "0x04",
       readContract: async () => Promise.reject(new Error("fetch failed")),
     } as unknown as PublicClient;
@@ -220,6 +220,7 @@ describe("labels", () => {
       },
     ]);
     const client = {
+      getBlock: async () => ({ number: 1n }),
       readContract: async (p: { abi: { outputs: { components: { name: string; type: string }[] }[] }[] }) => {
         // The label is read as bytes, so the ABI decoder never turns it into text.
         expect(p.abi[0]!.outputs[0]!.components.at(-1)).toMatchObject({ name: "label", type: "bytes" });
