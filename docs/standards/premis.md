@@ -158,12 +158,6 @@ cover. The Museum's 8 licence records have scope `all_listed_uses`, so they link
   SHA3-256: the two pad their input differently. The export names it `Keccak-256`, as the registry
   does, and adds the SHA-256 a raw CID carries, so a tool that knows only SHA-256 can still check a
   record's bytes.
-- The element names, order and cardinality follow the PREMIS 3.0 XML Schema,
-  [premis-v3-0.xsd](https://www.loc.gov/standards/premis/v3/premis-v3-0.xsd). The tests check
-  well-formed XML, the expected output for 15 Museum records, and each mapping above. They do not
-  validate against the schema. On 29 November 2026 the release 2 export above, the tests' expected
-  output, and exports with a restriction, a copyright and a dated licence statement passed the
-  schema under the validator of OpenJDK 21.
 - The event types `ingestion` and `deletion` and the agent roles `implementer` and `authorizer` are
   terms of the PREMIS preservation vocabularies at id.loc.gov. Identifier types such as
   `IPFS CID` and `CAIP-10` are this export's own.
@@ -171,3 +165,37 @@ cover. The Museum's 8 licence records have scope `all_listed_uses`, so they link
   of the record.
 - Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the
   document. The payloads and files the objects describe are not changed.
+
+## Validation
+
+`pnpm test` checks PREMIS output against the PREMIS 3.0 XML Schema,
+[`premis-v3-0.xsd`](https://www.loc.gov/standards/premis/v3/premis-v3-0.xsd) from the Library of
+Congress, which imports no other file.
+[`scripts/standards-schemas.mjs`](../../scripts/standards-schemas.mjs) pins it by its address and
+SHA-256 and fetches it on the first run. The validator is libxml2's xmllint compiled to
+WebAssembly, from the dev dependency `xmllint-wasm`.
+
+[`test/premis.test.ts`](../../test/premis.test.ts) checks well-formed XML, the expected output for
+15 Museum records, and each mapping above. It then checks every distinct document its tests write
+against the schema: the expected output, and exports of the Museum records with invented changes.
+Their rights statements include an image-reproduction and a display licence, a restricted licence,
+a restriction, a copyright, a copyright status and dated rights. The exports also cover owner
+histories, a deletion and a sealed release, a pinned reference, a sealed stub, a withdrawn record,
+and files outside the index or at two paths.
+[`test/standards-schemas.test.ts`](../../test/standards-schemas.test.ts) checks that a file object
+without its characteristics fails.
+
+To check an export, pass `--premis` a file or a folder of `.xml` files. The script prints the first
+errors of each file that fails, with their line numbers, and exits 1 when one fails. On the tests'
+expected output:
+
+```bash
+node scripts/standards-schemas.mjs --premis test/fixtures/standards/premis.xml
+```
+
+```text
+PREMIS 3.0 XML Schema: 1 of 1 documents pass
+```
+
+On 29 November 2026 the release 2 export above passed the PREMIS 3.0 XML Schema under the
+validator of OpenJDK 21.

@@ -38,6 +38,9 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.3.8(@types/node@22.20.7)(jiti@2.7.0))
+      xmllint-wasm:
+        specifier: 5.3.0
+        version: 5.3.0(@types/node@22.20.7)
 
 packages:
 
@@ -994,6 +997,12 @@ packages:
       utf-8-validate:
         optional: true
 
+  xmllint-wasm@5.3.0:
+    resolution: {integrity: sha512-sEgRXdf2t13eYCFCURmCE6h2hwleEOIS9VL/jOh9JJJnez2YXIooi2Ghm05/JZEPXyPawN8sMASPVZlmh8Sd6A==}
+    engines: {node: '>=16'}
+    peerDependencies:
+      '@types/node': '>=16'
+
   yallist@4.0.0:
     resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
 
@@ -1839,6 +1848,10 @@ snapshots:
     optionalDependencies:
       bufferutil: 4.2.0
       utf-8-validate: 5.0.10
+
+  xmllint-wasm@5.3.0(@types/node@22.20.7):
+    dependencies:
+      '@types/node': 22.20.7
 
   yallist@4.0.0: {}
 

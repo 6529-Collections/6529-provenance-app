@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from "node:fs";
 import { keccak256 } from "viem";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
 import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
-import { LIDO_TERMS, toLido } from "../src/lido.js";
+import { LIDO_TERMS, toLido as writeLido } from "../src/lido.js";
 import { type CatalogRecord, RecordCatalog, edtfRange, identifierUri } from "../src/recordCatalog.js";
 import { profileSubjectId } from "../src/subjectId.js";
 import { escapeAttr, escapeText } from "../src/xml.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
+
+// Every document the tests in this file write, with the test that wrote it. The last test checks
+// each one against the LIDO 1.1 XML Schema.
+const written = new Map<string, string>();
+const toLido: typeof writeLido = (...args) => {
+  const out = writeLido(...args);
+  if (!written.has(out.xml)) written.set(out.xml, expect.getState().currentTestName ?? "outside a test");
+  return out;
+};
 
 const GATEWAY = "https://media.6529.io/ipfs/";
 const { records, bytes } = loadRecords();
@@ -514,4 +524,21 @@ describe("toLido on profile V1.2 vocabulary terms", () => {
       .map((s) => s.split("</lido:roleActor>")[0]!);
     expect(roles.some((t) => t.includes(">http://vocab.getty.edu/aat/300025103<"))).toBe(true);
   });
+});
+
+describe("the LIDO 1.1 XML Schema", () => {
+  let checks: StandardsChecks;
+  beforeAll(async () => {
+    checks = await loadStandardsChecks();
+  }, 60_000);
+
+  it("passes every document the tests above wrote", async () => {
+    expect(written.size).toBeGreaterThan(10);
+    const failures: { test: string; problems: string[] }[] = [];
+    for (const [xml, test] of written) {
+      const problems = await checks.checkLido(xml);
+      if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
+    }
+    expect(failures).toEqual([]);
+  }, 120_000);
 });

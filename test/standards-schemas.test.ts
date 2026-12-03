@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// The golden IIIF and Linked Art exports against the official schemas: the IIIF presentation
-// validator's Presentation 3 schema, the Linked Art class schemas, and JSON-LD expansion with the
-// official Linked Art context. scripts/standards-schemas.mjs pins each file by commit and SHA-256;
-// the first run fetches them from GitHub.
+// The golden IIIF, Linked Art, LIDO and PREMIS exports against the official schemas: the IIIF
+// presentation validator's Presentation 3 schema, the Linked Art class schemas, JSON-LD expansion
+// with the official Linked Art context, and the LIDO 1.1 and PREMIS 3.0 XML Schemas.
+// scripts/standards-schemas.mjs pins each file by its address and SHA-256; the first run fetches
+// them from their publishers. test/lido.test.ts and test/premis.test.ts check every other document
+// their tests write against the XML Schemas.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -87,5 +89,40 @@ describe("Linked Art class schemas and JSON-LD expansion", () => {
     expect(doc).toBeDefined();
     expect(checks.checkLinkedArt({ ...doc, not_a_linked_art_term: true })).not.toEqual([]);
     expect(await checks.expandLinkedArt({ ...doc, not_a_linked_art_term: true })).not.toEqual([]);
+  });
+});
+
+describe("LIDO 1.1 and PREMIS 3.0 XML Schemas", () => {
+  const lido = readFileSync(join(FIXTURES, "standards", "lido.xml"), "utf8");
+  const premis = readFileSync(join(FIXTURES, "standards", "premis.xml"), "utf8");
+
+  // The first check of each loads the pinned schemas, which the first run fetches.
+  it("pass the golden LIDO export", async () => {
+    expect(await checks.checkLido(lido)).toEqual([]);
+  }, 60_000);
+
+  it("pass the golden PREMIS export", async () => {
+    expect(await checks.checkPremis(premis)).toEqual([]);
+  }, 60_000);
+
+  it("fail a LIDO record with an element the schema does not define", async () => {
+    const problems = await checks.checkLido(
+      lido.replace("<lido:lidoRecID", "<lido:notALidoElement/><lido:lidoRecID"),
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^line 4: .*notALidoElement'?: This element is not expected/);
+  });
+
+  it("fail a PREMIS file object without its characteristics", async () => {
+    const problems = await checks.checkPremis(
+      premis.replace(/<premis:objectCharacteristics>[\s\S]*?<\/premis:objectCharacteristics>/, ""),
+    );
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems[0]).toMatch(/^line \d+: .*objectCharacteristics/);
+  });
+
+  it("fail a document that is not well-formed XML, and one of the other standard", async () => {
+    expect((await checks.checkPremis("<premis:premis"))[0]).toMatch(/^line 1: /);
+    expect(await checks.checkLido(premis)).not.toEqual([]);
   });
 });

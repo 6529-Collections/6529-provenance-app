@@ -124,12 +124,10 @@ otherwise the URIs its identifiers name (ULAN, Wikidata, VIAF, DOI, or any
 
 - The element names, order and cardinality follow the LIDO v1.1 documentation published on
   20 December 2021 at [lido-schema.org](https://lido-schema.org/schema/latest/lido.html), and the
-  term IDs the LIDO Terminology lists. The tests check well-formed XML, the expected output for 15
-  Museum records, and each mapping above. They do not validate against the LIDO XML Schema. On 29
-  November 2026 the release 2 export above and the tests' expected output passed the LIDO 1.1 XML
-  Schema, `lido-v1.1.xsd` from lido-schema.org with the GML and XML schemas it imports, under the
-  validator of OpenJDK 21. A portal that applies a LIDO profile, such as Europeana's, adds rules of
-  its own.
+  term IDs the LIDO Terminology lists. Every test run checks the output against the LIDO 1.1 XML
+  Schema ([Validation](#validation)). That check does not run the 14 Schematron rules
+  `lido-v1.1.xsd` carries in its annotations, and a portal that applies a LIDO profile, such as
+  Europeana's, adds rules of its own.
 - A work type without an AAT identifier is the profile's kind, which is not an AAT or LIDO term.
 - Each role is the profile's token, such as `artist`, `creator` or `accessioning_institution`, as a
   `roleActor` term. A V1.2 role's `role_classified_as` terms, such as an AAT role URI, are further
@@ -138,3 +136,38 @@ otherwise the URIs its identifiers name (ULAN, Wikidata, VIAF, DOI, or any
   `lido:source` with it.
 - Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the
   document. The records themselves are not changed.
+
+## Validation
+
+`pnpm test` checks LIDO output against the LIDO 1.1 XML Schema,
+[`lido-v1.1.xsd`](https://lido-schema.org/schema/v1.1/lido-v1.1.xsd). The schema imports 34 files:
+the W3C schemas of the XML namespace and XLink, and GML 3.1.1 with its SMIL 2.0 schemas from
+schemas.opengis.net. [`scripts/standards-schemas.mjs`](../../scripts/standards-schemas.mjs) pins
+each file by its address and SHA-256 and fetches it on the first run. It points every
+`schemaLocation` at a pinned file, so the check reads no other schema. The validator is libxml2's
+xmllint compiled to WebAssembly, from the dev dependency `xmllint-wasm`.
+
+[`test/lido.test.ts`](../../test/lido.test.ts) checks well-formed XML, the expected output for 15
+Museum records, and each mapping above. It then checks every distinct document its tests write
+against the schema: the expected output, and exports of the Museum records with invented changes.
+Their rights statements include licences with and without a full grant, a restriction and a
+takedown. The exports also cover objects as well as works, a deleted version, custody statements, a
+sealed and a withdrawn work, profile V1.2 vocabulary terms, and text with markup and control
+characters.
+[`test/standards-schemas.test.ts`](../../test/standards-schemas.test.ts) checks that a record with
+an element the schema does not define fails.
+
+To check an export, pass `--lido` a file or a folder of `.xml` files. The script prints the first
+errors of each file that fails, with their line numbers, and exits 1 when one fails. On the tests'
+expected output:
+
+```bash
+node scripts/standards-schemas.mjs --lido test/fixtures/standards/lido.xml
+```
+
+```text
+LIDO 1.1 XML Schema: 1 of 1 documents pass
+```
+
+On 29 November 2026 the release 2 export above passed the LIDO 1.1 XML Schema from lido-schema.org,
+with the files it imports, under the validator of OpenJDK 21.

@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import { mediaTypeOfPath, sha256OfRawCid, toPremis } from "../src/premis.js";
+import { beforeAll, describe, expect, it } from "vitest";
+import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
+import { mediaTypeOfPath, sha256OfRawCid, toPremis as writePremis } from "../src/premis.js";
 import type { CatalogRecord } from "../src/recordCatalog.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
+
+// Every document the tests in this file write, with the test that wrote it. The last test checks
+// each one against the PREMIS 3.0 XML Schema.
+const written = new Map<string, string>();
+const toPremis: typeof writePremis = (...args) => {
+  const out = writePremis(...args);
+  if (!written.has(out.xml)) written.set(out.xml, expect.getState().currentTestName ?? "outside a test");
+  return out;
+};
 
 const { records, bytes } = loadRecords();
 // The Safe owned the registry before the first fixture record was published.
@@ -377,4 +387,21 @@ describe("helpers", () => {
   ])("media type of %s", (path, type) => {
     expect(mediaTypeOfPath(path)).toBe(type);
   });
+});
+
+describe("the PREMIS 3.0 XML Schema", () => {
+  let checks: StandardsChecks;
+  beforeAll(async () => {
+    checks = await loadStandardsChecks();
+  }, 60_000);
+
+  it("passes every document the tests above wrote", async () => {
+    expect(written.size).toBeGreaterThan(10);
+    const failures: { test: string; problems: string[] }[] = [];
+    for (const [xml, test] of written) {
+      const problems = await checks.checkPremis(xml);
+      if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
+    }
+    expect(failures).toEqual([]);
+  }, 120_000);
 });
