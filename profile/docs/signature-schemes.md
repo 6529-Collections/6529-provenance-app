@@ -43,12 +43,21 @@ does not use are refused: `public_key` outside `tezos` and `6529chain`, `key_typ
 outside `6529chain`, `key_id` outside `jws`, `cose` and `webauthn`, and `authenticator_data` and
 `client_data_json` outside `webauthn`.
 
+V1.3 defines no scheme for keys on other chains, such as Cardano, Flow, Aptos, Sui, NEAR or the
+Cosmos chains. A declaration can name such an account as a recognized signer, and no attestation
+can carry its signature until a later version adds the chain's scheme.
+
 `verification.result` is `valid` when the institution's check passed. The checker verifies `tezos`
 with a `tz1` key, `bip137`, `solana`, and `jws`, `cose` and `webauthn` with an Ed25519 `did:key`,
 and compares `verification.result` with its own verdict. It reports the other schemes and forms as
 not checked, under `SIGNATURE_SCHEME` with the reason ([conformance.md](conformance.md#not-checked-codes)).
 Eight V1.3 examples sign under these schemes, with published test keys, through
 `@noble/curves` 1.9.1, a second implementation. The checker verifies each one.
+
+Ed25519 here is RFC 8032's verification, with one more rule: a public key of small order, whose
+multiple by 8 is the identity, is refused. No secret key stands behind such a key, and the
+cofactored equation of RFC 8032 accepts a signature of it over any message. The rule applies to
+the `solana`, `tezos`, `jws`, `cose` and `webauthn` schemes.
 
 ## Tezos
 
@@ -150,7 +159,7 @@ signer is that wallet, and the record carries the key and the grant.
 | `signer` | The wallet, as an `eip155` CAIP-10 account |
 | `key_type` | `secp256k1` or `ed25519` for a user key, `bls12_381` for a validator key |
 | `public_key` | The key as `0x` and hex: 33 bytes compressed for secp256k1, 32 bytes for Ed25519, 48 bytes compressed G1 for BLS12-381 |
-| `value` | The signature as `0x` and hex: 64 bytes `r || s` with low `s` for secp256k1, 64 bytes `R || S` for Ed25519, 96 bytes compressed G2 for BLS12-381 |
+| `value` | The signature as `0x` and hex: 64 bytes `r \|\| s` with low `s` for secp256k1, 64 bytes `R \|\| S` for Ed25519, 96 bytes compressed G2 for BLS12-381 |
 | `grant.typed_data` | The EIP-712 typed data the wallet signed to grant the key: `types`, `primaryType`, `domain` and `message`, in the form `eth_signTypedData_v4` takes |
 | `grant.value` | The wallet's 65-byte signature over the grant, as `0x` and hex |
 | `grant.at_block` | For a contract wallet, the block at which its ERC-1271 check holds |
@@ -192,7 +201,8 @@ These schemes check a signature against a key the signer publishes. `signer` is 
 the statement bytes. The protected header names `alg` and `kid`, which equals `key_id`, and sets
 neither `b64` to false nor `crit`. `alg` is `EdDSA` ([RFC 8037](https://www.rfc-editor.org/rfc/rfc8037))
 or `ES256` ([RFC 7518](https://www.rfc-editor.org/rfc/rfc7518)). It can also be `ES256K`
-([RFC 8812](https://www.rfc-editor.org/rfc/rfc8812)). The signed bytes are the
+([RFC 8812](https://www.rfc-editor.org/rfc/rfc8812)). A header with another `alg`, or none, makes
+the signature invalid. The signed bytes are the
 ASCII of `BASE64URL(header) || "." || BASE64URL(statement bytes)`.
 
 ### COSE
@@ -200,8 +210,10 @@ ASCII of `BASE64URL(header) || "." || BASE64URL(statement bytes)`.
 `value` is the unpadded Base64url of a CBOR `COSE_Sign1`, tagged 18 or untagged, whose payload is
 `nil` ([RFC 9052, section 4.2](https://www.rfc-editor.org/rfc/rfc9052#section-4.2)). The protected
 header holds `alg` (label 1): -8 for EdDSA, -7 for ES256 or -47 for ES256K. `kid` (label 4) is the
-UTF-8 bytes of `key_id`, in the protected or the unprotected header. The signed bytes are the CBOR
-encoding of the `Sig_structure` `["Signature1", protected, h'', statement bytes]`.
+UTF-8 bytes of `key_id`, in the protected or the unprotected header. The scheme defines no
+critical parameters, so a header with `crit` (label 2) makes the signature invalid, as does a
+missing protected `alg` or another value. The signed bytes are the CBOR encoding of the
+`Sig_structure` `["Signature1", protected, h'', statement bytes]`.
 
 ### WebAuthn
 
@@ -220,7 +232,9 @@ defines. To check a signature:
 1. Parse the client data. `type` is `webauthn.get`, `challenge` is the unpadded Base64url of
    `statement_digest`'s 32 bytes, and `origin` is an `https` origin.
 2. The first 32 bytes of the authenticator data, the RP ID hash, are the SHA-256 of the origin's
-   host or of a parent domain of it, and the user-present flag is set.
+   host or of a parent domain of it. The user-present flag is set and the attested-credential flag
+   clear, and the extension flag is set when extension data follows the first 37 bytes, and only
+   then.
 3. For a `did:web` signer, the origin's host is the DID's domain.
 4. Verify `value` over the signed bytes with the key `key_id` names.
 

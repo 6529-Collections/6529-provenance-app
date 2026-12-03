@@ -164,6 +164,11 @@ A reference keeps the V1.2 form, `^[a-z][a-z0-9+.-]*:[!-~]+$`, and adds two rule
 ERC token's CAIP-19 ID in the form above, and a `counterparty:` reference with a valid name. A
 CAIP-10 account in a reference, such as an agent, keeps the looser V1.2 form.
 
+An `eip155` chain ID has at most 32 digits, as CAIP-2 bounds a chain reference, and an ERC token
+ID at most 78, as CAIP-19 bounds a token ID. ERC-721 and ERC-1155 give a token ID the type
+`uint256`, and the pattern does not check that range: a 78-digit ID above 2^256 - 1 passes it and
+names no token.
+
 ## Times
 
 `effective_at` is the institution's time for the statement. The registry stores it as an unsigned

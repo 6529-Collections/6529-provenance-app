@@ -30,7 +30,8 @@ The self-test checks, in order:
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
    after them are still checked; a report, vocabulary findings included, stays within its limits.
-7. The record, token map, vocabulary and JSON-LD context checks against their vectors and files.
+7. The record, token map, vocabulary and JSON-LD context checks against their vectors and files,
+   and the V1.3 signature code against published vectors.
 8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1.
 9. Every example under examples/valid passes, and every example under examples/invalid fails
    with the error code it names in `expect`.
@@ -1120,9 +1121,10 @@ def token_ids(p) -> list[str]:
     body = p.get("body")
     if p["record_type"] == "PRV_ENTITY" and isinstance(body, dict) and isinstance(body.get("identifiers"), list):
         for item in body["identifiers"]:
-            if not isinstance(item, dict) or not isinstance(item.get("value"), str):
+            if (not isinstance(item, dict) or not isinstance(item.get("value"), str)
+                    or not isinstance(item.get("scheme"), str)):
                 continue
-            value = {"caip19": item["value"], "counterparty": "counterparty:" + item["value"]}.get(item.get("scheme"))
+            value = {"caip19": item["value"], "counterparty": "counterparty:" + item["value"]}.get(item["scheme"])
             if is_token_id(value) and (item["scheme"] != "caip19" or CAIP19_ASSET_ID.fullmatch(value)):
                 found.add(value)
     return sorted(found)
@@ -1225,6 +1227,152 @@ def check_token_vectors() -> list[str]:
     if load(TOKEN_VECTORS) != token_vectors():
         return ["vectors/tokens.json differs from what the checker concludes; run python tools/check.py --write-vectors"]
     return []
+
+
+# Published vectors for the V1.3 signature code in tools/prv/sig.py: RFC 8032, section 7.1, tests 1
+# to 3 (public key, message, signature); the RIPEMD-160 values of its authors' test strings; and a
+# valid BIP 173 address with its witness program.
+ED25519_VECTORS = (
+    ("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "",
+     "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"),
+    ("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72",
+     "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"),
+    ("fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025", "af82",
+     "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"),
+)
+RIPEMD160_VECTORS = {
+    b"": "9c1185a5c5e9fc54612808977ee8f548b2258d31",
+    b"abc": "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc",
+    b"message digest": "5d0689ef49d2fae572b881b123a85ffa21595f36",
+    b"abcdefghijklmnopqrstuvwxyz": "f71c27109c692c1b56bbdceb5b9d2865b3708dbc",
+}
+BECH32_VECTOR = ("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "751e76e8199196d454941c45d1b3a323f1433bd6")
+
+
+def check_signature_primitives() -> list[str]:
+    """The V1.3 signature code against published vectors, and the forms it must refuse: each RFC
+    8032 signature verifies, and fails with one bit of the message, the key or R flipped, or with S
+    raised by the group order L; RIPEMD-160 gives its published values; a BIP 173 address decodes
+    to its program, and fails with one character of its checksum changed; a Base58Check string
+    fails with one character changed; the did:key of RFC 8032's third key decodes to that key. The
+    V1.3 schema's counterparty: lookahead takes a 250-character asset name and refuses 251."""
+    out = []
+    for pk_hex, msg_hex, sig_hex in ED25519_VECTORS:
+        pk, msg, sig = bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)
+        if not sigs.ed25519_verify(pk, msg, sig):
+            out.append(f"Ed25519: RFC 8032 signature by {pk_hex[:16]}… does not verify")
+        s_plus_l = (int.from_bytes(sig[32:], "little") + sigs._EL).to_bytes(32, "little")
+        forged = {
+            "another message": (pk, msg + b"\x00", sig),
+            "another key": (bytes([pk[0] ^ 1]) + pk[1:], msg, sig),
+            "another R": (pk, msg, bytes([sig[0] ^ 1]) + sig[1:]),
+            "S + L": (pk, msg, sig[:32] + s_plus_l),
+        }
+        for what, args in forged.items():
+            if sigs.ed25519_verify(*args):
+                out.append(f"Ed25519: the signature by {pk_hex[:16]}… verifies with {what}")
+    for data, want in RIPEMD160_VECTORS.items():
+        if sigs.ripemd160(data).hex() != want:
+            out.append(f"RIPEMD-160 of {data!r} is not {want}")
+    address, program = BECH32_VECTOR
+    if (sigs.segwit_v0_program(address, "bc") or b"").hex() != program:
+        out.append(f"Bech32: {address} does not decode to {program}")
+    if sigs.segwit_v0_program(address[:-1] + "5", "bc") is not None:
+        out.append("Bech32: an address with a changed checksum decodes")
+    tz1 = "tz1MJx9vhaNRSimcuXPK2rW4fLccQnDAnVKJ"
+    if sigs.b58check_decode(tz1, sigs.TEZOS["tz1"]["address"]) is None:
+        out.append(f"Base58Check: {tz1} does not decode")
+    if sigs.b58check_decode(tz1[:-1] + "K", sigs.TEZOS["tz1"]["address"]) is not None:
+        out.append("Base58Check: a string with one character changed decodes")
+    did = "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME"
+    if sigs.did_key_ed25519(did) != bytes.fromhex(ED25519_VECTORS[2][0]):
+        out.append(f"did:key: {did} does not decode to RFC 8032's third key")
+    # A key of small order: the identity point, with R the identity and S = 0, satisfies the
+    # cofactored equation for any message.
+    identity = b"\x01" + b"\x00" * 31
+    if sigs.ed25519_verify(identity, b"any statement", identity + b"\x00" * 32):
+        out.append("Ed25519: a key of small order verifies")
+    out += malformed_signature_problems()
+    schema = load(ROOT / SCHEMAS["PRV_ENTITY_V1.3"]["file"])
+    v, defs = Validator(schema), schema["$defs"]
+    for name, ok in (("RAREPEPE." + "a" * 241, True), ("RAREPEPE." + "a" * 242, False)):
+        if v.valid("counterparty:" + name, defs["uri_ref"]) != ok:
+            out.append(f"counterparty: a {len(name)}-character asset name is {'refused' if ok else 'accepted'}")
+    chain33 = "1" * 33
+    for value, where in ((f"eip155:{chain33}:0x" + "ab" * 20, "evm_account"),
+                         (f"eip155:{chain33}/erc721:0x" + "ab" * 20 + "/1", "uri_ref")):
+        if v.valid(value, defs[where]):
+            out.append(f"{where}: an eip155 chain ID of 33 digits is accepted")
+    if token_ids({"profile": "PRV_PROFILE_V1.3", "record_type": "PRV_ENTITY",
+                  "body": {"identifiers": [{"scheme": [], "value": "RAREPEPE"}]}}) != []:
+        out.append("token_ids: an identifier whose scheme is not a string names a token")
+    return out
+
+
+# Signatures by RFC 8032's third key over the statement bytes {}, made with @noble/curves 1.9.1, of
+# inputs the V1.3 rules refuse: a JWS whose header is UTF-16, a COSE_Sign1 with crit, and WebAuthn
+# assertions with the attested-credential flag and with extension data but no extension flag. Each
+# signature is valid, so only the rule refuses it.
+MALFORMED_SIGNED = {
+    "jws_utf16": "edf536c9e89ba65bcf516421ea0fdf2f11d76aa3ddc6b5e186437c282d8e393442de59b4d0100c077940c663f7ae0dc582d52b0ed092602cee76615cbdb7cb0b",
+    "cose_crit": "3fb7afad9576aaa3e3cb39729b879d7f611d38873f6e3832eb9392d3068da8db8c9fca905b32382e9119c1463cff10e798061162fa4a6e4768b28af473897e06",
+    "webauthn_at": "0c7b4288a669e778cdc00830c9a54bc9abae3dd4a725b1ca0cab84c41461120ff3b62b262b52227818f226f44f26165cc71c13f5f84e92f3104b00644303240c",
+    "webauthn_ed": "a7ebee03e8baafb5fc17024b529ff87879d299594f6c25ffad4c8b14c0ffde89bbe8f160c17f0360a94b06a43dab6c113a6f737d26c8149eeaa162a3564a6b05",
+}
+
+
+def malformed_signature_problems() -> list[str]:
+    """JWS, COSE and WebAuthn signatures of the did:key of RFC 8032's third key, over the statement
+    bytes {}, that the V1.3 rules refuse: each verifier returns False, and none raises."""
+    did = "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME"
+    kid = did + "#" + did[len("did:key:"):]
+    zero = b"\x00" * 64
+    signed = {k: bytes.fromhex(v) for k, v in MALFORMED_SIGNED.items()}
+
+    def jws(header, sig: bytes = zero) -> str:
+        raw = header if isinstance(header, bytes) else json.dumps(header).encode()
+        return sigs.b64url_encode(raw) + ".." + sigs.b64url_encode(sig)
+
+    def cose(protected: bytes, unprotected: bytes = b"\xa0", sig: bytes = zero) -> str:
+        head = bytes([0x40 + len(protected)]) if len(protected) < 24 else bytes([0x58, len(protected)])
+        return sigs.b64url_encode(b"\x84" + head + protected + unprotected + b"\xf6\x58\x40" + sig)
+
+    kid_bytes = kid.encode()
+    kid_cbor = b"\x04\x58" + bytes([len(kid_bytes)]) + kid_bytes
+    digest = b"\x11" * 32
+    client = json.dumps({"type": "webauthn.get", "challenge": sigs.b64url_encode(digest),
+                         "origin": "https://example.org"}).encode()
+
+    def auth(flags: int, extra: bytes = b"") -> str:
+        return sigs.b64url_encode(sha256(b"example.org") + bytes([flags]) + b"\x00\x00\x00\x01" + extra)
+
+    cases = {
+        "a JWS with no alg": lambda: sigs.verify_jws(b"{}", did, kid, jws({"kid": kid})),
+        "a JWS with alg none": lambda: sigs.verify_jws(b"{}", did, kid, jws({"alg": "none", "kid": kid})),
+        "a JWS header in UTF-16": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws(json.dumps({"alg": "EdDSA", "kid": kid}).encode("utf-16"), signed["jws_utf16"])),
+        "a JWS header nested 100,000 deep": lambda: sigs.verify_jws(b"{}", did, kid, jws(b"[" * 100_000 + b"]" * 100_000)),
+        "a COSE header with crit": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa3\x01\x27\x02\x81\x01" + kid_cbor, sig=signed["cose_crit"])),
+        "a COSE header with no alg": lambda: sigs.verify_cose(b"{}", did, kid, cose(b"\xa1" + kid_cbor)),
+        "a COSE header with a text string that is not UTF-8": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\x01\x27\x03\x62\xff\xfe", b"\xa1" + kid_cbor)),
+        "a WebAuthn assertion with the attested-credential flag": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_at"]), auth(0x45), sigs.b64url_encode(client)),
+        "a WebAuthn assertion with extension data and no extension flag": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_ed"]), auth(0x05, b"\xa0"),
+            sigs.b64url_encode(client)),
+    }
+    out = []
+    for what, run in cases.items():
+        try:
+            verdict = run()[0]
+        except Exception as e:  # noqa: BLE001 - the failure this test looks for
+            out.append(f"{what}: the verifier raised {type(e).__name__}")
+            continue
+        if verdict is not False:
+            out.append(f"{what}: the verifier returned {verdict}, not False")
+    return out
 
 
 def check_hostile_files() -> list[str]:
@@ -2003,13 +2151,15 @@ def self_test() -> int:
     print(f"record vectors: {'ok' if not records else 'FAIL'}")
     tokens = check_token_vectors()
     print(f"token map vectors: {'ok' if not tokens else 'FAIL'}")
+    primitives = check_signature_primitives()
+    print(f"V1.3 signature primitives against published vectors: {'ok' if not primitives else 'FAIL'}")
     vocabulary = check_vocabulary_vectors()
     print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
     context = check_jsonld_context()
     print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
     fetch = check_fetch_release()
     print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + tokens + vocabulary + context + fetch
+    problems += sepolia + vectors + depth + hostile + records + tokens + primitives + vocabulary + context + fetch
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))

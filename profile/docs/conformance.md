@@ -184,7 +184,17 @@ failure:
    [`vectors/tokens.json`](../vectors/tokens.json) holds the tokens each valid example names and
    eight release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
    and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
-   both files after a deliberate change.
+   both files after a deliberate change. The V1.3 signature code is tested against published
+   vectors. RFC 8032's three Ed25519 signatures verify, and fail with a changed message, key or R,
+   or with S raised by the group order. RIPEMD-160 gives its authors' values. A BIP 173 address
+   decodes and fails with a changed checksum, as a Base58Check string does with a changed
+   character. An Ed25519 key of small order is refused. So is a JWS header with no `alg`, with
+   `alg` `none`, in UTF-16 or nested 100,000 deep. A COSE header with `crit`, with no `alg` or with
+   text that is not UTF-8 is refused too. So is WebAuthn authenticator data with the
+   attested-credential flag, or with extension data and no extension flag. Where a signature over the refused form is valid,
+   made with `@noble/curves` 1.9.1, only the rule refuses it, and no verifier raises. A
+   `counterparty:` reference with a 250-character name passes the V1.3 schema, and one of 251
+   fails, as does an `eip155` chain ID of 33 digits.
 9. **Vocabulary vectors and policies.** Each form in
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
    each URI, term, date and language tag there gives the findings it lists, and so does each
@@ -311,7 +321,7 @@ for byte the calls the earlier Sepolia Museum profile registry received. `--sche
 gives the calls that would register the proposed V1.3 schemas, which no registry has received. A
 schema is registered by hash and CID, with no document bytes. `--documents` stores each document
 on-chain too, which takes 74,522 bytes of documents for the nine V1.2 schemas, 70,179 for the V1.1
-ones and 93,846 for the V1.3 ones. `--skip LITERAL` leaves out a literal
+ones and 94,026 for the V1.3 ones. `--skip LITERAL` leaves out a literal
 the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test registry that
 registered it before the profile.
 

@@ -66,9 +66,10 @@ V1.3 examples. The accession names no token, and the other three name the two to
 Each subject ID is the `subject_id` of a row of the same manifest. A CAIP-19 asset type with no
 token ID, such as a whole ERC-721 contract, is no key: the map indexes tokens.
 
-Under V1.3, the manifest of a release whose records name a token carries `tokens`, and lists every
-token they name. A manifest without the member gives no index, and a reader looking for a token
-reads the release's records.
+The member is optional. A manifest that carries it lists every token the release's records name.
+A manifest without it gives no index, and a reader looking for a token reads the release's
+records. Whether V1.3 requires the member is a question for review
+([V1.3](README.md#questions-for-review)).
 
 ## The tokens a record names
 
@@ -95,9 +96,10 @@ A subject is listed under a token when any version of it that the release holds 
    ([verifying.md](../../docs/verifying.md#releases-and-their-manifests)).
 2. Check the form of `tokens`: each key a token in one of the two forms, each value a non-empty
    array of lower-case subject IDs in ascending order, each the `subject_id` of one of the rows.
-3. To look a token up, fetch the version of each row the map lists under it, check its bytes
-   against the row's digest, and check that its payload names the token. A listed subject whose
-   version does not name the token makes the map wrong, and the reader uses none of it.
+3. To look a token up, fetch the versions of each subject the map lists under it, from the rows
+   of that subject, and check each version's bytes against its row's digest. At least one of those
+   versions names the token. A listed subject none of whose versions in the release names the
+   token makes the map wrong, and the reader uses none of it.
 4. A token's current records are the listed subjects whose current version names it. A subject can
    have a newer version in a later release, which that release's map lists or leaves out.
 

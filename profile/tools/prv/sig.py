@@ -74,14 +74,19 @@ def _ed_point(b: bytes):
 _EG = _ed_point((4 * pow(5, -1, _EP) % _EP).to_bytes(32, "little"))
 
 
+_ED_IDENTITY = (0, 1, 1, 0)
+
+
 def ed25519_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     """RFC 8032 Ed25519 verification, with the cofactored equation [8][S]B = [8]R + [8][k]A of
-    section 5.1.7. A key or R that is not a canonical encoding, and an S of L or more, fail."""
+    section 5.1.7. A key or R that is not a canonical encoding, and an S of L or more, fail. So does
+    a key of small order: eight times it is the identity, so the equation would hold for S = 0 and
+    R the identity whatever the message, and no secret key stands behind it."""
     if len(public_key) != 32 or len(signature) != 64:
         return False
     a, r = _ed_point(public_key), _ed_point(signature[:32])
     s = int.from_bytes(signature[32:], "little")
-    if a is None or r is None or s >= _EL:
+    if a is None or r is None or s >= _EL or _ed_same(_ed_mul(8, a), _ED_IDENTITY):
         return False
     k = int.from_bytes(hashlib.sha512(signature[:32] + public_key + message).digest(), "little") % _EL
     return _ed_same(_ed_mul(8, _ed_mul(s, _EG)), _ed_mul(8, _ed_add(r, _ed_mul(k, a))))
@@ -253,7 +258,12 @@ def cbor_decode(b: bytes):
             if i + arg > len(b):
                 raise CborError("truncated string")
             raw = b[i:i + arg]
-            return (raw if major == 2 else raw.decode("utf-8")), i + arg
+            if major == 2:
+                return raw, i + arg
+            try:
+                return raw.decode("utf-8"), i + arg
+            except UnicodeDecodeError as e:
+                raise CborError("a text string that is not UTF-8") from e
         if major == 4:
             if arg > len(b) - i:
                 raise CborError("array longer than the input")
@@ -333,6 +343,12 @@ TEZOS = {
     "tz2": {"address": b"\x06\xa1\xa1", "key": ("sppk", b"\x03\xfe\xe2\x56"), "sig": ("spsig1", b"\x0d\x73\x65\x13\x3f")},
     "tz3": {"address": b"\x06\xa1\xa4", "key": ("p2pk", b"\x03\xb2\x8b\x7f"), "sig": ("p2sig", b"\x36\xf0\x2c\x34")},
 }
+
+
+def show_value(v) -> str:
+    """A short form of an untrusted header value for a message."""
+    text = repr(v)
+    return text if len(text) <= 40 else text[:37] + "..."
 
 
 def verify_tezos(statement_bytes: bytes, signer: str, public_key: str, value: str):
@@ -425,6 +441,25 @@ def verify_bip137(statement_bytes: bytes, signer: str, value: str):
                 + ("" if ok else f" of another key than {address}"))
 
 
+def json_object(raw: bytes | None):
+    """The JSON object `raw` holds as strict UTF-8, or None: for a JWS header or WebAuthn client
+    data, which RFC 7515 and Web Authentication encode in UTF-8. json.loads alone would also take
+    UTF-16 and UTF-32 bytes, and nesting deeper than Python's parser goes is refused too."""
+    if raw is None:
+        return None
+    try:
+        v = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        return None
+    return v if isinstance(v, dict) else None
+
+
+# The algorithms the V1.3 schemes allow (docs/signature-schemes.md). The checker verifies EdDSA;
+# a signature under another allowed algorithm is reported as not checked, any other is invalid.
+JWS_ALGORITHMS = {"EdDSA", "ES256", "ES256K"}
+COSE_ALGORITHMS = {-8: "EdDSA", -7: "ES256", -47: "ES256K"}
+
+
 def did_key_ed25519(did: str) -> bytes | None:
     """The Ed25519 public key a did:key names (multicodec 0xed, varint 0xed 0x01), or None."""
     if not did.startswith("did:key:z"):
@@ -454,19 +489,18 @@ def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str):
     if stop and stop[0] is False:
         return stop
     head_b64, _, sig_b64 = value.partition("..")
-    head, sig = b64url_decode(head_b64), b64url_decode(sig_b64)
-    try:
-        header = json.loads(head) if head is not None else None
-    except (ValueError, UnicodeDecodeError):
-        header = None
-    if not isinstance(header, dict) or sig is None:
-        return False, "the value is not a JWS with a detached payload, header..signature"
+    header, sig = json_object(b64url_decode(head_b64)), b64url_decode(sig_b64)
+    if header is None or sig is None:
+        return False, "the value is not a JWS with a detached payload and a UTF-8 JSON header, header..signature"
     if header.get("kid") != key_id or header.get("b64", True) is not True or "crit" in header:
         return False, "the protected header names another kid than key_id, or sets b64 or crit"
+    alg = header.get("alg")
+    if not isinstance(alg, str) or alg not in JWS_ALGORITHMS:
+        return False, f"alg {show_value(alg)} is not one of {sorted(JWS_ALGORITHMS)}"
     if stop:
         return stop
-    if header.get("alg") != "EdDSA":
-        return None, f"alg {header.get('alg')!r}: this checker verifies EdDSA only"
+    if alg != "EdDSA":
+        return None, f"alg {alg}: this checker verifies EdDSA only"
     ok = ed25519_verify(pk, (head_b64 + "." + b64url_encode(statement_bytes)).encode("ascii"), sig)
     return ok, "EdDSA JWS over the statement bytes" + ("" if ok else " does not verify")
 
@@ -490,10 +524,15 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
     kid = protected.get(4, msg[1].get(4))
     if kid != key_id.encode("utf-8"):
         return False, "the COSE kid header is not key_id"
+    if 2 in protected or 2 in msg[1]:
+        return False, "the COSE header marks parameters critical (label 2), which the scheme defines none of"
+    alg = protected.get(1)
+    if not isinstance(alg, int) or isinstance(alg, bool) or alg not in COSE_ALGORITHMS:
+        return False, f"the protected COSE alg {show_value(alg)} is not one of {sorted(COSE_ALGORITHMS)}"
     if stop:
         return stop
-    if protected.get(1) != -8:
-        return None, f"COSE alg {protected.get(1)!r}: this checker verifies EdDSA (-8) only"
+    if alg != -8:
+        return None, f"COSE alg {alg} ({COSE_ALGORITHMS[alg]}): this checker verifies EdDSA (-8) only"
     ok = ed25519_verify(pk, cbor_sig_structure(msg[0], statement_bytes), msg[3])
     return ok, "EdDSA COSE_Sign1 over the statement bytes" + ("" if ok else " does not verify")
 
@@ -504,11 +543,8 @@ def verify_webauthn(statement_digest: bytes, signer: str, key_id: str, value: st
     if stop and stop[0] is False:
         return stop
     auth, client, sig = b64url_decode(authenticator_data), b64url_decode(client_data_json), b64url_decode(value)
-    try:
-        cd = json.loads(client) if client is not None else None
-    except (ValueError, UnicodeDecodeError):
-        cd = None
-    if auth is None or len(auth) < 37 or not isinstance(cd, dict) or sig is None:
+    cd = json_object(client)
+    if auth is None or len(auth) < 37 or cd is None or sig is None:
         return False, "authenticator_data, client_data_json or the value is not well-formed"
     if cd.get("type") != "webauthn.get" or cd.get("challenge") != b64url_encode(statement_digest):
         return False, "clientDataJSON is not a webauthn.get whose challenge is the statement digest"
@@ -522,6 +558,10 @@ def verify_webauthn(statement_digest: bytes, signer: str, key_id: str, value: st
         return False, "the rpIdHash in authenticator_data is not that of the origin's host or a parent domain of it"
     if not auth[32] & 1:
         return False, "authenticator_data does not have the user-present flag"
+    if auth[32] & 0x40:
+        return False, "authenticator_data sets the attested-credential flag, which an assertion does not"
+    if bool(auth[32] & 0x80) != (len(auth) > 37):
+        return False, "authenticator_data's extension flag does not match whether extension data follows its 37 bytes"
     if signer.startswith("did:web:") and host != signer[len("did:web:"):].split(":", 1)[0].split("%3", 1)[0].lower():
         return False, f"the origin's host {host} is not the domain of {signer}"
     if stop:
