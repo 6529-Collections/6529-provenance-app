@@ -544,6 +544,17 @@
       ]
     },
     {
+      "file": "examples/invalid/content-hash-pair.json",
+      "schema": "PRV_ENTITY_V1.2",
+      "expect": {
+        "error": "HASH_PAIR"
+      },
+      "errorCodes": [
+        "HASH_PAIR"
+      ],
+      "notChecked": []
+    },
+    {
       "file": "examples/invalid/content-nontext-lf.json",
       "schema": "PRV_DOCUMENT_V1.1",
       "expect": {

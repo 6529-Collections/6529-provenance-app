@@ -6,6 +6,8 @@ import { bytesToHex, hexToBytes, keccak256, sha256, type Hex } from "viem";
 import { encodeCidV1, rawCidV1, unixfsFileCidV1 } from "../src/cid.js";
 import { canonicalizationAliasesFor } from "../src/config/registries.js";
 import {
+  algorithmPairing,
+  CANONICALIZATION_ALGORITHMS,
   canonicalize,
   canonicalizationKind,
   canonicalizationKindFor,
@@ -378,5 +380,56 @@ describe("unknown canonicalization", () => {
     expect(r.kind).toBe("unknown");
     expect(r.canonical.note).toMatch(/does not know/);
     expect(canonicalizationKind(undefined)).toBe("unknown");
+  });
+});
+
+describe("hash algorithm and canonicalization pairs", () => {
+  it("knows the algorithm and spec CID each canonicalization page has in profile.json", () => {
+    const profile = JSON.parse(readFileSync(join(__dirname, "..", "profile", "profile.json"), "utf8")) as {
+      canonicalizations: { literal: string; hashAlgorithm: number; specCidHex: string }[];
+    };
+    expect(profile.canonicalizations.map((c) => c.literal).sort()).toEqual(
+      Object.keys(PROFILE_CANONICALIZATIONS).sort(),
+    );
+    for (const c of profile.canonicalizations) {
+      const known = PROFILE_CANONICALIZATIONS[c.literal]!;
+      expect([known.specCid, known.algorithm], c.literal).toEqual([c.specCidHex, c.hashAlgorithm]);
+      expect(CANONICALIZATION_ALGORITHMS[known.kind as "jcs" | "lf" | "raw"]).toBe(c.hashAlgorithm);
+    }
+  });
+
+  it("flags a pair the page does not name, without changing the verdict", () => {
+    expect(algorithmPairing("jcs", 1)).toBe("named");
+    expect(algorithmPairing("jcs", 2)).toBe("not-named");
+    expect(algorithmPairing("lf", 2)).toBe("named");
+    expect(algorithmPairing("raw", 1)).toBe("not-named");
+    expect(algorithmPairing("unknown", 1)).toBe("unknown");
+    const named = verifyBytes(payload, {
+      algorithm: 1,
+      digest: v.keccak256 as Hex,
+      canonicalizationLiteral: "RFC8785_JCS",
+    });
+    const sha = verifyBytes(payload, {
+      algorithm: 2,
+      digest: sha256(payload),
+      canonicalizationLiteral: "RFC8785_JCS",
+    });
+    expect([named.pairing, named.verdict]).toEqual(["named", "match"]);
+    expect([sha.pairing, sha.verdict, sha.verified]).toEqual(["not-named", "match", true]);
+    // A registry's alias for RAW_BYTES_LF names SHA-256, as the profile's literal does.
+    const text = enc.encode("# Title\n");
+    const aliases = canonicalizationAliasesFor(11155111, "0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850");
+    const lf = verifyBytes(
+      text,
+      { algorithm: 2, digest: sha256(text), canonicalizationLiteral: "LF_NORMALIZED" },
+      { aliases },
+    );
+    expect([lf.kind, lf.pairing]).toEqual(["lf", "named"]);
+    const unknown = verifyBytes(text, {
+      algorithm: 2,
+      digest: sha256(text),
+      canonicalizationLiteral: "LF_NORMALIZED",
+    });
+    expect([unknown.kind, unknown.pairing]).toEqual(["unknown", "unknown"]);
   });
 });

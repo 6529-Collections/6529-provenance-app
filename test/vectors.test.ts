@@ -162,6 +162,7 @@ describe("vectors/verify.json", () => {
       }
       expect(r.cid.status).toBe(c.result.cid);
       expect(r.canonicalCid?.status ?? null).toBe(c.result.canonicalCid);
+      expect(r.pairing).toBe(c.result.pairing);
     });
   }
 });

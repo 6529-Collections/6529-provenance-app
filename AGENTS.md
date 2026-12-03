@@ -43,7 +43,9 @@ contributor, and the rules below as well.
   `profile/docs/canonicalization/*.md` are frozen: Sepolia registries registered their hashes, and a
   registration cannot change. The beta.1 registry has registered the V1.2 schemas too, so
   `build.py` pins their hashes and bytes: a source change that alters a V1.2 file fails `check.py`.
-  A change to a registered schema gets a new literal, such as `_V1.3`.
+  A change to a registered schema gets a new literal, such as `_V1.3`. `build.py` pins each
+  canonicalization page's SHA-256 too; a correction to one goes on
+  `profile/docs/canonicalization-errata.md`, and a change of meaning is a new literal.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
 
 ## Rules for text

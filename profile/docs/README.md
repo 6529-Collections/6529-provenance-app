@@ -12,7 +12,8 @@ runs only on Sepolia as a test.
 | [core.md](core.md) | The payload fields every family shares, references, times, and how a payload matches its registry version |
 | [subject-ids.md](subject-ids.md) | How a subject ID derives from a namespace, a record type and a local ID |
 | [families/](families) | One page per record type: its kinds, body, subject rule and the meaning of `effective_at` |
-| [canonicalization/](canonicalization) | `RFC8785_JCS`, `RAW_BYTES_LF`, `RAW_BYTES`: the bytes each hashes |
+| [canonicalization/](canonicalization) | `RFC8785_JCS`, `RAW_BYTES_LF`, `RAW_BYTES`: the bytes each hashes and the hash algorithm each names |
+| [canonicalization-errata.md](canonicalization-errata.md) | Why the canonicalization pages are frozen, and the corrections to them |
 | [file-index.md](file-index.md) | The JSON a release's `rootCid` names |
 | [attestations.md](attestations.md) | Third-party statements: the signed message and the schemes |
 | [public-document.md](public-document.md) | The Sepolia test's `PUBLIC_DOCUMENT` draft and how `PRV_DOCUMENT` replaces it |

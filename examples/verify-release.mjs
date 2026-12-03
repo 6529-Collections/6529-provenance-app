@@ -13,7 +13,9 @@
 //
 // It prints the registry's build, the release, the manifest reconciliation, and for every version
 // in the release whether the bytes fetched by its own CID match the digest, the canonical form and
-// the CID. With --files it fetches the file index the release names in rootCid and checks its bytes
+// the CID. It counts the versions whose hash algorithm is the one their canonicalization page
+// names, and says the same of the manifest; a pair the page does not name is reported, not failed.
+// With --files it fetches the file index the release names in rootCid and checks its bytes
 // against that CID and its format (fetchFileIndex), then checks each listed file's size, SHA-256
 // and CID. It exits 1 on any mismatch, failed fetch, or index it could not verify.
 import { createHash } from "node:crypto";
@@ -89,6 +91,7 @@ const versions = (await readAllVersions(client, registry, overview.subjectCount,
 );
 const issues = [];
 let matches = 0;
+let paired = 0;
 await eachLimited(versions, 8, async (v) => {
   const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
   try {
@@ -100,12 +103,17 @@ await eachLimited(versions, 8, async (v) => {
       { kind: canonicalizationKindFor(canon, aliases) },
     );
     if (result.verdict === "match" && result.cid.status === "match") matches++;
+    if (result.pairing === "named") paired++;
     else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
   } catch (e) {
     issues.push(`sequence ${v.sequence}: ${e.message}`);
   }
 });
 console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
+console.log(
+  `pairs: ${paired} of ${versions.length} use the hash algorithm their canonicalization page names; ` +
+    `manifest ${release.manifest.pairing}`,
+);
 
 // With --files, the index is untrusted input: nothing in it is used until its bytes give the
 // header's rootCid and it follows the file index format.

@@ -42,25 +42,54 @@ export type CanonicalizationAliases = Readonly<
 
 /**
  * The profile's three canonicalization literals, by the meaning the draft provenance profile
- * gives them, with the raw CIDv1 of each one's specification page as `profile/profile.json` lists
- * it. A registry that registered a literal with that CID registered the profile's meaning.
+ * gives them, with the raw CIDv1 of each one's specification page and the hash algorithm the page
+ * names, as `profile/profile.json` lists them. A registry that registered a literal with that CID
+ * registered the profile's meaning. The pages are frozen, so the CIDs do not change.
  */
 export const PROFILE_CANONICALIZATIONS: Readonly<
-  Record<string, { kind: CanonicalizationKind; specCid: Hex }>
+  Record<string, { kind: CanonicalizationKind; specCid: Hex; algorithm: number }>
 > = {
   RFC8785_JCS: {
     kind: "jcs",
     specCid: "0x0155122049ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa",
+    algorithm: 1,
   },
   RAW_BYTES_LF: {
     kind: "lf",
     specCid: "0x015512203fd7e61961456b7ad13f3098e0e4de376b0b9da0a2f0ecc23407ebbfeadee367",
+    algorithm: 2,
   },
   RAW_BYTES: {
     kind: "raw",
     specCid: "0x01551220d2e12d61413892064c68f708156fb55f3ac99c1012f0d4d0ee79dd082d33dba6",
+    algorithm: 2,
   },
 };
+
+/**
+ * The hash algorithm each known canonicalization's page names: `RFC8785_JCS` Keccak-256 (1),
+ * `RAW_BYTES_LF` and `RAW_BYTES` SHA-256 (2). A registry's alias for one of them names the same.
+ */
+export const CANONICALIZATION_ALGORITHMS: Readonly<Record<Exclude<CanonicalizationKind, "unknown">, number>> =
+  {
+    jcs: 1,
+    lf: 2,
+    raw: 2,
+  };
+
+/**
+ * Whether a content hash pairs its canonicalization with the algorithm the canonicalization's page
+ * names. `named`: it does. `not-named`: the page names another algorithm, such as SHA-256 under
+ * `RFC8785_JCS`; the registry accepts any pair (rule PUB-2), and the profile does not. `unknown`:
+ * the package does not know the canonicalization.
+ */
+export type AlgorithmPairing = "named" | "not-named" | "unknown";
+
+/** The pairing of a hash algorithm with a canonicalization kind (`AlgorithmPairing`). */
+export function algorithmPairing(kind: CanonicalizationKind, algorithm: number): AlgorithmPairing {
+  if (kind === "unknown") return "unknown";
+  return CANONICALIZATION_ALGORITHMS[kind] === algorithm ? "named" : "not-named";
+}
 
 /**
  * The kind of a canonicalization literal. The profile's literals (`PROFILE_CANONICALIZATIONS`)
@@ -320,6 +349,12 @@ export interface VerifyResult {
   expectedDigest: Hex;
   algorithm: number;
   kind: CanonicalizationKind;
+  /**
+   * Whether the canonicalization's page names `algorithm` (`algorithmPairing`). It does not change
+   * the verdict: bytes that hash to the digest are the published bytes whatever the pair. A screen
+   * shows `not-named` beside the verdict as a record that does not follow its canonicalization.
+   */
+  pairing: AlgorithmPairing;
   canonical: CanonicalResult;
   /** The CID checked against the fetched bytes, or against the member's canonical bytes for scope `member`. */
   cid: CidCheck;
@@ -456,6 +491,7 @@ export function verifyBytes(
       expectedDigest: expected.digest,
       algorithm: expected.algorithm,
       kind,
+      pairing: algorithmPairing(kind, expected.algorithm),
       canonical: c,
       cid: checkCid(expected.cid, whole ? fetched : c.bytes),
       canonicalCid:
