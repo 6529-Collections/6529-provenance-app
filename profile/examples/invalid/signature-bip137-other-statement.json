@@ -1,0 +1,72 @@
+{
+  "$comment": "The Bitcoin example with one word of the statement changed and its digest recomputed. The signature was made over the original words.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "authentication",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0103"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": "counterparty:RAREPEPE"
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the bip137 attestation format. It makes a different claim about any real work."
+        },
+        "about": [
+          "counterparty:RAREPEPE"
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0x9b62e5c7536ad6eb6eb1fa185d7a32b4f3c6def2afe9999c0641481a36cc2f7f",
+      "signature": {
+        "scheme": "bip137",
+        "signer": "bip122:000000000019d6689c085ae165831e93:1G5Bg6w4srw965M1JSYTFNtDg4fXpeYh3r",
+        "value": "IBWwjDgxw70oufJWMpeBN/9i7FcKOcdz+U+ckWq0ow+Ga/BxJWRL2LgarlMXlKtdd1+lhJoB4VTCeXsbGogTVSA="
+      },
+      "verification": {
+        "result": "valid",
+        "method": "bip137"
+      }
+    }
+  },
+  "expect": {
+    "error": "SIGNATURE"
+  }
+}

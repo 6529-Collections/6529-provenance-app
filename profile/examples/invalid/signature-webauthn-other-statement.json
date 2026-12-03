@@ -1,0 +1,82 @@
+{
+  "$comment": "The WebAuthn example with one word of the statement changed and its digest recomputed. The assertion's challenge is the original statement's digest.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x6b2362fbae143b4ca204f498969db47f6ef429c20ab880b236a58a498f96157d",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "authentication",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0106"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the webauthn attestation format. It makes a different claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0x17841ede124728649f807c3ba631a94c58c67c205e5b40b70a054e872b7f1a69",
+      "signature": {
+        "scheme": "webauthn",
+        "signer": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+        "key_id": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME#z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+        "authenticator_data": "v6vDdDKViwYzYNOtZGHJxHNa5_jt1GWSpeDwFFKy5LUFAAAAAQ",
+        "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoicWFjdXEyV09yTEFPazRRYmVkQmwzS1pWTFZ5QXV1dDZ6TkNudzBpNWZNcyIsIm9yaWdpbiI6Imh0dHBzOi8vZXhhbXBsZS5vcmciLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+        "value": "WfJTT3dtWmN5iTCpcUeDpaSzSjyWIk6Ys9UQhZ6u6_pjzGKL2L_nE36E1ZzKXtDTuvP__ev4rN3m4cQaiAZ9BQ"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ed25519"
+      }
+    }
+  },
+  "expect": {
+    "error": "SIGNATURE"
+  }
+}

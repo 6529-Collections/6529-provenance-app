@@ -2,7 +2,9 @@
 
 [`context/prv-v1.2-r2.context.jsonld`](../context/prv-v1.2-r2.context.jsonld) lets a JSON-LD
 processor read a V1.2 payload, unchanged, as linked data, and
-[`context/prv-v1.1-r2.context.jsonld`](../context/prv-v1.1-r2.context.jsonld) a V1.1 payload. A
+[`context/prv-v1.1-r2.context.jsonld`](../context/prv-v1.1-r2.context.jsonld) a V1.1 payload.
+[`context/prv-v1.3.context.jsonld`](../context/prv-v1.3.context.jsonld) reads a payload under the
+proposed V1.3 schemas. A
 label becomes an `rdfs:label` in its language, an identifier a CIDOC CRM identifier, each member
 of a set a Linked Art member of it, a date an EDTF date. A reference given as a Getty or Wikidata
 URI becomes a link to that record. The context is optional. No registry registers it, no schema or
@@ -10,12 +12,15 @@ payload names it, and it changes no record's bytes, hash or CID.
 
 ## Two editions
 
-Each payload version has two context files. They differ in one term, a set's `members`:
+V1.1 and V1.2 each have two context files. They differ in one term, a set's `members`:
 
 | File | `members` becomes |
 | --- | --- |
 | `prv-v1.1-r2.context.jsonld`, `prv-v1.2-r2.context.jsonld` | One `la:has_member` triple from the set to each member, as Linked Art's own context gives |
 | `prv-v1.1.context.jsonld`, `prv-v1.2.context.jsonld` | One `la:has_member` triple from the set to an RDF list that holds the members in order |
+
+The V1.3 context has one edition, the `-r2` form: each member of a set is its own `la:has_member`
+triple, and the order is `member_order`.
 
 A reader that joins the graph with Linked Art data, or asks which sets hold a work, uses the
 `-r2` files. The earlier two keep their bytes, so a graph made with them can be made again. The
@@ -50,6 +55,9 @@ processor: it uses `@json` values and contexts scoped to a property.
 | `date` | `dcterms:date`, typed as an EDTF date | Dublin Core, with the Library of Congress datatype `http://id.loc.gov/datatypes/edtf/EDTF` |
 | `media_type` | `dcterms:format` | Dublin Core |
 | `licence` | `dcterms:license`, whose node is the licence's `uri`, named by its `name` | Dublin Core |
+| `protocol` (V1.3) | `prv:protocol`, whose node is the protocol's `uri`, named by its `name` | |
+| `date_as_recorded`, `when_as_recorded`, `valid_as_recorded` (V1.3) | profile terms, one value per language | |
+| `labels` (V1.3) | `prv:labels`, one value per label | |
 | `identifiers` | `crm:P1_is_identified_by`, each `value` as `crm:P190_has_symbolic_content` | CIDOC CRM, Linked Art's `identified_by` and `content` |
 | `members` | `la:has_member`, one triple to each member; in the earlier contexts, one triple to an ordered list | Linked Art's set membership |
 | `member_order` (`-r2` contexts) | `prv:member_order`, an ordered list; no payload field has this name | |
@@ -62,16 +70,23 @@ processor: it uses `@json` values and contexts scoped to a property.
 | `record_type` | the node's type, such as `prv:PRV_ENTITY` | |
 | `when`, `valid` | profile terms, typed as EDTF dates | |
 | `effective_at`, `observed_from`, `observed_to`, `observed_at`, `issued_at` | profile terms, typed `xsd:dateTime` | |
-| `agent`, `ref`, `source`, `target`, `objects`, `registry`, `predecessor`, `successor`, `signer`, `key`, `authority` | profile terms whose URI values become IRIs | |
-| `ext`, `result`, `qualifier`, `environment`, `aliases`, `canonicalization_aliases` | profile terms holding the JSON as written, as `@json` | |
+| `agent`, `ref`, `source`, `target`, `objects`, `registry`, `predecessor`, `successor`, `signer`, `key`, `authority`, `key_id` | profile terms whose URI values become IRIs | |
+| `ext`, `result`, `qualifier`, `environment`, `aliases`, `canonicalization_aliases`, `typed_data` | profile terms holding the JSON as written, as `@json` | |
 | every other field | `prv:` and the field's name | |
 
-`prv:` stands for
-`https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/json-ld.md#`, so a
-profile term resolves to the JSON-LD page. A field that matches no standard term keeps its own name
-under it, and the field's meaning is the
+In the V1.3 context, `prv:` stands for `https://6529.io/provenance/terms/json-ld.md#`, so a profile
+term resolves to the JSON-LD page that 6529.io serves under its term base. On 3 December 2026 that
+page answered with status 200, and a page name the site does not serve under the base with 404. A
+field that matches no standard term keeps its own name under it, and the field's meaning is the
 one the [family pages](families) and [core.md](core.md) give. The context also sets `@vocab` to the
 same IRI.
+
+The V1.1 and V1.2 contexts keep the base they were published with,
+`https://github.com/6529-Collections/6529-provenance-app/blob/main/profile/docs/json-ld.md#`, so a
+graph made with them can be made again. An IRI under that base names the same term as the IRI with
+the same path under `https://6529.io/provenance/terms/`. The toolkit's
+[Linked Art export](../../docs/standards/linked-art.md) uses the same base and the same rule for the
+profile's kinds and roles.
 
 The standard terms come from published definitions, read on 28 November 2026: Linked Art's
 context, `https://linked.art/ns/v1/linked-art.json`, for `identified_by`, `content`,
@@ -118,15 +133,18 @@ These do not:
 
 ## What the self-test checks
 
-`python profile/tools/check.py` checks the four context files' syntax and coverage, with the
+`python profile/tools/check.py` checks the five context files' syntax and coverage, with the
 standard library only:
 
 - the document is one `@context`, of `@version` 1.1;
 - every term definition uses JSON-LD keywords, containers and types only;
 - every compact IRI uses a prefix the context defines, and no term shadows a prefix;
-- every field name in the nine V1.1 schemas, 106 in all, has a term in each V1.1 context, and
-  every one in the nine V1.2 schemas, 110, in each V1.2 context;
-- in the `-r2` contexts, `members` has the `@set` container and `member_order` the `@list` one;
+- every field name in the nine V1.1 schemas, 106 in all, has a term in each V1.1 context;
+- every one in the nine V1.2 schemas, 110, has a term in each V1.2 context, and every one in the
+  nine V1.3 schemas, 122, in the V1.3 context;
+- the V1.3 context's `prv` and `@vocab` are `https://6529.io/provenance/terms/json-ld.md#`;
+- in the `-r2` contexts and the V1.3 one, `members` has the `@set` container and `member_order`
+  the `@list` one;
 - the earlier two files keep the SHA-256 of their bytes.
 
 It does not expand a payload with a JSON-LD processor, or check the RDF one would produce. No

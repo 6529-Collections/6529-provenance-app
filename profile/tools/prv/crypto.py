@@ -122,6 +122,34 @@ def _mul(k: int, p):
     return r
 
 
+def recover_point(digest: bytes, r: int, s: int, recid: int) -> tuple[int, int] | None:
+    """The secp256k1 public key that made the ECDSA signature (r, s) over the 32-byte `digest`,
+    with recovery ID 0 to 3, or None. Any s from 1 to n - 1 is accepted; a caller that needs
+    low-s checks it."""
+    if recid not in (0, 1, 2, 3) or not (0 < r < _N) or not (0 < s < _N):
+        return None
+    x = r + _N if recid >= 2 else r
+    if x >= _P:
+        return None
+    y2 = (pow(x, 3, _P) + 7) % _P
+    y = pow(y2, (_P + 1) // 4, _P)
+    if y * y % _P != y2:
+        return None
+    if y % 2 != recid % 2:
+        y = _P - y
+    e = int.from_bytes(digest, "big")
+    rinv = pow(r, -1, _N)
+    return _add(_mul(s * rinv % _N, (x, y)), _mul((-e * rinv) % _N, _G))
+
+
+def compress_point(q: tuple[int, int]) -> bytes:
+    return bytes([2 + (q[1] & 1)]) + q[0].to_bytes(32, "big")
+
+
+def uncompressed_point(q: tuple[int, int]) -> bytes:
+    return b"\x04" + q[0].to_bytes(32, "big") + q[1].to_bytes(32, "big")
+
+
 def ecrecover(digest: bytes, sig: bytes) -> str | None:
     """The Ethereum address (lowercase, 0x-prefixed) that signed `digest` with the 65-byte
     signature r || s || v, or None when the signature is malformed or high-s."""
@@ -132,17 +160,7 @@ def ecrecover(digest: bytes, sig: bytes) -> str | None:
         v -= 27
     if v not in (0, 1) or not (0 < r < _N) or not (0 < s <= _N // 2):
         return None
-    x = r
-    y2 = (pow(x, 3, _P) + 7) % _P
-    y = pow(y2, (_P + 1) // 4, _P)
-    if y * y % _P != y2:
-        return None
-    if y % 2 != v:
-        y = _P - y
-    e = int.from_bytes(digest, "big")
-    rinv = pow(r, -1, _N)
-    q = _add(_mul(s * rinv % _N, (x, y)), _mul((-e * rinv) % _N, _G))
+    q = recover_point(digest, r, s, v)
     if q is None:
         return None
-    pub = q[0].to_bytes(32, "big") + q[1].to_bytes(32, "big")
-    return "0x" + keccak256(pub)[-20:].hex()
+    return "0x" + keccak256(uncompressed_point(q)[1:])[-20:].hex()

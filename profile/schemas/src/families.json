@@ -6,17 +6,17 @@
       "type": "object",
       "properties": {
         "name": {"$ref": "#/$defs/lang_map"},
-        "registry": {"$ref": "#/$defs/caip10"},
+        "registry": {"$ref": "#/$defs/evm_account"},
         "ns": {"$ref": "#/$defs/ns"},
         "subject_derivation": {"const": "v1"},
-        "profile_version": {"const": "PRV_PROFILE_V1.2"},
+        "profile_version": {"const": "PRV_PROFILE_V1.3"},
         "label_lang": {"$ref": "#/$defs/lang_tag"},
         "keys": {
           "type": "array",
           "items": {
             "type": "object",
             "properties": {
-              "key": {"$ref": "#/$defs/caip10"},
+              "key": {"$ref": "#/$defs/evm_account"},
               "role": {"enum": ["owner", "publisher"]},
               "agent": {"$ref": "#/$defs/ref"}
             },
@@ -48,7 +48,7 @@
           "items": {
             "type": "object",
             "properties": {
-              "signer": {"$ref": "#/$defs/caip10"},
+              "signer": {"$ref": "#/$defs/signer_id"},
               "agent": {"$ref": "#/$defs/ref"},
               "kinds": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/token"}}
             },
@@ -56,8 +56,8 @@
             "additionalProperties": false
           }
         },
-        "predecessor": {"$ref": "#/$defs/caip10"},
-        "successor": {"$ref": "#/$defs/caip10"}
+        "predecessor": {"$ref": "#/$defs/evm_account"},
+        "successor": {"$ref": "#/$defs/evm_account"}
       },
       "required": ["name", "registry", "ns", "subject_derivation", "profile_version", "label_lang"],
       "additionalProperties": false
@@ -83,7 +83,17 @@
               "value": {"type": "string", "minLength": 1, "maxLength": 512}
             },
             "required": ["scheme", "value"],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {"properties": {"scheme": {"const": "caip19"}}, "required": ["scheme"]},
+                "then": {"properties": {"value": {"$ref": "#/$defs/caip19"}}}
+              },
+              {
+                "if": {"properties": {"scheme": {"const": "counterparty"}}, "required": ["scheme"]},
+                "then": {"properties": {"value": {"$ref": "#/$defs/counterparty_asset"}}}
+              }
+            ]
           }
         },
         "classified_as": {"$ref": "#/$defs/vocab_terms"},
@@ -91,6 +101,7 @@
         "techniques": {"$ref": "#/$defs/vocab_terms"},
         "created_by": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
         "date": {"$ref": "#/$defs/edtf"},
+        "date_as_recorded": {"$ref": "#/$defs/lang_map"},
         "media": {
           "type": "array",
           "items": {
@@ -106,6 +117,7 @@
         "members": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ref"}}
       },
       "required": ["label"],
+      "dependentRequired": {"date_as_recorded": ["date"]},
       "additionalProperties": false
     },
     "rules": [
@@ -128,9 +140,11 @@
         "source": {"$ref": "#/$defs/ref"},
         "target": {"$ref": "#/$defs/ref"},
         "qualifier": {"type": "object", "propertyNames": {"$ref": "#/$defs/token"}},
-        "when": {"$ref": "#/$defs/edtf"}
+        "when": {"$ref": "#/$defs/edtf"},
+        "when_as_recorded": {"$ref": "#/$defs/lang_map"}
       },
       "required": ["source", "target"],
+      "dependentRequired": {"when_as_recorded": ["when"]},
       "additionalProperties": false
     },
     "rules": [
@@ -144,6 +158,7 @@
       "type": "object",
       "properties": {
         "when": {"$ref": "#/$defs/edtf"},
+        "when_as_recorded": {"$ref": "#/$defs/lang_map"},
         "where": {"$ref": "#/$defs/ref"},
         "participants": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
         "objects": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ref"}},
@@ -157,7 +172,7 @@
     ]
   },
   "PRV_DECISION": {
-    "description": "The institution decided something, which makes it so within its authority. effective_at is when the decision took effect. One subject per decision.",
+    "description": "The institution decided something, which makes it so within its authority. body.when, when present, is the date the decision took effect, as an EDTF string, and effective_at is when the institution's statement of it takes effect; without body.when, effective_at is when the decision took effect. One subject per decision.",
     "kinds": ["accession", "deaccession", "gift_acceptance", "governance", "selection", "attribution", "approval", "loan_approval", "policy_adoption", "claim_resolution", "grant_award", "correction", "deletion"],
     "body": {
       "type": "object",
@@ -165,6 +180,8 @@
         "decided_by": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/agent_role"}},
         "text": {"$ref": "#/$defs/lang_map"},
         "outcome": {"$ref": "#/$defs/token"},
+        "when": {"$ref": "#/$defs/edtf"},
+        "when_as_recorded": {"$ref": "#/$defs/lang_map"},
         "authority": {"$ref": "#/$defs/ref"},
         "vote": {
           "type": "object",
@@ -178,6 +195,7 @@
         }
       },
       "required": ["decided_by", "text", "outcome"],
+      "dependentRequired": {"when_as_recorded": ["when"]},
       "additionalProperties": false
     },
     "rules": [
@@ -216,8 +234,8 @@
     ]
   },
   "PRV_RIGHTS": {
-    "description": "A rights position: copyright status, licence, permission, consent, restriction or takedown. One subject per thing and rights scope; new versions track changes to the position.",
-    "kinds": ["copyright_status", "licence", "permission", "consent", "restriction", "takedown"],
+    "description": "A rights position: copyright status, licence, permission, consent, restriction, takedown, moral rights, or a cultural protocol that a community sets for the thing, such as a Local Contexts label. One subject per thing and rights scope; new versions track changes to the position.",
+    "kinds": ["copyright_status", "licence", "permission", "consent", "restriction", "takedown", "moral_rights", "cultural_protocol"],
     "body": {
       "type": "object",
       "properties": {
@@ -233,14 +251,31 @@
           "required": ["name"],
           "additionalProperties": false
         },
+        "protocol": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string", "minLength": 1, "maxLength": 200},
+            "uri": {"$ref": "#/$defs/uri_ref"},
+            "labels": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
+          },
+          "required": ["name", "uri"],
+          "additionalProperties": false
+        },
         "valid": {"$ref": "#/$defs/edtf"},
+        "valid_as_recorded": {"$ref": "#/$defs/lang_map"},
         "terms": {"$ref": "#/$defs/lang_map"},
-        "jurisdiction": {"type": "string", "pattern": "^([A-Z]{2}|international)$"}
+        "jurisdiction": {"type": "string", "pattern": "^([A-Z]{2}(-[A-Z0-9]{1,3})?|international)$"}
       },
       "required": ["scope", "status"],
+      "dependentRequired": {"valid_as_recorded": ["valid"]},
       "additionalProperties": false
     },
-    "rules": []
+    "rules": [
+      {
+        "if": {"properties": {"kind": {"const": "cultural_protocol"}}, "required": ["kind", "body"]},
+        "then": {"properties": {"body": {"required": ["protocol"]}}}
+      }
+    ]
   },
   "PRV_DOCUMENT": {
     "description": "An authored text or media publication. The payload is a JSON record that names the document's bytes by CID and SHA-256; the bytes are hashed under RAW_BYTES_LF for text and RAW_BYTES otherwise. One subject per document, under a minted local ID; a translation is a subject of its own.",
@@ -286,21 +321,121 @@
         "signature": {
           "type": "object",
           "properties": {
-            "scheme": {"enum": ["eip712", "eip191", "erc1271", "jws", "cose", "c2pa", "document_scan"]},
+            "scheme": {"enum": ["eip712", "eip191", "erc1271", "tezos", "bip322", "bip137", "solana", "6529chain", "jws", "cose", "webauthn", "c2pa", "document_scan"]},
             "signer": {"$ref": "#/$defs/ref"},
             "value": {"type": "string", "minLength": 1, "maxLength": 100000},
-            "at_block": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+            "at_block": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+            "public_key": {"type": "string", "minLength": 1, "maxLength": 256},
+            "key_type": {"enum": ["secp256k1", "ed25519", "bls12_381"]},
+            "key_id": {"$ref": "#/$defs/did_url"},
+            "grant": {
+              "type": "object",
+              "properties": {
+                "typed_data": {"type": "object", "minProperties": 1},
+                "value": {"type": "string", "pattern": "^0x[0-9a-f]{130}$"},
+                "at_block": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+              },
+              "required": ["typed_data", "value"],
+              "additionalProperties": false
+            },
+            "authenticator_data": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "minLength": 50, "maxLength": 4096},
+            "client_data_json": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$", "minLength": 1, "maxLength": 8192}
           },
           "required": ["scheme", "signer", "value"],
           "additionalProperties": false,
           "allOf": [
             {
               "if": {"properties": {"scheme": {"enum": ["eip712", "eip191"]}}, "required": ["scheme"]},
-              "then": {"properties": {"signer": {"$ref": "#/$defs/caip10"}, "value": {"type": "string", "pattern": "^0x[0-9a-f]{130}$"}}}
+              "then": {"properties": {"signer": {"$ref": "#/$defs/evm_account"}, "value": {"type": "string", "pattern": "^0x[0-9a-f]{130}$"}}}
             },
             {
               "if": {"properties": {"scheme": {"const": "erc1271"}}, "required": ["scheme"]},
-              "then": {"required": ["at_block"], "properties": {"signer": {"$ref": "#/$defs/caip10"}}}
+              "then": {"required": ["at_block"], "properties": {"signer": {"$ref": "#/$defs/evm_account"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "tezos"}}, "required": ["scheme"]},
+              "then": {
+                "required": ["public_key"],
+                "properties": {
+                  "signer": {"type": "string", "pattern": "^tezos:[-_a-zA-Z0-9]{1,32}:tz[123][1-9A-HJ-NP-Za-km-z]{33}$"},
+                  "public_key": {"pattern": "^(edpk[1-9A-HJ-NP-Za-km-z]{50}|(sppk|p2pk)[1-9A-HJ-NP-Za-km-z]{51})$"},
+                  "value": {"pattern": "^(edsig|spsig1|p2sig)[1-9A-HJ-NP-Za-km-z]{85,95}$"}
+                }
+              }
+            },
+            {
+              "if": {"properties": {"scheme": {"enum": ["bip322", "bip137"]}}, "required": ["scheme"]},
+              "then": {"properties": {"signer": {"type": "string", "pattern": "^bip122:[0-9a-f]{32}:([1-9A-HJ-NP-Za-km-z]{25,35}|(bc|tb|bcrt)1[02-9ac-hj-np-z]{8,87})$"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "bip322"}}, "required": ["scheme"]},
+              "then": {"properties": {"value": {"pattern": "^[A-Za-z0-9+/]+={0,2}$"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "bip137"}}, "required": ["scheme"]},
+              "then": {"properties": {"value": {"pattern": "^[A-Za-z0-9+/]{86}[AEIMQUYcgkosw048]=$"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "solana"}}, "required": ["scheme"]},
+              "then": {
+                "properties": {
+                  "signer": {"type": "string", "pattern": "^solana:[-_a-zA-Z0-9]{1,32}:[1-9A-HJ-NP-Za-km-z]{32,44}$"},
+                  "value": {"pattern": "^[1-9A-HJ-NP-Za-km-z]{64,88}$"}
+                }
+              }
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "6529chain"}}, "required": ["scheme"]},
+              "then": {
+                "required": ["public_key", "key_type", "grant"],
+                "properties": {"signer": {"$ref": "#/$defs/evm_account"}},
+                "allOf": [
+                  {
+                    "if": {"properties": {"key_type": {"const": "secp256k1"}}, "required": ["key_type"]},
+                    "then": {"properties": {"public_key": {"pattern": "^0x0[23][0-9a-f]{64}$"}, "value": {"pattern": "^0x[0-9a-f]{128}$"}}}
+                  },
+                  {
+                    "if": {"properties": {"key_type": {"const": "ed25519"}}, "required": ["key_type"]},
+                    "then": {"properties": {"public_key": {"pattern": "^0x[0-9a-f]{64}$"}, "value": {"pattern": "^0x[0-9a-f]{128}$"}}}
+                  },
+                  {
+                    "if": {"properties": {"key_type": {"const": "bls12_381"}}, "required": ["key_type"]},
+                    "then": {"properties": {"public_key": {"pattern": "^0x[0-9a-f]{96}$"}, "value": {"pattern": "^0x[0-9a-f]{192}$"}}}
+                  }
+                ]
+              }
+            },
+            {
+              "if": {"properties": {"scheme": {"enum": ["jws", "cose", "webauthn"]}}, "required": ["scheme"]},
+              "then": {"required": ["key_id"], "properties": {"signer": {"$ref": "#/$defs/did"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "jws"}}, "required": ["scheme"]},
+              "then": {"properties": {"value": {"pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]+$"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"enum": ["cose", "webauthn"]}}, "required": ["scheme"]},
+              "then": {"properties": {"value": {"pattern": "^[A-Za-z0-9_-]+$"}}}
+            },
+            {
+              "if": {"properties": {"scheme": {"const": "webauthn"}}, "required": ["scheme"]},
+              "then": {"required": ["authenticator_data", "client_data_json"]}
+            },
+            {
+              "if": {"properties": {"scheme": {"not": {"enum": ["tezos", "6529chain"]}}}, "required": ["scheme"]},
+              "then": {"not": {"required": ["public_key"]}}
+            },
+            {
+              "if": {"properties": {"scheme": {"not": {"const": "6529chain"}}}, "required": ["scheme"]},
+              "then": {"allOf": [{"not": {"required": ["key_type"]}}, {"not": {"required": ["grant"]}}]}
+            },
+            {
+              "if": {"properties": {"scheme": {"not": {"enum": ["jws", "cose", "webauthn"]}}}, "required": ["scheme"]},
+              "then": {"not": {"required": ["key_id"]}}
+            },
+            {
+              "if": {"properties": {"scheme": {"not": {"const": "webauthn"}}}, "required": ["scheme"]},
+              "then": {"allOf": [{"not": {"required": ["authenticator_data"]}}, {"not": {"required": ["client_data_json"]}}]}
             }
           ]
         },

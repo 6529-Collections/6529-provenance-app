@@ -17,8 +17,9 @@ A FILE may be a folder; it stands for the .json files directly inside it.
 
 The self-test checks, in order:
 
-1. The generated files (profile.json, schemas/PRV_*_V1.2.schema.json) match their sources, and
-   the registered V1.0, V1.1 and V1.2 schemas still have the hashes their registries registered:
+1. The generated files (profile.json, and schemas/PRV_*_V1.3.schema.json, the proposed V1.3) match
+   their sources, and the registered V1.0, V1.1 and V1.2 schemas still have the hashes their
+   registries registered:
    V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry.
 2. Every schema uses only the JSON Schema keywords this checker enforces.
 3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
@@ -29,7 +30,7 @@ The self-test checks, in order:
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
    after them are still checked; a report, vocabulary findings included, stays within its limits.
-7. The record, vocabulary and JSON-LD context checks against their vectors and files.
+7. The record, token map, vocabulary and JSON-LD context checks against their vectors and files.
 8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1.
 9. Every example under examples/valid passes, and every example under examples/invalid fails
    with the error code it names in `expect`.
@@ -65,6 +66,7 @@ from prv.crypto import (  # noqa: E402
 from prv.abi import encode_call  # noqa: E402
 from prv.schema import Validator, check_keywords, child_path, json_equal, show  # noqa: E402
 from prv import jsonld, vocab  # noqa: E402
+from prv import sig as sigs  # noqa: E402
 
 ROOT = build.ROOT
 SEPOLIA = ROOT / "examples/sepolia"
@@ -692,9 +694,55 @@ def attestation_checks(p: dict, body: dict, r: Result):
         if (body["verification"]["result"] == "valid") != ok:
             r.error("SIGNATURE", "verification.result disagrees with the signature check")
         r.did("eip712 signature")
-    else:
-        r.skip("SIGNATURE_SCHEME", f"{sig['scheme']} signatures are not verified by this checker, so "
+        return
+    # V1.3 defines the bytes each further scheme signs (docs/signature-schemes.md). Earlier
+    # versions name jws and cose without saying what they sign, so their signatures stay unchecked.
+    verdict = v13_signature(st, body) if p.get("profile") == "PRV_PROFILE_V1.3" else None
+    if verdict is None or verdict[0] is None:
+        why = f" ({verdict[1]})" if verdict else ""
+        r.skip("SIGNATURE_SCHEME", f"{sig['scheme']} signatures are not verified by this checker{why}, so "
                                    f"verification.result was not checked")
+        return
+    ok, what = verdict
+    if not ok:
+        r.error("SIGNATURE", f"{sig['scheme']}: {what}")
+    elif (body["verification"]["result"] == "valid") != ok:
+        r.error("SIGNATURE", "verification.result disagrees with the signature check")
+    r.did(f"{sig['scheme']} signature")
+
+
+def v13_signature(st: dict, body: dict):
+    """(verdict, message) for a V1.3 signature under a scheme other than eip712: True or False
+    when the checker verified it, None when it does not check that scheme or form. The statement
+    bytes are the RFC 8785 serialization of the statement, which statement_digest hashes."""
+    sig = body["signature"]
+    s_bytes = rfc8785.dumps(st)
+    scheme, signer = sig["scheme"], sig["signer"]
+    if scheme == "solana":
+        return sigs.verify_solana(s_bytes, signer, sig["value"])
+    if scheme == "tezos":
+        return sigs.verify_tezos(s_bytes, signer, sig["public_key"], sig["value"])
+    if scheme == "bip137":
+        return sigs.verify_bip137(s_bytes, signer, sig["value"])
+    if scheme == "jws":
+        return sigs.verify_jws(s_bytes, signer, sig["key_id"], sig["value"])
+    if scheme == "cose":
+        return sigs.verify_cose(s_bytes, signer, sig["key_id"], sig["value"])
+    if scheme == "webauthn":
+        return sigs.verify_webauthn(keccak256(s_bytes), signer, sig["key_id"], sig["value"],
+                                    sig["authenticator_data"], sig["client_data_json"])
+    return None, UNCHECKED_SCHEMES.get(scheme, "the checker has no rule for this scheme")
+
+
+# Why each V1.3 scheme the checker does not verify stays unchecked (docs/signature-schemes.md).
+UNCHECKED_SCHEMES = {
+    "eip191": "the checker verifies eip712 alone among the Ethereum message schemes",
+    "erc1271": "an erc1271 signature needs a call to the signer contract, and the checker reads no chain",
+    "bip322": "a BIP-322 signature needs a Bitcoin script interpreter",
+    "6529chain": "the 6529 chain's grant type is not published, so the grant cannot be read",
+    "c2pa": "the checker does not read C2PA manifests",
+    "document_scan": "a scan of a wet-ink signature has nothing a machine can verify",
+}
 
 
 def declaration_checks(p: dict, env: dict, body: dict, r: Result):
@@ -978,13 +1026,19 @@ CONTEXTS = {
     "prv-v1.2.context.jsonld": ("1.2", "0xcf13b44f3585d030c93081dcf8e5bdf1b1ca013a4cbf530e9d42dfae627f20dc", None),
     "prv-v1.1-r2.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
     "prv-v1.2-r2.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.3.context.jsonld": ("1.3", None, {"members": "@set", "member_order": "@list"}),
 }
+# Where the profile's own terms resolve from V1.3 on: 6529.io serves the pages of profile/docs/
+# under this base, so prv:effective_at is the JSON-LD page's anchor there (docs/json-ld.md). The
+# V1.1 and V1.2 contexts keep the GitHub base they were published with.
+TERM_BASE = "https://6529.io/provenance/terms/"
 
 
 def check_jsonld_context() -> list[str]:
     """The files in CONTEXTS are well-formed JSON-LD 1.1 contexts, each with a term for every
-    field of its version's schemas. The earlier two keep their bytes; the r2 ones map a set's
-    members one triple each (docs/json-ld.md)."""
+    field of its version's schemas. The earlier two keep their bytes; the r2 ones and the V1.3 one
+    map a set's members one triple each, and the V1.3 one puts the profile's terms under
+    TERM_BASE (docs/json-ld.md)."""
     out = []
     for name, (version, sha, containers) in CONTEXTS.items():
         f = ROOT / "context" / name
@@ -994,6 +1048,9 @@ def check_jsonld_context() -> list[str]:
             out.append(f"JSON-LD context {name}: its bytes changed; it is kept as published, so a new context gets a new file")
         if containers is not None:
             out += [f"JSON-LD context {name}: {m}" for m in jsonld.container_problems(doc, containers)]
+        ctx = doc.get("@context", {})
+        if version == "1.3" and not (ctx.get("@vocab") == ctx.get("prv") == TERM_BASE + "json-ld.md#"):
+            out.append(f"JSON-LD context {name}: prv and @vocab are not {TERM_BASE}json-ld.md#")
     return out
 
 
@@ -1032,6 +1089,141 @@ def check_record_vectors() -> list[str]:
         return ["vectors/records.json is missing; run python tools/check.py --write-vectors"]
     if load(RECORD_VECTORS) != record_vectors():
         return ["vectors/records.json differs from what the checker concludes; run python tools/check.py --write-vectors"]
+    return []
+
+
+# The token map a release manifest may carry (docs/token-index.md). A token is a CAIP-19 asset ID,
+# which names one token of a contract and so ends in a token ID, or the profile's reference to a
+# Counterparty asset.
+CAIP19_ASSET_ID = re.compile(r"[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}/[-.%a-zA-Z0-9]{1,78}")
+COUNTERPARTY_REF = re.compile(r"counterparty:(?=[!-~]{1,250}$)([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\.[a-zA-Z0-9_@!-]+)*")
+TOKEN_VECTORS = ROOT / "vectors/tokens.json"
+
+
+def is_token_id(v) -> bool:
+    return isinstance(v, str) and bool(CAIP19_ASSET_ID.fullmatch(v) or COUNTERPARTY_REF.fullmatch(v))
+
+
+def token_ids(p) -> list[str]:
+    """The tokens a payload names, sorted: each value its own schema types as a URI reference that
+    is a token, and each value of an entity identifier of scheme caip19 or counterparty that is
+    one, the second written as counterparty: and the asset name. Values under ext and in objects
+    the schema leaves free are never read. A payload of no profile version names none."""
+    if not isinstance(p, dict) or not isinstance(p.get("record_type"), str) or not isinstance(p.get("profile"), str):
+        return []
+    lit = f"{p['record_type']}_V{PROFILE_VERSIONS.get(p['profile'])}"
+    if lit not in SCHEMAS:
+        return []
+    if lit not in _SCHEMA_DOCS:
+        _SCHEMA_DOCS[lit] = load(ROOT / SCHEMAS[lit]["file"])
+    found = {v for _, _, v in semantic_nodes(_SCHEMA_DOCS[lit], p, {"uri_ref"}) if is_token_id(v)}
+    body = p.get("body")
+    if p["record_type"] == "PRV_ENTITY" and isinstance(body, dict) and isinstance(body.get("identifiers"), list):
+        for item in body["identifiers"]:
+            if not isinstance(item, dict) or not isinstance(item.get("value"), str):
+                continue
+            value = {"caip19": item["value"], "counterparty": "counterparty:" + item["value"]}.get(item.get("scheme"))
+            if is_token_id(value) and (item["scheme"] != "caip19" or CAIP19_ASSET_ID.fullmatch(value)):
+                found.add(value)
+    return sorted(found)
+
+
+def token_map(rows) -> dict:
+    """The map from each token to the subjects whose payloads name it, from (subject ID, payload)
+    pairs, one per version the release holds."""
+    out: dict = {}
+    for sid, p in rows:
+        for t in token_ids(p):
+            out.setdefault(t, set()).add(sid.lower())
+    return {t: sorted(out[t]) for t in sorted(out)}
+
+
+def token_map_errors(manifest, rows=None) -> list[str]:
+    """What is wrong with a manifest's tokens member; empty when nothing is or when there is none.
+    Without rows, the form, and that every subject ID is one of the manifest's rows. With the
+    (subject ID, payload) of every version the release holds, also that the map is the one those
+    payloads give, no token more and no subject less."""
+    if not isinstance(manifest, dict):
+        return ["manifest: not a JSON object"]
+    if "tokens" not in manifest:
+        return []
+    tokens = manifest["tokens"]
+    if not isinstance(tokens, dict):
+        return ["tokens: not an object"]
+    records = manifest.get("records")
+    listed = {r["subject_id"].lower() for r in records if isinstance(r, dict) and isinstance(r.get("subject_id"), str)} \
+        if isinstance(records, list) else set()
+    out = []
+    for t, subjects in tokens.items():
+        if not is_token_id(t):
+            out.append(f"tokens: {show(t)} is not a CAIP-19 asset ID or a counterparty: reference")
+        if (not isinstance(subjects, list) or not subjects
+                or not all(isinstance(s, str) and HEX32.fullmatch(s) for s in subjects)):
+            out.append(f"tokens[{show(t)}]: not a non-empty array of lower-case subject IDs")
+            continue
+        if subjects != sorted(set(subjects)):
+            out.append(f"tokens[{show(t)}]: the subject IDs are not in ascending order, or one repeats")
+        stray = [s for s in subjects if s not in listed]
+        if stray:
+            out.append(f"tokens[{show(t)}]: {stray[0]} is the subject of no row of the manifest")
+    if rows is not None:
+        want = token_map(rows)
+        for t in sorted(set(want) | set(tokens)):
+            if want.get(t) != tokens.get(t):
+                out.append(f"tokens[{show(t)}]: the release's records give {want.get(t, 'no entry')}")
+    return out
+
+
+def token_vectors() -> dict:
+    """The token IDs each valid example names, and manifests whose token maps are right or wrong,
+    built from four of the examples (docs/token-index.md)."""
+    records = []
+    for f in sorted((ROOT / "examples/valid").glob("*.json")):
+        records.append({"file": f.relative_to(ROOT).as_posix(), "tokens": token_ids(load(f)["payload"])})
+    files = ["examples/valid/attestation.example-bip137.v1-3.json", "examples/valid/decision.example-accession-1938.v1-3.json",
+             "examples/valid/entity.century-31.v1-3.json", "examples/valid/entity.example-counterparty.v1-3.json"]
+    rows, pairs = [], []
+    for name in files:
+        ex = load(ROOT / name)
+        sid = subject_id(ex["payload"]["subject"]["ns"], ex["payload"]["record_type"], ex["payload"]["subject"]["local_id"])
+        rows.append({"subject_id": sid, "digest": hex0x(keccak256(rfc8785.dumps(ex["payload"]))), "version": 1})
+        pairs.append((sid, ex["payload"]))
+    right = token_map(pairs)
+    cp, erc = "counterparty:RAREPEPE", next(t for t in right if t.startswith("eip155:"))
+
+    def case(name, change=None):
+        tokens = json.loads(json.dumps(right))
+        manifest = {"kind": "6529-provenance release manifest v1", "records": rows, "tokens": tokens}
+        if change == "drop":
+            del manifest["tokens"]
+        elif change:
+            change(tokens)
+        return {"name": name, "manifest": manifest, "valid": not token_map_errors(manifest, pairs)}
+
+    return {
+        "description": ("The tokens each valid example names, and the tokens member of release manifests built "
+                        "from four examples, with whether each map is right. A token is a CAIP-19 asset ID or a "
+                        "counterparty: reference (docs/token-index.md). Regenerate with python tools/check.py "
+                        "--write-vectors."),
+        "records": records,
+        "manifests": {"files": files, "cases": [
+            case("the map the records give"),
+            case("no tokens member", "drop"),
+            case("a token no record names", lambda t: t.update({"eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1": [rows[2]["subject_id"]]})),
+            case("a subject left out", lambda t: t.update({cp: t[cp][1:]})),
+            case("subject IDs out of order", lambda t: t.update({cp: t[cp][::-1]})),
+            case("a subject that is no row's", lambda t: t.update({erc: sorted(t[erc] + ["0x" + "ab" * 32])})),
+            case("an upper-case subject ID", lambda t: t.update({erc: [t[erc][0].upper().replace("0X", "0x")]})),
+            case("a contract in place of a token", lambda t: t.update({erc.rsplit("/", 1)[0]: t.pop(erc)})),
+        ]},
+    }
+
+
+def check_token_vectors() -> list[str]:
+    if not TOKEN_VECTORS.exists():
+        return ["vectors/tokens.json is missing; run python tools/check.py --write-vectors"]
+    if load(TOKEN_VECTORS) != token_vectors():
+        return ["vectors/tokens.json differs from what the checker concludes; run python tools/check.py --write-vectors"]
     return []
 
 
@@ -1642,7 +1834,7 @@ def _payload_of(ex):
     return ex if isinstance(ex, dict) and "record_type" in ex else None
 
 
-PROFILE_VERSIONS = {f"PRV_PROFILE_V{v}": v for v in ("1.0", "1.1", "1.2")}
+PROFILE_VERSIONS = {f"PRV_PROFILE_V{v}": v for v in ("1.0", "1.1", "1.2", "1.3")}
 _SCHEMA_DOCS: dict = {}
 
 
@@ -1809,13 +2001,15 @@ def self_test() -> int:
     print(f"untrusted input that is hostile or malformed: {'ok' if not hostile else 'FAIL'}")
     records = check_record_vectors()
     print(f"record vectors: {'ok' if not records else 'FAIL'}")
+    tokens = check_token_vectors()
+    print(f"token map vectors: {'ok' if not tokens else 'FAIL'}")
     vocabulary = check_vocabulary_vectors()
     print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
     context = check_jsonld_context()
     print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
     fetch = check_fetch_release()
     print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + vocabulary + context + fetch
+    problems += sepolia + vectors + depth + hostile + records + tokens + vocabulary + context + fetch
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))
@@ -1833,7 +2027,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--self-test", action="store_true", help="check this repository (the default with no files)")
     ap.add_argument("--evidence-dir", type=pathlib.Path, metavar="DIR",
                     help="allow reading content files named in a record's files map, from inside DIR only")
-    ap.add_argument("--write-vectors", action="store_true", help="rewrite vectors/records.json from the examples")
+    ap.add_argument("--write-vectors", action="store_true",
+                    help="rewrite vectors/records.json and vectors/tokens.json from the examples")
     ap.add_argument("--vocabulary", type=pathlib.Path, metavar="POLICY",
                     help="also run the optional vocabulary checks of this policy (docs/vocabularies.md)")
     ap.add_argument("--vocabulary-only", type=pathlib.Path, metavar="POLICY",
@@ -1857,9 +2052,10 @@ def main(argv: list[str]) -> int:
     if a.vocabulary_only:
         return vocabulary_only([f.resolve() for f in a.files], policy)
     if a.write_vectors:
-        RECORD_VECTORS.write_text(json.dumps(record_vectors(), indent=2, ensure_ascii=False) + "\n",
-                                  encoding="utf-8", newline="\n")
-        print(f"wrote {display(RECORD_VECTORS)}")
+        for path, build_vectors in ((RECORD_VECTORS, record_vectors), (TOKEN_VECTORS, token_vectors)):
+            path.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n",
+                            encoding="utf-8", newline="\n")
+            print(f"wrote {display(path)}")
         return 0
     if a.self_test or not a.files:
         if a.files:

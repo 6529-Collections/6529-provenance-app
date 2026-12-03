@@ -1,0 +1,111 @@
+{
+  "$comment": "An Ethereum signer in EIP-55 mixed case. Under V1.3 a CAIP-10 account of any chain is accepted, and an eip155 one is still lower case, so one account has one form.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_REGISTRY",
+    "schema": "PRV_REGISTRY_V1.3",
+    "subjectId": "0x5f6c04853ce5fa3e28ee46c187d62b28d79d12f38a4985d718428a9f1eb9db4a",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_REGISTRY",
+    "kind": "declaration",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "declaration"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "body": {
+      "name": {
+        "en": "Example museum registry"
+      },
+      "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+      "ns": "example.org",
+      "subject_derivation": "v1",
+      "profile_version": "PRV_PROFILE_V1.3",
+      "label_lang": "en",
+      "recognized_signers": [
+        {
+          "signer": "tezos:NetXdQprcVkpaWU:tz1gSWiJFwBFap91L6cXVfVvSS5rUcRmuQKs",
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0001"
+          },
+          "kinds": [
+            "artist_statement"
+          ]
+        },
+        {
+          "signer": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z",
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0001"
+          },
+          "kinds": [
+            "artist_statement"
+          ]
+        },
+        {
+          "signer": "bip122:000000000019d6689c085ae165831e93:1G5Bg6w4srw965M1JSYTFNtDg4fXpeYh3r",
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0003"
+          },
+          "kinds": [
+            "authentication"
+          ]
+        },
+        {
+          "signer": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-G-0003"
+          },
+          "kinds": [
+            "authentication"
+          ]
+        },
+        {
+          "signer": "eip155:1:0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0001"
+          },
+          "kinds": [
+            "artist_statement",
+            "rights_grant"
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "error": "SCHEMA"
+  }
+}

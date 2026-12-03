@@ -2,7 +2,9 @@
 
 `tools/check.py` tells you whether a record follows the profile, and says which checks it could not
 run. It needs Python 3.10 or later and the `rfc8785` package. Keccak-256, the JSON Schema checks
-and secp256k1 recovery are standard library code under `tools/prv/`. CI runs it on Python 3.10 and
+and secp256k1 recovery are standard library code under `tools/prv/`, and so are Ed25519,
+RIPEMD-160, Base58, Bech32 and the CBOR a COSE signature needs, for the proposed V1.3 signature
+schemes ([signature-schemes.md](signature-schemes.md)). CI runs it on Python 3.10 and
 3.12. Run it from the repository root:
 
 ```sh
@@ -138,12 +140,12 @@ reads on that registry.
 With no files, or with `--self-test`, the checker runs these, and exits with status 1 on any
 failure:
 
-1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.2.schema.json` equal what
-   `tools/build.py` makes from `schemas/src/` and the canonicalization pages.
+1. **Generated files.** `profile.json` and the nine proposed `schemas/PRV_*_V1.3.schema.json`
+   equal what `tools/build.py` makes from `schemas/src/` and the canonicalization pages.
 2. **Frozen schemas.** Each of the nine `schemas/PRV_*_V1.0.schema.json` still hashes to the
    document hash the earlier Sepolia Museum profile registry registered. Each of the nine
-   `schemas/PRV_*_V1.1.schema.json` still hashes to the one the beta.1 Sepolia registry registered.
-   `tools/build.py` lists both. That
+   `schemas/PRV_*_V1.1.schema.json` and the nine `schemas/PRV_*_V1.2.schema.json` still hashes to
+   the one the beta.1 Sepolia registry registered. `tools/build.py` lists all three. That
    hash covers the document's RFC 8785 form, which a whitespace or member-order edit keeps, so each
    file's own bytes are pinned by SHA-256 too.
 3. **Schema keywords.** Every schema uses only the keywords the checker's validator enforces,
@@ -174,20 +176,24 @@ failure:
    whose keys are a lone surrogate, `\ud800` in JSON, and `en-a` gets both reported, the surrogate
    as its escape, and fails with `SCHEMA`.
 7. **Family pages.** Each page under `docs/families/` lists every kind its schema allows.
-8. **Record vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
+8. **Record and token vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
    concludes for every example. A valid one has its subject ID, and the Keccak-256, SHA-256,
    length and CID of its payload's RFC 8785 bytes. An invalid one has its error codes. Both have
    the codes of the checks the checker could not run. The self-test recomputes the file and fails
    if it differs. A second implementation can compare its own results with it.
-   `python profile/tools/check.py --write-vectors` rewrites it after a deliberate change.
+   [`vectors/tokens.json`](../vectors/tokens.json) holds the tokens each valid example names and
+   eight release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
+   and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
+   both files after a deliberate change.
 9. **Vocabulary vectors and policies.** Each form in
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
    each URI, term, date and language tag there gives the findings it lists, and so does each
    policy. The policies it marks as bad are refused, and the example policies under
    `vocabularies/` load ([vocabularies.md](vocabularies.md)).
-10. **JSON-LD contexts.** The four files under `context/` are JSON-LD 1.1 syntax, and each has a
-    term for every field of its version's schemas. The `-r2` contexts map a set's `members` one
-    triple each, and the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+10. **JSON-LD contexts.** The five files under `context/` are JSON-LD 1.1 syntax, and each has a
+    term for every field of its version's schemas. The `-r2` contexts and the V1.3 one map a set's
+    `members` one triple each, the V1.3 one under the `https://6529.io/provenance/terms/` base, and
+    the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
     self-test starts on 127.0.0.1:
     - It refuses a redirect to the other gateway unless `--allow-origin` names it, and follows one
@@ -206,7 +212,10 @@ failure:
     - A folder of another manifest, and one with other `.json` files, are refused.
 12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
-   nine families have examples under V1.0, V1.1 and V1.2.
+   nine families have examples under V1.0, V1.1, V1.2 and the proposed V1.3. Eight V1.3
+   attestation examples carry signatures under `tezos`, `bip137`, `solana`, `jws`, `cose` and
+   `webauthn`, made with `@noble/curves` 1.9.1 from published test keys, and the checker verifies
+   each.
 
 ## Record files
 
@@ -269,7 +278,7 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards |
 | `STATEMENT_DIGEST` | An attestation's digest is not that of its statement |
 | `ATTESTATION_CLAIM` | A `PRV_STATEMENT_V2` statement's signed `claim` differs from the record's `kind` |
-| `SIGNATURE` | An `eip712` signature does not recover to the signer, or `verification.result` disagrees |
+| `SIGNATURE` | An `eip712` signature does not recover to the signer, a V1.3 signature the checker verifies does not verify or its key does not belong to the signer, or `verification.result` disagrees |
 | `CONTENT` | A content reference of at most 1 MiB names a CID other than the raw CID of its SHA-256. Or its hash or size differs from the local copy. Or `RAW_BYTES_LF` text has CR, a byte-order mark or bytes that are not UTF-8. |
 | `CONTENT_PATH` | A `files` entry is not a file inside the evidence directory, or passes the [content limits](#limits) |
 | `REF_DIGEST` | A pinned reference to a Sepolia version names a digest the registry does not hold |
@@ -285,7 +294,7 @@ with `PARSE`.
 | --- | --- |
 | `CONTENT_FILE` | Content with no local copy in `files`, or a copy not read because `--evidence-dir` was not given |
 | `CONTENT_CHUNKED` | The CID of content over 1 MiB, which is chunked and needs the bytes and the import settings |
-| `SIGNATURE_SCHEME` | A signature under a scheme other than `eip712`, and its `verification.result` |
+| `SIGNATURE_SCHEME` | A signature the checker does not verify, and its `verification.result`: every scheme but `eip712` before V1.3, and under V1.3 the schemes and forms [signature-schemes.md](signature-schemes.md#the-schemes) names |
 | `LEGACY_STATEMENT` | The referent and kind of a V1.0 statement, which its signed bytes do not name |
 | `SEALED_UNDISCLOSED` | A sealed body that was not disclosed |
 | `SEALED_SCHEMA_UNKNOWN` | A disclosed body whose schema the checker does not have; its commitment was checked |
@@ -298,9 +307,11 @@ with `PARSE`.
 nine `registerRecordType` and nine `registerSchema`, each with its literal, ID and calldata. It
 registers the V1.2 schemas by default. `--schema-version 1.1` gives the V1.1 calls instead, which
 the beta.1 Sepolia registry received, and `--schema-version 1.0` the V1.0 calls, which match byte
-for byte the calls the earlier Sepolia Museum profile registry received. A schema is registered
-by hash and CID, with no document bytes. `--documents` stores each document on-chain too, which
-takes 74,522 bytes of documents for the nine V1.2 schemas, and 70,179 for the V1.1 ones. `--skip LITERAL` leaves out a literal
+for byte the calls the earlier Sepolia Museum profile registry received. `--schema-version 1.3`
+gives the calls that would register the proposed V1.3 schemas, which no registry has received. A
+schema is registered by hash and CID, with no document bytes. `--documents` stores each document
+on-chain too, which takes 74,522 bytes of documents for the nine V1.2 schemas, 70,179 for the V1.1
+ones and 93,846 for the V1.3 ones. `--skip LITERAL` leaves out a literal
 the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test registry that
 registered it before the profile.
 

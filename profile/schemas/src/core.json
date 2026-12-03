@@ -1,6 +1,6 @@
 {
   "properties": {
-    "profile": {"const": "PRV_PROFILE_V1.2"},
+    "profile": {"const": "PRV_PROFILE_V1.3"},
     "subject": {
       "type": "object",
       "properties": {
@@ -75,12 +75,33 @@
     "literal": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 128},
     "schema_literal": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*_V[0-9]+\\.[0-9]+$", "maxLength": 128},
     "hex32": {"type": "string", "pattern": "^0x[0-9a-f]{64}$"},
-    "caip10": {"type": "string", "pattern": "^eip155:[1-9][0-9]*:0x[0-9a-f]{40}$"},
+    "caip10": {
+      "type": "string",
+      "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}:[-.%a-zA-Z0-9]{1,128}$",
+      "anyOf": [
+        {"pattern": "^eip155:[1-9][0-9]*:0x[0-9a-f]{40}$"},
+        {"not": {"pattern": "^eip155:"}}
+      ]
+    },
+    "evm_account": {"type": "string", "pattern": "^eip155:[1-9][0-9]*:0x[0-9a-f]{40}$"},
+    "did": {"type": "string", "maxLength": 512, "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})$"},
+    "did_url": {"type": "string", "maxLength": 640, "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"},
+    "signer_id": {"anyOf": [{"$ref": "#/$defs/caip10"}, {"$ref": "#/$defs/did"}]},
+    "caip19": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}(/[-.%a-zA-Z0-9]{1,78})?$",
+      "anyOf": [
+        {"not": {"pattern": "^eip155:[^/:]*/erc(20|721|1155):"}},
+        {"pattern": "^eip155:[1-9][0-9]*/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"}
+      ]
+    },
+    "counterparty_asset": {"type": "string", "maxLength": 250, "pattern": "^([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"},
     "digest": {"type": "string", "pattern": "^(keccak256|sha256):0x[0-9a-f]{64}$"},
     "time": {"type": "string", "pattern": "^[0-9]{4}-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z$"},
     "edtf": {
       "type": "string",
-      "pattern": "^((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-4]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-4]))?[?~%]?)|\\.\\.))?$"
+      "pattern": "^((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.))?$"
     },
     "lang_tag": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$"},
     "lang_map": {
@@ -89,7 +110,25 @@
       "propertyNames": {"$ref": "#/$defs/lang_tag"},
       "additionalProperties": {"type": "string", "minLength": 1}
     },
-    "uri_ref": {"type": "string", "pattern": "^[a-z][a-z0-9+.-]*:[!-~]+$", "maxLength": 512},
+    "uri_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9+.-]*:[!-~]+$",
+      "maxLength": 512,
+      "allOf": [
+        {
+          "anyOf": [
+            {"not": {"pattern": "^eip155:[^/:]*/erc(20|721|1155):"}},
+            {"pattern": "^eip155:[1-9][0-9]*/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"}
+          ]
+        },
+        {
+          "anyOf": [
+            {"not": {"pattern": "^counterparty:"}},
+            {"pattern": "^counterparty:(?=[!-~]{1,250}$)([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"}
+          ]
+        }
+      ]
+    },
     "vocab_term": {
       "type": "string",
       "maxLength": 512,
@@ -103,7 +142,7 @@
     "record_ref": {
       "type": "object",
       "properties": {
-        "registry": {"$ref": "#/$defs/caip10"},
+        "registry": {"$ref": "#/$defs/evm_account"},
         "subject": {"$ref": "#/$defs/hex32"},
         "version": {"type": "integer", "minimum": 1, "maximum": 4294967295},
         "digest": {"$ref": "#/$defs/digest"}

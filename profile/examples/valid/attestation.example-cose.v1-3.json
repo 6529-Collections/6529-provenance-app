@@ -1,0 +1,77 @@
+{
+  "$comment": "An invented example of the cose scheme. Signed with the Ed25519 key of RFC 8032, section 7.1, test 3, as a did:key; the key is published, so never trust it for anything. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x8af78fd4b92be12d72e292c18f2c88656293df01a04d949cae0a35373083ea5c",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "authentication",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0105"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the cose attestation format. It makes no claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0xaa784730b195342b04785431a303b5650aac3c5f0e19451988cda02f344786b8",
+      "signature": {
+        "scheme": "cose",
+        "signer": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+        "key_id": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME#z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+        "value": "0oRYb6IBJwRYaWRpZDprZXk6ejZNa3dTRDhkQmRxY1hRektKWlFGUHkyaGgyaXp6eHNrbmRLQ2pkbUMyZEJwZk1FI3o2TWt3U0Q4ZEJkcWNYUXpLSlpRRlB5MmhoMml6enhza25kS0NqZG1DMmRCcGZNRaD2WEALo8PDFtOMsvgfWnLWZE3reETnhxfB0D76spHSM9pMoNV-2Cp1Fo9jOxMzccGve-fJsYI8hWAldHyrmHCpcKAF"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ed25519"
+      }
+    }
+  }
+}

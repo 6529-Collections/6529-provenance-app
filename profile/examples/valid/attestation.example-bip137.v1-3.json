@@ -1,0 +1,69 @@
+{
+  "$comment": "An invented example of the bip137 scheme. Signed with the first Foundry and Anvil test key, as a compressed P2PKH Bitcoin address, in the signed-message format Counterparty wallets produce; the key is published, so never trust it for anything. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x90e892d13f5747eb14ae26ddc8d7142c8c250f507b2451df6fdd5292f084e6e4",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "authentication",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0103"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": "counterparty:RAREPEPE"
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the bip137 attestation format. It makes no claim about any real work."
+        },
+        "about": [
+          "counterparty:RAREPEPE"
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0x5e7ea87b5b8019d5f35968b4f01b36c5afd66cd634fb17680a3c7c97c3a6954a",
+      "signature": {
+        "scheme": "bip137",
+        "signer": "bip122:000000000019d6689c085ae165831e93:1G5Bg6w4srw965M1JSYTFNtDg4fXpeYh3r",
+        "value": "IBWwjDgxw70oufJWMpeBN/9i7FcKOcdz+U+ckWq0ow+Ga/BxJWRL2LgarlMXlKtdd1+lhJoB4VTCeXsbGogTVSA="
+      },
+      "verification": {
+        "result": "valid",
+        "method": "bip137"
+      }
+    }
+  }
+}

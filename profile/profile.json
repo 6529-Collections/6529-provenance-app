@@ -1,6 +1,7 @@
 {
   "profile": "PRV_PROFILE_V1.2",
   "previousProfile": "PRV_PROFILE_V1.1",
+  "proposedProfile": "PRV_PROFILE_V1.3",
   "status": "draft for review; registry not audited; Sepolia test deployments only",
   "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
   "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). Its CID is the raw CIDv1 of the same bytes.",
@@ -143,7 +144,9 @@
         "permission",
         "consent",
         "restriction",
-        "takedown"
+        "takedown",
+        "moral_rights",
+        "cultural_protocol"
       ]
     },
     {
@@ -633,6 +636,159 @@
       "documentCid": "bafkreiccdgahlhosmpv4qf5p2mhzixzbuphgkjmkm6yjv36edxkau6wvvi",
       "documentCidHex": "0x01551220421980759dd263ebc817afd30f945f21a3ce65258a67b09aefc41dd40a7ad5aa",
       "documentBytes": 9583
+    },
+    {
+      "literal": "PRV_REGISTRY_V1.3",
+      "id": "0x9f29fa567d744ed8e84332447566ef08c0b429d43f7ec04d180d85ecb35d3e15",
+      "recordType": "PRV_REGISTRY",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_REGISTRY_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0xcc70f8e3cfc93845e7817ff403f6ac885ac644d61b024bd37ee6729c5a4b83df",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreicnm65wsuweh2ldrl3d36bckvxw2fm6t5xttzkvhz4qix4hoxubcq",
+      "documentCidHex": "0x015512204d67bb6952c43e9638af63df822556f6d159e9f6f39e5553e79045f8775e8114",
+      "documentBytes": 10584
+    },
+    {
+      "literal": "PRV_ENTITY_V1.3",
+      "id": "0x6eebd4724af9fedfa08f8623a3dbc0733f6977c4575aa460e8ce8eceedaf91a5",
+      "recordType": "PRV_ENTITY",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_ENTITY_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x21b23f974de90c282a35152040c18e2874daeeb5a18612a07281e6d4a58addda",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreiefzbgmvexks3yv3c5bufblovw23b7imih5uxt37icq3rgkbtiwwe",
+      "documentCidHex": "0x0155122085c84cca92ea96f15d8ba1a142b756dad87e8620fda5e7bfa050dc4ca0cd16b1",
+      "documentBytes": 10559
+    },
+    {
+      "literal": "PRV_RELATION_V1.3",
+      "id": "0xcdcd4dbc40b1dff021be0d2033351244b106252e3891752636cea2eb3b3ebc79",
+      "recordType": "PRV_RELATION",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_RELATION_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x88fdff61f867ed4b643476135c8cc2e3500625fdf17c93edd272e7b4032a9ae1",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreiek3u53xzjmnqbhit2jjrkgitbsxk4lg5scp747lg7myczqpm3bri",
+      "documentCidHex": "0x015512208add3bbbe52c6c02744f494c54644c32bab8b376427ff9f59becc0b307b3618a",
+      "documentBytes": 9351
+    },
+    {
+      "literal": "PRV_EVENT_V1.3",
+      "id": "0xb299e7724151e108f69bc3dbe5425d97492ba3b471adba737bf0107b7c89e625",
+      "recordType": "PRV_EVENT",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_EVENT_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x32e72e3733a20ad0799585e43da0eb3d74604cc7649a92e4bf10b971b263687b",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreib5go7bms64vv7dht3zphjmb5ro2eidhmjczeqxm5bysgc4sagjpa",
+      "documentCidHex": "0x015512203d33be164bdcad7e33cf7979d2c0f62ed11033b122c9217674389185c900c978",
+      "documentBytes": 9386
+    },
+    {
+      "literal": "PRV_DECISION_V1.3",
+      "id": "0x8f539b4f5e5bf76e122d2ef5bdb49767cb113e5a6edcd70f07dc0820da7590a0",
+      "recordType": "PRV_DECISION",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_DECISION_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x2997b136bd00373bf97b4378066269c6f914f1408c16fea1a46bffd988de5754",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreigw7vj27sxyrooevoww6wc4uykwcbdss53l2wlafhggwwvwn3znsm",
+      "documentCidHex": "0x01551220d6fd53afcaf88b9c4abad6f585ca6156104729776bd596029cc6b5ab66ef2d93",
+      "documentBytes": 9841
+    },
+    {
+      "literal": "PRV_OBSERVATION_V1.3",
+      "id": "0x3917836e8fb671bccf3754b7c8a67997b8abdbf708abc377d14bd539c56f025e",
+      "recordType": "PRV_OBSERVATION",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_OBSERVATION_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0xc56807c8371f039f02720d59ed6f1889873ae4d8a88bdf6826f98022955d3874",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreihsutdkchchug4ozwola2cenrouzj6l5gng5agpmatx54zq3tbtde",
+      "documentCidHex": "0x01551220f2a4c6a11c47a1b8ecd9cb068446c5d4ca7cbe99a6e80cf60277ef330dcc3319",
+      "documentBytes": 9613
+    },
+    {
+      "literal": "PRV_RIGHTS_V1.3",
+      "id": "0x25ecc7a1aee26dc6274705ce33b077606026954f80825d66f5c28b0ddfee614a",
+      "recordType": "PRV_RIGHTS",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_RIGHTS_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0xecefb4cce92ecd45d8bcaf5c40a00769dc16b8869eb8f5e4c9c75ac886a369d2",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreiebymhtdov72ovrqucco5zauluqk3b2gytezmr3prt557xac3d4wa",
+      "documentCidHex": "0x0155122081c30f31babfd3ab18504277720a2e9056c3a36264cb23b7c67defee016c7cb0",
+      "documentBytes": 10079
+    },
+    {
+      "literal": "PRV_DOCUMENT_V1.3",
+      "id": "0xb52bb03e8d2a5505a7621f3bd989d73be74c659b80c7e39d302107cfcdcf390a",
+      "recordType": "PRV_DOCUMENT",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_DOCUMENT_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x97a1f991eada06c11a985920a1c9210640e7dda7fa6b579d318502b49d363e54",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreia3zdbrpcdxpq4ke6e7cfmvdr5oori2co6p7wmetrc2iohqbajvca",
+      "documentCidHex": "0x015512201bc8c31788777c38a2789f115951c7ae7451a13bcffd9849c45a438f00813510",
+      "documentBytes": 9436
+    },
+    {
+      "literal": "PRV_ATTESTATION_V1.3",
+      "id": "0x7b82608d4a8f3c620bf71a84e1bd040bc64c153393a5575e809de5a4300e4fcd",
+      "recordType": "PRV_ATTESTATION",
+      "profile": "PRV_PROFILE_V1.3",
+      "status": "proposal: not registered on any registry",
+      "file": "schemas/PRV_ATTESTATION_V1.3.schema.json",
+      "documentHash": {
+        "algorithm": 1,
+        "digest": "0x683443d9f94a1c94898f74f268d1c79d5fffc0cd6c207711205eaa99aba3b3a0",
+        "canonicalization": "RFC8785_JCS",
+        "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
+      },
+      "documentCid": "bafkreibrgnti732el6u242u6gkzgladui37xqpfqqwglm32ppni3yetvku",
+      "documentCidHex": "0x015512203133668fef445fa9ae6a9e32b265807446ff783cb0858cb66f4f7b51bc127555",
+      "documentBytes": 14997
     }
   ]
 }

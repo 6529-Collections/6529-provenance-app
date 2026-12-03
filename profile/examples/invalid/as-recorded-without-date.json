@@ -1,0 +1,67 @@
+{
+  "$comment": "A date as recorded with no EDTF date beside it. A reader that sorts or exports dates needs the EDTF form, so the V1.3 schema refuses date_as_recorded without date.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ENTITY",
+    "schema": "PRV_ENTITY_V1.3",
+    "subjectId": "0x27b7a7bcef02d5dd9582f81418600b34a6fd9cb34df7c932e2d258e06d283fe1",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ENTITY",
+    "kind": "work",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-W-0005"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "body": {
+      "label": {
+        "en": "Example woodblock print"
+      },
+      "identifiers": [
+        {
+          "scheme": "accession_number",
+          "value": "EX.1952.0005"
+        }
+      ],
+      "created_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0002"
+          },
+          "role": "artist"
+        }
+      ],
+      "date_as_recorded": {
+        "ja": "昭和十三年"
+      }
+    }
+  },
+  "expect": {
+    "error": "SCHEMA"
+  }
+}

@@ -1,0 +1,822 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:6529-provenance-profile:schema:PRV_DECISION_V1.3",
+  "title": "PRV_DECISION_V1.3",
+  "description": "The institution decided something, which makes it so within its authority. body.when, when present, is the date the decision took effect, as an EDTF string, and effective_at is when the institution's statement of it takes effect; without body.when, effective_at is when the decision took effect. One subject per decision. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "const": "PRV_PROFILE_V1.3"
+    },
+    "record_type": {
+      "const": "PRV_DECISION"
+    },
+    "kind": {
+      "enum": [
+        "accession",
+        "deaccession",
+        "gift_acceptance",
+        "governance",
+        "selection",
+        "attribution",
+        "approval",
+        "loan_approval",
+        "policy_adoption",
+        "claim_resolution",
+        "grant_award",
+        "correction",
+        "deletion"
+      ]
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "ns": {
+          "$ref": "#/$defs/ns"
+        },
+        "local_id": {
+          "$ref": "#/$defs/local_id"
+        }
+      },
+      "required": [
+        "ns",
+        "local_id"
+      ],
+      "additionalProperties": false
+    },
+    "about": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/$defs/token"
+          },
+          "ref": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "required": [
+          "role",
+          "ref"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "effective_at": {
+      "$ref": "#/$defs/time"
+    },
+    "revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "superseded",
+        "withdrawn"
+      ]
+    },
+    "superseded_by": {
+      "$ref": "#/$defs/ref"
+    },
+    "assertion": {
+      "$ref": "#/$defs/assertion"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "lang": {
+      "$ref": "#/$defs/lang_tag"
+    },
+    "visibility": {
+      "enum": [
+        "public",
+        "sealed"
+      ]
+    },
+    "sealed": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:0x[0-9a-f]{64}$"
+        },
+        "schema": {
+          "$ref": "#/$defs/schema_literal"
+        },
+        "reason": {
+          "$ref": "#/$defs/token"
+        },
+        "public": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "about",
+              "evidence",
+              "ext"
+            ]
+          }
+        }
+      },
+      "required": [
+        "digest",
+        "schema",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "salt": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{32}$"
+    },
+    "ext": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/ns"
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "body": {
+      "$ref": "#/$defs/body"
+    }
+  },
+  "required": [
+    "profile",
+    "record_type",
+    "kind",
+    "subject",
+    "effective_at",
+    "revision",
+    "status",
+    "assertion",
+    "lang",
+    "visibility"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "visibility": {
+            "const": "public"
+          }
+        },
+        "required": [
+          "visibility"
+        ]
+      },
+      "then": {
+        "required": [
+          "body"
+        ],
+        "not": {
+          "required": [
+            "sealed"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "visibility": {
+            "const": "sealed"
+          }
+        },
+        "required": [
+          "visibility"
+        ]
+      },
+      "then": {
+        "required": [
+          "sealed"
+        ],
+        "allOf": [
+          {
+            "not": {
+              "required": [
+                "body"
+              ]
+            }
+          },
+          {
+            "not": {
+              "required": [
+                "salt"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "superseded"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "superseded_by"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "superseded_by"
+        ]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "superseded"
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "assertion": {
+          "properties": {
+            "mode": {
+              "const": "asserted"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "token": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 64
+    },
+    "ns": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+      "maxLength": 64,
+      "not": {
+        "pattern": "\\.subject(\\.|$)"
+      }
+    },
+    "local_id": {
+      "type": "string",
+      "pattern": "^[!-~]+$",
+      "maxLength": 200
+    },
+    "literal": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "maxLength": 128
+    },
+    "schema_literal": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*_V[0-9]+\\.[0-9]+$",
+      "maxLength": 128
+    },
+    "hex32": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    },
+    "caip10": {
+      "type": "string",
+      "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}:[-.%a-zA-Z0-9]{1,128}$",
+      "anyOf": [
+        {
+          "pattern": "^eip155:[1-9][0-9]*:0x[0-9a-f]{40}$"
+        },
+        {
+          "not": {
+            "pattern": "^eip155:"
+          }
+        }
+      ]
+    },
+    "evm_account": {
+      "type": "string",
+      "pattern": "^eip155:[1-9][0-9]*:0x[0-9a-f]{40}$"
+    },
+    "did": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})$"
+    },
+    "did_url": {
+      "type": "string",
+      "maxLength": 640,
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"
+    },
+    "signer_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/caip10"
+        },
+        {
+          "$ref": "#/$defs/did"
+        }
+      ]
+    },
+    "caip19": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}(/[-.%a-zA-Z0-9]{1,78})?$",
+      "anyOf": [
+        {
+          "not": {
+            "pattern": "^eip155:[^/:]*/erc(20|721|1155):"
+          }
+        },
+        {
+          "pattern": "^eip155:[1-9][0-9]*/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"
+        }
+      ]
+    },
+    "counterparty_asset": {
+      "type": "string",
+      "maxLength": 250,
+      "pattern": "^([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^(keccak256|sha256):0x[0-9a-f]{64}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z$"
+    },
+    "edtf": {
+      "type": "string",
+      "pattern": "^((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.))?$"
+    },
+    "lang_tag": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "lang_map": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/lang_tag"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "uri_ref": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9+.-]*:[!-~]+$",
+      "maxLength": 512,
+      "allOf": [
+        {
+          "anyOf": [
+            {
+              "not": {
+                "pattern": "^eip155:[^/:]*/erc(20|721|1155):"
+              }
+            },
+            {
+              "pattern": "^eip155:[1-9][0-9]*/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "not": {
+                "pattern": "^counterparty:"
+              }
+            },
+            {
+              "pattern": "^counterparty:(?=[!-~]{1,250}$)([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"
+            }
+          ]
+        }
+      ]
+    },
+    "vocab_term": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^https?://[!-~]+$",
+      "anyOf": [
+        {
+          "pattern": "^http://vocab\\.getty\\.edu/aat/[0-9]+$"
+        },
+        {
+          "not": {
+            "pattern": "^https?://vocab\\.getty\\.edu/aat/"
+          }
+        }
+      ]
+    },
+    "vocab_terms": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/vocab_term"
+      }
+    },
+    "record_ref": {
+      "type": "object",
+      "properties": {
+        "registry": {
+          "$ref": "#/$defs/evm_account"
+        },
+        "subject": {
+          "$ref": "#/$defs/hex32"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "registry",
+        "subject"
+      ],
+      "dependentRequired": {
+        "version": [
+          "digest"
+        ],
+        "digest": [
+          "version"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "pinned_ref": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/record_ref"
+        },
+        {
+          "required": [
+            "version",
+            "digest"
+          ]
+        }
+      ]
+    },
+    "subject_ref": {
+      "type": "object",
+      "properties": {
+        "ns": {
+          "$ref": "#/$defs/ns"
+        },
+        "record_type": {
+          "$ref": "#/$defs/literal"
+        },
+        "local_id": {
+          "$ref": "#/$defs/local_id"
+        }
+      },
+      "required": [
+        "record_type",
+        "local_id"
+      ],
+      "additionalProperties": false
+    },
+    "ref": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/uri_ref"
+        },
+        {
+          "$ref": "#/$defs/record_ref"
+        },
+        {
+          "$ref": "#/$defs/subject_ref"
+        }
+      ]
+    },
+    "content_ref": {
+      "type": "object",
+      "properties": {
+        "cid": {
+          "type": "string",
+          "pattern": "^b[a-z2-7]{58,}$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/hex32"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "media_type": {
+          "type": "string",
+          "pattern": "^[a-z]+/[a-z0-9.+-]+$"
+        },
+        "canonicalization": {
+          "enum": [
+            "RAW_BYTES",
+            "RAW_BYTES_LF"
+          ]
+        }
+      },
+      "required": [
+        "cid",
+        "sha256",
+        "bytes",
+        "media_type",
+        "canonicalization"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "media_type": {
+                "pattern": "^text/"
+              }
+            },
+            "required": [
+              "media_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "canonicalization": {
+                "const": "RAW_BYTES_LF"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "media_type": {
+                "not": {
+                  "pattern": "^text/"
+                }
+              }
+            },
+            "required": [
+              "media_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "canonicalization": {
+                "const": "RAW_BYTES"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "agent_role": {
+      "type": "object",
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/ref"
+        },
+        "role": {
+          "$ref": "#/$defs/token"
+        },
+        "role_classified_as": {
+          "$ref": "#/$defs/vocab_terms"
+        }
+      },
+      "required": [
+        "agent",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E"
+          ]
+        },
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "content": {
+          "$ref": "#/$defs/content_ref"
+        },
+        "supports": {
+          "$ref": "#/$defs/token"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "required": [
+        "class"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "ref"
+          ]
+        },
+        {
+          "required": [
+            "content"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "initial",
+            "correction",
+            "update",
+            "redaction",
+            "migration"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "corrects": {
+          "$ref": "#/$defs/pinned_ref"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "correction",
+                  "redaction"
+                ]
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "required": [
+              "summary",
+              "corrects"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "initial"
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "corrects"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "assertion": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "asserted",
+            "observed",
+            "reported",
+            "inferred",
+            "disputed"
+          ]
+        },
+        "asserted_by": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/agent_role"
+          }
+        },
+        "certainty": {
+          "enum": [
+            "certain",
+            "probable",
+            "possible"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "asserted_by"
+      ],
+      "additionalProperties": false
+    },
+    "body": {
+      "type": "object",
+      "properties": {
+        "decided_by": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/agent_role"
+          }
+        },
+        "text": {
+          "$ref": "#/$defs/lang_map"
+        },
+        "outcome": {
+          "$ref": "#/$defs/token"
+        },
+        "when": {
+          "$ref": "#/$defs/edtf"
+        },
+        "when_as_recorded": {
+          "$ref": "#/$defs/lang_map"
+        },
+        "authority": {
+          "$ref": "#/$defs/ref"
+        },
+        "vote": {
+          "type": "object",
+          "properties": {
+            "for": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "against": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "abstain": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "for",
+            "against"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "decided_by",
+        "text",
+        "outcome"
+      ],
+      "dependentRequired": {
+        "when_as_recorded": [
+          "when"
+        ]
+      },
+      "additionalProperties": false
+    }
+  }
+}

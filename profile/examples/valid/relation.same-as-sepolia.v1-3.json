@@ -1,0 +1,73 @@
+{
+  "$comment": "The same_as relation of the V1.0 example under the V1.3 schema.",
+  "envelope": {
+    "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+    "recordType": "PRV_RELATION",
+    "schema": "PRV_RELATION_V1.3",
+    "subjectId": "0xd9fd389cb91818da783f5a6ae2e360de05a8b665925e8acf3a67bd71e23a41e7",
+    "version": 1,
+    "effectiveAt": 1795392000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_RELATION",
+    "kind": "same_as",
+    "subject": {
+      "ns": "6529networkmuseum",
+      "local_id": "6529NM-REL-P-0001"
+    },
+    "effective_at": "2026-11-23T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "6529NM-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "6529NM-W-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "C",
+        "ref": {
+          "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+          "subject": "0x0598b214722c39d064426ba26aa10f6ee6d2575f43ee683beb178da68831c8bc",
+          "version": 1,
+          "digest": "keccak256:0xe89723c923b4772d21824381a5428f8338c46218e32f6d0573f4d6221b92a509"
+        },
+        "supports": "identity",
+        "label": "PUBLIC_ENTITY 6529NM-W-0001"
+      }
+    ],
+    "body": {
+      "source": {
+        "record_type": "PRV_ENTITY",
+        "local_id": "6529NM-W-0001"
+      },
+      "target": {
+        "registry": "eip155:11155111:0xee91c45a1893fbb45ce8eea170ef05d8d85bb850",
+        "subject": "0x0598b214722c39d064426ba26aa10f6ee6d2575f43ee683beb178da68831c8bc",
+        "version": 1,
+        "digest": "keccak256:0xe89723c923b4772d21824381a5428f8338c46218e32f6d0573f4d6221b92a509"
+      }
+    }
+  }
+}

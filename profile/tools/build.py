@@ -1,19 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
 """Builds the profile's generated files from their sources:
 
-- schemas/PRV_*_V1.2.schema.json, the current draft, from schemas/src/core.json and
+- schemas/PRV_*_V1.3.schema.json, the proposed V1.3 drafts, from schemas/src/core.json and
   schemas/src/families.json;
 - profile.json, every literal with its ID, every schema with its document hash and CID, and every
   canonicalization with the hash and CID of its spec page.
 
-The V1.0 and V1.1 schema files are frozen, not generated. The earlier Sepolia Museum profile
+The V1.0, V1.1 and V1.2 schema files are frozen, not generated. The earlier Sepolia Museum profile
 registry registered each V1.0 schema by its hash, and the beta.1 Sepolia registry registered each
-V1.1 schema; a registration cannot change (rule REG-3). The beta.1 registry has registered the V1.2
-schemas too, in transaction
-0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f, so they are generated and
-pinned: a source change that alters a V1.2 file fails the check. Every registered file must keep
-the hashes in REGISTERED; `tools/check.py` fails if one changes. A change to a schema gets a new
-literal instead.
+V1.1 and V1.2 schema, the V1.2 ones in transaction
+0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f; a registration cannot change
+(rule REG-3). Every registered file must keep the hashes in REGISTERED; `tools/check.py` fails if
+one changes. A change to a schema gets a new literal instead: the sources build the proposed V1.3
+schemas, which no registry has registered.
 
 Run it after changing a source. `tools/check.py` fails when a generated file is out of date.
 Standard library and rfc8785 only."""
@@ -35,6 +34,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROFILE = "PRV_PROFILE_V1.2"
 PREVIOUS_PROFILE = "PRV_PROFILE_V1.1"
 CURRENT = "1.2"
+# The proposed next version, built from schemas/src/. CURRENT stays the newest registered version.
+PROPOSED_PROFILE = "PRV_PROFILE_V1.3"
+PROPOSED = "1.3"
 # The Keccak-256 of each V1.0 schema document's RFC 8785 bytes, as the Sepolia Museum profile
 # registry (eip155:11155111:0xff4d580292e85a9532e7653fadfd53f97cda6b5e) registered it.
 REGISTERED_V1_0 = {
@@ -88,8 +90,7 @@ FROZEN_V1_1_FILES = {
 }
 # The Keccak-256 of each V1.2 schema document's RFC 8785 bytes, as the beta.1 Sepolia registry
 # registered it in transaction 0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f
-# (block 12,233,078). V1.2 is the current draft, so build_schemas still writes these files; the
-# hashes below pin what it writes.
+# (block 12,233,078). The files are read as frozen, as the V1.0 and V1.1 ones are.
 REGISTERED_V1_2 = {
     "PRV_REGISTRY_V1.2": "0x4341d46fc7469cb47251e1f2fb489c7d300e94cb4979e175c0bf0c0c88c42530",
     "PRV_ENTITY_V1.2": "0xa3d3f28888769091609f21c01b83905c3c661e82fd5e4758bf4a89b912bfbc32",
@@ -129,7 +130,7 @@ CANONICALIZATIONS = {
 }
 
 
-def schema_literal(family: str, version: str = CURRENT) -> str:
+def schema_literal(family: str, version: str = PROPOSED) -> str:
     return f"{family}_V{version}"
 
 
@@ -149,7 +150,8 @@ def build_schemas() -> dict[str, dict]:
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "$id": f"urn:6529-provenance-profile:schema:{lit}",
             "title": lit,
-            "description": f["description"] + f" Draft of the 6529 provenance profile v{CURRENT}; not a ratified standard.",
+            "description": f["description"] + f" Proposed draft of the 6529 provenance profile v{PROPOSED}; "
+                                              f"no registry has registered it, and it is not a ratified standard.",
             "type": "object",
             "properties": props,
             "required": core["required"],
@@ -172,12 +174,9 @@ def lf_bytes(path: pathlib.Path) -> bytes:
 
 
 def frozen_schemas() -> dict[str, dict]:
-    """The registered schema documents of earlier versions, read from their frozen files. The
-    current version's registered schemas come from build_schemas instead."""
+    """The registered schema documents, read from their frozen files."""
     out = {}
     for lit in REGISTERED:
-        if lit.endswith(f"_V{CURRENT}"):
-            continue
         out[lit] = json.loads((ROOT / f"schemas/{lit}.schema.json").read_text(encoding="utf-8"))
     return out
 
@@ -199,8 +198,8 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         frozen = lit in REGISTERED
         schema_rows.append({
             "literal": lit, "id": hex0x(keccak256(lit.encode())), "recordType": doc["properties"]["record_type"]["const"],
-            "profile": FROZEN_PROFILE[lit] if frozen else PROFILE,
-            "status": FROZEN_STATUS[lit] if frozen else "current draft",
+            "profile": FROZEN_PROFILE[lit] if frozen else PROPOSED_PROFILE,
+            "status": FROZEN_STATUS[lit] if frozen else "proposal: not registered on any registry",
             "file": f"schemas/{lit}.schema.json",
             "documentHash": {"algorithm": 1, "digest": hex0x(keccak256(b)), "canonicalization": "RFC8785_JCS",
                              "canonicalizationId": hex0x(jcs_id)},
@@ -209,6 +208,7 @@ def build_profile(schemas: dict[str, dict]) -> dict:
     return {
         "profile": PROFILE,
         "previousProfile": PREVIOUS_PROFILE,
+        "proposedProfile": PROPOSED_PROFILE,
         "status": "draft for review; registry not audited; Sepolia test deployments only",
         "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
         "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). "

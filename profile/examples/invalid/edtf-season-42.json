@@ -1,0 +1,84 @@
+{
+  "$comment": "EDTF defines the sub-year codes 21 to 41. 42 names nothing, so the V1.3 schema refuses 1938-42.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_EVENT",
+    "schema": "PRV_EVENT_V1.3",
+    "subjectId": "0x224134ccd6b4afed476311fff6738a0fc1ee7d129f4ddccef60abaccb78b5cc7",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_EVENT",
+    "kind": "sale",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-EV-1938-0002"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "provenance_researcher"
+        }
+      ],
+      "certainty": "probable"
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0003"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "D",
+        "ref": "https://example.org/archive/dealer-ledger-1938",
+        "supports": "sale",
+        "label": "Dealer's ledger, 1938"
+      }
+    ],
+    "body": {
+      "when": "1938-42",
+      "when_as_recorded": {
+        "pt-BR": "primavera de 1938"
+      },
+      "objects": [
+        {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0003"
+        }
+      ],
+      "where": {
+        "ns": "example.org",
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-P-0001"
+      },
+      "summary": {
+        "en": "Sold in Sao Paulo in the southern spring of 1938.",
+        "pt-BR": "Vendido em São Paulo na primavera de 1938."
+      }
+    }
+  },
+  "expect": {
+    "error": "SCHEMA"
+  }
+}
