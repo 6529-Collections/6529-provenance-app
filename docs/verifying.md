@@ -319,14 +319,22 @@ them. They also read `current` on the earlier Sepolia catalog registry, of test 
 
 ## Labels
 
-A version's label and a release's label are up to 128 bytes, and the contract does not check that
-they are UTF-8. viem decodes them as strings, with U+FFFD for each invalid sequence, and every
-reader in the package that returns a version or a release returns that string. A label can also
-hold U+FFFD as valid text, so the string alone does not tell the two apart. `readVersionLabel` and
-`readReleaseLabel` read the label's bytes and return them with the decoded `text` and
-`validUtf8`. For bytes you hold, call `decodeLabel`. A screen that shows a label whose
-`validUtf8` is false says that it is not valid text. The fork tests open a release whose label is
-the bytes `0x41ff42` and read them back.
+A version's label and a release's label are bytes, up to the limit of the registry's build
+(`maxLabelBytes` in [builds.ts](../src/config/builds.ts), 128 bytes on every known build). The
+contract does not check that they are UTF-8, and they carry no language tag. viem decodes them as
+strings, with U+FFFD for each invalid sequence, and every reader in the package that returns a
+version or a release returns that string. A label can also hold U+FFFD as valid text, so the string
+alone does not tell the two apart. `readVersionLabel` and `readReleaseLabel` read the label's bytes
+and return them with the decoded `text` and `validUtf8`. For bytes you hold, call `decodeLabel`.
+The fork tests open a release whose label is the bytes `0x41ff42` and read them back.
+
+A screen shows a record's label from its payload: `body.label`, the language map a `PRV_ENTITY`
+payload carries, in the reader's language, once the payload is fetched and verified. The version's
+on-chain label is outside the content hash, so nothing checks that it agrees with the payload. A
+screen can show it as a hint before the payload arrives. `labelHint(label, labelLang)` gives the
+label's text with `labelLang`, the language the registry's declaration names in `label_lang`
+([PRV_REGISTRY](../profile/docs/families/PRV_REGISTRY.md)). It gives nothing for an empty label or
+one that is not valid UTF-8.
 
 ## Limits
 

@@ -6,9 +6,10 @@ import { blockFor } from "./read.js";
 import { readBuild, releaseHasSealedBy } from "./registry.js";
 
 /**
- * A label as the registry holds it. The contract takes any bytes up to 128 long and does not check
- * them as UTF-8, while viem decodes an ABI string with a replacement character for each invalid
- * sequence. A screen that needs to tell the two apart reads the bytes.
+ * A label as the registry holds it. The contract takes any bytes up to its build's limit
+ * (`maxLabelBytes`, 128 on every known build) and does not check them as UTF-8, while viem decodes
+ * an ABI string with a replacement character for each invalid sequence. A screen that needs to tell
+ * the two apart reads the bytes.
  */
 export interface LabelBytes {
   bytes: Hex;
@@ -20,6 +21,18 @@ export interface LabelBytes {
 
 const utf8Lenient = new TextDecoder("utf-8", { ignoreBOM: true });
 const utf8Fatal = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+/**
+ * The on-chain label as a hint a screen shows before a record's payload is fetched: its text, in
+ * the language the registry's declaration gives in `label_lang`. Undefined when the label is empty
+ * or is not valid UTF-8, since the registry checks neither its encoding nor its language. The label
+ * a reader shows for a record is the payload's `body.label`, read in the reader's language, once
+ * the payload is fetched and verified; the hint then gives way to it.
+ */
+export function labelHint(label: LabelBytes, labelLang: string): { text: string; lang: string } | undefined {
+  if (!label.validUtf8 || label.text === "") return undefined;
+  return { text: label.text, lang: labelLang };
+}
 
 /** Decodes label bytes, saying whether they are valid UTF-8. */
 export function decodeLabel(bytes: Hex | Uint8Array): LabelBytes {

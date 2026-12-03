@@ -14,7 +14,7 @@ import {
 import { provenanceRegistryAbi } from "../src/abi/provenanceRegistry.js";
 import { knownBuilds } from "../src/config/builds.js";
 import { readCurrentVersion } from "../src/current.js";
-import { decodeLabel, readVersionLabel } from "../src/labels.js";
+import { decodeLabel, labelHint, readVersionLabel } from "../src/labels.js";
 import { currentModel, modelClient, type SubjectState } from "./current-model.js";
 
 // Code "0x02" counts as test build 2, which has no findCurrent, and "0x04" as v1.0.0-beta.1.
@@ -233,5 +233,16 @@ describe("labels", () => {
       text: "A�B",
       validUtf8: false,
     });
+  });
+});
+
+describe("labelHint", () => {
+  it("gives a valid UTF-8 label in the registry's label language, and nothing else", () => {
+    expect(labelHint(decodeLabel(new TextEncoder().encode("CENTURY #31")), "en")).toEqual({
+      text: "CENTURY #31",
+      lang: "en",
+    });
+    expect(labelHint(decodeLabel("0x41ff42"), "en")).toBeUndefined();
+    expect(labelHint(decodeLabel("0x"), "en")).toBeUndefined();
   });
 });

@@ -7,26 +7,26 @@ reason. Terms for the registry follow the contract repository's
 
 ## The registry
 
-| Term             | Meaning                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Registry         | One deployed `ProvenanceRegistry` contract. Each institution has its own.                                                       |
-| Institution      | The museum, collection or archive that deploys a registry and publishes to it.                                                  |
-| Owner            | The account that controls a registry, normally the institution's Safe. One at a time.                                           |
-| Safe             | The multisig wallet that owns a registry. Its signers approve each owner action.                                                |
-| Publisher key    | An account the owner authorizes to open releases, publish and seal. It cannot delete, register or manage keys.                  |
-| Subject          | The thing a record is about, named by a 32-byte subject ID.                                                                     |
-| Record           | What the institution says about a subject. On-chain it is a sequence of versions.                                               |
-| Version          | One published state of a record: content hash, schema, locations, label, publisher and times. Numbered from 1 per subject.      |
-| Release          | A numbered batch of versions, opened, filled and sealed, with a manifest.                                                       |
-| Record type      | The kind of record, such as `PRV_ENTITY`. Fixed for a subject by its first version.                                             |
-| Schema           | The JSON Schema a record's content follows, named by a literal such as `PRV_ENTITY_V1.0`.                                       |
-| Canonicalization | The rule that turns content into the exact bytes that are hashed, such as `RFC8785_JCS`.                                        |
-| Literal          | The printable ASCII name of a schema, record type or canonicalization. Its ID is `keccak256` of the literal.                    |
-| Content hash     | The algorithm, digest and canonicalization of a version's content.                                                              |
-| Location         | Where the content can be fetched: an IPFS CID, an Arweave transaction ID, or both.                                              |
-| CID              | An IPFS content identifier. The registry stores it in binary CIDv1 form. A raw CID covers the bytes themselves.                 |
-| Label            | An optional UTF-8 title of up to 128 bytes, readable without fetching the content.                                              |
-| Deletion         | The owner's removal of a version's CID, Arweave ID and label from state. The version's hashes and lineage stay, marked deleted. |
+| Term             | Meaning                                                                                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registry         | One deployed `ProvenanceRegistry` contract. Each institution has its own.                                                                                                                                             |
+| Institution      | The museum, collection or archive that deploys a registry and publishes to it.                                                                                                                                        |
+| Owner            | The account that controls a registry, normally the institution's Safe. One at a time.                                                                                                                                 |
+| Safe             | The multisig wallet that owns a registry. Its signers approve each owner action.                                                                                                                                      |
+| Publisher key    | An account the owner authorizes to open releases, publish and seal. It cannot delete, register or manage keys.                                                                                                        |
+| Subject          | The thing a record is about, named by a 32-byte subject ID.                                                                                                                                                           |
+| Record           | What the institution says about a subject. On-chain it is a sequence of versions.                                                                                                                                     |
+| Version          | One published state of a record: content hash, schema, locations, label, publisher and times. Numbered from 1 per subject.                                                                                            |
+| Release          | A numbered batch of versions, opened, filled and sealed, with a manifest.                                                                                                                                             |
+| Record type      | The kind of record, such as `PRV_ENTITY`. Fixed for a subject by its first version.                                                                                                                                   |
+| Schema           | The JSON Schema a record's content follows, named by a literal such as `PRV_ENTITY_V1.0`.                                                                                                                             |
+| Canonicalization | The rule that turns content into the exact bytes that are hashed, such as `RFC8785_JCS`.                                                                                                                              |
+| Literal          | The printable ASCII name of a schema, record type or canonicalization. Its ID is `keccak256` of the literal.                                                                                                          |
+| Content hash     | The algorithm, digest and canonicalization of a version's content.                                                                                                                                                    |
+| Location         | Where the content can be fetched: an IPFS CID, an Arweave transaction ID, or both.                                                                                                                                    |
+| CID              | An IPFS content identifier. The registry stores it in binary CIDv1 form. A raw CID covers the bytes themselves.                                                                                                       |
+| Label            | An optional title of up to the build's limit, 128 bytes on every known build, readable without fetching the content. The contract does not check that it is UTF-8; the declaration's `label_lang` gives its language. |
+| Deletion         | The owner's removal of a version's CID, Arweave ID and label from state. The version's hashes and lineage stay, marked deleted.                                                                                       |
 
 ## The package
 
