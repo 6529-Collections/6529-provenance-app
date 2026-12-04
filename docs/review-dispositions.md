@@ -4,6 +4,28 @@ Every finding an external review makes about this repository is fixed, or has a 
 it stays and who can change it. The contract repository keeps its own record in
 [docs/security/review-dispositions.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/security/review-dispositions.md).
 
+## Automated review of the frontend's copy of toolkit 0.5.4
+
+CodeRabbit reviewed the copy of this package in
+[a 6529seize-frontend pull request](https://github.com/6529-Collections/6529seize-frontend/pull/5217)
+and reported one finding about it. Version 0.5.5 carries the fix. The contract, the ABI pin and the
+registered profile schemas are unchanged.
+
+| Finding                                                                                                                          | Disposition                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| IIIF leaves out a restriction whose `terms` fail the type check, so a licence about the same entity sets the Manifest's `rights` | Fixed in 0.5.5. Such a statement counts as one whose body is not read and stops `rights`, unless its status is text other than `active` or its assertion mode is `disputed` ([iiif.md](standards/iiif.md#rights)). |
+
+LIDO, PREMIS and Linked Art write each rights record as its own statement, and none of them sets a
+right because another statement is missing. They leave a rights record that fails the type check
+out, as they leave out a sealed stub, and `omitted` or `skipped` names it. IIIF's `rights` is the
+one value an export derives from all the statements about an entity together, so there a missing
+statement widens what the export grants.
+
+Linked Art links an object to the one work that names its token, and resolves a CAIP-10 account to
+the one agent or group record that lists it. From 0.5.5 a work whose payload fails the type check
+and names the token leaves the object unlinked. An agent or group record that fails it and lists
+the account leaves the account unresolved ([linked-art.md](standards/linked-art.md#references)).
+
 ## Community test of toolkit 0.5.3
 
 With toolkit 0.5.3, a community tester loaded five AB5D works, their artists and their transfers
