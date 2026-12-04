@@ -249,7 +249,8 @@ schemas are unchanged.
 - CONTRIBUTING.md separates the sign-off rule from what the DCO app checks and gives the full reach
   of the review bypass. `tools/check_writing.py`, as in the contract repository: `negative-close`
   passes a paragraph that ends on a step to take, and the structural rules catch a few more
-  phrasings. WRITING.md records that the check is a heuristic aid.
+  phrasings. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.2/docs/WRITING.md#the-check)
+  records that the check is a heuristic aid.
 
 ## 0.4.1 (2026-11-29)
 
