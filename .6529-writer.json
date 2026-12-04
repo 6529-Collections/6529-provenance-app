@@ -1,0 +1,43 @@
+{
+  "writer": "0.10.0",
+  "default_voice": "technical",
+  "voices": {
+    "AGENTS.md": "developer",
+    "CONTRIBUTING.md": "developer",
+    "docs/development.md": "developer",
+    ".github/**": "developer",
+    ".claude/**": "developer",
+    "test/**": "developer"
+  },
+  "frozen": {
+    "CHANGELOG.md": "Its history names releases, tags and retired rules on purpose.",
+    "CLAUDE.md": "One line that includes AGENTS.md.",
+    "test/fixtures/content/6529-Collections/6529networkmuseum/92966f2836ebf2af06edfe0fe2cff25041307c92/": "Byte-for-byte copies of 6529 Network Museum files, which the tests hash.",
+    "profile/examples/": "Example and Sepolia payloads and the content they hash, kept byte for byte.",
+    "profile/docs/canonicalization/": "Sepolia registries registered these pages' hashes, so their bytes cannot change.",
+    ".claude/skills/6529-writer/SKILL.md": "Copied unchanged from the 6529 Writer release; 6529 Writer checks it in its own repository."
+  },
+  "glossary": "docs/glossary.md",
+  "glossary_patterns": [
+    "\\b(immutable records?|permanent(ly)? (stored|on-chain)|tombstoned|retract(ed|ion|s)?|eras(e|es|ed|ing)|trustless|NFT registry)\\b"
+  ],
+  "false_claims": [
+    {
+      "claim": "\\baudited\\b",
+      "why": "Neither ProvenanceRegistry nor this package has been audited, and no audit is planned."
+    },
+    {
+      "claim": "\\baudit (is|was) (planned|scheduled|booked|coming|underway|in progress)\\b|\\b(upcoming|planned|scheduled|pending) audit\\b",
+      "why": "No audit of ProvenanceRegistry or this package is planned."
+    },
+    {
+      "claim": "\\b(registry|registries|contract|ProvenanceRegistry|package|release|it) (is|was|are|were|has been|have been|now) (deployed|live|running|launched|released|used) (on|to) (ethereum )?mainnet\\b|\\b(registry|registries|contract|ProvenanceRegistry) runs? on (ethereum )?mainnet\\b|\\bdeployed (on|to) (ethereum )?mainnet\\b",
+      "why": "The only registries are Sepolia test deployments; none runs on Ethereum mainnet."
+    },
+    {
+      "claim": "\\b(package|provenance-core|toolkit|it) (is|was|has been|are|now) (published|released|available) (on|to|from) npm\\b|\\bon npm as\\b",
+      "why": "The package is not published to npm; it is used from a local clone."
+    }
+  ],
+  "raise": ["false-claim"]
+}

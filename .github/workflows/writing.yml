@@ -1,0 +1,20 @@
+name: Writing
+
+# 6529 Writer checks the lines a pull request changes, with the voices in .6529-writer.json. Strict
+# hits fail this job and flagged hits show as warnings. The job is not a required check on main.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  writing:
+    # The reusable workflow at the v0.10.0 tag's commit. It runs 6529 Writer's action at v0.10.0.
+    uses: 6529-Collections/6529-writer/.github/workflows/writing.yml@cdf144d43dd35fa4be8c430338a9e923dc855efb # v0.10.0
+    with:
+      mode: changed
