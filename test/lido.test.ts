@@ -329,6 +329,22 @@ describe("toLido", () => {
     expect(wellFormedProblem(out.xml)).toBeUndefined();
   });
 
+  it("lets no older version of a work stand in for a newer one whose payload lacks the types", () => {
+    const work = records.find((r) => r.subjectId === W0001)!;
+    const newer: CatalogRecord = {
+      ...work,
+      version: work.version + 1,
+      payload: { ...work.payload, body: { ...work.payload.body, label: { en: 5 } } },
+    };
+    const out = toLido([...records, newer], { registry: chain.registry });
+    expect(out.subjects).not.toContain(W0001);
+    expect(out.omitted).toContainEqual({
+      subjectId: W0001,
+      version: work.version + 1,
+      reason: "the payload does not have the profile's shape: body.label.en is not a string",
+    });
+  });
+
   it("leaves out a rights record whose cited licence is not an object with a name, and says why", () => {
     const rightsRecord = records.find((r) => r.payload.record_type === "PRV_RIGHTS")!;
     const full = toLido(records, { registry: chain.registry });

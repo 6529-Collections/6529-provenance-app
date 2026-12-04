@@ -537,6 +537,19 @@ describe("buildIiif rules", () => {
     });
   });
 
+  it("lets no older version stand in for a newest version that is broken", () => {
+    const v1 = entity("W-B", { label: { en: "Old" }, media: [media("component", "bafkb")] });
+    const subjectId = rec(v1).subjectId;
+    const malformed = entity("W-B", { label: { en: { text: "New" } }, media: [media("component", "bafkb")] });
+    for (const payload of [null, malformed, { ...malformed, subject: "W-B" }]) {
+      const v2 = { payload: payload as unknown as ProfilePayload, subjectId, version: 2 };
+      const b = buildIiif([rec(v1, 1), v2], opts([["bafkb", 1, 1]]));
+      expect(b.manifests).toEqual([]);
+      expect(b.skipped.some((s) => s.reason.startsWith("version 2 under subject ID"))).toBe(true);
+      expect(iiifImageNeeds([rec(v1, 1), v2])).toEqual([]);
+    }
+  });
+
   it("uses only the latest public V1.1 version of an active record", () => {
     const v1 = entity("W-5", { label: { en: "Old" }, media: [media("component", "bafk5")] });
     const v2 = entity("W-5", { label: { en: "New" }, media: [media("component", "bafk5")] });

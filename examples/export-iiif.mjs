@@ -15,10 +15,11 @@
 // --provider-id overrides. Without one the files carry no `provider`: the registry names the
 // institution but gives no such URI.
 //
-// Every record is checked against its digest, canonical form and CID before it is mapped, and its
-// payload against the types the export reads (payloadShapeProblem); every image is checked against
-// the SHA-256 and size its record gives before it is measured. Each file is written only at a path
-// of the form the build gives, under the output folder. It exits 1 if any check fails.
+// Every record is checked against its digest, canonical form and CID before it is mapped. A payload
+// that lacks the types the export reads (payloadShapeProblem) is a problem, and goes to the build as
+// its subject's newest version, which the build skips. Every image is checked against the SHA-256
+// and size its record gives before it is measured. Each file is written only at a path of the form
+// the build gives, under the output folder. It exits 1 if any check fails.
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -101,9 +102,17 @@ await eachLimited(versions, 8, async (v) => {
     const check = verifyBytes(bytes, expected, { kind });
     if (check.verdict !== "match" || check.cid.status !== "match")
       throw new Error(`${check.verdict}, CID ${check.cid.status}`);
-    const payload = parseProfileJson(new TextDecoder().decode(bytes));
-    const shape = payloadShapeProblem(payload);
-    if (shape) throw new Error(shape);
+    // A payload the strict parser refuses, or one that lacks the types the export reads, still goes
+    // to the export as its subject's newest version, so an older version never stands in for it. The
+    // export leaves it out and says why, and the run lists it as an issue.
+    let payload = null;
+    try {
+      payload = parseProfileJson(new TextDecoder().decode(bytes));
+    } catch (e) {
+      problems.push(`sequence ${v.sequence}: the payload is not profile JSON: ${e.message}`);
+    }
+    const shape = payload === null ? undefined : payloadShapeProblem(payload);
+    if (shape) problems.push(`sequence ${v.sequence}: ${shape}`);
     records.push({
       payload,
       subjectId: v.subjectId,

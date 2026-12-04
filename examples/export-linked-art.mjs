@@ -12,8 +12,9 @@
 // to write; default linked-art-out).
 //
 // It fetches every version of the release by its own CID and keeps only bytes that match the
-// registry's digest, canonical form and CID, and payloads with the types the export reads
-// (payloadShapeProblem). It maps those records with exportLinkedArt and writes one JSON-LD file per
+// registry's digest, canonical form and CID. A payload that lacks the types the export reads
+// (payloadShapeProblem) is an issue, and goes to the export as its subject's newest version, which
+// the export skips. It maps the records with exportLinkedArt and writes one JSON-LD file per
 // document under OUT, at a path made from the parts of its id the export builds: the class's
 // segment, the subject ID and, for a file, its CID read with parseCidV1. A document whose id has
 // another form is not written. OUT/report.json lists what was skipped and what was not carried. It
@@ -84,9 +85,17 @@ await eachLimited(versions, 8, async (v) => {
     const result = verifyBytes(bytes, expected, { kind });
     if (result.verdict !== "match" || result.cid.status !== "match")
       throw new Error(`${result.verdict}, CID ${result.cid.status}`);
-    const payload = parseProfileJson(new TextDecoder().decode(bytes));
-    const shape = payloadShapeProblem(payload);
-    if (shape) throw new Error(shape);
+    // A payload the strict parser refuses, or one that lacks the types the export reads, still goes
+    // to the export as its subject's newest version, so an older version never stands in for it. The
+    // export leaves it out and says why, and the run lists it as an issue.
+    let payload = null;
+    try {
+      payload = parseProfileJson(new TextDecoder().decode(bytes));
+    } catch (e) {
+      issues.push(`sequence ${v.sequence}: the payload is not profile JSON: ${e.message}`);
+    }
+    const shape = payload === null ? undefined : payloadShapeProblem(payload);
+    if (shape) issues.push(`sequence ${v.sequence}: ${shape}`);
     records.push({
       registry: caip10,
       subjectId: v.subjectId,
@@ -105,7 +114,8 @@ await eachLimited(versions, 8, async (v) => {
 
 // The path of a document's file, from the parts of its id the export builds, or undefined for an id
 // of any other form. A file's CID is read with parseCidV1 and must read back as the same text, so
-// no text from a payload ever names a path.
+// no text from a payload ever names a path. SEGMENTS lists the path segments of SEGMENT in
+// src/linkedArt/index.ts; a document of a class missing here is reported and not written.
 const SEGMENTS = new Set(["object", "digital", "visual", "text", "work", "person", "group", "place", "set", "event"]);
 function fileOf(id) {
   if (typeof id !== "string" || !id.startsWith(baseUri)) return undefined;

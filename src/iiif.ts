@@ -321,18 +321,25 @@ interface Entry {
 }
 
 /**
- * The latest version of each subject, whatever its visibility or profile. A version whose payload
- * lacks the profile's types is kept, so an older version never stands in for it; nothing reads it.
+ * The latest version of each subject, whatever its visibility or profile, by the profile key of its
+ * payload. The newest version of each registry subject ID is chosen first, whatever its payload,
+ * so an older version never stands in for a newer one that is broken. A subject whose newest
+ * payload is not an object, or does not derive to the subject ID it was published under, has no
+ * latest version: such a payload never answers for the subject it claims. A newest version whose
+ * payload lacks the profile's types is kept here, and nothing reads it.
  */
 function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
-  const out = new Map<string, IiifSourceRecord>();
+  const newest = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
+    const id = rec.subjectId.toLowerCase();
+    const seen = newest.get(id);
+    if (!seen || rec.version > seen.version) newest.set(id, rec);
+  }
+  const out = new Map<string, IiifSourceRecord>();
+  for (const rec of newest.values()) {
     const p = rec.payload;
-    // A payload published under another subject never answers for the subject it claims.
     if (!isRec(p) || !subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
-    const key = keyOf(p.subject.ns, p.record_type, p.subject.local_id);
-    const seen = out.get(key);
-    if (!seen || rec.version > seen.version) out.set(key, rec);
+    out.set(keyOf(p.subject.ns, p.record_type, p.subject.local_id), rec);
   }
   return out;
 }

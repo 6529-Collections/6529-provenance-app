@@ -135,15 +135,16 @@ ID shortened:
 ```
 
 Only the latest version of each subject counts, and only when it is public, under profile V1.1 or
-V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. A subject
-whose latest version is sealed is left out, whatever an older public version said. A record whose
-payload subject does not derive to the subject ID it was published under does not conform, so it
-counts for no subject, and `skipped` names it. A version whose payload lacks the JSON types the
-exports read (`payloadShapeProblem`) is read by nothing, and `skipped` names the first field that
-fails. Such a payload holds an object where a language map holds text, say, or a file CID with
-characters other than `b` and lowercase letters and digits. It is still its subject's latest
-version, so an older version does not stand in for it. An image whose width or height is not an integer from 1 to
-`Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the size it was passed.
+V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. The
+latest version is the newest one given under the registry's subject ID, whatever its payload holds,
+so an older version never stands in for a newer one that cannot be mapped. A subject whose latest
+version is sealed is left out, whatever an older public version said. A record whose payload
+subject does not derive to the subject ID it was published under does not conform, so it counts
+for no subject, and `skipped` names it. A version whose payload lacks the JSON types the exports
+read (`payloadShapeProblem`) is read by nothing, and `skipped` names the first field that fails.
+Such a payload holds an object where a language map holds text, say, or a file CID with characters
+other than `b` and lowercase letters and digits. An image whose width or height is not an integer
+from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the size it was passed.
 
 ## Field mapping
 

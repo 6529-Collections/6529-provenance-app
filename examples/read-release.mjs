@@ -2,9 +2,11 @@
 // Reads one release of a registry for the export examples (export-lido.mjs, export-premis.mjs): every
 // version in it, fetched by its own CID and checked against the registry's digest, canonical form and
 // CID, with the chain facts the exports take. A body whose digest does not match is refused on its
-// hash before anything parses it. A version that does not match, or whose payload lacks the types
-// the exports read (payloadShapeProblem), is left out and listed in `issues`, so no unchecked bytes
-// and no value of an unexpected type reach an export.
+// hash before anything parses it. A version that does not match is left out and listed in `issues`,
+// so no unchecked bytes reach an export. A version whose payload the strict parser refuses, or that
+// lacks the types the exports read (payloadShapeProblem), is listed in `issues` and still passed on,
+// with `payload` null when it does not parse: an export leaves it out, lists it in `omitted`, and no
+// older version stands in for it.
 //
 // Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
 // endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
@@ -111,9 +113,17 @@ export async function readRelease() {
       );
       const result = verifyBytes(bytes, expected, { kind });
       if (!result.verified) throw new Error(`${result.verdict}, CID ${result.cid.status}`);
-      const payload = parseProfileJson(new TextDecoder().decode(bytes));
-      const shape = payloadShapeProblem(payload);
-      if (shape) throw new Error(shape);
+      // A payload the strict parser refuses, or one that lacks the types the export reads, still goes
+      // to the export as its subject's newest version, so an older version never stands in for it. The
+      // export leaves it out and says why, and the run lists it as an issue.
+      let payload = null;
+      try {
+        payload = parseProfileJson(new TextDecoder().decode(bytes));
+      } catch (e) {
+        issues.push(`sequence ${v.sequence}: the payload is not profile JSON: ${e.message}`);
+      }
+      const shape = payload === null ? undefined : payloadShapeProblem(payload);
+      if (shape) issues.push(`sequence ${v.sequence}: ${shape}`);
       records.push({
         subjectId: v.subjectId,
         version: v.version,

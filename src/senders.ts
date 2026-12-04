@@ -151,8 +151,18 @@ export class ReceiptError extends Error {
 // A transaction hash as eth_sendTransaction returns it: 32 bytes of hex.
 const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
 
-// A value a wallet answered, for a message: text as it is, anything else as JSON, cut short.
-const shown = (v: unknown): string => (typeof v === "string" ? v : String(JSON.stringify(v))).slice(0, 80);
+// A value a wallet answered, for a message: text as it is, anything else as JSON, cut short. A
+// value JSON cannot write, such as undefined or a function, is named by its type.
+function shown(v: unknown): string {
+  if (typeof v === "string") return v.slice(0, 80);
+  let text: string | undefined;
+  try {
+    text = JSON.stringify(v);
+  } catch {
+    text = undefined;
+  }
+  return (text ?? typeof v).slice(0, 80);
+}
 
 // Resolves with the request's answer, or rejects when the deadline passes or the signal aborts,
 // whichever comes first. The request itself cannot be cancelled through EIP-1193; it is abandoned.

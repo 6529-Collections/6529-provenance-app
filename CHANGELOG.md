@@ -19,6 +19,10 @@ The contract, the ABI pin, the registry pin and the registered profile schemas a
 - The XML writer behind LIDO and PREMIS refuses an element or attribute name that is not an ASCII
   XML name, an attribute value that is not a string or a number, and a child that is neither text
   nor an element `el` made. Elements are frozen.
+- IIIF takes each subject's latest version as the newest one under its registry subject ID before
+  it reads the payload, as the other exports do. A newest version that is not an object, does not
+  derive to its subject ID or lacks the profile's types leaves its subject out; an older version no
+  longer stands in for it.
 - IIIF ends a `summary`, `metadata` or `requiredStatement` value that starts with `<` and ends with
   `>` with a space, so a client that follows section 4.5 of Presentation 3.0 shows it as text
   ([iiif.md](docs/standards/iiif.md#text-that-starts-with--and-ends-with-)).
