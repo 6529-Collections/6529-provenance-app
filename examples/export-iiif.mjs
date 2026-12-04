@@ -104,14 +104,17 @@ await eachLimited(versions, 8, async (v) => {
       throw new Error(`${check.verdict}, CID ${check.cid.status}`);
     // A payload the strict parser refuses, or one that lacks the types the export reads, still goes
     // to the export as its subject's newest version, so an older version never stands in for it. The
-    // export leaves it out and says why, and the run lists it as an issue.
+    // export leaves it out and says why, and the run lists it as an issue. A payload that parses,
+    // JSON null included, goes through the type check.
     let payload = null;
+    let parsed = false;
     try {
       payload = parseProfileJson(new TextDecoder().decode(bytes));
+      parsed = true;
     } catch (e) {
       problems.push(`sequence ${v.sequence}: the payload is not profile JSON: ${e.message}`);
     }
-    const shape = payload === null ? undefined : payloadShapeProblem(payload);
+    const shape = parsed ? payloadShapeProblem(payload) : undefined;
     if (shape) problems.push(`sequence ${v.sequence}: ${shape}`);
     records.push({
       payload,
