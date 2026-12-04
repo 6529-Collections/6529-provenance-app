@@ -371,9 +371,10 @@ class Exporter {
     // An account, such as the Safe a token went to, names the one person or group whose record
     // lists it as a `caip10` identifier.
     if (typeof ref === "string" && CAIP10.test(ref)) {
-      const holders = this.accounts.get(accountKey(ref)) ?? [];
+      const account = accountKey(ref);
+      const holders = this.accounts.get(account) ?? [];
       // An agent record the export cannot read that lists the account may be the one it names.
-      const unread = this.unreadAccounts.has(accountKey(ref));
+      const unread = this.unreadAccounts.has(account);
       if (holders.length === 1 && !unread) return { entry: holders[0]! };
       return {
         why:

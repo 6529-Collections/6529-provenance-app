@@ -553,8 +553,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // subject reference. One pinned to a version speaks for the entity only when it pins the latest
   // version, with that version's digest.
   const registry = options.registry.toLowerCase();
+  // The latest version of every subject, whatever its payload: the references, the rights
+  // statements and the unread relations below all read it.
+  const latest = latestVersions(records);
   const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
-  for (const [key, rec] of latestVersions(records)) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+  for (const [key, rec] of latest) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
   const keyOfRef: KeyOfRef = (ref, ns) => {
     const local = refKey(ref, ns);
     if (local !== undefined || !isRec(ref)) return local;
@@ -649,18 +652,23 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // Leaving out a takedown whose body the build cannot read would let a licence beside it set
   // `rights`.
   const rightsFor = new Map<string, IiifSourceRecord[]>();
-  for (const rec of latestVersions(records).values()) {
+  for (const rec of latest.values()) {
     const p = rec.payload;
     if (p.record_type !== "PRV_RIGHTS" || !mayBeInForce(rec)) continue;
-    for (const key of primaryAbout(p, keyOfRef)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
+    for (const key of primaryAbout(p, keyOfRef)) {
+      const list = rightsFor.get(key);
+      if (list) list.push(rec);
+      else rightsFor.set(key, [rec]);
+    }
   }
   // The `documents` relations whose payloads lack the profile's types, by the key of their source:
   // each one's target key, or undefined when the target cannot be read. A relation whose kind is not
-  // text could be a `documents` one. Nothing else reads them. They only keep a Manifest from reading
-  // the statements of the entity its own entity documents, when it may document another
+  // text counts on purpose: that kind could be `documents`, so testing only for the text `documents`
+  // would let such a relation fail open. Nothing else reads them. They only keep a Manifest from
+  // reading the statements of the entity its own entity documents, when it may document another
   // (`manifestStatements`).
   const unreadDocuments = new Map<string, (string | undefined)[]>();
-  for (const rec of latestVersions(records).values()) {
+  for (const rec of latest.values()) {
     const p = rec.payload;
     if (shapeProblem(rec) === undefined || p.record_type !== "PRV_RELATION") continue;
     const kind: unknown = p.kind;
@@ -668,11 +676,12 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       continue;
     const body = p.body as Rec;
     const source = keyOfRef(body["source"], p.subject.ns);
-    if (source !== undefined)
-      unreadDocuments.set(source, [
-        ...(unreadDocuments.get(source) ?? []),
-        keyOfRef(body["target"], p.subject.ns),
-      ]);
+    if (source === undefined) continue;
+    // An undefined target is kept: it stops the Manifest from reading another entity's statements.
+    const target = keyOfRef(body["target"], p.subject.ns);
+    const list = unreadDocuments.get(source);
+    if (list) list.push(target);
+    else unreadDocuments.set(source, [target]);
   }
 
   const indexPath = "collection/index.json";
