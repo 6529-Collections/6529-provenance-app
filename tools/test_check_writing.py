@@ -407,7 +407,7 @@ class StructureTest(unittest.TestCase):
     def test_frozen_pages_are_not_read(self):
         found = {p.relative_to(check_writing.ROOT).as_posix() for p in check_writing.pages(check_writing.ROOT)}
         self.assertEqual({rel for rel in found if check_writing.frozen(rel)}, set())
-        self.assertIn("docs/WRITING.md", found)
+        self.assertIn("docs/glossary.md", found)
         self.assertTrue(check_writing.frozen("CHANGELOG.md"))
         # A frozen directory is frozen at any depth.
         self.assertTrue(check_writing.frozen("node_modules/pkg/README.md"))
