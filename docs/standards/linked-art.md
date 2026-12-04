@@ -188,6 +188,10 @@ digest differs, the version was given no digest, or the pin lacks one of the two
 
 - Profile V1.0 records, sealed records, withdrawn and superseded records, records the institution
   marks as disputed, attestations and the registry declaration. `skipped` lists each with its reason.
+- A version whose payload lacks the JSON types the exports read (`payloadShapeProblem`), such as
+  an object where a language map holds text. Every value the export copies into a document is then
+  text, a number or a structure the export builds, so a payload cannot add a JSON-LD keyword such
+  as `@context` or `@id`. `skipped` names the first field that fails.
 - Only the latest version of each subject in the input is mapped.
 - A reference to a subject that is not in the input, or a pin the input does not hold
   ([References](#references)). `notes` lists each.

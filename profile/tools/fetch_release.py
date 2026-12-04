@@ -13,8 +13,10 @@ the manifest's order, so a different manifest gives different names. A row witho
 (`bafkrei...`), or whose bytes do not match, is reported and skipped.
 
 The gateway is untrusted. A request follows at most MAX_REDIRECTS redirects, each only to an
-approved origin: the gateway's own, and each --allow-origin. No redirect's body is read. The run as
-a whole has a time budget (--max-seconds) and a byte budget (--max-bytes). The time budget is one
+approved origin: the gateway's own, and each --allow-origin. A redirect to a URL that is not
+printable ASCII, or that urllib cannot parse, is refused like one to another origin: that row is
+reported and skipped, or for the manifest, nothing is written. No redirect's body is read. The run
+as a whole has a time budget (--max-seconds) and a byte budget (--max-bytes). The time budget is one
 deadline: each request, from name lookup to the last byte, ends when it passes, and the run checks
 it again before each record and before it records itself complete. The byte budget counts every
 body byte read, the manifest's included, and a body whose length the response states is refused
@@ -102,6 +104,18 @@ def origin(url: str) -> tuple[str, str, int] | None:
     return scheme, u.hostname.lower(), port or (443 if scheme == "https" else 80)
 
 
+def redirect_target(url: str, location: str) -> str | None:
+    """The URL a redirect's Location names, resolved against `url`, or None when urllib cannot
+    request it: a Location urllib cannot parse, such as `http://[::1`, or one that is not printable
+    ASCII without spaces, the characters a URI holds. A non-ASCII host or path, or a control
+    character, would otherwise raise in urllib or http.client."""
+    try:
+        nxt = urllib.parse.urljoin(url, location)
+    except ValueError:
+        return None
+    return nxt if re.fullmatch(r"[\x21-\x7e]+", nxt) else None
+
+
 class Budget:
     """What the run may still spend: seconds until its deadline, and bytes. Every body byte read
     counts, a failed attempt's included."""
@@ -135,10 +149,14 @@ class Budget:
 class _NoRedirects(urllib.request.HTTPRedirectHandler):
     """Hands every redirect back to the caller as an HTTPError, unread, so the caller checks its
     origin, counts it and never reads its body. urllib's own handler reads a redirect's whole body
-    before it follows it."""
+    before it follows it, and parses its Location first, which raises for one such as `http://[::1`.
+    Declining here, before any parsing, leaves the redirect to urllib's default handler, which
+    raises it as an HTTPError."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def http_error_302(self, req, fp, code, msg, headers):
         return None
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
 
 
 def _set_timeout(r, seconds: float) -> None:
@@ -200,10 +218,13 @@ class Client:
                 e.close()  # unread: a redirect's body is never read
                 if location is None:
                     raise Refused(f"the gateway answered {e.code} with no Location") from None
-                nxt = urllib.parse.urljoin(url, location)
+                nxt = redirect_target(url, location)
+                if nxt is None:
+                    raise Refused(f"the gateway redirected to {location[:200]!a}, which is not an ASCII URL "
+                                  "this tool can request") from None
                 o = origin(nxt)
                 if o is None or o not in self.allowed:
-                    raise Refused(f"the gateway redirected to {nxt[:200]!r}, which is not an approved origin") from None
+                    raise Refused(f"the gateway redirected to {nxt[:200]!a}, which is not an approved origin") from None
                 if hop == MAX_REDIRECTS:
                     raise Refused(f"the gateway redirected more than {MAX_REDIRECTS} times") from None
                 url = nxt
@@ -420,8 +441,8 @@ def main(argv: list[str], budget: Budget | None = None) -> int:
     if not RAW_CID.fullmatch(a.manifest_cid):
         ap.error("MANIFEST_CID is a raw CIDv1 in base32 (bafkrei...)")
     gateway = a.gateway if a.gateway.endswith("/") else a.gateway + "/"
-    if origin(gateway) is None:
-        ap.error("--gateway is an http or https URL with a host")
+    if origin(gateway) is None or not re.fullmatch(r"[!-~]+", gateway):
+        ap.error("--gateway is an http or https URL with a host, in printable ASCII")
     allowed = parse_origins(a.allow_origin, gateway)
     if isinstance(allowed, str):
         ap.error(allowed)
@@ -450,8 +471,10 @@ def main(argv: list[str], budget: Budget | None = None) -> int:
         return 1
     try:
         manifest = json.loads(manifest_bytes)
-    except ValueError:
-        manifest = None
+    except (ValueError, RecursionError):
+        # RecursionError: arrays or objects nested past Python's recursion limit.
+        print("the manifest is not JSON this tool can read; nothing written")
+        return 1
     rows = manifest.get("records") if isinstance(manifest, dict) else None
     if not isinstance(rows, list):
         print("the manifest has no records array; nothing written")
@@ -536,4 +559,8 @@ def _write(a, client: Client, gateway: str, budget: Budget, manifest_bytes: byte
 
 
 if __name__ == "__main__":
+    # The gateway's answers reach the report, so a console that cannot show a character gets an
+    # escape for it, never an exception.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     sys.exit(main(sys.argv[1:]))

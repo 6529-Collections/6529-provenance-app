@@ -4,6 +4,7 @@ import type { RecordInput } from "./actions.js";
 import { literalId } from "./actions.js";
 import { arweaveIdFromString, parseCidV1, unixfsFileCidV1, UNIXFS_MAX_FILE_BYTES, ZERO32 } from "./cid.js";
 import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
+import { parseStrictJson } from "./jcs.js";
 import { canonicalize, canonicalizationKind, hashBytes, type CanonicalizationAliases } from "./verify.js";
 
 /**
@@ -20,6 +21,9 @@ import { canonicalize, canonicalizationKind, hashBytes, type CanonicalizationAli
  * - A CID is text or hex. A CIDv0 ("Qm...") is converted to its CIDv1, which the registry takes.
  * - expectedVersion may be left out: the package then reads each subject's version count from the
  *   registry when it builds the batch.
+ * - Every field has one JSON type, and nothing is converted: text fields are strings, `algorithm`
+ *   and `expectedVersion` are numbers. An optional text field, or `expectedVersion`, may be `null`,
+ *   which counts as left out; `subjectId` and `subject` may not.
  */
 export interface RecordRow {
   subjectId?: string;
@@ -44,6 +48,29 @@ export interface ParsedRecord {
 }
 
 const HEX32 = /^0x[0-9a-fA-F]{64}$/;
+
+// In a `u` regular expression a surrogate pair is one code point, so this finds only a surrogate
+// without its pair. UTF-8 encodes that as U+FFFD, so two texts would give the same bytes.
+const LONE_SURROGATE = /\p{Cs}/u;
+
+/** The text unchanged, or a throw when it holds a lone surrogate: `what` names it in the message. */
+function wellFormed(text: string, what: string): string {
+  if (LONE_SURROGATE.test(text))
+    throw new Error(
+      `${what} holds a lone surrogate, which UTF-8 cannot carry; two such texts could give one ID.`,
+    );
+  return text;
+}
+
+const shown = (v: unknown): string => JSON.stringify(v)?.slice(0, 60) ?? String(v);
+
+/** A row's optional text field: a string, or undefined when left out or `null`. */
+function textField(r: Record<string, unknown>, field: string, row: number): string | undefined {
+  const v = r[field];
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== "string") throw new Error(`Row ${row}: ${field} is text, not ${shown(v)}.`);
+  return v;
+}
 
 const idOf = (v: string | undefined, what: string, row: number): Hex => {
   if (!v) throw new Error(`Row ${row}: ${what} is missing.`);
@@ -114,7 +141,7 @@ function subjectIdOf(r: RecordRow, row: number): Hex {
   if (r.subject !== undefined) {
     if (typeof r.subject !== "string" || r.subject === "")
       throw new Error(`Row ${row}: subject is the non-empty text a subject ID is the keccak256 of.`);
-    fromText = keccak256(toHex(utf8.encode(r.subject)));
+    fromText = keccak256(toHex(utf8.encode(wellFormed(r.subject, `Row ${row}: subject`))));
   }
   if (fromId && fromText && fromId !== fromText)
     throw new Error(
@@ -137,15 +164,36 @@ export function parseRecordRows(
   const maxLabelBytes = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    // The strict parser refuses a member named twice, which JSON.parse reads as the last one, and a
+    // lone surrogate in any string.
+    json = parseStrictJson(text);
   } catch (e) {
     throw new Error(`The records file is not JSON: ${(e as Error).message}`, { cause: e });
   }
-  const rows = Array.isArray(json) ? json : (json as { records?: unknown })?.records;
+  const rows = Array.isArray(json) ? json : (json as { records?: unknown } | null)?.records;
   if (!Array.isArray(rows))
     throw new Error('The records file is a JSON array, or an object with a "records" array.');
-  return rows.map((raw, i) => {
+  return rows.map((raw: unknown, i) => {
     const row = i + 1;
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw))
+      throw new Error(`Row ${row} is not an object.`);
+    const fields = raw as Record<string, unknown>;
+    for (const field of [
+      "recordType",
+      "schema",
+      "schemaId",
+      "canonicalization",
+      "canonicalizationId",
+      "cid",
+      "arweaveId",
+      "label",
+    ])
+      textField(fields, field, row);
+    if (typeof fields["recordType"] !== "string")
+      throw new Error(`Row ${row}: recordType is text, not ${shown(fields["recordType"])}.`);
+    const ev = fields["expectedVersion"];
+    if (ev !== undefined && ev !== null && !(typeof ev === "number" && Number.isSafeInteger(ev) && ev >= 0))
+      throw new Error(`Row ${row}: expectedVersion ${shown(ev)} is not a whole number from 0.`);
     const r = raw as RecordRow;
     const subjectId = subjectIdOf(r, row);
     if (subjectId.toLowerCase() === ZERO32) throw new Error(`Row ${row}: the subject ID is zero.`);
@@ -172,7 +220,7 @@ export function parseRecordRows(
       : ZERO32;
     if (cid === "0x" && arweaveId === ZERO32)
       throw new Error(`Row ${row}: a record needs a CID or an Arweave ID.`);
-    const label = r.label ?? "";
+    const label = wellFormed(r.label ?? "", `Row ${row}: the label`);
     const labelBytes = utf8.encode(label).length;
     if (labelBytes > maxLabelBytes)
       throw new Error(
@@ -193,7 +241,7 @@ export function parseRecordRows(
         cid,
         arweaveId,
         label,
-        expectedVersion: r.expectedVersion,
+        expectedVersion: r.expectedVersion ?? undefined,
       },
     };
   });
@@ -260,6 +308,8 @@ export interface FileRecord {
  * `UNIXFS_MAX_FILE_BYTES`.
  */
 export function recordFromFile(name: string, bytes: Uint8Array, o: FileRecordOptions): FileRecord {
+  wellFormed(name, `${JSON.stringify(name)}: the file name`);
+  wellFormed(o.subjectTemplate, `${JSON.stringify(name)}: the subject template`);
   const kind = canonicalizationKind(o.canonicalization, o.aliases);
   if (kind === "unknown")
     throw new Error(`${name}: the package does not know the canonicalization ${o.canonicalization}.`);
@@ -285,7 +335,8 @@ export function recordFromFile(name: string, bytes: Uint8Array, o: FileRecordOpt
     canonical: canonical.bytes,
     canonicalLength: canonical.bytes.length,
     input: {
-      subjectId: keccak256(toHex(utf8.encode(o.subjectTemplate.replaceAll("{name}", name)))),
+      // A replacement function, so `$'`, `$&` and `$$` in the name are text, never patterns.
+      subjectId: keccak256(toHex(utf8.encode(o.subjectTemplate.replaceAll("{name}", () => name)))),
       recordType: literalId(o.recordType),
       schemaId: literalId(o.schema),
       contentHash: { algorithm: o.algorithm, digest, canonicalizationId: literalId(o.canonicalization) },

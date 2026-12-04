@@ -7,7 +7,11 @@
 //  4. the XOR of the function selectors equals the interface ID in the code snapshot;
 //  5. src/config/builds.ts lists the pinned code hash and interface ID, and a build named after the
 //     pinned tag, if there is one, has that code hash.
-// With CONTRACT_REPO set to a local clone, it also compares the files with `git show TAG:...`.
+// Checks 1 to 4 read only this repository, and a selector leaves out parameter names: an ABI whose
+// tuple members trade names, such as subjectId and arweaveId of RecordInput, passes them once
+// pin.json carries its hash. With CONTRACT_REPO set to a clone of the contract repository, it also
+// compares both files byte for byte with `git show TAG:test/snapshots/...` at the pinned tag, which
+// catches any change. --with-contract makes that comparison required, as CI runs it.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +29,13 @@ import {
 
 const failures = [];
 const fail = (msg) => failures.push(msg);
+const withContract = process.argv.includes("--with-contract");
+if (withContract && !process.env.CONTRACT_REPO) {
+  console.error(
+    "abi:check: --with-contract needs CONTRACT_REPO, a clone of 6529-Collections/6529-provenance",
+  );
+  process.exit(1);
+}
 
 const pin = readPin();
 const abiBytes = readFileSync(abiJsonPath);

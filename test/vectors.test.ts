@@ -16,6 +16,7 @@ import {
   unixfsFileCidV1,
 } from "../src/cid.js";
 import type { RegistryPin } from "../src/config/registries.js";
+import { FILE_INDEX_KIND, verifyFileIndex } from "../src/fileIndex.js";
 import { checkGovernanceSafeTx, safeTxTypedDataJson } from "../src/governance.js";
 import { canonicalizeValue, jcsBytes, parseProfileJson, parseStrictJson } from "../src/jcs.js";
 import { maxRecordsWithin } from "../src/pack.js";
@@ -134,6 +135,25 @@ describe("profile/vectors/depth.json", () => {
       else expect(() => parseProfileJson(c.text)).toThrow(/nest deeper than 64/);
       // The parser's own limit for documents that are not profile payloads is 512.
       if (c.depth <= 512) expect(() => parseStrictJson(c.text)).not.toThrow();
+    });
+  }
+});
+
+// The file index cid rule, shared with profile/tools/check.py. Each cid sits in an entry over 1 MiB,
+// whose cid does not follow from its sha256, in an index in RFC 8785 form under its own raw CID.
+describe("profile/vectors/file-index-cid.json", () => {
+  const f = JSON.parse(
+    readFileSync(join(__dirname, "..", "profile", "vectors", "file-index-cid.json"), "utf8"),
+  );
+  for (const c of f.cases) {
+    it(`${c.name}: ${c.valid ? "valid" : "refused"}`, () => {
+      const index = {
+        kind: FILE_INDEX_KIND,
+        files: { "a.bin": { sha256: "00".repeat(32), bytes: 2 * 1024 * 1024, cid: c.cid } },
+      };
+      const bytes = enc.encode(canonicalizeValue(index));
+      const r = verifyFileIndex(bytes, rawCidV1(bytes));
+      expect(r.status, r.problems.join("; ")).toBe(c.valid ? "verified" : "invalid");
     });
   }
 });

@@ -368,6 +368,66 @@ describe("buildIiif rules", () => {
     imageSizes: new Map(sizes.map(([c, w, h]) => [c, { width: w, height: h }])),
   });
 
+  it("leaves out a payload whose values lack the profile's types, and says why", () => {
+    // An object where text belongs, and a file CID with a path in it.
+    const forged = entity("W-F", {
+      label: { en: { "@id": "https://example.org/evil" } },
+      media: [media("component", "bafkf")],
+    });
+    const traversal = entity("W-T", { label: { en: "T" }, media: [media("component", "../../../x")] });
+    const good = entity("W-G", { label: { en: "Good" }, media: [media("component", "bafkg")] });
+    const b = buildIiif(
+      [rec(forged), rec(traversal), rec(good)],
+      opts([
+        ["bafkf", 1, 1],
+        ["../../../x", 1, 1],
+        ["bafkg", 1, 1],
+      ]),
+    );
+    expect(b.manifests.map((m) => m.localId)).toEqual(["W-G"]);
+    expect(b.skipped).toEqual([
+      expect.objectContaining({
+        localId: "W-F",
+        reason: expect.stringContaining("body.label.en is not a string"),
+      }),
+      expect.objectContaining({
+        localId: "W-T",
+        reason: expect.stringContaining("body.media[0].content.cid"),
+      }),
+    ]);
+    expect(JSON.stringify(b)).not.toContain("example.org/evil");
+  });
+
+  it("keeps text that starts with < and ends with > as text in summary, metadata and requiredStatement", () => {
+    const html = '<img src="x" onerror="alert(1)">';
+    const declaration: ProfilePayload = {
+      profile: "PRV_PROFILE_V1.1",
+      record_type: "PRV_REGISTRY",
+      kind: "declaration",
+      subject: { ns: "example", local_id: "REGISTRY" },
+      status: "active",
+      visibility: "public",
+      body: { name: { en: html } },
+    };
+    const work = entity("W-H", {
+      label: { en: html },
+      description: { en: html },
+      date: html,
+      media: [media("component", "bafkh")],
+    });
+    const m = buildIiif([rec(declaration), rec(work)], opts([["bafkh", 1, 1]])).manifests[0]!.json;
+    // Section 4.5 of Presentation 3.0: a value with a space after its > is text.
+    expect(m.summary).toEqual({ en: [`${html} `] });
+    expect(m.requiredStatement?.value).toEqual({ en: [`${html} `] });
+    expect(m.metadata.find((e) => e.label["en"]?.[0] === "Date")?.value).toEqual({ none: [`${html} `] });
+    // A label is never read as HTML, so it keeps its text.
+    expect(m.label).toEqual({ en: [html] });
+    const values = [m.summary, m.requiredStatement?.value, ...m.metadata.map((e) => e.value)];
+    for (const v of values)
+      for (const texts of Object.values(v ?? {}))
+        for (const t of texts) expect(t.startsWith("<") && t.endsWith(">"), t).toBe(false);
+  });
+
   it("links a documentation image and never paints it", () => {
     const work = entity("W-1", {
       label: { en: "Work" },
@@ -570,7 +630,10 @@ describe("buildIiif rules", () => {
   it("lists a Collection's members by display_order, then local ID, whatever the input order", () => {
     const set = entity("S-O", { label: { en: "Ordered" } }, { kind: "set" });
     const works = ["W-OA", "W-OB", "W-OC", "W-OD"].map((id) =>
-      entity(id, { label: { en: id }, media: [media("component", `bafk${id.toLowerCase()}`)] }),
+      entity(id, {
+        label: { en: id },
+        media: [media("component", `bafk${id.toLowerCase().replace("-", "")}`)],
+      }),
     );
     const membership = (id: string, source: string, order?: number): ProfilePayload => ({
       profile: "PRV_PROFILE_V1.2",
@@ -594,7 +657,9 @@ describe("buildIiif rules", () => {
       rec(membership("R-OD", "W-OD")),
     ];
     const sizes = opts(
-      works.map((w) => [`bafk${w.subject.local_id.toLowerCase()}`, 1, 1] as [string, number, number]),
+      works.map(
+        (w) => [`bafk${w.subject.local_id.toLowerCase().replace("-", "")}`, 1, 1] as [string, number, number],
+      ),
     );
     const order = (records: IiifSourceRecord[]) =>
       buildIiif(records, sizes).collections[0]!.json.items.map((i) => i.label["en"]![0]);

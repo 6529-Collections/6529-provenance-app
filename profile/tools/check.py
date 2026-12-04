@@ -27,13 +27,14 @@ The self-test checks, in order:
    against the subject-ID rules; each digest's algorithm against the one its canonicalization page
    names; each digest and CID from the local copy of its content; the
    legacy PUBLIC_DOCUMENT_V1 schema hash; the release 3 file index's CID, its JCS form and the
-   entries for the local copies.
+   entries for the local copies; each entry cid in vectors/file-index-cid.json.
 4. Each family page lists every kind its schema allows.
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
    after them are still checked; a report, vocabulary findings included, stays within its limits.
 7. The record, vocabulary and JSON-LD context checks against their vectors and files.
-8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1.
+8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1, redirects
+   urllib cannot follow and a manifest nested 100,000 deep included.
 9. Every example under examples/valid passes, and every example under examples/invalid fails
    with the error code it names in `expect`.
 
@@ -63,7 +64,8 @@ import rfc8785  # noqa: E402
 
 import build  # noqa: E402
 from prv.crypto import (  # noqa: E402
-    cid_string_to_bytes, ecrecover, hex0x, keccak256, raw_cid_bytes, raw_cid_from_sha256, raw_cid_string, sha256,
+    cid_string_to_bytes, cid_text_problem, ecrecover, hex0x, keccak256, raw_cid_bytes, raw_cid_from_sha256,
+    raw_cid_string, sha256,
 )
 from prv.abi import encode_call  # noqa: E402
 from prv.schema import Validator, check_keywords, child_path, json_equal, show  # noqa: E402
@@ -1224,8 +1226,14 @@ def check_fetch_release() -> list[str]:
     records = [json.dumps({"record": i}).encode() for i in range(3)]
     rows = [{"cid": raw_cid_string(b), "digest": hex0x(keccak256(b)), "local_id": f"R{i}"} for i, b in enumerate(records)]
     manifest = json.dumps({"records": rows}).encode()
-    blobs = {raw_cid_string(b): b for b in [*records, manifest]}
+    # A manifest that hashes to its CID and nests 100,000 arrays deep, past Python's recursion limit.
+    deep = b'{"records":' + b"[" * 100_000 + b"]" * 100_000 + b"}"
+    blobs = {raw_cid_string(b): b for b in [*records, manifest, deep]}
     mcid = raw_cid_string(manifest)
+    # Redirect targets urllib cannot request: a broken IPv6 host, a host and a path that are not
+    # ASCII, and a control character. Each is refused, and the run goes on.
+    bad_locations = {"v6": "http://[::1", "host": "http://ü.example/x", "path": "/ipfs/ü",
+                     "ctrl": "/ipfs/a\x01b"}
     total = len(manifest) + sum(map(len, records))
     hits: dict = {}
 
@@ -1255,6 +1263,9 @@ def check_fetch_release() -> list[str]:
                     self.redirect(f"{self.server.other}/hops/{int(parts[1]) - 1}/{cid}")
                 elif route == "flip":  # back and forth between the gateways, without end
                     self.redirect(f"{self.server.other}/flip/{cid}")
+                elif route == "badloc" and (cid != mcid or parts[1].endswith("-all")):
+                    # /badloc/KIND/cid: records only, or /badloc/KIND-all/cid: the manifest too
+                    self.redirect(bad_locations[parts[1].removesuffix("-all")])
                 elif route == "stallhead":  # the status line and headers one byte at a time
                     self.drip(b"HTTP/1.0 200 OK\r\nContent-Length: 10\r\nX-Slow: " + b"y" * 40 + b"\r\n\r\n")
                 elif cid in blobs:
@@ -1321,6 +1332,36 @@ def check_fetch_release() -> list[str]:
             code, text = run(t / "flip", "--gateway", f"{a_url}/flip/", "--allow-origin", b_url)
             if code != 1 or "more than 5" not in text:
                 out.append(f"fetch_release: redirects between two approved URLs did not stop: {short(text)}")
+
+            # A redirect urllib cannot follow refuses that row, or the manifest, and the run ends
+            # with its report, never a traceback.
+            for kind in bad_locations:
+                try:
+                    code, text = run(t / f"badloc-{kind}", "--gateway", f"{a_url}/badloc/{kind}/")
+                except Exception as e:  # noqa: BLE001 - the failure this test looks for
+                    out.append(f"fetch_release: a redirect to {bad_locations[kind]!a} raised {type(e).__name__}: {e!a}")
+                    continue
+                if (code != 1 or text.count("; skipped") != 3 or "0 of 3 records written" not in text
+                        or any((t / f"badloc-{kind}").glob("*.json"))):
+                    out.append(f"fetch_release: a redirect to {bad_locations[kind]!a} did not skip the row: {short(text)!a}")
+                try:
+                    code, text = run(t / f"badloc-{kind}-all", "--gateway", f"{a_url}/badloc/{kind}-all/")
+                except Exception as e:  # noqa: BLE001 - the failure this test looks for
+                    out.append(f"fetch_release: a manifest redirect to {bad_locations[kind]!a} raised {type(e).__name__}")
+                    continue
+                if code != 1 or "the manifest:" not in text or "nothing written" not in text:
+                    out.append(f"fetch_release: a manifest redirect to {bad_locations[kind]!a} was not refused: {short(text)!a}")
+
+            # A manifest nested past the recursion limit is refused, not a traceback.
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    code = fr.main([raw_cid_string(deep), str(t / "deep"), "--gateway", f"{a_url}/ipfs/"])
+            except RecursionError:
+                out.append("fetch_release: a manifest nested 100,000 deep raised RecursionError")
+            else:
+                if code != 1 or "nothing written" not in buf.getvalue() or (t / "deep").exists():
+                    out.append(f"fetch_release: a manifest nested 100,000 deep was not refused: {short(buf.getvalue())}")
 
             # Byte budgets: an exact fit passes, with and without a stated length, and a budget that
             # runs out on the third record reads nothing of it.
@@ -1603,6 +1644,12 @@ def check_file_index_rules() -> list[str]:
             continue
         if not errs:
             out.append(f"file index rules: {name} was accepted")
+    # Each cid in vectors/file-index-cid.json, in an entry over 1 MiB, whose cid does not follow
+    # from its sha256: the entry passes exactly when the vector says the cid is valid.
+    for c in load(ROOT / "vectors/file-index-cid.json")["cases"]:
+        idx = {"kind": kind, "files": {"a.bin": {"sha256": "00" * 32, "bytes": 2 * ONE_MIB, "cid": c["cid"]}}}
+        if (not file_index_errors(idx)) != c["valid"]:
+            out.append(f"file index rules: cid {c['name']!a} was {'refused' if c['valid'] else 'accepted'}")
     return out
 
 
@@ -1632,7 +1679,7 @@ def file_index_errors(idx, expected_files: int | None = None) -> list[str]:
                 or set(e) != {"sha256", "bytes", "cid"}
                 or not isinstance(e["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])
                 or type(e["bytes"]) is not int or not 0 <= e["bytes"] <= 2**53 - 1
-                or not isinstance(e["cid"], str) or not re.fullmatch(r"b[a-z2-7]{58,}", e["cid"])):
+                or cid_text_problem(e["cid"]) is not None):
             out.append(f"file index: bad entry {path}")
         elif e["bytes"] <= ONE_MIB and e["cid"] != raw_cid_from_sha256(bytes.fromhex(e["sha256"])):
             out.append(f"file index: {path} is one raw block but its CID does not match its sha256")

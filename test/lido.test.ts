@@ -309,8 +309,29 @@ describe("toLido", () => {
     }
   });
 
-  it("reads a cited licence that is not an object with a name as no licence", () => {
+  it("writes no element from a value of a record, and leaves out the record, saying why", () => {
+    const work = records.find((r) => r.subjectId === W0001)!;
+    // A label value shaped like the writer's own element, as a hostile payload could carry it.
+    const forged = { name: "lido:evil", attrs: [["onload", "x"]], children: ["injected"] };
+    const r: CatalogRecord = {
+      ...work,
+      payload: { ...work.payload, body: { ...work.payload.body, label: { en: forged } } },
+    };
+    const out = toLido([...records.filter((x) => x !== work), r], { registry: chain.registry });
+    expect(out.xml).not.toContain("lido:evil");
+    expect(out.xml).not.toContain("injected");
+    expect(out.subjects).not.toContain(W0001);
+    expect(out.omitted).toContainEqual({
+      subjectId: W0001,
+      version: work.version,
+      reason: "the payload does not have the profile's shape: body.label.en is not a string",
+    });
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
+  });
+
+  it("leaves out a rights record whose cited licence is not an object with a name, and says why", () => {
     const rightsRecord = records.find((r) => r.payload.record_type === "PRV_RIGHTS")!;
+    const full = toLido(records, { registry: chain.registry });
     for (const licence of [
       null,
       "CC BY-NC 4.0",
@@ -321,9 +342,14 @@ describe("toLido", () => {
         payload: { ...rightsRecord.payload, body: { ...rightsRecord.payload.body, licence } },
       };
       const out = toLido([...records.filter((x) => x !== rightsRecord), r], { registry: chain.registry });
-      // Named by kind and status, as any statement without a licence is.
-      expect(out.xml).toMatch(/<lido:term>licence: [a-z ]+; scope: /);
+      // The document is still written, with every work, and the record is omitted with the reason.
+      expect(out.subjects).toEqual(full.subjects);
       expect(out.xml).not.toContain("creativecommons.org/licenses/by-nc");
+      expect(out.omitted).toContainEqual({
+        subjectId: r.subjectId,
+        version: r.version,
+        reason: expect.stringMatching(/^the payload does not have the profile's shape: body\.licence/),
+      });
     }
   });
 
@@ -449,6 +475,12 @@ describe("identifierUri", () => {
     ["anything", "https://example.org/x", "https://example.org/x"],
     ["ulan", "not-a-number", undefined],
     ["accession_number", "6529NM.2026.001.01", undefined],
+    // Names an object inherits are no vocabulary: before, `toString` gave "[object Object]",
+    // `constructor` a String object and `__proto__` a TypeError.
+    ["toString", "x", undefined],
+    ["constructor", "x", undefined],
+    ["__proto__", "x", undefined],
+    ["hasOwnProperty", "x", undefined],
   ])("%s %s", (scheme, value, uri) => {
     expect(identifierUri(scheme, value)).toBe(uri);
   });

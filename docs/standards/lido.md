@@ -62,7 +62,11 @@ were given. Each subject reads as its newest version that is not deleted. Only a
 version that the institution does not dispute is mapped: a sealed stub has no public body, and a
 withdrawn, superseded or disputed record is no longer the institution's statement. A record whose
 payload subject does not derive to the subject ID it was published under does not conform: it maps
-to nothing and answers for no subject. `omitted` lists each subject left out this way. A reference
+to nothing and answers for no subject. Neither does a version whose payload lacks the JSON types
+the exports read (`payloadShapeProblem`), such as an object where a language map holds text,
+though it is still its subject's newest version. `omitted` lists each version left out this way,
+with the reason. The XML writer takes only text from a record: it refuses an element or attribute
+name that is not an XML name, and any child that is not text or an element it made. A reference
 pinned to a version, `{registry, subject, version, digest}`, reads that version only, and only when
 its digest equals the version's `contentHash` digest. The pin writes it as the schema does,
 `keccak256:0x…` or `sha256:0x…`, and the prefix must name the version's hash algorithm. For each

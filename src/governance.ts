@@ -9,7 +9,6 @@ import {
   getAddress,
   hexToNumber,
   isAddressEqual,
-  isHex,
   keccak256,
   numberToHex,
   recoverAddress,
@@ -580,7 +579,8 @@ export async function checkSafeTxSignature(
   signer: Address,
   signature: Hex,
 ): Promise<Hex> {
-  if (typeof signature !== "string" || !isHex(signature, { strict: true }) || size(signature) !== 65)
+  // Exactly 130 hex digits: `size` rounds an odd count up, so 129 digits would pass as 65 bytes.
+  if (typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature))
     throw new SafeTxSignatureError(
       `The wallet returned ${JSON.stringify(signature)?.slice(0, 80)}, not a 65-byte signature.`,
       signer,

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reads one release of a registry for the export examples (export-lido.mjs, export-premis.mjs): every
 // version in it, fetched by its own CID and checked against the registry's digest, canonical form and
-// CID, with the chain facts the exports take. A version that does not match is left out and listed
-// in `issues`, so no unchecked bytes reach an export.
+// CID, with the chain facts the exports take. A body whose digest does not match is refused on its
+// hash before anything parses it. A version that does not match, or whose payload lacks the types
+// the exports read (payloadShapeProblem), is left out and listed in `issues`, so no unchecked bytes
+// and no value of an unexpected type reach an export.
 //
 // Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
 // endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
@@ -11,12 +13,15 @@
 // block that deployed the pinned registry, when REGISTRY is not set; otherwise transaction hashes
 // are left out unless FROM_BLOCK is set.
 import {
+  acceptVerified,
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
   fetchContent,
   fetchFileIndex,
   makeClient,
+  parseProfileJson,
+  payloadShapeProblem,
   provenanceRegistryAbi,
   readAllVersions,
   readBlockNumber,
@@ -98,17 +103,21 @@ export async function readRelease() {
     try {
       const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
       if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
-      const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
-      const result = verifyBytes(
-        bytes,
-        { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
-        { kind: canonicalizationKindFor(canon, aliases) },
+      const expected = { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid };
+      const kind = canonicalizationKindFor(canon, aliases);
+      const { bytes } = await fetchContent(
+        { cid: v.cid, arweaveId: v.arweaveId },
+        { accept: acceptVerified(expected, { kind }) },
       );
+      const result = verifyBytes(bytes, expected, { kind });
       if (!result.verified) throw new Error(`${result.verdict}, CID ${result.cid.status}`);
+      const payload = parseProfileJson(new TextDecoder().decode(bytes));
+      const shape = payloadShapeProblem(payload);
+      if (shape) throw new Error(shape);
       records.push({
         subjectId: v.subjectId,
         version: v.version,
-        payload: JSON.parse(new TextDecoder().decode(bytes)),
+        payload,
         contentHash: { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest },
         cid: cidToString(v.cid),
         size: bytes.length,

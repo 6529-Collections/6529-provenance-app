@@ -172,6 +172,12 @@ before any publish.
   transaction can still be mined, dropped or replaced, so read the subjects' version counts before
   you plan again; a repeated `publish` reverts on `expectedVersion`.
 
+  An answer to `eth_sendTransaction` that is not 32 bytes of hex throws before any wait. The wallet
+  can have sent the transaction all the same, so check its activity before you send again. A
+  receipt counts only when its `transactionHash` is the hash sent and its `to` is the plan's
+  registry. Any other receipt throws a `ReceiptError` with the hash, so the logs `sendPlan` reads,
+  such as an opener's `ReleaseOpened`, are that transaction's.
+
   The sender reads `eth_chainId` before gas estimation and again immediately before `eth_sendTransaction`,
   and a `chainChanged` event in between cancels the send, when the provider has `on` and
   `removeListener`. A provider that emits no `chainChanged` event is covered by the two reads only.
@@ -183,7 +189,8 @@ before any publish.
 - `callbackSender(capability, fn)` wraps a function a UI layer already has, such as wagmi's
   `sendTransaction`.
 - `exportForScript(plan)` gives the calldata and simulated gas of each transaction as JSON, for a
-  script to send.
+  script to send. It checks the plan with `validatePublishPlan` first, as `sendPlan` does, and
+  exports the checked copy.
 - `collectingSender()` collects the transactions without sending.
 
 ### When sending stops
@@ -236,12 +243,22 @@ cap.
 
 ## Importing records
 
-`parseRecordRows(text)` reads a records file. A `subjectId` is exactly 32 bytes of hex, and
-`subject` is the text a subject ID is the keccak256 of; a row gives both only when they agree.
-A record type, schema or canonicalization that starts with `0x` must be the full 32 bytes. An
-effective time is Unix seconds, or an RFC 3339 date-time with a time zone. A label is refused over
+`parseRecordRows(text)` reads a records file with the package's strict JSON parser, so a member
+named twice, which `JSON.parse` would read as the last one, and a lone surrogate in a string are
+refused. A `subjectId` is exactly 32 bytes of hex, and `subject` is the text a subject ID is the
+keccak256 of; a row gives both only when they agree. A record type, schema or canonicalization that
+starts with `0x` must be the full 32 bytes. An effective time is Unix seconds, or an RFC 3339
+date-time with a time zone. Every field has one JSON type and nothing is converted: a text field is
+a string, and `algorithm` and `expectedVersion` are numbers, so `"5"` or `true` is refused, never
+read as 5 or 1. An optional field can be `null`, which counts as left out. A label is refused over
 `maxLabelBytes`, the build's limit, which defaults to `DEFAULT_MAX_LABEL_BYTES`; `recordFromFile`
 cuts a label to the same limit at a code point. Each error names its row.
+
+`recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
+are text, so two names never give one subject ID. It refuses a name or template that holds a lone
+surrogate, and `recordProblem`, `releaseHeaderProblem` and so `planPublish` refuse such a label.
+UTF-8 has no encoding for a lone surrogate and writes U+FFFD in its place, so two texts would give
+the same bytes.
 
 `recordFromFile(name, bytes, options)` builds a record from a file. It returns the canonical bytes
 it committed to (`canonical`). Pin exactly those bytes with CIDv1, raw leaves and a 1 MiB chunker (`ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576`). The pinned CID then equals the record's CID, which `unixfsFileCidV1` computes: one raw block up to 1 MiB, a dag-pb root over 1 MiB raw leaves above it. It refuses a file over 174 MiB, where the layout adds a second level,

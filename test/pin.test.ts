@@ -26,4 +26,9 @@ describe("pinMatchesDigest", () => {
     expect(pinMatchesDigest(`keccak256:0x${"cd".repeat(32)}`, DIGEST, 1)).toBe(false);
     expect(pinMatchesDigest(":" + DIGEST, DIGEST)).toBe(false);
   });
+
+  it("reads a prefix an object inherits, such as constructor, as an unknown algorithm", () => {
+    for (const name of ["constructor", "__proto__", "toString", "valueOf"])
+      expect(pinMatchesDigest(`${name}:${DIGEST}`, DIGEST)).toBe(false);
+  });
 });

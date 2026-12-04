@@ -2,7 +2,7 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.4.2. It has not been audited, and no audit is
+signer means to approve. The package is version 0.5.2. It has not been audited, and no audit is
 planned.
 
 ## Report a vulnerability
@@ -29,6 +29,22 @@ already matched their registry digests, and each export writes documents from th
 export misstates a record in the document it writes; it cannot change a record or sign anything.
 The examples in `examples/` that drive them read the chain and IPFS and verify every version first.
 
+A digest says nothing of a payload's shape: the registry stores whatever bytes the publisher sends.
+Each export first checks the JSON type of every payload field it reads (`payloadShapeProblem`).
+It leaves out a payload that fails and says why, so a value of a record reaches a document only as
+text, a number or a structure the export builds. That stops a payload from naming an XML element in
+LIDO or PREMIS, adding a JSON-LD keyword such as `@context` to Linked Art, or giving a file CID
+that names a path. The XML writer also refuses any element or attribute name that is not an XML
+name, and any child that is not text or an element it made. The check covers types only, not the
+profile's other rules, so a payload that passes can still fail the profile checker and still say
+something false.
+
+IIIF clients read a `summary`, `metadata` or `requiredStatement` value that starts with `<` and
+ends with `>` as HTML. The IIIF export ends such a value with a space, as section 4.5 of
+Presentation 3.0 recommends for text. The examples write a Linked Art document only at a path
+built from its class, its subject ID and a CID read with `parseCidV1`. They write an IIIF file only
+at a path of the form the build gives.
+
 ## Known limits
 
 The registry's own limits are in the contract repository's
@@ -47,7 +63,11 @@ package's are these:
 - Gateways, URLs and locations files decide only where bytes come from. A match needs the fetched
   bytes to hash to the digest from the chain and to be in canonical form, so a host cannot make
   other content pass.
-  A host can withhold content or serve content that fails. `fetchContent` on its own checks every
+  A host can withhold content or serve content that fails. `acceptVerified` refuses a body whose
+  digest does not match on its hash, before anything parses it. `verifyBytes` canonicalizes the
+  bytes it is given even when their digest does not match, to name their form. For JSON that costs
+  many times their size in memory, so a server that checks bodies from untrusted hosts passes them
+  through `acceptVerified` first. `fetchContent` on its own checks every
   body, from any location, against the version's CID when the package can check that CID from the
   bytes, and never the digest. `cidChecked` says whether it did; with no CID, or one it cannot
   check, a body is returned unchecked. Before showing bytes as the published ones, a caller passes
@@ -116,6 +136,10 @@ package's are these:
   revert. `sendPlan` sends only a validated, frozen copy of the plan, to the plan's registry, and
   stops before any publish when the registry opens another release than the plan's. The Safe dry run sets the threshold to 1 inside the simulation only, so it says nothing
   about whether enough signers approve.
+- `eip1193Sender` takes a receipt only when its `transactionHash` is the hash the wallet returned
+  and its `to` is the plan's registry, and refuses an answer to `eth_sendTransaction` that is not
+  32 bytes of hex. It trusts the wallet's provider for the receipt's status and logs: a provider
+  that lies about them can make a failed transaction look mined.
 - `eip1193Sender` reads the wallet's chain before gas estimation and again immediately before each send,
   and a `chainChanged` event in between cancels the send. A wallet can still change chain after
   that last read and before it signs. Except through 6529 Desktop forwarding, the transaction names

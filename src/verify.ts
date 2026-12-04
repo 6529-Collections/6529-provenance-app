@@ -447,6 +447,11 @@ function checkCid(cidHex: Hex | undefined, bytes: Uint8Array): CidCheck {
  * caller that shows the envelope's fields must not present them as verified.
  *
  * The third argument may be a JSON Pointer string, the same as `{ pointer }`.
+ *
+ * Bytes whose digest does not match are still canonicalized, to tell `not-canonical` and
+ * `canonical-match` from `mismatch`, and with `tryMembers` each member is tried. For JSON that costs
+ * many times the bytes' size in memory. Bytes from a host you do not trust go through
+ * `acceptVerified` first, which refuses a mismatch on its hash.
  */
 export function verifyBytes(
   fetched: Uint8Array,
@@ -594,12 +599,26 @@ export function verifyBytes(
  * gives it `verified` true, verdict `match`. Any other verdict counts as a failed attempt, with the
  * verdict as its error, and the fetch goes on to the next location. For a record checked by a JSON
  * member (`member-match`), write the check with `verifyBytes` and the member's pointer instead.
+ *
+ * A body whose digest does not match is refused on its hash alone, with verdict `mismatch`, before
+ * anything decodes or parses it, so a host that serves other bytes costs their size and one hash.
  */
 export function acceptVerified(
   expected: Expected,
   options: VerifyOptions = {},
 ): (bytes: Uint8Array, url: string) => string | undefined {
+  const want = expected.digest.toLowerCase();
   return (bytes) => {
+    // Only a body whose digest matches can be `match`. Canonicalizing JSON costs many times its
+    // size in memory, so other bodies never reach verifyBytes.
+    let digest: Hex;
+    try {
+      digest = hashBytes(expected.algorithm, bytes);
+    } catch (e) {
+      return `verdict invalid: ${(e as Error).message}`;
+    }
+    if (digest.toLowerCase() !== want)
+      return "verdict mismatch: the bytes do not hash to the version's digest";
     const r = verifyBytes(bytes, expected, options);
     return r.verified ? undefined : `verdict ${r.verdict}${r.error ? `: ${r.error}` : ""}`;
   };

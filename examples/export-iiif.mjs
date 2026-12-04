@@ -15,13 +15,15 @@
 // --provider-id overrides. Without one the files carry no `provider`: the registry names the
 // institution but gives no such URI.
 //
-// Every record is checked against its digest, canonical form and CID before it is mapped, and every
-// image against the SHA-256 and size its record gives before it is measured. It exits 1 if any
-// check fails.
+// Every record is checked against its digest, canonical form and CID before it is mapped, and its
+// payload against the types the export reads (payloadShapeProblem); every image is checked against
+// the SHA-256 and size its record gives before it is measured. Each file is written only at a path
+// of the form the build gives, under the output folder. It exits 1 if any check fails.
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+  acceptVerified,
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
@@ -29,6 +31,8 @@ import {
   hex,
   makeClient,
   parseCidV1,
+  parseProfileJson,
+  payloadShapeProblem,
   readAllVersions,
   readBlockNumber,
   readOverview,
@@ -87,15 +91,19 @@ await eachLimited(versions, 8, async (v) => {
   try {
     const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
     if (!canon) throw new Error("canonicalization not registered");
-    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
-    const check = verifyBytes(
-      bytes,
-      { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
-      { kind: canonicalizationKindFor(canon, aliases) },
+    const expected = { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid };
+    const kind = canonicalizationKindFor(canon, aliases);
+    // A body whose digest does not match is refused on its hash, before anything parses it.
+    const { bytes } = await fetchContent(
+      { cid: v.cid, arweaveId: v.arweaveId },
+      { accept: acceptVerified(expected, { kind }) },
     );
+    const check = verifyBytes(bytes, expected, { kind });
     if (check.verdict !== "match" || check.cid.status !== "match")
       throw new Error(`${check.verdict}, CID ${check.cid.status}`);
-    const payload = JSON.parse(new TextDecoder().decode(bytes));
+    const payload = parseProfileJson(new TextDecoder().decode(bytes));
+    const shape = payloadShapeProblem(payload);
+    if (shape) throw new Error(shape);
     records.push({
       payload,
       subjectId: v.subjectId,
@@ -135,7 +143,13 @@ const built = buildIiif(records, {
   gateway,
   providerId,
 });
+// The build names each file by a subject ID from the chain. A path of any other form is not
+// written, so no text can place a file outside the output folder.
 const write = (path, json) => {
+  if (!/^(manifest|collection)\/(0x[0-9a-f]{64}|index)\.json$/.test(path)) {
+    problems.push(`${path.slice(0, 120)}: not a path the build gives; not written`);
+    return;
+  }
   const file = join(outDir, path);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(json, null, 2) + "\n");

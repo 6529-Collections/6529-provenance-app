@@ -204,14 +204,21 @@ export function cidToString(input: Uint8Array | Hex): string {
   return `b${base32Encode(bytes)}`;
 }
 
+/** The longest CID text `parseCid` and `parseCidV1` read: `0x` and the hex of a `MAX_CID_BYTES` CID. */
+export const MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES;
+
 /**
  * Parses a CID in text form (base32 "b…", or CIDv0 "Qm…") or hex to its binary form. The text's
  * form and the CID's version agree: base32 text is a CIDv1, whose first byte is 0x01, and `Qm` text
  * is a CIDv0, the 34-byte SHA-256 multihash. Hex is the binary form of either version. Throws when
- * they disagree, as for base32 text that wraps a bare CIDv0 multihash.
+ * they disagree, as for base32 text that wraps a bare CIDv0 multihash. Text over `MAX_CID_TEXT`
+ * characters, once trimmed, is refused before it is decoded, since base58 decoding takes time
+ * quadratic in the length.
  */
 export function parseCid(text: string): Uint8Array {
   const t = text.trim();
+  if (t.length > MAX_CID_TEXT)
+    throw new Error(`CID: ${t.length} characters is longer than any CID the registry holds`);
   if (/^0x[0-9a-fA-F]*$/.test(t)) {
     if (t.length % 2 !== 0) throw new Error(`CID: hex ${t} has an odd number of digits`);
     return hexToBytes(t as Hex);
@@ -234,9 +241,6 @@ export function parseCid(text: string): Uint8Array {
   }
   throw new Error("CID: only base32 CIDv1 (b...), base58 CIDv0 (Qm...) or hex are read");
 }
-
-/** The longest CID text `parseCidV1` reads: `0x` and the hex of a `MAX_CID_BYTES` CID. */
-export const MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES;
 
 /**
  * Reads a CID given as text, as a release manifest or a records file gives it, and returns the

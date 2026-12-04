@@ -176,4 +176,13 @@ describe("labels against the build's limit", () => {
     );
     expect(() => recordProblem(record, { maxLabelBytes: -1 })).toThrow(RangeError);
   });
+
+  it("refuses a label that is not well-formed text, which UTF-8 would change", () => {
+    const lone = /The label holds a lone surrogate/;
+    expect(recordProblem({ ...record, label: "a\ud800" })).toMatch(lone);
+    expect(recordProblem({ ...record, label: "\udc00b" })).toMatch(lone);
+    expect(releaseHeaderProblem({ ...header, label: "x\ud83d" })).toMatch(lone);
+    // A surrogate pair is one character, and well formed.
+    expect(recordProblem({ ...record, label: "😀" })).toBeUndefined();
+  });
 });

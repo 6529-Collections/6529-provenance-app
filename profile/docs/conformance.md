@@ -163,6 +163,8 @@ failure:
      the entry for the text copied beside it;
    - a file index that is an array, or whose `files` is one, which the file-index check reports
      and never raises on;
+   - each `cid` in [`vectors/file-index-cid.json`](../vectors/file-index-cid.json), which an entry
+     carries exactly when the file says it is valid, as the TypeScript package's check reads it;
    - the pair check: each canonicalization is flagged with an algorithm its page does not name.
      An alias is read as the literal it maps to, and a literal the profile does not define is
      neither flagged nor passed.
@@ -201,6 +203,10 @@ failure:
       within its own origin. It follows a redirect whose 100-byte body would take 20 seconds
       without reading the body. Five redirects in a request pass, and a sixth is refused, as are
       redirects back and forth between the two gateways.
+    - A redirect urllib cannot follow skips the record's row, or for the manifest writes nothing,
+      and never ends the run with a traceback. The self-test redirects to `http://[::1`, to a host
+      and a path that are not ASCII, and to a path with a control character. A manifest that
+      hashes to its CID and nests 100,000 arrays deep is refused.
     - A byte budget that fits the run exactly passes, for bodies with and without a stated length.
       One that runs out on the third of three records stops the run without reading that record,
       and says `--max-bytes` must cover the manifest and the next record.

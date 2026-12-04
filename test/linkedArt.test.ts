@@ -783,6 +783,76 @@ describe("registries", () => {
   });
 });
 
+describe("payloads built to break the export", () => {
+  it("copies no JSON-LD keyword from a payload, and leaves out the record, saying why", () => {
+    const evil = { "@context": "https://example.org/evil", "@id": "https://example.org/evil" };
+    const versions = [
+      ent("EX-W-0401", "object", { label: { en: evil } }),
+      ent("EX-W-0402", "object", { label: { en: "Fine" }, description: { en: [evil] } }),
+      ent("EX-W-0403", "work", {
+        label: { en: "A work" },
+        media: [
+          {
+            role: "component",
+            content: {
+              cid: "../../../../tmp/x",
+              sha256: "0x00",
+              bytes: 1,
+              media_type: "image/png",
+              canonicalization: "RAW_BYTES",
+            },
+          },
+        ],
+      }),
+      ent("EX-W-0404", "object", { label: { en: "Kept" } }),
+    ];
+    const out = run(versions);
+    expect(out.documents.map((d) => d["_label"])).toEqual(["Kept"]);
+    expect(out.skipped.map((s) => s.reason).sort()).toEqual([
+      "the payload does not have the profile's shape: body.description.en is not a string",
+      "the payload does not have the profile's shape: body.label.en is not a string",
+      "the payload does not have the profile's shape: body.media[0].content.cid is not b and lowercase letters and digits",
+    ]);
+    // No key but the document's own @context starts with @, at any depth.
+    const keys = (x: unknown, top: boolean): string[] =>
+      x !== null && typeof x === "object"
+        ? Object.entries(x).flatMap(([k, v]) => [...(top && k === "@context" ? [] : [k]), ...keys(v, false)])
+        : [];
+    for (const d of out.documents) expect(keys(d, true).filter((k) => k.startsWith("@"))).toEqual([]);
+    expect(JSON.stringify(out.documents)).not.toContain("example.org/evil");
+  });
+
+  it("adds each of thousands of values to one list in linear time, and an equal value once", () => {
+    const n = 6000;
+    const identifiers = Array.from({ length: n }, (_, i) => ({
+      scheme: "accession_number",
+      value: `A-${i}`,
+    }));
+    identifiers.push({ scheme: "accession_number", value: "A-0" });
+    const started = Date.now();
+    const out = run([ent("EX-W-0406", "object", { label: { en: "Many" }, identifiers })]);
+    // Comparing each value with every value before it took seconds at this size.
+    expect(Date.now() - started).toBeLessThan(1500);
+    const ids = out.documents[0]!["identified_by"] as LinkedArtNode[];
+    expect(ids.filter((x) => x["type"] === "Identifier")).toHaveLength(n);
+  });
+
+  it("notes a qualifier value that String cannot convert", () => {
+    const thing = ent("EX-W-0405", "object", { label: { en: "Thing" } });
+    const artist = ent("EX-A-0405", "agent", { label: { en: "Artist" } });
+    // The strict parser makes objects with no prototype, and String throws on them.
+    const odd = parseProfileJson('{"a":{"b":1}}') as Record<string, unknown>;
+    const rel = version({
+      record_type: "PRV_RELATION",
+      kind: "created_by",
+      subject: { ns: "example.org", local_id: "EX-R-0405" },
+      body: { source: ref("EX-W-0405"), target: ref("EX-A-0405"), qualifier: { role: "artist", note: odd } },
+    });
+    const out = run([thing, artist, rel]);
+    expect(out.notes.map((n) => n.note)).toContain('qualifier note={"a":{"b":1}} is not mapped');
+  });
+});
+
 describe("which versions it skips", () => {
   const base = ent("EX-W-0009", "object", { label: { en: "A thing" } });
   const reasons = (vs: ProfileVersion[]) => run(vs).skipped.map((s) => s.reason);

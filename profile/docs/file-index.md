@@ -34,7 +34,7 @@ describes the convention of naming an index in `rootCid`.
 | `files` | An object mapping each path to an entry with exactly `sha256`, `bytes` and `cid` |
 | `sha256` | 64 lowercase hex digits, without `0x` |
 | `bytes` | The file's size, an integer from 0 to 2^53 - 1 |
-| `cid` | The lowercase base32 CIDv1 the file was added under |
+| `cid` | The lowercase base32 CIDv1 the file was added under, with the multibase prefix `b`: text that decodes to whole bytes and to a CIDv1 of 34 to 64 bytes ([`vectors/file-index-cid.json`](../vectors/file-index-cid.json)) |
 
 The index has no other field, and no entry has another field. A path is relative, with `/`
 between its segments:
