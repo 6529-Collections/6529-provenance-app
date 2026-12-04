@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseProfileJson } from "../src/jcs.js";
-import { payloadShapeProblem } from "../src/payloadShape.js";
+import { mayBePublic, mayBeStated, payloadShapeProblem } from "../src/payloadShape.js";
 
 const VALID = join(__dirname, "..", "profile", "examples", "valid");
 
@@ -125,5 +125,44 @@ describe("payloadShapeProblem", () => {
     ],
   ])("refuses %s", (_name, payload, message) => {
     expect(payloadShapeProblem(payload)).toBe(`the payload does not have the profile's shape: ${message}`);
+  });
+});
+
+// What a rule that needs every record of a kind reads from a payload the shape check refuses.
+describe("mayBeStated and mayBePublic", () => {
+  const profiles = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
+
+  it.each([
+    ["active", {}, true],
+    ["a status that is not text", { status: 1 }, true],
+    ["no status", { status: undefined }, true],
+    ["an assertion that is not an object", { assertion: "disputed" }, true],
+    ["status withdrawn", { status: "withdrawn" }, false],
+    ["status superseded", { status: "superseded" }, false],
+    ["assertion mode disputed", { assertion: { mode: "disputed" } }, false],
+  ])("mayBeStated: %s", (_name, top, expected) => {
+    expect(mayBeStated(work({}, top))).toBe(expected);
+  });
+
+  it.each([
+    ["a public V1.2 record", {}, true],
+    ["a profile that is not text", { profile: ["PRV_PROFILE_V1.2"] }, true],
+    ["a visibility that is not text", { visibility: 1 }, true],
+    ["profile V1.0", { profile: "PRV_PROFILE_V1.0" }, false],
+    ["visibility sealed", { visibility: "sealed" }, false],
+  ])("mayBePublic: %s", (_name, top, expected) => {
+    expect(mayBePublic(work({}, top), profiles)).toBe(expected);
+  });
+
+  it("reads no payload that is not an object, and no body that is not one", () => {
+    expect(mayBeStated(null)).toBe(false);
+    expect(mayBePublic(["x"], profiles)).toBe(false);
+    expect(mayBePublic({ ...(work({}) as object), body: "text" }, profiles)).toBe(false);
+  });
+
+  it("reads objects without a prototype, as the strict parser makes them", () => {
+    const parsed = parseProfileJson(JSON.stringify(work({}, { assertion: { mode: "disputed" } })));
+    expect(mayBeStated(parsed)).toBe(false);
+    expect(mayBePublic(parsed, profiles)).toBe(true);
   });
 });

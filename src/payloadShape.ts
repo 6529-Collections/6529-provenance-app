@@ -216,3 +216,40 @@ export function payloadShapeProblem(payload: unknown): string | undefined {
     throw e;
   }
 }
+
+// The two checks below read a payload that `payloadShapeProblem` refuses. An export maps nothing
+// from such a payload. Where a rule needs every record of a kind, such as every rights statement
+// about a work, leaving the payload out would let the export say more than the records do, so the
+// rule counts it unless its readable fields rule it out. A `status`, `profile` or `visibility`
+// that is missing or not text gives the export nothing to read, so it rules nothing out. Neither
+// check copies a value into a document, and the main entry point does not export them.
+
+/**
+ * Whether a payload may be a statement the institution makes now: its `status` is `active` or not
+ * text, and its `assertion.mode` is not `disputed`.
+ */
+export function mayBeStated(payload: unknown): boolean {
+  if (!isObject(payload)) return false;
+  const status = payload["status"];
+  const assertion = payload["assertion"];
+  return (
+    (typeof status !== "string" || status === "active") &&
+    !(isObject(assertion) && assertion["mode"] === "disputed")
+  );
+}
+
+/**
+ * Whether a payload may be a public record under one of `profiles` that an export would read: its
+ * `profile` is one of them or not text, its `visibility` is `public` or not text, and its `body`
+ * is an object.
+ */
+export function mayBePublic(payload: unknown, profiles: ReadonlySet<string>): boolean {
+  if (!isObject(payload)) return false;
+  const profile = payload["profile"];
+  const visibility = payload["visibility"];
+  return (
+    (typeof profile !== "string" || profiles.has(profile)) &&
+    (typeof visibility !== "string" || visibility === "public") &&
+    isObject(payload["body"])
+  );
+}

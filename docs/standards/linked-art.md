@@ -113,6 +113,13 @@ relation becomes a property of its source, and a file says what it carries or sh
 | `PRV_RIGHTS`                                                                                               | On a `VisualItem` or `LinguisticObject`, a `Right` in `subject_to`; on any other class, a licence statement (AAT 300435434). See below.                               |
 | `PRV_OBSERVATION`                                                                                          | Cited in the `subject_of` of the thing observed                                                                                                                       |
 
+An object is linked to a work only when one work names its token. A work whose payload lacks the
+JSON types the exports read maps to nothing. It still counts here: when it names the token, the
+object is linked to no work. It counts unless a field it gives as text rules it out: a kind other
+than `work`, a profile other than V1.1 and V1.2, a visibility other than `public`, a status other
+than `active`, or the assertion mode `disputed`. Of its `identifiers`, only entries whose scheme
+and value are text are read.
+
 A decision is the institution's act of deciding. It names who decided, not who gave or received
 title, and its outcome can be a refusal, so it is never an `Acquisition`: a declined accession moves
 nothing, and an accepted one does not say who received title. An `accession` or `deaccession`
@@ -214,7 +221,10 @@ its document. A reference that is a CAIP-10 account, such as
 record lists that account in `identifiers` with the scheme `caip10`. A transfer recorded with the
 institution's Safe as the receiver then reaches the institution
 ([recording.md](../../profile/docs/recording.md#a-safes-signers)). An account that no such record
-lists, or that two records list, is left out, and `notes` says which.
+lists, or that two records list, is left out, and `notes` says which. A record whose payload lacks
+the JSON types the exports read counts as one of those records when it lists the account. It
+follows the rule a work follows for a token ([above](#what-each-record-becomes)), with `agent` or
+`group` in place of `work`.
 
 A pinned reference, `{registry, subject, version, digest}`, names one statement. It resolves only
 when the export maps that version and the version's `digest` equals the pin's. The
@@ -230,7 +240,8 @@ digest differs, the version was given no digest, or the pin lacks one of the two
 - A version whose payload lacks the JSON types the exports read (`payloadShapeProblem`), such as
   an object where a language map holds text. Every value the export copies into a document is then
   text, a number or a structure the export builds, so a payload cannot add a JSON-LD keyword such
-  as `@context` or `@id`. `skipped` names the first field that fails.
+  as `@context` or `@id`. `skipped` names the first field that fails. Such a record still counts
+  where a token or an account must name one record, and stops the link.
 - Only the latest version of each subject in the input is mapped.
 - A reference to a subject that is not in the input, or a pin the input does not hold
   ([References](#references)). `notes` lists each.

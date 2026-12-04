@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.5 (2026-12-04)
+
+A fix to the exports' rights rule, from an automated review of this package's copy in
+6529seize-frontend ([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag
+`v0.5.5` is the release. The contract, the ABI pin, the registry pin and the registered profile
+schemas are unchanged.
+
+### Exports
+
+- IIIF counts a rights statement whose payload lacks the JSON types the exports read
+  (`payloadShapeProblem`) as a statement about its entity, one whose body it does not read, so it
+  stops `rights` as a sealed stub does. From 0.5.2 to 0.5.4 the build left such a statement out
+  before the rights rule ran. A takedown or restriction with text where `terms` holds a language
+  map then no longer stopped a licence beside it from setting a Manifest's `rights`. Before 0.5.2
+  the build read the statement as it read any other, and a takedown or restriction stopped
+  `rights`. The statement counts unless its `status` is text other than `active` or its
+  `assertion.mode` is `disputed`. Its metadata entry gives its kind and copies nothing else
+  ([iiif.md](docs/standards/iiif.md#rights)).
+- IIIF counts a `documents` relation whose payload lacks those types when it decides whether a
+  Manifest reads the statements of the one entity its own entity documents. When the relation's
+  target does not read as that entity or as a record that is not an entity, the relation can
+  document a second one, and the Manifest reads none. Such a relation alone never makes a Manifest
+  read them.
+- Linked Art counts a work whose payload lacks those types when it links an object to the one
+  work that names its token, and a person or group record when it resolves a CAIP-10 account to
+  the one record that lists it. Such a record that names the token or the account leaves the object
+  unlinked and the account unresolved ([linked-art.md](docs/standards/linked-art.md#references)).
+  Toolkit 0.5.2 to 0.5.4 left the record out, so an object was linked to the other work that names
+  its token. In 0.5.4, which added the account rule, an account resolved to the other record.
+
 ## 0.5.4 (2026-12-04)
 
 Fixes from a community tester's report on toolkit 0.5.3

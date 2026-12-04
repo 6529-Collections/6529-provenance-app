@@ -1051,6 +1051,76 @@ describe("payloads built to break the export", () => {
   });
 });
 
+// A record whose payload lacks the profile's types maps to nothing. Where a rule links a token or
+// an account to the one record that names it, such a record still counts, so leaving it out does
+// not make the link.
+describe("a record whose payload lacks the profile's types, beside the one record a rule needs", () => {
+  const TOKEN = "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/474";
+  const ACCOUNT = "eip155:1:0xc255958a848df9d919ecc80b3e9c9178c5b35501";
+  // `description` is a language map; text there fails the shape check.
+  const unread = (localId: string, kind: unknown, identifiers: unknown[], extra = {}) =>
+    version({
+      record_type: "PRV_ENTITY",
+      kind,
+      subject: { ns: "example.org", local_id: localId },
+      body: { label: { en: "Unread" }, description: "Text where a language map belongs", identifiers },
+      ...extra,
+    });
+  const shows = (versions: ProfileVersion[]) =>
+    run(versions).documents.find((d) => d["_label"] === "Token 474")!["digitally_shows"];
+  const receiver = (versions: ProfileVersion[]) => {
+    const out = run(versions);
+    return {
+      by: out.documents.find((d) => d["_label"] === "transfer EX-EV-0007")!["carried_out_by"],
+      notes: out.notes.map((n) => n.note),
+      skipped: out.skipped.map((s) => s.reason),
+    };
+  };
+
+  it("links no object to the work when a work it cannot read names the same token", () => {
+    expect(shows(invented())).toEqual([expect.objectContaining({ _label: "A generative work" })]);
+    for (const kind of ["work", 7])
+      expect(shows([...invented(), unread("EX-W-0010", kind, [{ scheme: "caip19", value: TOKEN }])])).toBe(
+        undefined,
+      );
+    // A record of another kind, or one that reads as withdrawn, leaves the link.
+    for (const other of [
+      unread("EX-W-0010", "agent", [{ scheme: "caip19", value: TOKEN }]),
+      unread("EX-W-0010", "work", [{ scheme: "caip19", value: TOKEN }], { status: "withdrawn" }),
+    ])
+      expect(shows([...invented(), other])).toEqual([
+        expect.objectContaining({ _label: "A generative work" }),
+      ]);
+  });
+
+  it("resolves no account that an agent record it cannot read also lists", () => {
+    expect(receiver(invented()).by).toEqual([expect.objectContaining({ type: "Group", _label: "A DAO" })]);
+    for (const kind of ["group", "agent", 7]) {
+      const out = receiver([
+        ...invented(),
+        unread("EX-I-0010", kind, [{ scheme: "caip10", value: ACCOUNT }]),
+      ]);
+      expect(out.by).toBeUndefined();
+      expect(out.notes).toContain(
+        "participants: eip155:1:0xC255958a848DF9d919eCC80B3E9c9178c5b35501 is an account that an agent record whose payload lacks the profile's types also lists as a caip10 identifier",
+      );
+      expect(out.skipped).toContainEqual(
+        kind === 7
+          ? "the payload does not have the profile's shape: kind is not a string"
+          : "the payload does not have the profile's shape: body.description is not an object",
+      );
+    }
+    // A work that lists the account, or an agent record that reads as disputed, leaves it to the DAO.
+    for (const other of [
+      unread("EX-I-0010", "work", [{ scheme: "caip10", value: ACCOUNT }]),
+      unread("EX-I-0010", "group", [{ scheme: "caip10", value: ACCOUNT }], {
+        assertion: { mode: "disputed" },
+      }),
+    ])
+      expect(receiver([...invented(), other]).by).toEqual([expect.objectContaining({ _label: "A DAO" })]);
+  });
+});
+
 describe("which versions it skips", () => {
   const base = ent("EX-W-0009", "object", { label: { en: "A thing" } });
   const reasons = (vs: ProfileVersion[]) => run(vs).skipped.map((s) => s.reason);

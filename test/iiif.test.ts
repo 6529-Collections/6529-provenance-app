@@ -12,6 +12,7 @@ import {
   type IiifSourceRecord,
   type ProfilePayload,
 } from "../src/iiif.js";
+import { parseProfileJson } from "../src/jcs.js";
 import { profileSubjectId } from "../src/subjectId.js";
 
 const DIR = new URL("./fixtures/iiif/", import.meta.url);
@@ -1104,6 +1105,118 @@ describe("buildIiif rules", () => {
       expect(checks.checkIiif(m)).toEqual([]);
     });
 
+    // A statement whose payload `payloadShapeProblem` refuses maps to nothing, but it still says
+    // that a statement exists. Toolkit 0.5.2 to 0.5.4 left it out, so a licence beside it set rights.
+    describe("a statement whose payload lacks the profile's types", () => {
+      const build = (statements: ProfilePayload[]) => {
+        const work = entity("W-R", { label: { en: "Licensed" }, media: [media("component", "bafkr")] });
+        return buildIiif([rec(work), ...statements.map((s, i) => ({ ...rec(s), cid: `bafkrights${i}` }))], {
+          ...opts([["bafkr", 1, 1]]),
+          asOf: AS_OF,
+        });
+      };
+      const LICENCE_ROW =
+        "kind licence; scope image_reproduction; status licensed; licence CC BY-NC 4.0, " +
+        "https://creativecommons.org/licenses/by-nc/4.0/; record W-R.RIGHTS.1 version 1, " +
+        "https://media.6529.io/ipfs/bafkrights0";
+
+      it("sets no rights beside a takedown with a malformed body, and lists the takedown unread", () => {
+        const licence = statement(reproduction());
+        // `terms` is a language map; text there fails the shape check.
+        const takedown = statement(
+          { scope: "image_reproduction", status: "restricted", terms: "Withdrawn at the artist's request" },
+          "takedown",
+        );
+        const b = build([licence, takedown]);
+        const m = b.manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([
+          LICENCE_ROW,
+          "kind takedown; payload without the profile's types; body not read; " +
+            "record W-R.RIGHTS.2 version 1, https://media.6529.io/ipfs/bafkrights1",
+        ]);
+        expect(b.skipped).toEqual([
+          expect.objectContaining({
+            localId: "W-R.RIGHTS.2",
+            reason: expect.stringContaining("body.terms is not an object"),
+          }),
+        ]);
+        expect(JSON.stringify(b)).not.toContain("artist's request");
+        expect(checks.checkIiif(m)).toEqual([]);
+      });
+
+      it.each([
+        [
+          "a restriction whose terms hold a number",
+          () =>
+            statement({ scope: "commercial_use", status: "restricted", terms: { en: 42 } }, "restriction"),
+          "kind restriction",
+        ],
+        [
+          "a takedown whose status is not text",
+          () => ({ ...statement({ scope: "display" }, "takedown"), status: 1 as unknown as string }),
+          "kind takedown",
+        ],
+        [
+          "a statement whose kind is not text",
+          () => ({ ...statement({ scope: "display" }), kind: ["takedown"] as unknown as string }),
+          "kind not read",
+        ],
+        [
+          "a second licence whose licence is text",
+          () => statement(reproduction({ scope: "display", licence: "CC BY 4.0" })),
+          "kind licence",
+        ],
+        [
+          "a restriction whose about reference carries a field the profile does not give",
+          () => ({
+            ...statement({ scope: "display", status: "restricted" }, "restriction"),
+            about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "W-R", note: "x" } }],
+          }),
+          "kind restriction",
+        ],
+      ])("sets no rights beside %s", (_name, make, kind) => {
+        const b = build([statement(reproduction()), make()]);
+        const m = b.manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([
+          LICENCE_ROW,
+          `${kind}; payload without the profile's types; body not read; ` +
+            "record W-R.RIGHTS.2 version 1, https://media.6529.io/ipfs/bafkrights1",
+        ]);
+        expect(b.skipped).toHaveLength(1);
+      });
+
+      it("reads one parsed with the profile's JSON parser, whose objects have no prototype", () => {
+        const licence = statement(reproduction());
+        const takedown = parseProfileJson(
+          JSON.stringify({
+            ...statement({ scope: "display", status: "restricted" }, "takedown"),
+            kind: { "@id": "https://example.org/evil" },
+          }),
+        ) as unknown as ProfilePayload;
+        const b = build([licence, takedown]);
+        expect(b.manifests[0]!.json.rights).toBeUndefined();
+        expect(rightsRows(b.manifests[0]!.json)[1]).toMatch(/^kind not read; payload without/);
+        expect(JSON.stringify(b)).not.toContain("example.org/evil");
+      });
+
+      it("counts none that reads as withdrawn, superseded or disputed", () => {
+        const malformed = { scope: "display", terms: "x" };
+        for (const change of [
+          { status: "withdrawn" },
+          { status: "superseded" },
+          { assertion: { mode: "disputed" } },
+        ]) {
+          n = 0;
+          const m = build([statement(reproduction()), { ...statement(malformed, "takedown"), ...change }])
+            .manifests[0]!.json;
+          expect(m.rights).toBe("http://creativecommons.org/licenses/by-nc/4.0/");
+          expect(rightsRows(m)).toEqual([LICENCE_ROW]);
+        }
+      });
+    });
+
     it("reads only the latest version of a statement", () => {
       const work = entity("W-R", { label: { en: "Licensed" }, media: [media("component", "bafkr")] });
       const v1 = statement(reproduction());
@@ -1243,6 +1356,49 @@ describe("buildIiif rules", () => {
           expect(m.rights).toBeUndefined();
           expect(rightsRows(m)).toEqual([]);
         }
+      });
+
+      it("sets no rights beside a takedown about the work whose payload lacks the profile's types", () => {
+        const takedown = statement({ scope: "display", status: "restricted", terms: "x" }, "takedown");
+        const m = build([work("W-R"), relation("REL-1", "W-R")], [inCopyright(), takedown]);
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toHaveLength(2);
+      });
+
+      // A `documents` relation whose payload lacks the profile's types: its `qualifier`, an object
+      // in the profile, is text.
+      const unread = (id: string, target: unknown): ProfilePayload => {
+        const r = relation(id, "");
+        return { ...r, body: { ...r.body, target, qualifier: "x" } };
+      };
+      const ref = (localId: string, recordType = "PRV_ENTITY") => ({
+        record_type: recordType,
+        local_id: localId,
+      });
+
+      it.each([
+        ["documents a second work", ref("W-S")],
+        ["has a target it cannot read", { local_id: "W-S" }],
+      ])("sets no rights when a relation it cannot read %s", (_name, target) => {
+        const m = build(
+          [work("W-R"), work("W-S"), relation("REL-1", "W-R"), unread("REL-2", target)],
+          [inCopyright("W-R")],
+        );
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
+      });
+
+      it("still reads the work beside a relation it cannot read that names the same work or a non-entity", () => {
+        for (const target of [ref("W-R"), ref("EV-1", "PRV_EVENT")]) {
+          const m = build([work("W-R"), relation("REL-1", "W-R"), unread("REL-2", target)], [inCopyright()]);
+          expect(m.rights).toBe("http://rightsstatements.org/vocab/InC/1.0/");
+        }
+      });
+
+      it("reads no work through a relation it cannot read alone", () => {
+        const m = build([work("W-R"), unread("REL-1", ref("W-R"))], [inCopyright()]);
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
       });
     });
 
