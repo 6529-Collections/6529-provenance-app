@@ -79,6 +79,16 @@ The contract, the ABI pin, the registry pin and the registered profile schemas a
 - The lockfile moves the dev dependency `cross-spawn`, under ESLint, from 7.0.6 to 7.1.2 for
   GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. The package's only dependency is still viem.
 
+### Writing
+
+- 6529 Writer 0.10.0 checks the repository's writing. `.6529-writer.json` gives each page its
+  voice, skips the changelog and the hashed copies, names the glossary and lists the claims that
+  are untrue here. The `Writing` workflow runs it on the lines a pull request changes, and it is not
+  a required check. [development.md](docs/development.md#checks) has the command.
+- `docs/WRITING.md`, the glossary's "Words we do not use" table, `tools/check_writing.py` and its
+  tests are gone, with their two steps in the `checks` job. The `glossary_patterns` in
+  `.6529-writer.json` keep the glossary's retired words.
+
 ## 0.5.1 (2026-12-04)
 
 The git tag `v0.5.1` is the release. The contract, the ABI pin, the registry pin and the registered
@@ -328,7 +338,8 @@ schemas are unchanged.
 - CONTRIBUTING.md separates the sign-off rule from what the DCO app checks and gives the full reach
   of the review bypass. `tools/check_writing.py`, as in the contract repository: `negative-close`
   passes a paragraph that ends on a step to take, and the structural rules catch a few more
-  phrasings. WRITING.md records that the check is a heuristic aid.
+  phrasings. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.2/docs/WRITING.md#the-check)
+  records that the check is a heuristic aid.
 
 ## 0.4.1 (2026-11-29)
 
@@ -373,7 +384,7 @@ signatures.
 - The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests
   and its CI job are gone.
 - `tools/check_writing.py` has five strict structural rules: `opening-caveat`, `slogan-opener`,
-  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](docs/WRITING.md#the-check)
+  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.0/docs/WRITING.md#the-check)
   describes each. An irregular past tense, such as "made", now counts as a verb in an opening.
 
 ### Profile V1.2 (draft)

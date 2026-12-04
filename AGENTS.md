@@ -17,7 +17,7 @@ contributor, and the rules below as well.
   UI code here. The contract and its specification live in `6529-Collections/6529-provenance`.
 - **Maturity: not audited, no audit planned.** The registry is deployed only on Sepolia. The
   contract's SECURITY.md gives why the risk stays small. Never write that the contract or this
-  package is audited or deployed on mainnet, or that an audit is coming.
+  package is audited or deployed on mainnet, or that an audit is coming. <!-- writing: allow false-claim: the sentence forbids these claims -->
 - Record types, schemas and canonicalizations are data read from each registry. Do not hard-code an
   institution's names into the package.
 
@@ -48,12 +48,24 @@ contributor, and the rules below as well.
   `profile/docs/canonicalization-errata.md`, and a change of meaning is a new literal.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
 
+## Writing
+
+Before writing or editing any text, run `6529-writer guide --voice <voice>` and follow it; run
+`6529-writer check --diff origin/main` before you hand over.
+
+[`.6529-writer.json`](.6529-writer.json) gives each page its voice:
+
+- `developer`: AGENTS.md, CONTRIBUTING.md, `docs/development.md`, and the pages under `.github/`,
+  `.claude/` and `test/`. JSDoc, code comments, error messages, commit messages and pull request
+  descriptions use it too; the check reads only Markdown, so read them against the guide yourself.
+- `technical`: every other page, `profile/` included.
+
+Install the release CI pins with
+`pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.0"`. The
+[6529-writer skill](.claude/skills/6529-writer/SKILL.md) gives the same steps.
+
 ## Rules for text
 
-- Follow [WRITING.md](docs/WRITING.md) and use the words of [glossary.md](docs/glossary.md). The
-  writing check reads every Markdown page, `profile/` included. Run
-  `python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close` and read
-  each hit.
 - Numbers come from a run, with the network, date and tool. Run a command before you write it down.
 
 ## Before you hand over

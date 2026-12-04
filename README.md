@@ -268,7 +268,6 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 | `docs/standards/`                             | One page per optional export                                                                                        |
 | `scripts/`                                    | The ABI check and sync                                                                                              |
 | `profile/`                                    | The draft provenance profile: specification, schemas, examples, checker                                             |
-| `tools/`                                      | The writing check                                                                                                   |
 | [`REVIEWING.md`](REVIEWING.md)                | A reading order through the package and the profile for a reviewer                                                  |
 
 ## License

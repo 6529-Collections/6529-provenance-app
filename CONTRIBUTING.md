@@ -78,10 +78,9 @@ that author to sign it off.
 - A change to governance or publishing keeps `pnpm test:fork` passing.
 - A gas or batch-size figure in a page comes from a run, with the network, date and tool.
 
-## Writing
+## Commit messages
 
-Pages, comments and commit messages follow [WRITING.md](docs/WRITING.md). A commit's first line
-names the area and what changed, in under 72 characters.
+A commit's first line names the area and what changed, in under 72 characters.
 
 ## Security
 

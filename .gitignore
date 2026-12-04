@@ -3,5 +3,7 @@ node_modules/
 coverage/
 .env*.local
 .env
-.claude/
+# Local agent state and worktrees; the agent skills are tracked
+.claude/*
+!.claude/skills/
 dist/
