@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { keccak256 } from "viem";
 import { afterAll, describe, expect, it } from "vitest";
-import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
+import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
 import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
 import { LIDO_TERMS, toLido as writeLido } from "../src/lido.js";

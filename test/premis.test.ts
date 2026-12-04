@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
+import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
 import { mediaTypeOfPath, sha256OfRawCid, toPremis as writePremis } from "../src/premis.js";
 import type { CatalogRecord } from "../src/recordCatalog.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
