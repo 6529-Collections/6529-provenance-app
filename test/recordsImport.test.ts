@@ -58,7 +58,7 @@ describe("parseRecordRows", () => {
     [{ ...row, cid: undefined }, /CID or an Arweave ID/],
     [{ ...row, subject: undefined }, /give subjectId/],
     [{ ...row, recordType: "HAS SPACE" }, /neither a 32-byte hex ID nor a literal/],
-    [{ ...row, label: "x".repeat(129) }, /over 128 bytes/],
+    [{ ...row, label: "x".repeat(129) }, /the label is 129 bytes, over the 128 the registry.s build takes/],
     [{ ...row, effectiveAt: 0 }, /effectiveAt/],
     [{ ...row, effectiveAt: "not a date" }, /effectiveAt "not a date" is neither Unix seconds/],
     // A date-time without a time zone reads differently in two zones.
@@ -196,5 +196,49 @@ describe("recordFromFile", () => {
     expect(f.input.contentHash.canonicalizationId).toBe(literalId("LF_NORMALIZED"));
     expect(f.canonicalLength).toBe(bytes.length - 3);
     expect(new TextDecoder().decode(f.canonical)).toBe("Intro\n# The Title #\nBody\n");
+  });
+
+  it("cuts a label to the build's limit at a code point", () => {
+    const options = {
+      recordType: "PUBLIC_DOCUMENT",
+      schema: "PUBLIC_DOCUMENT_V1",
+      canonicalization: "RAW_BYTES",
+      algorithm: 2 as const,
+      subjectTemplate: "x:{name}",
+      effectiveAt: 1n,
+      label: "name" as const,
+    };
+    // 99 two-byte characters and an emoji: 202 bytes of UTF-8.
+    const name = `${"\u00e9".repeat(99)}\u{1F600}`;
+    expect(recordFromFile(name, new Uint8Array([1]), options).input.label).toBe("\u00e9".repeat(64));
+    const wide = recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 256 });
+    expect(wide.input.label).toBe(name);
+    expect(recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 0 }).input.label).toBe("");
+    for (const maxLabelBytes of [-1, 1.5, Number.NaN])
+      expect(() => recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes })).toThrow(
+        RangeError,
+      );
+    expect(recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 201 }).input.label).toBe(
+      "\u00e9".repeat(99),
+    );
+  });
+});
+
+describe("parseRecordRows and the build's label limit", () => {
+  it("takes a label up to the limit it is given", () => {
+    const row = {
+      subject: "a",
+      recordType: "PUBLIC_ENTITY",
+      schema: "PUBLIC_ENTITY_V1",
+      canonicalization: "RFC8785_JCS",
+      algorithm: 1,
+      digest: `0x${"11".repeat(32)}`,
+      effectiveAt: 1,
+      cid: "bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe",
+      label: "x".repeat(200),
+    };
+    expect(() => parseRecordRows(JSON.stringify([row]))).toThrow(/200 bytes, over the 128/);
+    expect(parseRecordRows(JSON.stringify([row]), { maxLabelBytes: 256 })[0]!.input.label).toHaveLength(200);
+    expect(() => parseRecordRows(JSON.stringify([row]), { maxLabelBytes: -1 })).toThrow(RangeError);
   });
 });

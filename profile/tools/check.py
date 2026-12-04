@@ -20,9 +20,12 @@ The self-test checks, in order:
 1. The generated files (profile.json, schemas/PRV_*_V1.2.schema.json) match their sources, and
    the registered V1.0, V1.1 and V1.2 schemas still have the hashes their registries registered:
    V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry.
+   Each canonicalization page still has the SHA-256 its spec CID carries, and each schema document
+   hash in profile.json uses the algorithm its canonicalization page names.
 2. Every schema uses only the JSON Schema keywords this checker enforces.
 3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
-   against the subject-ID rules; each digest and CID from the local copy of its content; the
+   against the subject-ID rules; each digest's algorithm against the one its canonicalization page
+   names; each digest and CID from the local copy of its content; the
    legacy PUBLIC_DOCUMENT_V1 schema hash; the release 3 file index's CID, its JCS form and the
    entries for the local copies.
 4. Each family page lists every kind its schema allows.
@@ -228,7 +231,25 @@ _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrst
 CAIP10 = re.compile(r"eip155:[1-9][0-9]*:0x[0-9a-f]{40}")
 HEX32 = re.compile(r"0x[0-9a-f]{64}")
 SCHEMA_LITERAL = re.compile(r"[A-Z][A-Z0-9_]*_V[0-9]+\.[0-9]+")
-CONTENT_HASH = re.compile(r"keccak256:0x[0-9a-f]{64}")
+CONTENT_HASH = re.compile(r"(keccak256|sha256):0x[0-9a-f]{64}")
+# The registry hash algorithm each canonicalization page names (profile.json's hashAlgorithm), and
+# the algorithm each digest prefix stands for.
+NAMED_ALGORITHM = {c["literal"]: c["hashAlgorithm"] for c in PROFILE["canonicalizations"]}
+PREFIX_ALGORITHM = {"keccak256": 1, "sha256": 2}
+ALGORITHM_NAMES = {1: "Keccak-256", 2: "SHA-256"}
+
+
+def hash_pair_problem(literal: str, algorithm: int, aliases: dict | None = None) -> str | None:
+    """Why a content hash pairs a canonicalization with an algorithm its page does not name, or None
+    when the page names it. A literal the profile does not define is read through `aliases`, the
+    registry declaration's canonicalization_aliases; one neither gives says nothing either way."""
+    profile_literal = literal if literal in NAMED_ALGORITHM else (aliases or {}).get(literal)
+    named = NAMED_ALGORITHM.get(profile_literal)
+    if named is None or named == algorithm:
+        return None
+    via = "" if profile_literal == literal else f" (the registry's alias for {profile_literal})"
+    return (f"{literal}{via} names algorithm {named}, {ALGORITHM_NAMES[named]}, on its page; this hash uses "
+            f"algorithm {algorithm}, {ALGORITHM_NAMES.get(algorithm, 'unknown')}")
 
 
 def preimage_errors(ns: str, record_type: str, local_id: str) -> list[str]:
@@ -459,7 +480,7 @@ def envelope_errors(env) -> list[tuple[str, str]]:
     need("version", is_int(1, UINT32_MAX), "a version number from 1 to 2^32 - 1")
     need("effectiveAt", is_int(1, UINT64_MAX), "a Unix time from 1 to 2^64 - 1")
     may("subjectId", is_str(HEX32), "a 32-byte hex subject ID")
-    may("contentHash", is_str(CONTENT_HASH), "keccak256: and 32 bytes of hex")
+    may("contentHash", is_str(CONTENT_HASH), "keccak256: or sha256: and 32 bytes of hex")
     may("publisher", is_str(CAIP10), "a lower-case CAIP-10 account ID")
     may("owner", is_str(CAIP10), "a lower-case CAIP-10 account ID")
     may("label", lambda v: isinstance(v, str) and len(v.encode("utf-8")) <= 128, "a label of at most 128 bytes")
@@ -787,8 +808,15 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
     r.info["canonicalSha256"] = hex0x(sha256(b))
     if "contentHash" in env:
         r.compare("contentHash")
-        if env["contentHash"] != r.info["digest"]:
-            r.error("PAYLOAD_DIGEST", f"payload digest is {r.info['digest']}, envelope says {env['contentHash']}")
+        prefix = env["contentHash"].split(":")[0]
+        # Every payload is hashed under RFC8785_JCS, whose page names Keccak-256; a SHA-256 digest of
+        # the same bytes still identifies them, so it is compared too, and flagged as its own fault.
+        pair = hash_pair_problem("RFC8785_JCS", PREFIX_ALGORITHM[prefix])
+        if pair:
+            r.error("HASH_PAIR", f"envelope contentHash: {pair}")
+        digest = r.info["digest"] if prefix == "keccak256" else "sha256:" + r.info["canonicalSha256"]
+        if env["contentHash"] != digest:
+            r.error("PAYLOAD_DIGEST", f"payload digest is {digest}, envelope says {env['contentHash']}")
     r.compare("recordType")
     if p["record_type"] != env["recordType"]:
         r.error("RECORD_TYPE", f"payload record_type {p['record_type']} differs from {env['recordType']}")
@@ -867,6 +895,18 @@ def check_generated() -> list[str]:
         if file_sha != build.FROZEN_FILES[lit]:
             out.append(f"{f.name} is frozen but its bytes changed (SHA-256 {file_sha}); a formatting edit "
                        f"keeps the registered hash, so the file's own bytes are pinned too")
+    for lit, want in build.FROZEN_CANONICALIZATION_PAGES.items():
+        f = ROOT / build.CANONICALIZATIONS[lit]
+        got = hex0x(sha256(f.read_bytes())) if f.exists() else "missing"
+        if got != want:
+            out.append(f"{build.CANONICALIZATIONS[lit]} is frozen but its SHA-256 is {got}, not {want}: registries "
+                       f"registered {lit} with the CID of the old bytes. Put a correction on "
+                       f"docs/canonicalization-errata.md")
+    for row in PROFILE["schemas"]:
+        h = row["documentHash"]
+        pair = hash_pair_problem(h["canonicalization"], h["algorithm"])
+        if pair:
+            out.append(f"profile.json: {row['literal']} document hash: {pair}")
     for t in PROFILE["recordTypes"]:
         page = (ROOT / "docs/families" / f"{t['literal']}.md").read_text(encoding="utf-8")
         missing = [k for k in t["kinds"] if f"`{k}`" not in page]
@@ -1463,7 +1503,13 @@ def check_evidence_budget(d: pathlib.Path) -> list[str]:
 
 def check_sepolia() -> list[str]:
     out = []
+    # The snapshot's registry maps its own literals in its declaration, as a reader does.
+    declaration = load(ROOT / "examples/valid/registry-declaration.sepolia-museum.v1-2.json")["payload"]["body"]
+    aliases = declaration["canonicalization_aliases"] if declaration["registry"] == ONCHAIN["registry"] else {}
     for r in ONCHAIN["records"]:
+        pair = hash_pair_problem(r["canonicalization"], PREFIX_ALGORITHM[r["digest"].split(":")[0]], aliases)
+        if pair:
+            out.append(f"{r['preimage']}: {pair}")
         if hex0x(keccak256(r["preimage"].encode())) != r["subjectId"]:
             out.append(f"{r['preimage']} does not derive to {r['subjectId']}")
         parts = split_preimage(r["preimage"])
@@ -1519,7 +1565,27 @@ def check_sepolia() -> list[str]:
         if (not isinstance(e, dict) or e.get("sha256") != sha256(lb).hex() or e.get("bytes") != len(lb)
                 or e.get("cid") != raw_cid_string(lb)):
             out.append(f"file index entry for {path} does not match {local}")
-    return out + check_file_index_rules()
+    return out + check_file_index_rules() + check_hash_pairs()
+
+
+def check_hash_pairs() -> list[str]:
+    """hash_pair_problem against each page's algorithm, an alias, and literals it cannot judge."""
+    out = []
+    for lit, algorithm, aliases, flagged in (
+        ("RFC8785_JCS", 1, None, False), ("RFC8785_JCS", 2, None, True),
+        ("RAW_BYTES_LF", 2, None, False), ("RAW_BYTES_LF", 1, None, True),
+        ("RAW_BYTES", 2, None, False), ("RAW_BYTES", 1, None, True),
+        ("LF_NORMALIZED", 2, {"LF_NORMALIZED": "RAW_BYTES_LF"}, False),
+        ("LF_NORMALIZED", 1, {"LF_NORMALIZED": "RAW_BYTES_LF"}, True),
+        ("LF_NORMALIZED", 1, None, False), ("SOMETHING_ELSE", 1, {"SOMETHING_ELSE": "NOT_A_PROFILE_LITERAL"}, False),
+    ):
+        if (hash_pair_problem(lit, algorithm, aliases) is not None) != flagged:
+            out.append(f"hash pairs: {lit} with algorithm {algorithm} and aliases {aliases} "
+                       f"{'was not' if flagged else 'was'} flagged")
+    if {c["literal"]: c["hashAlgorithm"] for c in PROFILE["canonicalizations"]} != {
+            "RFC8785_JCS": 1, "RAW_BYTES_LF": 2, "RAW_BYTES": 2}:
+        out.append("hash pairs: profile.json does not give the algorithms the canonicalization pages name")
+    return out
 
 
 def check_file_index_rules() -> list[str]:
@@ -1796,7 +1862,8 @@ def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
 
 def self_test() -> int:
     problems = check_generated()
-    print(f"generated files, registered V1.0, V1.1 and V1.2 schemas, schema keywords and family pages: {'ok' if not problems else 'FAIL'}")
+    print(f"generated files, registered V1.0, V1.1 and V1.2 schemas, frozen canonicalization pages, schema keywords "
+          f"and family pages: {'ok' if not problems else 'FAIL'}")
     sepolia = [f"sepolia: {m}" for m in check_sepolia()]
     n_records = len(ONCHAIN["records"])
     print(f"Sepolia snapshot ({n_records} records, 1 schema, 3 registration calls, release 3 file index): "

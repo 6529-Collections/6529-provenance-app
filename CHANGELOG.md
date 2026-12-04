@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.5.0 (2026-12-03)
+
+Fixes from three outside reviews ([docs/review-dispositions.md](docs/review-dispositions.md)). The
+git tag `v0.5.0` is the release. The contract, the ABI pin, the registry pin and the registered
+profile schemas are unchanged.
+
+### Reading
+
+- A read with no block number reads the finalized block, so a verified result cannot be reorged
+  away. `makeClient(chainId, rpcUrl, { blockTag: "latest" })`, or
+  `client.extend(readBlockTag("latest"))` on a caller's own viem client, reads the latest block;
+  `readBlockNumber` gives the block a read would use. Planning, simulating and sending a release,
+  and building a SafeTx, still read the latest block. An endpoint with no finalized block fails the
+  read and says so.
+- `makeClient` reads a registry on any EVM chain from its chain ID and an RPC URL. A chain the
+  package does not list gets a minimal definition; reads batch through Multicall3 when the new
+  `multicall3` option names it, and otherwise make one `eth_call` per call at the same block.
+  `examples/` take `CHAIN_ID` and `RPC_URL`. A fork test deploys the beta.1 registry on a fresh
+  Anvil chain with chain ID 424242 and no Multicall3 and reads it.
+
+### Fetching and verifying
+
+- `fetchContent` checks every body against the version's CID, from Arweave and the fallback URL as
+  well as from IPFS gateways. A dag-pb CID over SHA-256 is checked as `fetchFileIndex` checks a
+  root: bytes that do not rebuild it with 1 MiB raw-leaf chunks are refused, so content added with
+  other import settings is not fetched. The result's new `cidChecked` says whether the CID checked
+  the bytes.
+- `fetchBytes` follows at most 5 redirects (`MAX_REDIRECTS`), each only to the same scheme, port
+  and host or a subdomain of the host (`redirectAllowed`), which keeps arweave.net's and dweb.link's
+  subdomain redirects working.
+- A dag-cbor, dag-json or json CID is a `match` only when the bytes decode under its codec
+  (`blockDecodeProblem`, `BLOCK_MAX_DEPTH`); bytes its multihash names that do not decode give
+  `not-checkable` and verdict `cid-unchecked`. A file index under such a root is `unsupported`.
+  `vectors/verify.json` changes one case to `cid-unchecked` and adds four.
+- `verifyBytes` returns `pairing`: whether the canonicalization's page names the version's hash
+  algorithm (`algorithmPairing`, `CANONICALIZATION_ALGORITHMS`; `PROFILE_CANONICALIZATIONS` entries
+  carry `algorithm`). It does not change the verdict. `vectors/verify.json` gives it for every
+  case. `verify-release.mjs` prints the count.
+- `labelHint` gives the on-chain label as a hint, in the registry's `label_lang`, only when it is
+  valid UTF-8; a reader shows the payload's `body.label`. The glossary no longer calls the label
+  UTF-8.
+
+### Publishing
+
+- Each `KnownBuild` has `maxLabelBytes`, 128 on every known build, and `maxLabelBytesFor` and
+  `DEFAULT_MAX_LABEL_BYTES` read it. `planPublish` reads the build first and refuses a label over
+  its limit, in UTF-8 bytes, before it simulates; the plan carries `maxLabelBytes`, and
+  `validatePublishPlan` and `sendPlan` check every label against it. `recordProblem`,
+  `releaseHeaderProblem`, `parseRecordRows` and `recordFromFile` take `maxLabelBytes`.
+
+### Profile
+
+- `profile.json` gives each canonicalization's `hashAlgorithm`, which `build.py` reads from its
+  page. The checker fails an envelope `contentHash` whose algorithm the page does not name, with
+  the new code `HASH_PAIR`, and now reads `sha256:` there. Its self-test checks the Sepolia
+  snapshot's and the schemas' pairs.
+- The three canonicalization pages are frozen by SHA-256 in `build.py`, as the registered schemas
+  are; `check.py` fails when one changes, and corrections go on the new
+  `profile/docs/canonicalization-errata.md`.
+
+### Tests and docs
+
+- `pnpm test` checks LIDO output against the LIDO 1.1 XML Schema and PREMIS output against the
+  PREMIS 3.0 XML Schema: the expected outputs and every other document the LIDO and PREMIS tests
+  write. `scripts/standards-schemas.mjs` pins the 36 schema files by address and SHA-256, LIDO's
+  GML 3.1.1, XLink, SMIL and XML-namespace imports included, and takes `--lido` and `--premis`. The
+  validator is the new dev dependency `xmllint-wasm` 5.3.0; the package's only dependency is still
+  viem.
+- The LIDO and Linked Art guides say how a relation's `when` is read: a qualifier (`?`, `~`, `%`)
+  is dropped and the end counts, and an end that is not a year, month or day is ignored. The
+  behavior is unchanged, and the tests pin it.
+
 ## 0.4.4 (2026-12-01)
 
 The git tag `v0.4.4` is the release. The contract, the ABI pin, the registry pin and the registered

@@ -5,13 +5,17 @@
 //   node examples/verify-release.mjs                  # release 1 of the Sepolia Museum registry
 //   node examples/verify-release.mjs --files          # and every file its rootCid index lists
 //
-// Settings, all optional: SEPOLIA_RPC_URL (default: PublicNode's public Sepolia endpoint), REGISTRY
-// (default: the package's registry pin), RELEASE (default 1) and BLOCK (default: the latest block;
-// a past block needs an endpoint that serves its state). Every read uses one block.
+// Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
+// endpoint), CHAIN_ID (default 11155111, Sepolia), REGISTRY (default: the package's registry pin),
+// RELEASE (default 1) and BLOCK (default: the finalized block; a past block needs an endpoint that
+// serves its state). Every read uses one block. For a registry on another EVM chain, set CHAIN_ID,
+// RPC_URL and REGISTRY.
 //
 // It prints the registry's build, the release, the manifest reconciliation, and for every version
 // in the release whether the bytes fetched by its own CID match the digest, the canonical form and
-// the CID. With --files it fetches the file index the release names in rootCid and checks its bytes
+// the CID. It counts the versions whose hash algorithm is the one their canonicalization page
+// names, and says the same of the manifest; a pair the page does not name is reported, not failed.
+// With --files it fetches the file index the release names in rootCid and checks its bytes
 // against that CID and its format (fetchFileIndex), then checks each listed file's size, SHA-256
 // and CID. It exits 1 on any mismatch, failed fetch, or index it could not verify.
 import { createHash } from "node:crypto";
@@ -27,6 +31,7 @@ import {
   parseCidV1,
   provenanceRegistryAbi,
   readAllVersions,
+  readBlockNumber,
   readOverview,
   readRegistrations,
   reconcileRelease,
@@ -35,14 +40,14 @@ import {
   verifyBytes,
 } from "../dist/index.js";
 
-const CHAIN_ID = 11155111;
-const rpc = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
+const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
+const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = Number(process.env.RELEASE ?? 1);
 const withFiles = process.argv.includes("--files");
 
 const client = makeClient(CHAIN_ID, rpc);
-const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await client.getBlockNumber();
+const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBlockNumber(client);
 const at = { chainId: CHAIN_ID, blockNumber };
 
 // Runs `work` on each item, `width` at a time.
@@ -86,6 +91,7 @@ const versions = (await readAllVersions(client, registry, overview.subjectCount,
 );
 const issues = [];
 let matches = 0;
+let paired = 0;
 await eachLimited(versions, 8, async (v) => {
   const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
   try {
@@ -98,11 +104,17 @@ await eachLimited(versions, 8, async (v) => {
     );
     if (result.verdict === "match" && result.cid.status === "match") matches++;
     else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
+    // A pair the canonicalization's page does not name is counted, not failed.
+    if (result.pairing === "named") paired++;
   } catch (e) {
     issues.push(`sequence ${v.sequence}: ${e.message}`);
   }
 });
 console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
+console.log(
+  `pairs: ${paired} of ${versions.length} use the hash algorithm their canonicalization page names; ` +
+    `manifest ${release.manifest.pairing}`,
+);
 
 // With --files, the index is untrusted input: nothing in it is used until its bytes give the
 // header's rootCid and it follows the file index format.

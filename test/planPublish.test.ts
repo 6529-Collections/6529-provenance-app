@@ -116,6 +116,27 @@ describe("planPublish on a partly filled release", () => {
     const zero = { ...record(0), subjectId: Z };
     await expect(planPublish(input(client, { records: [zero] }))).rejects.toThrow(/subject ID is zero/);
   });
+
+  it("refuses a label over the build's limit before simulating, and records the limit in the plan", async () => {
+    const { client, simulated } = stubClient();
+    const long = { ...record(1), label: "\u00e9".repeat(65) };
+    await expect(planPublish(input(client, { records: [record(0), long] }))).rejects.toThrow(
+      /^Record 2: The label is 130 bytes of UTF-8, over the 128 the registry's build takes/,
+    );
+    const header = {
+      manifestCid: `0x01551220${"11".repeat(32)}` as Hex,
+      manifestHash: { algorithm: 1, digest: `0x${"22".repeat(32)}` as Hex, canonicalizationId: Z },
+      rootCid: "0x" as Hex,
+      arweaveId: Z,
+      sourceCommit: `0x${"00".repeat(20)}` as Hex,
+      label: "x".repeat(129),
+    };
+    await expect(planPublish(input(client, { target: { kind: "open", header } }))).rejects.toThrow(
+      /^Release header: The label is 129 bytes/,
+    );
+    expect(simulated).toHaveLength(0);
+    expect((await planPublish(input(client))).maxLabelBytes).toBe(128);
+  });
 });
 
 describe("planPublish with a form edited while it plans", () => {

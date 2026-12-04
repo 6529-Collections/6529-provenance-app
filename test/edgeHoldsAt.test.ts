@@ -26,6 +26,17 @@ describe("edgeHoldsAt", () => {
     ["19XX/20XX", true],
     ["-0500/0300", false],
     ["-0500/-0400", false],
+    // A qualifier is dropped and the end still counts.
+    ["2005/2020?", false],
+    ["2005/2020~", false],
+    ["2005/2020%", false],
+    ["2027?/..", false],
+    // An end that is not a year, month or day is ignored and bounds nothing on its side.
+    ["2005/2020-W05", true],
+    ["2005/Y20200", true],
+    ["2005/[2019,2020]", true],
+    ["2005/garbage", true],
+    ["garbage/2020", false],
   ])("%s holds on 1 December 2026: %s", (when, holds) => {
     expect(edgeHoldsAt(when, december)).toBe(holds);
   });

@@ -4,7 +4,7 @@
 - schemas/PRV_*_V1.2.schema.json, the current draft, from schemas/src/core.json and
   schemas/src/families.json;
 - profile.json, every literal with its ID, every schema with its document hash and CID, and every
-  canonicalization with the hash and CID of its spec page.
+  canonicalization with the hash algorithm its spec page names and the hash and CID of the page.
 
 The V1.0 and V1.1 schema files are frozen, not generated. The earlier Sepolia Museum profile
 registry registered each V1.0 schema by its hash, and the beta.1 Sepolia registry registered each
@@ -14,6 +14,12 @@ schemas too, in transaction
 pinned: a source change that alters a V1.2 file fails the check. Every registered file must keep
 the hashes in REGISTERED; `tools/check.py` fails if one changes. A change to a schema gets a new
 literal instead.
+
+The canonicalization pages are frozen as well. A registry registers a literal with the raw CIDv1
+of its page as the spec CID, and the literal with that CID is what the canonicalization means; an
+edit would give the page another CID, and every registration of the old one would name a page this
+repository no longer has. FROZEN_CANONICALIZATION_PAGES pins the SHA-256 of each page's bytes, and
+`tools/check.py` fails if one changes. A correction goes on docs/canonicalization-errata.md.
 
 Run it after changing a source. `tools/check.py` fails when a generated file is out of date.
 Standard library and rfc8785 only."""
@@ -127,6 +133,15 @@ CANONICALIZATIONS = {
     "RAW_BYTES_LF": "docs/canonicalization/RAW_BYTES_LF.md",
     "RAW_BYTES": "docs/canonicalization/RAW_BYTES.md",
 }
+# The SHA-256 of each canonicalization page's exact bytes: the digest inside its spec CID, which the
+# beta.1 Sepolia registry and the earlier Sepolia Museum profile registry registered.
+FROZEN_CANONICALIZATION_PAGES = {
+    "RFC8785_JCS": "0x49ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa",
+    "RAW_BYTES_LF": "0x3fd7e61961456b7ad13f3098e0e4de376b0b9da0a2f0ecc23407ebbfeadee367",
+    "RAW_BYTES": "0xd2e12d61413892064c68f708156fb55f3ac99c1012f0d4d0ee79dd082d33dba6",
+}
+# The registry's hash algorithms (rule PUB-2): 1 is Keccak-256, 2 is SHA-256.
+HASH_ALGORITHMS = {1: "keccak256", 2: "sha256"}
 
 
 def schema_literal(family: str, version: str = CURRENT) -> str:
@@ -171,6 +186,18 @@ def lf_bytes(path: pathlib.Path) -> bytes:
     return b
 
 
+def page_algorithm(page: str, b: bytes) -> int:
+    """The hash algorithm a canonicalization page names in its table's `Hash algorithm` row, such as
+    `| Hash algorithm | 1, Keccak-256 |`."""
+    for line in b.decode("utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 2 and cells[0] == "Hash algorithm":
+            number = cells[1].split(",")[0].strip()
+            if number.isdigit() and int(number) in HASH_ALGORITHMS:
+                return int(number)
+    raise SystemExit(f"{page}: no Hash algorithm row naming algorithm 1 or 2")
+
+
 def frozen_schemas() -> dict[str, dict]:
     """The registered schema documents of earlier versions, read from their frozen files. The
     current version's registered schemas come from build_schemas instead."""
@@ -190,6 +217,7 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         b = lf_bytes(ROOT / page)
         canons.append({
             "literal": lit, "id": hex0x(keccak256(lit.encode())), "spec": page,
+            "hashAlgorithm": page_algorithm(page, b),
             "specSha256": hex0x(sha256(b)), "specCid": raw_cid_string(b), "specCidHex": hex0x(raw_cid_bytes(b)),
         })
     record_types = [{"literal": f, "id": hex0x(keccak256(f.encode())), "kinds": families[f]["kinds"]} for f in families]
@@ -213,7 +241,9 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
         "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). "
                            "Its CID is the raw CIDv1 of the same bytes.",
-        "specPages": "A canonicalization's spec page is hashed as RAW_BYTES_LF; specCid is the raw CIDv1 of its bytes.",
+        "specPages": "A canonicalization's spec page is hashed as RAW_BYTES_LF; specCid is the raw CIDv1 of its bytes. "
+                     "hashAlgorithm is the registry hash algorithm the page names for content under the literal: "
+                     "1 Keccak-256, 2 SHA-256. The pages are frozen; corrections are in docs/canonicalization-errata.md.",
         "subjectDerivation": {
             "v1": 'keccak256(utf8(ns + ".subject." + lower(record_type) + ".v1:" + local_id))',
             "constraints": "ns has no label 'subject' after its first; record_type matches ^[A-Z][A-Z0-9_]*$; "

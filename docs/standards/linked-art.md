@@ -127,6 +127,13 @@ the holders' names, then the terms.
 | `held_by`      | From a set, a Curating activity (AAT 300054277) in `used_for`. From a physical object, `current_custodian`. A `when` interval that closed before `asOf`, now by default, or opens after it, is skipped.                                                                                               |
 | `same_as`      | `equivalent`, when the target is a URI                                                                                                                                                                                                                                                                |
 
+A relation's `when` is read as an EDTF date or interval, by the same rule in every export
+(`edgeHoldsAt`). No `when`, or a single date, says nothing of an end, so the relation holds. Each
+end of an interval counts at its own precision, a year, a month or a day, and an open end (`..`)
+bounds nothing. A qualifier (`?`, `~` or `%`) is dropped and the end still counts, so `2005/2020?`
+closed in 2020. An end that is not a year, month or day even then, such as `2020-W05` or a
+five-digit year, is ignored: it bounds nothing on its side, and the relation can still hold.
+
 Every document also has:
 
 - Names in `identified_by`, one Primary Name (AAT 300404670) per language of the label, with the

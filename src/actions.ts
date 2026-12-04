@@ -11,6 +11,7 @@ import {
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry.js";
 import { cidProblem } from "./cid.js";
+import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
 
 export interface HashRefInput {
   algorithm: number;
@@ -183,13 +184,32 @@ export function literalProblem(literal: string): string | undefined {
 
 const ZERO_BYTES32 = `0x${"00".repeat(32)}`;
 
+/** The label limit a record or release header is checked against: the registry's build's. */
+export interface LabelLimit {
+  /**
+   * The build's `maxLabelBytes` (`maxLabelBytesFor`); `DEFAULT_MAX_LABEL_BYTES`, the smallest of
+   * the known builds, when not given.
+   */
+  maxLabelBytes?: number | undefined;
+}
+
+// A label's UTF-8 length against the build's limit: the contract counts bytes, not characters.
+function labelProblem(label: string, o: LabelLimit): string | undefined {
+  const max = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
+  const bytes = new TextEncoder().encode(label).length;
+  return bytes > max
+    ? `The label is ${bytes} bytes of UTF-8, over the ${max} the registry's build takes; the call would revert with LabelTooLong.`
+    : undefined;
+}
+
 /**
  * Why the registry would refuse a record in a publish call, for the rules the package can check
  * without reading state: a non-zero subject ID, algorithm 1 or 2, a non-zero digest, effectiveAt
- * after 0, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID, and a label of at
- * most 128 bytes. Undefined when none applies; the chain simulation checks the rest.
+ * after 0, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID, and a label within the
+ * build's limit in UTF-8 bytes (`o.maxLabelBytes`, 128 on every known build). Undefined when none
+ * applies; the chain simulation checks the rest.
  */
-export function recordProblem(r: RecordInput): string | undefined {
+export function recordProblem(r: RecordInput, o: LabelLimit = {}): string | undefined {
   if (!isBytes32(r.subjectId) || r.subjectId.toLowerCase() === ZERO_BYTES32)
     return "The subject ID is zero or not 32 bytes.";
   if (r.contentHash.algorithm !== 1 && r.contentHash.algorithm !== 2)
@@ -202,16 +222,15 @@ export function recordProblem(r: RecordInput): string | undefined {
   if (!isBytes32(r.arweaveId)) return `The Arweave ID ${r.arweaveId as string} is not 32 bytes.`;
   if (r.cid === "0x" && r.arweaveId.toLowerCase() === ZERO_BYTES32)
     return "The record has no CID or Arweave ID.";
-  const label = new TextEncoder().encode(r.label).length;
-  if (label > 128) return `The label is ${label} bytes, over 128.`;
-  return undefined;
+  return labelProblem(r.label, o);
 }
 
 /**
  * Why the registry would refuse a release header (REL-3): the manifest hash rule, a manifest CID or
- * Arweave ID, CID-1 for both CIDs, and a label of at most 128 bytes. Undefined when none applies.
+ * Arweave ID, CID-1 for both CIDs, and a label within the build's limit in UTF-8 bytes
+ * (`o.maxLabelBytes`). Undefined when none applies.
  */
-export function releaseHeaderProblem(h: ReleaseInput): string | undefined {
+export function releaseHeaderProblem(h: ReleaseInput, o: LabelLimit = {}): string | undefined {
   if (h.manifestHash.algorithm !== 1 && h.manifestHash.algorithm !== 2)
     return `Manifest hash algorithm ${h.manifestHash.algorithm} is not 1 (Keccak-256) or 2 (SHA-256).`;
   if (!isBytes32(h.manifestHash.digest) || h.manifestHash.digest.toLowerCase() === ZERO_BYTES32)
@@ -223,9 +242,7 @@ export function releaseHeaderProblem(h: ReleaseInput): string | undefined {
   if (!isBytes32(h.arweaveId)) return `The Arweave ID ${h.arweaveId as string} is not 32 bytes.`;
   if (h.manifestCid === "0x" && h.arweaveId.toLowerCase() === ZERO_BYTES32)
     return "The release has no manifest CID or Arweave ID.";
-  const label = new TextEncoder().encode(h.label).length;
-  if (label > 128) return `The label is ${label} bytes, over 128.`;
-  return undefined;
+  return labelProblem(h.label, o);
 }
 
 export const isBytes32 = (h: string): h is Hex => isHex(h) && h.length === 66;

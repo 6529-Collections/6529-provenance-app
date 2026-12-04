@@ -6,6 +6,8 @@ import { bytesToHex, hexToBytes, keccak256, sha256, type Hex } from "viem";
 import { encodeCidV1, rawCidV1, unixfsFileCidV1 } from "../src/cid.js";
 import { canonicalizationAliasesFor } from "../src/config/registries.js";
 import {
+  algorithmPairing,
+  CANONICALIZATION_ALGORITHMS,
   canonicalize,
   canonicalizationKind,
   canonicalizationKindFor,
@@ -290,16 +292,39 @@ describe("dag-pb CIDs", () => {
   it("checks single-block codecs and the identity multihash from the bytes", () => {
     const small = enc.encode("# A text long enough for an identity CID\n");
     const exp = { algorithm: 2, digest: sha256(small), canonicalizationLiteral: "RAW_BYTES_LF" };
-    const digest = hexToBytes(sha256(small));
-    for (const codec of [0x71, 0x0129, 0x0200]) {
-      const same = verifyBytes(small, { ...exp, cid: bytesToHex(encodeCidV1(codec, 0x12, digest)) });
+    const json = enc.encode('{"a":[1,"b",null]}');
+    const jsonExp = { algorithm: 2, digest: sha256(json), canonicalizationLiteral: "RFC8785_JCS" };
+    // {"a": 1, "bb": [true, null]} in DAG-CBOR.
+    const cbor = hexToBytes("0xa261610162626282f5f6");
+    const cborExp = { algorithm: 2, digest: sha256(cbor), canonicalizationLiteral: "RAW_BYTES" };
+    for (const [codec, bytes, e] of [
+      [0x71, cbor, cborExp],
+      [0x0129, json, jsonExp],
+      [0x0200, json, jsonExp],
+    ] as const) {
+      const same = verifyBytes(bytes, {
+        ...e,
+        cid: bytesToHex(encodeCidV1(codec, 0x12, hexToBytes(sha256(bytes)))),
+      });
       expect([same.verdict, same.cid.status]).toEqual(["match", "match"]);
       const other = encodeCidV1(codec, 0x12, hexToBytes(sha256(Uint8Array.from([1]))));
-      const r = verifyBytes(small, { ...exp, cid: bytesToHex(other) });
+      const r = verifyBytes(bytes, { ...e, cid: bytesToHex(other) });
       expect([r.verdict, r.verified, r.contentVerified]).toEqual(["cid-mismatch", false, true]);
+      // Markdown under the same codec: the multihash names the bytes, and they do not decode.
+      const text = verifyBytes(small, {
+        ...exp,
+        cid: bytesToHex(encodeCidV1(codec, 0x12, hexToBytes(sha256(small)))),
+      });
+      expect([text.verdict, text.verified, text.contentVerified, text.cid.status]).toEqual([
+        "cid-unchecked",
+        false,
+        true,
+        "not-checkable",
+      ]);
+      expect(text.cid.status === "not-checkable" && text.cid.reason).toMatch(/do(es)? not address them as a/);
     }
-    const keccakCbor = encodeCidV1(0x71, 0x1b, hexToBytes(keccak256(small)));
-    expect(verifyBytes(small, { ...exp, cid: bytesToHex(keccakCbor) }).verdict).toBe("match");
+    const keccakCbor = encodeCidV1(0x71, 0x1b, hexToBytes(keccak256(cbor)));
+    expect(verifyBytes(cbor, { ...cborExp, cid: bytesToHex(keccakCbor) }).verdict).toBe("match");
     const identity = encodeCidV1(0x55, 0x00, small);
     expect(verifyBytes(small, { ...exp, cid: bytesToHex(identity) }).verdict).toBe("match");
     const wrong = verifyBytes(small, { ...exp, cid: bytesToHex(encodeCidV1(0x55, 0x00, small.slice(1))) });
@@ -355,5 +380,56 @@ describe("unknown canonicalization", () => {
     expect(r.kind).toBe("unknown");
     expect(r.canonical.note).toMatch(/does not know/);
     expect(canonicalizationKind(undefined)).toBe("unknown");
+  });
+});
+
+describe("hash algorithm and canonicalization pairs", () => {
+  it("knows the algorithm and spec CID each canonicalization page has in profile.json", () => {
+    const profile = JSON.parse(readFileSync(join(__dirname, "..", "profile", "profile.json"), "utf8")) as {
+      canonicalizations: { literal: string; hashAlgorithm: number; specCidHex: string }[];
+    };
+    expect(profile.canonicalizations.map((c) => c.literal).sort()).toEqual(
+      Object.keys(PROFILE_CANONICALIZATIONS).sort(),
+    );
+    for (const c of profile.canonicalizations) {
+      const known = PROFILE_CANONICALIZATIONS[c.literal]!;
+      expect([known.specCid, known.algorithm], c.literal).toEqual([c.specCidHex, c.hashAlgorithm]);
+      expect(CANONICALIZATION_ALGORITHMS[known.kind as "jcs" | "lf" | "raw"]).toBe(c.hashAlgorithm);
+    }
+  });
+
+  it("flags a pair the page does not name, without changing the verdict", () => {
+    expect(algorithmPairing("jcs", 1)).toBe("named");
+    expect(algorithmPairing("jcs", 2)).toBe("not-named");
+    expect(algorithmPairing("lf", 2)).toBe("named");
+    expect(algorithmPairing("raw", 1)).toBe("not-named");
+    expect(algorithmPairing("unknown", 1)).toBe("unknown");
+    const named = verifyBytes(payload, {
+      algorithm: 1,
+      digest: v.keccak256 as Hex,
+      canonicalizationLiteral: "RFC8785_JCS",
+    });
+    const sha = verifyBytes(payload, {
+      algorithm: 2,
+      digest: sha256(payload),
+      canonicalizationLiteral: "RFC8785_JCS",
+    });
+    expect([named.pairing, named.verdict]).toEqual(["named", "match"]);
+    expect([sha.pairing, sha.verdict, sha.verified]).toEqual(["not-named", "match", true]);
+    // A registry's alias for RAW_BYTES_LF names SHA-256, as the profile's literal does.
+    const text = enc.encode("# Title\n");
+    const aliases = canonicalizationAliasesFor(11155111, "0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850");
+    const lf = verifyBytes(
+      text,
+      { algorithm: 2, digest: sha256(text), canonicalizationLiteral: "LF_NORMALIZED" },
+      { aliases },
+    );
+    expect([lf.kind, lf.pairing]).toEqual(["lf", "named"]);
+    const unknown = verifyBytes(text, {
+      algorithm: 2,
+      digest: sha256(text),
+      canonicalizationLiteral: "LF_NORMALIZED",
+    });
+    expect([unknown.kind, unknown.pairing]).toEqual(["unknown", "unknown"]);
   });
 });

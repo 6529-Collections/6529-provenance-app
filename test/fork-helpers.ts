@@ -147,6 +147,32 @@ export async function startFork(): Promise<Fork> {
 }
 
 /**
+ * A fresh Anvil chain, not a fork, with the given chain ID, on a port of its own. It has no
+ * Multicall3 and no other contract; Anvil's dev accounts are unlocked and funded. stop() kills only
+ * the process it started.
+ */
+export async function startLocalChain(chainId: number): Promise<{ url: string; stop(): Promise<void> }> {
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const child: ChildProcess = spawn(
+    "anvil",
+    ["--chain-id", String(chainId), "--port", String(port), "--silent"],
+    { stdio: "ignore" },
+  );
+  let exited = false;
+  child.on("exit", () => (exited = true));
+  const stop = async () => {
+    if (!exited) child.kill();
+  };
+  for (let i = 0; i < 60 && !exited; i++) {
+    if ((await rpc(url, "eth_chainId")) === `0x${chainId.toString(16)}`) return { url, stop };
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  await stop();
+  throw new Error(`Anvil did not start a chain with ID ${chainId} on port ${port}.`);
+}
+
+/**
  * Executes a SafeTx through a Safe on the fork, as its signers would: owners approve the
  * safeTxHash on-chain (approveHash), then one executes with approved-hash signatures. The Safe's
  * threshold is unchanged; the owners are impersonated on the fork only, and impersonation stops

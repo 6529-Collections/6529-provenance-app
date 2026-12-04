@@ -139,26 +139,33 @@ With no files, or with `--self-test`, the checker runs these, and exits with sta
 failure:
 
 1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.2.schema.json` equal what
-   `tools/build.py` makes from `schemas/src/` and the canonicalization pages.
+   `tools/build.py` makes from `schemas/src/` and the canonicalization pages. Each schema's document
+   hash in `profile.json` uses the algorithm its canonicalization page names.
 2. **Frozen schemas.** Each of the nine `schemas/PRV_*_V1.0.schema.json` still hashes to the
    document hash the earlier Sepolia Museum profile registry registered. Each of the nine
    `schemas/PRV_*_V1.1.schema.json` still hashes to the one the beta.1 Sepolia registry registered.
    `tools/build.py` lists both. That
    hash covers the document's RFC 8785 form, which a whitespace or member-order edit keeps, so each
-   file's own bytes are pinned by SHA-256 too.
+   file's own bytes are pinned by SHA-256 too. Each canonicalization page still has the SHA-256 its
+   spec CID carries ([canonicalization-errata.md](canonicalization-errata.md)).
 3. **Schema keywords.** Every schema uses only the keywords the checker's validator enforces,
    listed in `tools/prv/schema.py`. A schema with any other keyword fails, so a schema cannot mean
    more than the checker tests.
 4. **The Sepolia snapshot** in [`examples/sepolia`](../examples/sepolia):
    - five subject IDs, from their preimages, each preimage split into its parts and rebuilt under
      the [subject-ID rules](subject-ids.md#one-preimage-one-split);
+   - each digest's hash algorithm against the one its canonicalization page names, with
+     `LF_NORMALIZED` read through the registry declaration's alias as `RAW_BYTES_LF`;
    - three digests and CIDs, from copies of the content;
    - the `PUBLIC_DOCUMENT_V1` schema hash;
    - the three registration calls release 2 sent, re-encoded by `tools/prv/abi.py`;
    - release 3's file index: its CID against `rootCid`, its RFC 8785 form, its 702 entries, and
      the entry for the text copied beside it;
    - a file index that is an array, or whose `files` is one, which the file-index check reports
-     and never raises on.
+     and never raises on;
+   - the pair check: each canonicalization is flagged with an algorithm its page does not name.
+     An alias is read as the literal it maps to, and a literal the profile does not define is
+     neither flagged nor passed.
 5. **Integer and nesting vectors.** Each token in
    [`vectors/integers.json`](../vectors/integers.json) gets the verdict and canonical form the file
    gives ([Numbers](core.md#numbers)). Each payload in [`vectors/depth.json`](../vectors/depth.json)
@@ -232,7 +239,7 @@ before using it, and takes its values as given:
 | `version` | yes | The version number, from 1 to 2^32 - 1 |
 | `effectiveAt` | yes | The Unix time, from 1 to 2^64 - 1 |
 | `subjectId` | no | Checked against the subject's derivation when present |
-| `contentHash` | no | `keccak256:` and the payload's hash, checked when present |
+| `contentHash` | no | `keccak256:` or `sha256:` and the payload's hash, checked when present |
 | `publisher`, `owner` | no | The account that published the version, and the registry's owner at the version's `RecordPublished` event, as CAIP-10 IDs; a registry declaration's trust policy is compared when both are present |
 | `label` | no | The on-chain label, at most 128 bytes |
 
@@ -263,7 +270,8 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `EFFECTIVE_AT` | `effective_at` differs from the envelope's `effectiveAt` |
 | `TIME` | A value the schema types as a time names no real UTC time, such as `2026-02-30T10:00:00Z` |
 | `REVISION` | Version 1 with a reason other than `initial` or `migration`, a later version with `initial`, or a `corrects` that is not an earlier version of this subject |
-| `PAYLOAD_DIGEST` | The payload's Keccak-256 differs from the envelope's `contentHash` |
+| `PAYLOAD_DIGEST` | The payload's Keccak-256, or for a `sha256:` hash its SHA-256, differs from the envelope's `contentHash` |
+| `HASH_PAIR` | The envelope's `contentHash` uses a hash algorithm the payload's canonicalization page does not name: every payload is `RFC8785_JCS`, whose page names Keccak-256, so a `sha256:` hash fails |
 | `DECLARATION` | A registry declaration names another registry or namespace |
 | `DECLARATION_AUTHORITY` | A registry declaration with trust-policy fields was published by an account other than the owner the envelope gives |
 | `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards |

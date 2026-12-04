@@ -465,8 +465,10 @@ export function edtfRange(edtf: string): { earliest?: string; latest?: string } 
 /**
  * Whether an edge holds at `at`, by its `when`: the EDTF time the edge held in the world. A relation
  * with no `when`, or with a single date, says nothing of an end, so it holds. An interval holds
- * unless it closed before `at`'s date or opens after it; an open (`..`) or unknown end bounds
- * nothing on its side.
+ * unless it closed before `at`'s date or opens after it, each end compared at its own precision.
+ * An open end (`..`) bounds nothing on its side. A qualifier (`?`, `~`, `%`) is dropped and the end
+ * still counts: `2005/2020?` closed in 2020. An end that is not a year, month or day even then,
+ * such as `2020-W05`, `Y20200` or `[2019,2020]`, is ignored and bounds nothing, so the edge can hold.
  */
 export function edgeHoldsAt(when: unknown, at: Date): boolean {
   if (typeof when !== "string" || !when.includes("/")) return true;

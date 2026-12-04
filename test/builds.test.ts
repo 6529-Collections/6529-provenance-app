@@ -11,7 +11,12 @@ import {
 } from "viem";
 import { legacyReleaseEventsAbi, legacyGetReleaseAbi, legacyIndexEventsAbi } from "../src/abi/legacy.js";
 import { provenanceRegistryAbi as abi } from "../src/abi/provenanceRegistry.js";
-import { buildForCodeHash, knownBuilds } from "../src/config/builds.js";
+import {
+  buildForCodeHash,
+  DEFAULT_MAX_LABEL_BYTES,
+  knownBuilds,
+  maxLabelBytesFor,
+} from "../src/config/builds.js";
 import { releaseHasSealedBy } from "../src/registry.js";
 
 describe("known builds", () => {
@@ -99,5 +104,15 @@ describe("known builds", () => {
     expect(parsed).toHaveLength(1);
     expect(parsed[0]!.eventName).toBe("PublisherSet");
     expect((parsed[0]!.args as { changeIndex: number }).changeIndex).toBe(4);
+  });
+});
+
+describe("label limits", () => {
+  it("gives every known build its own limit, 128 bytes on each so far", () => {
+    for (const b of knownBuilds) expect([b.name, b.maxLabelBytes]).toEqual([b.name, 128]);
+    expect(DEFAULT_MAX_LABEL_BYTES).toBe(128);
+    expect(maxLabelBytesFor(undefined)).toBe(DEFAULT_MAX_LABEL_BYTES);
+    // A build with another limit is read by its own.
+    expect(maxLabelBytesFor({ ...knownBuilds.at(-1)!, maxLabelBytes: 256 })).toBe(256);
   });
 });

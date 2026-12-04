@@ -43,7 +43,8 @@ run("governance by the Safe, publishing by a key, on a fork", () => {
 
   beforeAll(async () => {
     fork = await startFork();
-    client = makeClient(31337, fork.url);
+    // The tests read what they have just sent, so they read the latest block.
+    client = makeClient(31337, fork.url, { blockTag: "latest" });
   }, 120_000);
   afterAll(async () => {
     await fork?.stop();

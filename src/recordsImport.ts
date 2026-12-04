@@ -3,6 +3,7 @@ import { bytesToHex, isHex, keccak256, toHex, type Hex } from "viem";
 import type { RecordInput } from "./actions.js";
 import { literalId } from "./actions.js";
 import { arweaveIdFromString, parseCidV1, unixfsFileCidV1, UNIXFS_MAX_FILE_BYTES, ZERO32 } from "./cid.js";
+import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
 import { canonicalize, canonicalizationKind, hashBytes, type CanonicalizationAliases } from "./verify.js";
 
 /**
@@ -124,7 +125,16 @@ function subjectIdOf(r: RecordRow, row: number): Hex {
 
 const utf8 = new TextEncoder();
 
-export function parseRecordRows(text: string): ParsedRecord[] {
+/**
+ * Reads a records file into publish inputs, refusing a row that breaks a rule the package can check
+ * offline. A label is refused over `o.maxLabelBytes` UTF-8 bytes, the limit of the registry's
+ * build (`maxLabelBytesFor`); without it, over `DEFAULT_MAX_LABEL_BYTES`.
+ */
+export function parseRecordRows(
+  text: string,
+  o: { maxLabelBytes?: number | undefined } = {},
+): ParsedRecord[] {
+  const maxLabelBytes = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -163,7 +173,11 @@ export function parseRecordRows(text: string): ParsedRecord[] {
     if (cid === "0x" && arweaveId === ZERO32)
       throw new Error(`Row ${row}: a record needs a CID or an Arweave ID.`);
     const label = r.label ?? "";
-    if (utf8.encode(label).length > 128) throw new Error(`Row ${row}: the label is over 128 bytes.`);
+    const labelBytes = utf8.encode(label).length;
+    if (labelBytes > maxLabelBytes)
+      throw new Error(
+        `Row ${row}: the label is ${labelBytes} bytes, over the ${maxLabelBytes} the registry's build takes.`,
+      );
     return {
       row,
       input: {
@@ -211,8 +225,13 @@ export interface FileRecordOptions {
   /** The text a subject ID is the keccak256 of, with {name} replaced by the file name. */
   subjectTemplate: string;
   effectiveAt: bigint;
-  /** "name" uses the file name; "heading" uses a Markdown file's first heading, else the name. */
+  /**
+   * "name" uses the file name; "heading" uses a Markdown file's first heading, else the name. The
+   * label is cut, at a code point, to `maxLabelBytes` UTF-8 bytes.
+   */
   label: "name" | "heading" | "none";
+  /** The registry build's label limit (`maxLabelBytesFor`); `DEFAULT_MAX_LABEL_BYTES` by default. */
+  maxLabelBytes?: number | undefined;
   pointer?: string | undefined;
   /**
    * The registry's own meaning for `canonicalization` when it is not one of the profile's literals,
@@ -258,7 +277,8 @@ export function recordFromFile(name: string, bytes: Uint8Array, o: FileRecordOpt
   }
   // Drops whole code points, so a surrogate pair is never split.
   const points = Array.from(label);
-  while (utf8.encode(points.join("")).length > 128) points.pop();
+  const max = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
+  while (utf8.encode(points.join("")).length > max) points.pop();
   label = points.join("");
   return {
     name,

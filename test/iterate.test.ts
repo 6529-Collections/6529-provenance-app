@@ -14,7 +14,8 @@ const firstSequence = (k: number) => COUNTS.slice(0, k).reduce((a, b) => a + b, 
 function stub() {
   const limits: number[] = [];
   const client = {
-    getBlockNumber: async () => 7n,
+    chain: { contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } },
+    getBlock: async () => ({ number: 7n }),
     readContract: async ({ functionName, args }: { functionName: string; args: bigint[] }) => {
       expect(functionName).toBe("subjects");
       const [off, n] = args as [bigint, bigint];

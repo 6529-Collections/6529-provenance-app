@@ -103,7 +103,7 @@ describe("chain and registry checks", () => {
   });
 
   it("treats a revert as unsupported but throws a transport error", async () => {
-    const base = { getCode: async () => "0x6000" };
+    const base = { getCode: async () => "0x6000", getBlock: async () => ({ number: 5n }) };
     const reverting = {
       ...base,
       readContract: async () => Promise.reject(revert()),

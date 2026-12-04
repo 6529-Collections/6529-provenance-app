@@ -20,6 +20,11 @@ export interface KnownBuild {
   readonly sealedBy: boolean;
   /** Whether the build has `findCurrent`. `readCurrentVersion` calls `current` on builds without it. */
   readonly findCurrent: boolean;
+  /**
+   * The longest label, in UTF-8 bytes, the build takes for a version or a release header (rules
+   * PUB-4 and REL-3). One label over it reverts the whole `publish` or `openRelease` call.
+   */
+  readonly maxLabelBytes: number;
 }
 
 // One entry per build. scripts/check-abi.mjs fails when the pinned snapshot's code hash or
@@ -35,6 +40,7 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0x5d79f565",
     sealedBy: false,
     findCurrent: false,
+    maxLabelBytes: 128,
   },
   {
     // The same code and ABI as test build 1 with corrected comments, so another metadata hash.
@@ -45,6 +51,7 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0x5d79f565",
     sealedBy: false,
     findCurrent: false,
+    maxLabelBytes: 128,
   },
   {
     // Added owner-only restore of a deleted subject, sealedBy, and a successor after a freeze, which
@@ -55,6 +62,7 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0x6b8147c2",
     sealedBy: true,
     findCurrent: false,
+    maxLabelBytes: 128,
   },
   {
     // Adds findCurrent and emits the owner and publisher log indexes as uint256; the earlier builds'
@@ -65,11 +73,33 @@ export const knownBuilds: readonly KnownBuild[] = [
     interfaceId: "0xbaf53c64",
     sealedBy: true,
     findCurrent: true,
+    maxLabelBytes: 128,
   },
 ];
 
 export const ERC165_ID = "0x01ffc9a7" as const;
 export const ERC165_INVALID_ID = "0xffffffff" as const;
+
+/**
+ * The label limit used where the build is not known: the smallest `maxLabelBytes` of any known
+ * build, so a label within it fits every one of them.
+ */
+export const DEFAULT_MAX_LABEL_BYTES: number = Math.min(...knownBuilds.map((b) => b.maxLabelBytes));
+
+/**
+ * Throws a RangeError unless `maxLabelBytes` is a whole number of bytes, 0 or more; returns it.
+ * A limit of 0 allows only empty labels.
+ */
+export function checkMaxLabelBytes(maxLabelBytes: number): number {
+  if (!Number.isSafeInteger(maxLabelBytes) || maxLabelBytes < 0)
+    throw new RangeError(`maxLabelBytes must be a whole number of bytes, 0 or more, not ${maxLabelBytes}.`);
+  return maxLabelBytes;
+}
+
+/** The label limit of a registry's build, or `DEFAULT_MAX_LABEL_BYTES` for code that matches no known build. */
+export function maxLabelBytesFor(build: KnownBuild | undefined): number {
+  return build?.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES;
+}
 
 export function buildForCodeHash(hash: Hex | undefined): KnownBuild | undefined {
   if (!hash) return undefined;

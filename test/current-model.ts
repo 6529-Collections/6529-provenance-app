@@ -74,6 +74,11 @@ export function modelClient(s: SubjectState, code: Hex = "0x6001", block = 42n) 
   const calls: Call[] = [];
   const client = {
     getBlockNumber: async () => block,
+    // Reads with no block number take the finalized block.
+    getBlock: async ({ blockTag }: { blockTag?: string } = {}) => {
+      if (blockTag !== "finalized") throw new Error(`getBlock for ${blockTag}, not the finalized block`);
+      return { number: block };
+    },
     getCode: async () => code,
     readContract: async ({ functionName, args, blockNumber }: Call) => {
       calls.push({ functionName, args, blockNumber });

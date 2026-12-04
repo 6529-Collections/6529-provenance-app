@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
-import { mediaTypeOfPath, sha256OfRawCid, toPremis } from "../src/premis.js";
+import { afterAll, describe, expect, it } from "vitest";
+import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
+import { mediaTypeOfPath, sha256OfRawCid, toPremis as writePremis } from "../src/premis.js";
 import type { CatalogRecord } from "../src/recordCatalog.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
+
+// Every document the tests in this file write, with the test that wrote it. The last test checks
+// each one against the PREMIS 3.0 XML Schema.
+const written = new Map<string, string>();
+const toPremis: typeof writePremis = (...args) => {
+  const out = writePremis(...args);
+  if (!written.has(out.xml)) written.set(out.xml, expect.getState().currentTestName ?? "outside a test");
+  return out;
+};
 
 const { records, bytes } = loadRecords();
 // The Safe owned the registry before the first fixture record was published.
@@ -376,5 +386,24 @@ describe("helpers", () => {
     ["noext", "application/octet-stream"],
   ])("media type of %s", (path, type) => {
     expect(mediaTypeOfPath(path)).toBe(type);
+  });
+});
+
+// Runs after every test in this file, whichever of them ran, so a filtered run (`-t`) checks the
+// documents its tests wrote and a full run checks them all. A failure here fails the file.
+afterAll(async () => {
+  const checks = await loadStandardsChecks();
+  const failures: { test: string; problems: string[] }[] = [];
+  for (const [xml, test] of written) {
+    const problems = await checks.checkPremis(xml);
+    if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
+  }
+  expect(failures, "documents that leave the PREMIS 3.0 XML Schema").toEqual([]);
+}, 120_000);
+
+describe("the PREMIS 3.0 XML Schema", () => {
+  it("has the documents of every test in a full run to check", () => {
+    // The module-level export above is always written; a full run adds the other tests' documents.
+    expect(written.size).toBeGreaterThan(0);
   });
 });
