@@ -157,3 +157,8 @@ package's are these:
   not accept; `signSafeTx` does not check the signature at all.
 - A Safe Transaction Service API key passed to `proposeToTxService` is sent only to the service URL
   passed with it.
+- `safeExecutionGas` takes its estimate and its check from the RPC endpoint, at one block. An
+  endpoint that answers wrongly, or state that changes before the transaction runs, can leave the
+  limit too low, and the transaction then reverts and spends its gas. It refuses to estimate a
+  SafeTx that calls an address with no code, so it cannot price a registry that is not deployed
+  yet. It sets the threshold to 1 for the estimate only, so it says nothing about the signatures.

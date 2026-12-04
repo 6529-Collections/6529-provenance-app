@@ -14,7 +14,7 @@ releases and counts are in the
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.5.3 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.5.4 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2. The Museum's registry,
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
 Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, runs `v1.0.0-beta.1` and keeps the
@@ -56,6 +56,11 @@ OK
 Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
 what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
 `CHAIN_ID` and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain.
+`IPFS_GATEWAYS`, a comma-separated list of gateway URLs such as `http://127.0.0.1:8080` for your
+own IPFS node, replaces the default gateways, so the check reads files pinned anywhere
+([publishing.md](docs/publishing.md#pinning-and-serving-files)). The export examples take the same
+settings, and export a registry's current catalog, each subject's newest version that is not
+deleted, unless `RELEASE` names one release.
 
 ## What it does
 
@@ -230,7 +235,8 @@ that member only. [docs/verifying.md](docs/verifying.md) has the rules.
 Governance calls go from the owner Safe as SafeTxs. `buildGovernanceSafeTxs` builds them,
 `decodeGovernanceSafeTx` decodes them for the signing screen, and `signCheckedSafeTx` and
 `proposeToTxService` sign and post them, each refusing a signature that does not recover to the
-signer. Publishing calls go from a publisher key. `planPublish`
+signer. `safeExecutionGas` gives the gas limit for executing a signed SafeTx, and refuses while a
+contract it calls has no code yet. `profileSubjectId` derives a record's subject ID. Publishing calls go from a publisher key. `planPublish`
 splits a release into transactions, and `sendPlan` sends them through a sender you inject.
 [docs/publishing.md](docs/publishing.md) has the rules and the sender limits.
 
@@ -254,6 +260,8 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
   partly filled release and seals it. The Safe deletes a version. Another fork test deploys a
   registry of `v1.0.0-beta.3` on a fresh Anvil chain with chain ID 424242 and no Multicall3. It
   publishes a record with a 200-byte label and reads it at the finalized and at the latest block.
+  A third batches registrations for a registry not yet deployed: the batch reverts at the estimate
+  made before the deployment plus 30%, and executes at the limit `safeExecutionGas` gives.
 
 Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
 [docs/development.md](docs/development.md) lists every test and check.

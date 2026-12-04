@@ -23,6 +23,9 @@ occurrence.
 | `where` | no | A place reference |
 | `summary` | no | A language map |
 
+V1.2 has no field for a price. A sale gives the price paid in `summary` and in the label of the
+payment's evidence ([recording.md](../recording.md#a-price-paid)).
+
 Public events carry `evidence`. An event is a claim about the world and can be wrong, so
 `assertion.mode` is usually `reported`, or `asserted` with a `certainty`. An act that is true
 because the institution did it is a [PRV_DECISION](PRV_DECISION.md).

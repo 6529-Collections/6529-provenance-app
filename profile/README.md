@@ -108,8 +108,13 @@ PyPI publishes for it. Run the tools from the repository root:
 pip install --require-hashes -r profile/requirements.txt
 python profile/tools/check.py
 python profile/tools/check.py --evidence-dir path/to/content my-record.json
-python profile/tools/bootstrap.py --skip RFC8785_JCS
+python profile/tools/bootstrap.py
 ```
+
+`bootstrap.py` prints all 21 calls a new registry needs: three canonicalizations, nine record types
+and nine schemas. On a registry that already holds a literal, the call that registers it again
+reverts, and the whole Safe transaction with it (rule REG-3). For such a registry, add
+`--skip LITERAL` for each literal it holds ([conformance.md](docs/conformance.md#bootstrap)).
 
 With no files, `check.py` tests this repository. With files, it validates each one as untrusted
 input. It reports what it checked locally, what it compared with the envelope and what only the

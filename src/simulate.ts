@@ -151,21 +151,20 @@ export async function simulateSequence(
 export function decodeRevert(data: Hex | undefined, fallback?: string): string {
   if (data && data !== "0x") {
     try {
-      const d = decodeErrorResult({ abi: [...abi, ...legacyErrorsAbi], data });
-      const args = (d.args ?? []).map((a) => (typeof a === "bigint" ? a.toString() : String(a)));
-      return `${d.errorName}(${args.join(", ")})`;
-    } catch {
-      try {
-        const d = decodeErrorResult({
-          abi: [{ type: "error", name: "Error", inputs: [{ type: "string", name: "message" }] }],
-          data,
-        });
+      // viem also decodes Solidity's Error(string) and Panic(uint256) with any ABI.
+      const d: { errorName: string; args?: readonly unknown[] | undefined } = decodeErrorResult({
+        abi: [...abi, ...legacyErrorsAbi],
+        data,
+      });
+      if (d.errorName === "Error") {
         const msg = String(d.args?.[0]);
         // An own property only: a revert reason such as `constructor` is not a Safe error code.
         return Object.prototype.hasOwnProperty.call(SAFE_ERRORS, msg) ? `${msg}: ${SAFE_ERRORS[msg]}` : msg;
-      } catch {
-        return `revert data ${data.slice(0, 74)}${data.length > 74 ? "…" : ""}`;
       }
+      const args = (d.args ?? []).map((a) => (typeof a === "bigint" ? a.toString() : String(a)));
+      return `${d.errorName}(${args.join(", ")})`;
+    } catch {
+      return `revert data ${data.slice(0, 74)}${data.length > 74 ? "…" : ""}`;
     }
   }
   return fallback ?? "reverted without data";

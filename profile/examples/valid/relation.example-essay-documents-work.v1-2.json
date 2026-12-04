@@ -1,0 +1,66 @@
+{
+  "$comment": "An invented example: an essay, the publication entity.example-essay-link.v1-2.json names, documents a work. The address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_RELATION",
+    "schema": "PRV_RELATION_V1.2",
+    "subjectId": "0xb812bedc3c9da35e64f9ef94e7b51856c9578d7ae30d735af4c15f1a22bbd4e2",
+    "version": 1,
+    "effectiveAt": 1796342400
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.2",
+    "record_type": "PRV_RELATION",
+    "kind": "documents",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-REL-2026-0005"
+    },
+    "effective_at": "2026-12-04T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-T-0005"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "C",
+        "ref": "https://example.org/essays/light-as-a-material",
+        "supports": "documents",
+        "label": "The essay"
+      }
+    ],
+    "body": {
+      "source": {
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-PUB-0005"
+      },
+      "target": {
+        "record_type": "PRV_ENTITY",
+        "local_id": "EX-T-0005"
+      }
+    }
+  }
+}

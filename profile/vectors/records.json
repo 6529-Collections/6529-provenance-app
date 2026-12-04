@@ -184,6 +184,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/entity.example-essay-link.v1-2.json",
+      "schema": "PRV_ENTITY_V1.2",
+      "expect": "valid",
+      "subjectId": "0xec21529c4d2846c2dcd5bfb687dbe33045f842887bc9eca48649056aa9797f18",
+      "digest": "keccak256:0x590d8c5c9e91ea39bc663890bce3108c93aaff9bcfabe03359848d5e357f26e6",
+      "canonicalSha256": "0xe3a35f218f8c8ac0bbaf9f2ec2471e530f34dc5d3c415a0aa4a2c67d4375157c",
+      "bytes": 631,
+      "cid": "bafkreihdunpsdd4mrlalxl47f3beohstb42nyxj4ifnavjfcyz6ug5ivpq",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/event.example-ext-opaque.json",
       "schema": "PRV_EVENT_V1.1",
       "expect": "valid",
@@ -239,6 +250,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/event.example-token-purchase.v1-2.json",
+      "schema": "PRV_EVENT_V1.2",
+      "expect": "valid",
+      "subjectId": "0x791278048ffa60e4f100e969b98aec2b3ccb4b780378d97555973073a3ebdd86",
+      "digest": "keccak256:0x0b1fd9b83ad116d4b359edd6cf20df2be8f023a1d02ec7ea90024a88645ac888",
+      "canonicalSha256": "0xe202418c903cf0beb82c99111c4020308bb5d3cf09d6461ce72c2792678f7888",
+      "bytes": 1174,
+      "cid": "bafkreihcajayzeb46c7lqlezceoeaibqro25htyj2zdbzzzme6jgpd3yra",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/observation.example-fixity.json",
       "schema": "PRV_OBSERVATION_V1.0",
       "expect": "valid",
@@ -291,6 +313,17 @@
       "canonicalSha256": "0x440a3b0d04b72d1fc94fee2148698f64c78556cd8c8ec6a50b750e39abaf4bef",
       "bytes": 1288,
       "cid": "bafkreicebi5q2bfxfup4st7oefegtd3ey6cvntmmr3dkkc3vby42xl2l54",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/observation.example-safe-signers.v1-2.json",
+      "schema": "PRV_OBSERVATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0xa92ad3650e1cbed929cf3e17bec86024579fb87afbde528be2ba3a397b027591",
+      "digest": "keccak256:0x4a8dcfd3ca703d09e5984604486d6da2d30da41b1def9e6f9ea1431280168514",
+      "canonicalSha256": "0xbc838d5c110899b3274cec08077c524bde0c09ec93db1a7f2f05c5b71de1fcca",
+      "bytes": 1289,
+      "cid": "bafkreif4qogvyeiitgzsothmbadxyusl3ygat3et3mnh6lyfyw3r3yp4zi",
       "notChecked": []
     },
     {
@@ -379,6 +412,17 @@
       "canonicalSha256": "0x152350dbee4fc51aa7db394ad7bac05079b33e258a66b8f9fb56d6242b03338a",
       "bytes": 1868,
       "cid": "bafkreiaveninx3spyunkpwzzjll3vqcqpgzt4jmkm24pt62w2yscwaztri",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/relation.example-essay-documents-work.v1-2.json",
+      "schema": "PRV_RELATION_V1.2",
+      "expect": "valid",
+      "subjectId": "0xb812bedc3c9da35e64f9ef94e7b51856c9578d7ae30d735af4c15f1a22bbd4e2",
+      "digest": "keccak256:0x2bca99e9edf7908823e577265470ed37402540d0f67fb4fd105795b68d7f7cd5",
+      "canonicalSha256": "0xb27dd4bbb09623516071c83f14693344bb96bd6b3111316708b4d0732361dbeb",
+      "bytes": 735,
+      "cid": "bafkreifspxklxmeweniwa4oih4kgsm2exoll22zrceywocfu2bzsgyo35m",
       "notChecked": []
     },
     {

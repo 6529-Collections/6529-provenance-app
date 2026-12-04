@@ -15,13 +15,21 @@ pnpm build
 node examples/export-iiif.mjs --out ./iiif-out
 ```
 
-[`examples/export-iiif.mjs`](../../examples/export-iiif.mjs) reads release 1 of the Sepolia
-registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` and checks every record against its digest,
-canonical form and CID before it maps it. It checks every image against the SHA-256 and size its
-record gives, then reads the image's width and height from its header. On 29 November 2026, at
-Sepolia block 12,237,390, it printed:
+[`examples/export-iiif.mjs`](../../examples/export-iiif.mjs) reads a registry's current catalog:
+each subject's newest version that is not deleted, whatever release published it. A work corrected
+in a later release is then read with its artist and the other records it names from earlier
+releases, and its Manifest shows their names. `RELEASE` reads only the versions one release
+published. It checks every record against its digest, canonical form and CID before it maps it. It
+checks every image against the SHA-256 and size its record gives, then reads the image's width and
+height from its header.
+
+On 29 November 2026, when release 1 of the earlier Museum registry was its default, it printed the
+counts below at Sepolia block 12,237,390. On 4 December 2026 it printed them again, with
+`REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 RELEASE=1 BLOCK=12237390` and Tenderly's public
+Sepolia endpoint as `RPC_URL`:
 
 ```text
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12237390, release 1
 records: 589 of 589 match their digest, canonical form and CID
 images: 17 of 17 match their SHA-256 and size, and were measured
 no provider: set IIIF_PROVIDER_ID or --provider-id to name one
@@ -29,10 +37,12 @@ wrote 17 manifests (17 canvases), 4 collections and collection/index.json to ./i
 ```
 
 It also listed 15 containers it left out, each because none of its members has an image (see
-[Collections](#collections)). `RELEASE` picks another release. `IIIF_BASE_URI` sets the address the
-files are served from, by default `http://localhost:8080/`, and `GATEWAY` the IPFS gateway, by
-default `https://media.6529.io/ipfs/`. `--provider-id`, or `IIIF_PROVIDER_ID`, gives the
-institution's http(s) URI for the [provider](#the-provider).
+[Collections](#collections)). `IIIF_BASE_URI` sets the address the files are served from, by
+default `http://localhost:8080/`, and `GATEWAY` the IPFS gateway the Manifests link images through,
+by default `https://media.6529.io/ipfs/`. `IPFS_GATEWAYS` sets the gateways the example fetches
+records and images from ([publishing.md](../publishing.md#pinning-and-serving-files)).
+`--provider-id`, or `IIIF_PROVIDER_ID`, gives the institution's http(s) URI for the
+[provider](#the-provider).
 
 ## Use it in code
 

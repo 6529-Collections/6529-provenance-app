@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.5.4 (2026-12-04)
+
+Fixes from a community tester's report on toolkit 0.5.3
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.5.4` is the release.
+The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged.
+
+### Governance
+
+- `safeExecutionGas(client, safe, tx, { minBlock, blockNumber, marginPercent })` gives the gas
+  limit for executing a signed SafeTx. It reads at one numbered block and refuses one before
+  `minBlock`. It refuses while a call in the SafeTx goes to an address with no code, as a registry
+  does before its deployment is mined. It estimates the real `execTransaction` from the Safe's first
+  owner with the threshold set to 1, adds 15,000 gas per signature of the real threshold
+  (`SAFE_SIGNATURE_GAS`) and 30%, and checks the limit with `eth_call`, doubling it up to three
+  times. A tester's 1-of-1 Safe batch on Sepolia reverted at 219,807 gas, 30% over an estimate of
+  169,083 made against the block before its registry's deployment; one block later the estimate
+  is 2,830,576. A fork test reproduces the revert.
+- `decodeRevert` names a Safe's `GS` codes, such as
+  `GS013: a call in the Safe transaction reverted`. viem decodes `Error(string)` with any ABI, so
+  the names had never been reached.
+
+### Reading and the examples
+
+- `catalogVersions(versions, { releaseId })` picks each subject's current version, the newest one
+  not deleted, across every release, or with `releaseId` the versions one release published.
+- The IIIF, Linked Art, LIDO and PREMIS examples export the current catalog by default, so a record
+  corrected in a later release is exported with the records it refers to; `RELEASE` exports one
+  release. `examples/read-release.mjs` is now `examples/read-records.mjs`. For the catalog, the
+  PREMIS example describes the files of the newest sealed release that names a file index.
+- `IPFS_GATEWAYS`, a comma-separated list of gateway URLs, replaces the default gateways in every
+  example that fetches. `parseIpfsGateways` reads the list, and `fetchContent` takes
+  `ipfsGateways: undefined` for the defaults.
+- `read-records.mjs` searches for publish and seal events from block 12,271,232, the deployment of
+  the pinned registry, when `REGISTRY` is not set; 0.5.3 kept the earlier registry's block.
+
+### Subject IDs
+
+- The main entry point exports `profileSubjectId`, `profileSubjectPreimage`,
+  `profileSubjectProblem`, which names the subject-ID rule a namespace, record type or local ID
+  breaks, and `subjectDerives`. `profileSubjectId` lowercases the record type in ASCII only, as the
+  profile's checker does: the Kelvin sign no longer lowercases to `k`.
+
+### Linked Art
+
+- A `sale` or `transfer` that cites evidence and names its receiver, of a token or any other thing
+  that is not a `HumanMadeObject`, is an `Activity` classified as acquisition (collections
+  management), AAT 300157782, carried out by the receiver, with the giver as `participant`. The
+  Linked Art API's `Acquisition` takes a `HumanMadeObject` only, which keeps its Provenance Activity.
+- A reference that is a CAIP-10 account resolves to the one person or group whose record lists it
+  as a `caip10` identifier, so a transfer into an institution's Safe reaches the institution.
+
+### Documentation
+
+- The profile README runs `bootstrap.py` without `--skip`, which a new registry needs.
+- [profile/docs/recording.md](profile/docs/recording.md) gives the V1.2 fields for a price paid, a
+  Safe's signers and an essay, with four new example records, and core.md says the exports leave
+  `ext` out by design.
+- [docs/publishing.md](docs/publishing.md) covers the gas to execute a SafeTx, test ETH on Sepolia,
+  and pinning and serving files.
+
 ## 0.5.3 (2026-12-04)
 
 The Museum's catalog moves to a new Sepolia registry of contract `v1.0.0-beta.3`. The git tag

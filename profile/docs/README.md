@@ -23,6 +23,7 @@ runs only on Sepolia as a test.
 | [vocabularies.md](vocabularies.md) | The Getty, Wikidata, token and accession-number IDs a record carries, and the optional checks against a vocabulary policy |
 | [json-ld.md](json-ld.md) | The optional JSON-LD context that reads a payload as linked data, and what it maps to CIDOC CRM, Linked Art, Dublin Core and schema.org |
 | [spectrum.md](spectrum.md) | Which families record the outcome of each Spectrum 5.1 collections-management procedure |
+| [recording.md](recording.md) | The V1.2 fields for a price paid, a Safe's signers and an essay, with examples |
 
 ## Where each fact lives
 

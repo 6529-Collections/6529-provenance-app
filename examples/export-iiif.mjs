@@ -1,30 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
-// Writes IIIF Presentation 3.0 Manifests and Collections for one release of a registry, from the
-// chain and IPFS alone, with the built package.
+// Writes IIIF Presentation 3.0 Manifests and Collections for a registry's current catalog, or for one
+// release, from the chain and IPFS alone, with the built package.
 //
 //   pnpm build
-//   node examples/export-iiif.mjs                      # release 1 of the Sepolia Museum registry
+//   node examples/export-iiif.mjs                      # the Sepolia Museum registry's catalog
+//   RELEASE=2 node examples/export-iiif.mjs            # only the versions release 2 published
 //   node examples/export-iiif.mjs --out ./iiif         # write somewhere else (default ./iiif-out)
 //   node examples/export-iiif.mjs --provider-id https://example.org/   # name the provider Agent
 //
 // Settings, all optional: IIIF_BASE_URI, where the files will be served (default
 // http://localhost:8080/, so `npx http-server ./iiif-out -p 8080 --cors` serves them as written),
-// GATEWAY (default https://media.6529.io/ipfs/), RPC_URL or SEPOLIA_RPC_URL, CHAIN_ID (default
-// 11155111), REGISTRY (default: the package's registry pin), RELEASE (default 1), BLOCK (default:
-// the finalized block) and IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which
-// --provider-id overrides. Without one the files carry no `provider`: the registry names the
-// institution but gives no such URI.
+// GATEWAY (the prefix of image links in the manifests; default https://media.6529.io/ipfs/),
+// IPFS_GATEWAYS (a comma-separated list of gateway URLs to fetch records and images from, such as
+// http://127.0.0.1:8080 for your own IPFS node, in place of the package's default gateways),
+// RPC_URL or SEPOLIA_RPC_URL, CHAIN_ID (default 11155111), REGISTRY (default: the package's registry
+// pin), RELEASE (default: the current catalog), BLOCK (default: the finalized block) and
+// IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which --provider-id overrides.
+// Without one the files carry no `provider`: the registry names the institution but gives no such
+// URI.
 //
-// Every record is checked against its digest, canonical form and CID before it is mapped. A payload
-// that lacks the types the export reads (payloadShapeProblem) is a problem, and goes to the build as
-// its subject's newest version, which the build skips. Every image is checked against the SHA-256
-// and size its record gives before it is measured. Each file is written only at a path of the form
-// the build gives, under the output folder. It exits 1 if any check fails.
+// By default it reads the current catalog: each subject's current version, the newest one not
+// deleted, whatever release published it (catalogVersions), so a work corrected in a later release
+// is read with the artists and other records it names. Every record is checked against its digest,
+// canonical form and CID before it is mapped. A payload that lacks the types the export reads
+// (payloadShapeProblem) is a problem, and goes to the build as its subject's newest version, which
+// the build skips. Every image is checked against the SHA-256 and size its record gives before it
+// is measured. Each file is written only at a path of the form the build gives, under the output
+// folder. It exits 1 if any check fails.
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   acceptVerified,
+  catalogVersions,
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
@@ -32,6 +40,7 @@ import {
   hex,
   makeClient,
   parseCidV1,
+  parseIpfsGateways,
   parseProfileJson,
   payloadShapeProblem,
   readAllVersions,
@@ -46,7 +55,8 @@ import { buildIiif, iiifImageNeeds, imageSize } from "../dist/iiif.js";
 const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
 const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
-const releaseId = Number(process.env.RELEASE ?? 1);
+const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
+const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
 const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
 const flag = (name, fallback) => {
@@ -72,8 +82,9 @@ const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBl
 const overview = await readOverview(client, registry, { chainId: CHAIN_ID, blockNumber });
 const regs = await readRegistrations(client, registry, overview, blockNumber);
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
-const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
-  (v) => v.releaseId === releaseId,
+const versions = catalogVersions(
+  await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber),
+  { releaseId },
 );
 
 // Runs `work` on each item, `width` at a time.
@@ -97,7 +108,7 @@ await eachLimited(versions, 8, async (v) => {
     // A body whose digest does not match is refused on its hash, before anything parses it.
     const { bytes } = await fetchContent(
       { cid: v.cid, arweaveId: v.arweaveId },
-      { accept: acceptVerified(expected, { kind }) },
+      { accept: acceptVerified(expected, { kind }), ipfsGateways },
     );
     const check = verifyBytes(bytes, expected, { kind });
     if (check.verdict !== "match" || check.cid.status !== "match")
@@ -128,14 +139,17 @@ await eachLimited(versions, 8, async (v) => {
     problems.push(`sequence ${v.sequence}: ${e.message}`);
   }
 });
-console.log(`registry ${registry} at block ${blockNumber}, release ${releaseId}`);
+console.log(`registry ${registry} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}`);
 console.log(`records: ${records.length} of ${versions.length} match their digest, canonical form and CID`);
 
 const needs = iiifImageNeeds(records);
 const sizes = new Map();
 await eachLimited(needs, 8, async (n) => {
   try {
-    const { bytes } = await fetchContent({ cid: hex(parseCidV1(n.cid)) }, { maxBytes: 174 * 1024 * 1024 });
+    const { bytes } = await fetchContent(
+      { cid: hex(parseCidV1(n.cid)) },
+      { maxBytes: 174 * 1024 * 1024, ipfsGateways },
+    );
     const sha = "0x" + createHash("sha256").update(bytes).digest("hex");
     if (sha !== n.sha256.toLowerCase()) throw new Error(`SHA-256 ${sha}, the record says ${n.sha256}`);
     if (bytes.length !== n.bytes) throw new Error(`${bytes.length} bytes, the record says ${n.bytes}`);

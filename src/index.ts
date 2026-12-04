@@ -24,6 +24,8 @@ export * from "./reconcile.js";
 export * from "./recordsImport.js";
 export * from "./registry.js";
 export * from "./safe.js";
+export * from "./safeGas.js";
 export * from "./safeInfo.js";
 export * from "./simulate.js";
+export * from "./subjectId.js";
 export * from "./verify.js";

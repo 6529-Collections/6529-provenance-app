@@ -26,6 +26,33 @@ export const DEFAULT_IPFS_GATEWAYS = [
 export const DEFAULT_ARWEAVE_GATEWAYS = ["https://arweave.net"];
 
 /**
+ * IPFS gateways from a comma-separated list, such as the examples' `IPFS_GATEWAYS` setting, in the
+ * order given: each an http or https URL of a gateway, such as `http://127.0.0.1:8080` for a local
+ * IPFS node. `ipfsUrls` adds `/ipfs/<CID>`, so a trailing `/ipfs` or `/ipfs/` is dropped. Returns
+ * undefined for a missing or blank list, so the caller keeps `DEFAULT_IPFS_GATEWAYS`. Throws on an
+ * entry that is not an http or https URL, or that has a user name, password, query or fragment.
+ */
+export function parseIpfsGateways(list: string | undefined): string[] | undefined {
+  if (list === undefined || list.trim() === "") return undefined;
+  return list.split(",").map((entry) => {
+    const text = entry.trim();
+    let url: URL;
+    try {
+      url = new URL(text);
+    } catch {
+      throw new Error(`IPFS gateway ${JSON.stringify(text)} is not a URL.`);
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:")
+      throw new Error(`IPFS gateway ${JSON.stringify(text)} is not an http or https URL.`);
+    if (url.username || url.password || url.search || url.hash)
+      throw new Error(
+        `IPFS gateway ${JSON.stringify(text)} has a user name, password, query or fragment; give the gateway's URL alone.`,
+      );
+    return `${url.origin}${url.pathname.replace(/\/+$/, "").replace(/\/ipfs$/, "")}`;
+  });
+}
+
+/**
  * The fetch functions refuse content larger than this by default, 32 MiB, so a hostile host cannot
  * make them hold more. Pass `maxBytes` for a larger limit, up to `MAX_FETCH_BYTES`. Checking a body
  * against a CID hashes it, and `acceptVerified` refuses a body whose digest does not match on its
@@ -245,7 +272,8 @@ export interface ContentSource {
 }
 
 export interface FetchContentOptions {
-  ipfsGateways?: readonly string[];
+  /** Tried in order; `DEFAULT_IPFS_GATEWAYS` when left out. `parseIpfsGateways` reads a list. */
+  ipfsGateways?: readonly string[] | undefined;
   arweaveGateways?: readonly string[];
   /** Last resort, for content that is not pinned: a URL from a locations file. */
   fallbackUrl?: string;

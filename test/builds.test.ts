@@ -147,6 +147,18 @@ describe("revert decoding across builds", () => {
     expect(decodeRevert(beta3)).toBe("InvalidEffectiveAt(1099511627776)");
   });
 
+  it("names a Safe's GS code and keeps any other revert reason as it is", () => {
+    const reason = (message: string) =>
+      encodeErrorResult({
+        abi: [{ type: "error", name: "Error", inputs: [{ type: "string", name: "message" }] }],
+        errorName: "Error",
+        args: [message],
+      });
+    expect(decodeRevert(reason("GS013"))).toBe("GS013: a call in the Safe transaction reverted");
+    expect(decodeRevert(reason("GS010"))).toBe("GS010: not enough gas to execute the Safe transaction");
+    expect(decodeRevert(reason("constructor"))).toBe("constructor");
+  });
+
   it("keeps no legacy error whose selector the pinned ABI also has", () => {
     const pinned = new Set(abi.filter((x) => x.type === "error").map((x) => toFunctionSelector(x as never)));
     for (const e of legacyErrorsAbi) expect(pinned.has(toFunctionSelector(e as never))).toBe(false);

@@ -88,6 +88,48 @@ each registry call. A signer's screen shows those calls, never the hex data.
    Safe{Wallet}'s queue. Some service hosts need an API key, which the package sends only to the
    service URL, as a bearer token.
 
+### Gas to execute a SafeTx
+
+Once the signers have signed, one account sends `execTransaction` to the Safe. Safe{Wallet}
+estimates that transaction's gas itself. A script that sends it takes the limit from
+`safeExecutionGas(client, safe, tx, { minBlock })`:
+
+1. It reads at one numbered block: the latest, or `blockNumber`. When that block is before
+   `minBlock`, it throws `SafeGasError` with problem `behind`. Pass as `minBlock` the block of the
+   receipt of a transaction the SafeTx depends on, such as the registry's deployment.
+2. It throws `SafeGasError` with problem `no-code` when a call in the SafeTx goes to an address
+   with no code at that block. A call to such an address succeeds and runs nothing, so an estimate
+   made before the registry's deployment is mined prices the Safe's own work alone.
+3. It runs `eth_estimateGas` of the real `execTransaction`, from the Safe's first owner, with that
+   owner's approval as the signature and the threshold set to 1 for the estimate only. It adds
+   `SAFE_SIGNATURE_GAS`, 15,000 gas, for each signature of the Safe's real threshold, then
+   `marginPercent`, 30 by default.
+4. An `eth_call` at that limit, at the same block, must execute the SafeTx and return true. A
+   limit that fails is doubled, up to three times and never past the chain's cap. When none
+   executes, it throws `SafeGasError` with problem `reverts` and the decoded revert, such as
+   `GS013: a call in the Safe transaction reverted`.
+
+It returns the block, the estimate, the threshold, the gas it added for signatures, and
+`gasLimit`.
+
+On Sepolia on 4 December 2026, a 1-of-1 Safe sent a batch of `registerCanonicalization`,
+`registerRecordType`, `registerSchema` and `setPublisher(key, true)` to a registry deployed in block
+12,267,843. Its gas limit, 219,807, was 30% over an estimate of 169,083 gas made against block
+12,267,842, before the registry had code, and the transaction reverted. Read through Tenderly's
+public Sepolia endpoint on the same day:
+
+| At block   | Read                                                         |       Gas |
+| ---------- | ------------------------------------------------------------ | --------: |
+| 12,267,842 | `eth_estimateGas` of the signed transaction                  |   169,083 |
+| 12,267,843 | `eth_estimateGas` of the signed transaction                  | 2,830,576 |
+| 12,267,843 | Smallest limit at which `eth_call` succeeds, to within 1,000 | 2,823,088 |
+| 12,267,842 | `safeExecutionGas`                                           | `no-code` |
+| 12,267,843 | `safeExecutionGas` `gasLimit`, from an estimate of 2,819,259 | 3,678,036 |
+
+The same transaction, sent again with an 11,309,816 gas limit, used 2,735,242. An estimate made on
+state that holds the registry, plus 30%, would have been enough; the estimate made a block early
+left out the registrations themselves.
+
 ## Publishing transactions
 
 `planPublish(...)` plans a release for one sending account:
@@ -272,6 +314,48 @@ that, `fetchContent` refuses the content unless the reader passes `maxBytes`, wh
 174 MiB (`MAX_FETCH_BYTES`), so a file from 32 MiB to 174 MiB is checked only by readers that
 raise it.
 
+## Test ETH and files on Sepolia
+
+### Test ETH
+
+Every transaction on Sepolia pays gas in Sepolia ETH, which has no market value. On 4 December
+2026, 11 transactions deployed a registry, made seven registrations, and opened, filled and sealed a
+17-record release. They used 56,479,238 gas and cost 0.000068 ETH, at 0.0010 to 0.0017 gwei per
+gas.
+
+A faucet sends Sepolia ETH to an address; ethereum.org lists Sepolia faucets
+([Sepolia](https://ethereum.org/en/developers/docs/networks/#sepolia)). Each faucet sets its own
+conditions. On 4 December 2026, the PoW Faucet at `sepolia-faucet.pk910.de` asked for an address
+and proof-of-work mining in the browser, and for no account. An Anvil fork of Sepolia needs no test
+ETH: Anvil's dev accounts are funded on the fork, and the fork tests run the Safe and publishing
+flows there ([development.md](development.md#fork-tests)).
+
+### Pinning and serving files
+
+A reader fetches each record by its CID through an IPFS gateway, and checks the bytes against the
+registry. The files have to be reachable before anyone checks a release:
+
+- On your own IPFS node, add each file with the settings that give the record's CID,
+  `ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576` in Kubo
+  ([Importing records](#importing-records)). Kubo offers the file to the IPFS network while the node
+  runs, and serves it through its own gateway, which listens on `http://127.0.0.1:8080` by default,
+  for the same machine only.
+- A pinning service keeps a copy online on its own servers, under its own account terms.
+- A public gateway fetches a CID from the IPFS network and serves it over HTTP. The package's
+  default gateways are 6529's `media.6529.io` and `ipfs.6529.io`, then `ipfs.io` and `dweb.link`;
+  6529 pins the content of its own registries.
+
+The examples fetch through the package's default gateways. `IPFS_GATEWAYS`, a comma-separated
+list of gateway URLs, replaces them, tried in the order given. To check a registry whose files only
+your node holds:
+
+```bash
+IPFS_GATEWAYS=http://127.0.0.1:8080 REGISTRY=0x… node examples/verify-release.mjs
+```
+
+In code, `fetchContent` and `fetchFileIndex` take the list as `ipfsGateways`, and
+`parseIpfsGateways` reads the same comma-separated text.
+
 ## What is tested
 
 - Unit tests and `vectors/governance.json` cover each schema rule. They include accepted SafeTxs,
@@ -288,6 +372,11 @@ raise it.
   signature by another account, another chain's signature and a bad v or length, and that
   `proposeToTxService` then posts nothing.
 - The SafeTx hash matches a transaction the test Safe executed on Sepolia.
+- A fork test batches the four registrations and the publisher key above through the test Safe,
+  for a registry an Anvil dev account has not deployed yet. After the deployment, the transaction
+  reverts at the estimate made before it plus 30%, and executes at `safeExecutionGas`'s limit,
+  which refused to estimate before the deployment. Unit tests check, with a stub client, that every
+  read uses one block, the refusals, the gas per signature and the doubling of a limit that fails.
 - The senders are tested with a mock EIP-1193 provider.
 - `pnpm test:fork` runs the flows on an Anvil fork of Sepolia with the real test Safe. The Safe
   grants a publisher key and batches three registrations, each SafeTx executed after two

@@ -115,6 +115,8 @@ pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.3
 | Read block tag, reads without Multicall3         | A stub client that answers each call alone            |
 | Label limits per build                           | Plans and records over 128 and 256 bytes              |
 | A shared fork's revert                           | A stubbed JSON-RPC node that answers `evm_revert`     |
+| Safe execution gas                               | A stub client modeled on a Sepolia batch's gas        |
+| Current catalog, IPFS gateway lists              | Hand-built versions and a stubbed `fetch`             |
 
 `vectors/*.json` hold plain JSON inputs and outputs, and `test/vectors.test.ts` checks this code
 against them. Each file starts with a description of its fields. Cases with a `source` field have
@@ -156,6 +158,15 @@ nothing and has no Multicall3. It deploys a registry of `v1.0.0-beta.3` there, f
 made the same way, and publishes a record with a 200-byte label, over beta.1's limit of 128. It then
 reads the record with `makeClient(424242, url)`: at the finalized block before and after 70 blocks
 are mined, and at the latest. It reaches no public network.
+
+`test/fork/safeGas.fork.test.ts` builds the test Safe's batch of `registerCanonicalization`,
+`registerRecordType`, `registerSchema` and `setPublisher` for a `v1.0.0-beta.3` registry at the
+address an Anvil dev account's next deployment takes, and has the Safe's owners approve its hash. It estimates the
+batch's gas before the deployment, deploys the registry, and checks that the batch reverts at that
+estimate plus 30% and executes at the limit `safeExecutionGas` gives. On 4 December 2026 the run
+printed an estimate of 68,442 gas before the deployment, a revert at 88,974, and a limit of 850,922,
+of which the batch used 613,099. Anvil runs Foundry's Osaka rules, so Sepolia's figures are higher
+([publishing.md](publishing.md#gas-to-execute-a-safetx)).
 
 A node you already run is used only when `FORK_SHARED_URL` names it. Each file then takes an
 `evm_snapshot` before its tests and reverts to it afterwards, and it still sets balances,
