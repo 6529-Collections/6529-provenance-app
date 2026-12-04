@@ -4,6 +4,43 @@ Every finding an external review makes about this repository is fixed, or has a 
 it stays and who can change it. The contract repository keeps its own record in
 [docs/security/review-dispositions.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/security/review-dispositions.md).
 
+## Community test of toolkit 0.5.3
+
+With toolkit 0.5.3, a community tester loaded five AB5D works, their artists and their transfers
+into a DAO's Safe into a Sepolia registry of their own. They published a correction and an image
+update as new versions. They set up a second registry, owned by a 1-of-1 Safe with a publisher key, and
+reported eight problems. Version 0.5.4 carries the fixes marked Fixed in 0.5.4.
+The contract, the ABI pin and the registered profile schemas are unchanged.
+
+| Finding                                                                                   | Disposition                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The profile README's bootstrap example passes `--skip RFC8785_JCS`                        | Fixed in 0.5.4. The README runs `bootstrap.py` without `--skip`, and says when a registry needs it.                                                                             |
+| A Safe batch of registrations and `setPublisher` reverted at its gas estimate plus 30%    | Fixed in 0.5.4 with `safeExecutionGas`. The estimate had read the block before the registry's deployment; see below.                                                            |
+| The examples fetch only from the default IPFS gateways                                    | Fixed in 0.5.4. `IPFS_GATEWAYS` replaces them in every example that fetches, and `parseIpfsGateways` reads the list.                                                            |
+| Exports go one release at a time, so a corrected work's IIIF Manifest showed an artist ID | Fixed in 0.5.4. The export examples read the current catalog by default, each subject's newest version not deleted (`catalogVersions`); `RELEASE` reads one release.            |
+| A transfer into the Safe does not become an Acquisition in Linked Art                     | Fixed in 0.5.4 as far as the Linked Art API allows: a token's transfer to a named receiver is that receiver's acquisition. See below.                                           |
+| No field for the price paid, the Safe's signers or essay links, so they went into `ext`   | Documented in [recording.md](../profile/docs/recording.md), with four example records. `ext` stays out of every export. An amount with its currency needs a new schema literal. |
+| `profileSubjectId` is not exported from the package                                       | Fixed in 0.5.4, with `profileSubjectPreimage`, `profileSubjectProblem` and `subjectDerives`.                                                                                    |
+| Getting Sepolia ETH and pinning files both need a login                                   | Documented in [publishing.md](publishing.md#test-eth-and-files-on-sepolia): what a test setup costs, a faucet with no account, an Anvil fork, and your own IPFS node.           |
+
+The reverted batch called `registerCanonicalization`, `registerRecordType`, `registerSchema` and
+`setPublisher` on a registry deployed in Sepolia block 12,267,843. Its limit, 219,807, was 30% over
+an estimate of 169,083 gas made against block 12,267,842, when calls to the registry's address ran
+no code. Against block 12,267,843 the estimate is 2,830,576, so neither the Safe's overhead nor
+the 63/64 rule caused the revert. `safeExecutionGas` refuses to estimate while a call's target has
+no code, estimates at one numbered block and checks its limit with `eth_call`
+([publishing.md](publishing.md#gas-to-execute-a-safetx)). A fork test reproduces the revert.
+
+The Linked Art API's `Acquisition` transfers title of a `HumanMadeObject` only, and a token is a
+`DigitalObject`. A sale or transfer of a token that cites evidence and names its receiver is now an
+`Activity` classified as acquisition (collections management), AAT 300157782, carried out by the
+receiver. A participant given as an account resolves to the agent whose record lists that account
+as a `caip10` identifier, so a transfer into a Safe reaches the institution
+([linked-art.md](standards/linked-art.md#what-each-record-becomes)). The tester's records were not
+reachable from the gateways tried on 4 December 2026. The rule was tested on records of the same
+shape instead, and on the current catalog of the earlier Sepolia Museum registry, where 73 of 103
+sales and transfers now map as acquisitions.
+
 ## Attack review of package 0.4.2
 
 An outside review attacked toolkit commit `126e207` (package 0.4.2) and contract commit `a1b4e6f`,

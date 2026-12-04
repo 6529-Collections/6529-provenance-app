@@ -12,10 +12,12 @@ and the release's file index.
 
 ## Run it
 
-[`examples/export-premis.mjs`](../../examples/export-premis.mjs) reads a release, checks every
-version against the registry, fetches the file index the release names in `rootCid`, checks the
-index's bytes and form against that CID with `verifyFileIndex`, and writes the PREMIS file. It
-describes the indexed files only when the index verifies, and exits 1 when it does not:
+[`examples/export-premis.mjs`](../../examples/export-premis.mjs) reads a registry's current
+catalog, each subject's newest version that is not deleted, or with `RELEASE` the versions one
+release published, and checks every version against the registry. It fetches the file index of the
+release it read, or for the catalog of the newest sealed release that names one in `rootCid`. It
+checks the index's bytes and form against that CID with `verifyFileIndex`, and writes the PREMIS
+file. It describes the indexed files only when the index verifies, and exits 1 when it does not:
 
 ```bash
 pnpm install --frozen-lockfile
@@ -23,10 +25,12 @@ pnpm build
 node examples/export-premis.mjs museum-premis.xml
 ```
 
-On 29 November 2026, at Sepolia block 12,237,825, it read release 2 of the Museum registry
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`RELEASE=2 FROM_BLOCK=12234267`). All 589 versions
-matched their digest, canonical form and CID, and the verified file index listed 702 files. It
-wrote 3,805,014 bytes:
+On 29 November 2026, and again on 4 December 2026, it read release 2 of the earlier Museum
+registry, with
+`REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 RELEASE=2 FROM_BLOCK=12234267 BLOCK=12237825`;
+the second run used Tenderly's public Sepolia endpoint as `RPC_URL`. All 589 versions matched their
+digest, canonical form and CID, and the verified file index listed 702 files. It wrote 3,805,014
+bytes:
 
 | PREMIS element | Count | What they are                                                                  |
 | -------------- | ----: | ------------------------------------------------------------------------------ |
@@ -35,9 +39,11 @@ wrote 3,805,014 bytes:
 | `agent`        |     1 | The 2-of-3 test Safe: the only owner, every version's publisher and the sealer |
 | `rights`       |     8 | The release's 8 licence records                                                |
 
-[`examples/read-release.mjs`](../../examples/read-release.mjs) lists the network settings.
-Transaction hashes come from the publish and seal events, read from `FROM_BLOCK`, which defaults to
-the pinned registry's deployment block.
+[`examples/read-records.mjs`](../../examples/read-records.mjs) lists the network settings, and
+`IPFS_GATEWAYS`, the gateways it fetches from.
+Transaction hashes come from the publish and seal events, read from `FROM_BLOCK`. Without
+`REGISTRY`, `FROM_BLOCK` defaults to the pinned registry's deployment block. With `REGISTRY`, set
+`FROM_BLOCK` too, or the export carries no transaction hashes.
 
 In code:
 

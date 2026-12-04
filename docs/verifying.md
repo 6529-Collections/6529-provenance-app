@@ -296,8 +296,8 @@ release header names. It trusts the RPC endpoint that read the header, and it sa
 file until you fetch that file and compare it with its entry.
 
 `examples/verify-release.mjs --files` checks the listed files only when the index is `verified`, and
-prints `OK` only then. `examples/read-release.mjs`, which the PREMIS and LIDO examples read a
-release with, returns no file index otherwise and lists the reason as an issue. The unit tests check
+prints `OK` only then. `examples/read-records.mjs`, which the PREMIS and LIDO examples read
+records with, returns no file index otherwise and lists the reason as an issue. The unit tests check
 the Museum catalog's raw index and a 7,000-entry index over 1 MiB under a dag-pb root. They also
 check a tampered copy of each, a dag-pb root built with 256 KiB chunks, and roots that are
 unsupported or do not decode. Both releases of the Sepolia Museum registry name the same raw index,

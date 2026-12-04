@@ -414,6 +414,66 @@ function invented(): ProfileVersion[] {
         participants: [{ agent: ref("EX-A-0002"), role: "seller" }],
       },
     }),
+    // A token sent into the institution's Safe, recorded as a community tester recorded the works
+    // they sent into a DAO's Safe on Sepolia: a work with its token, and a transfer to the institution.
+    ent("EX-W-0002", "work", {
+      label: { en: "A generative work" },
+      identifiers: [
+        { scheme: "caip19", value: "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/474" },
+      ],
+    }),
+    ent("EX-T-0002", "token", {
+      label: { en: "Token 474" },
+      identifiers: [
+        { scheme: "caip19", value: "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/474" },
+      ],
+    }),
+    version({
+      record_type: "PRV_EVENT",
+      kind: "transfer",
+      subject: { ns: "example.org", local_id: "EX-EV-0005" },
+      evidence: [{ class: "A", ref: "https://etherscan.io/tx/0x0123", label: "The token's transfer" }],
+      body: {
+        when: "2026-12-04",
+        objects: [ref("EX-T-0002"), ref("EX-W-0002")],
+        participants: [
+          { agent: ref("EX-A-0001"), role: "from" },
+          { agent: ref("EX-I-0001"), role: "to" },
+        ],
+      },
+    }),
+    // A transfer into a Safe, named by its account, which the DAO's record lists as its own.
+    ent("EX-I-0002", "group", {
+      label: { en: "A DAO" },
+      identifiers: [{ scheme: "caip10", value: "eip155:1:0xc255958a848df9d919ecc80b3e9c9178c5b35501" }],
+    }),
+    version({
+      record_type: "PRV_EVENT",
+      kind: "transfer",
+      subject: { ns: "example.org", local_id: "EX-EV-0007" },
+      evidence: [{ class: "A", ref: "https://etherscan.io/tx/0x0789", label: "The token's transfer" }],
+      body: {
+        when: "2026-12-04",
+        objects: [ref("EX-T-0002")],
+        participants: [
+          { agent: ref("EX-A-0001"), role: "from" },
+          { agent: "eip155:1:0xC255958a848DF9d919eCC80B3E9c9178c5b35501", role: "to" },
+          { agent: "eip155:1:0x00000000000000000000000000000000000000aa", role: "witness" },
+        ],
+      },
+    }),
+    // The same, naming only who gave the token: nobody is named as acquiring it.
+    version({
+      record_type: "PRV_EVENT",
+      kind: "sale",
+      subject: { ns: "example.org", local_id: "EX-EV-0006" },
+      evidence: [{ class: "A", ref: "https://etherscan.io/tx/0x0456", label: "The token's sale" }],
+      body: {
+        when: "2025",
+        objects: [ref("EX-T-0002")],
+        participants: [{ agent: ref("EX-A-0002"), role: "seller" }],
+      },
+    }),
     version({
       record_type: "PRV_DECISION",
       kind: "accession",
@@ -560,6 +620,71 @@ describe("exportLinkedArt on invented events", () => {
     expect(later["participant"]).toEqual([expect.objectContaining({ _label: "A buyer" })]);
   });
 
+  it("makes a token's transfer to the institution an acquisition the institution carries out", () => {
+    const result = run(invented());
+    const into = result.documents.find((d) => d["_label"] === "transfer EX-EV-0005")!;
+    expect(into["type"]).toBe("Activity");
+    expect(into["part"]).toBeUndefined();
+    expect(into["classified_as"]).toEqual([
+      {
+        id: "http://vocab.getty.edu/aat/300157782",
+        type: "Type",
+        _label: "acquisition (collections management)",
+      },
+      expect.objectContaining({ _label: "transfer" }),
+    ]);
+    expect(into["carried_out_by"]).toEqual([
+      expect.objectContaining({ type: "Group", _label: "An institution" }),
+    ]);
+    expect(into["participant"]).toEqual([expect.objectContaining({ type: "Person", _label: "A seller" })]);
+    expect(into["influenced_by"]).toEqual([
+      expect.objectContaining({ type: "DigitalObject", _label: "Token 474" }),
+      expect.objectContaining({ type: "VisualItem", _label: "A generative work" }),
+    ]);
+    const notes = result.notes.filter(
+      (n) => n.subjectId === profileSubjectId("example.org", "PRV_EVENT", "EX-EV-0005"),
+    );
+    expect(notes.map((n) => n.note)).toEqual([
+      "no Acquisition: the Linked Art API transfers title of a HumanMadeObject only, and the event names none; the transfer is an Activity classified as acquisition (collections management), carried out by the receiver",
+    ]);
+    // A sale that names only the seller says nobody acquired the token, so it stays a plain Activity.
+    const sold = result.documents.find((d) => d["_label"] === "sale EX-EV-0006")!;
+    expect(sold["classified_as"]).not.toContainEqual(
+      expect.objectContaining({ _label: "acquisition (collections management)" }),
+    );
+    expect(sold["carried_out_by"]).toBeUndefined();
+    expect(sold["participant"]).toEqual([expect.objectContaining({ _label: "A buyer" })]);
+  });
+
+  it("reads a receiving account as the agent whose record lists it as a caip10 identifier", () => {
+    const result = run(invented());
+    const into = result.documents.find((d) => d["_label"] === "transfer EX-EV-0007")!;
+    expect(into["classified_as"]).toContainEqual(
+      expect.objectContaining({ id: "http://vocab.getty.edu/aat/300157782" }),
+    );
+    expect(into["carried_out_by"]).toEqual([expect.objectContaining({ type: "Group", _label: "A DAO" })]);
+    expect(into["participant"]).toEqual([expect.objectContaining({ _label: "A seller" })]);
+    const notes = result.notes
+      .filter((n) => n.subjectId === profileSubjectId("example.org", "PRV_EVENT", "EX-EV-0007"))
+      .map((n) => n.note);
+    expect(notes).toContain(
+      "participants: eip155:1:0x00000000000000000000000000000000000000aa is an account that no agent record in the export lists as a caip10 identifier",
+    );
+    // An account two records claim names neither.
+    const twice = run([
+      ...invented(),
+      ent("EX-I-0003", "group", {
+        label: { en: "Another DAO" },
+        identifiers: [{ scheme: "caip10", value: "eip155:1:0xc255958a848df9d919ecc80b3e9c9178c5b35501" }],
+      }),
+    ]);
+    const unresolved = twice.documents.find((d) => d["_label"] === "transfer EX-EV-0007")!;
+    expect(unresolved["carried_out_by"]).toBeUndefined();
+    expect(twice.notes.map((n) => n.note)).toContain(
+      "participants: eip155:1:0xC255958a848DF9d919eCC80B3E9c9178c5b35501 is an account that 2 agent records list as a caip10 identifier",
+    );
+  });
+
   it("keeps a declined accession the act of deciding, which moves no title", () => {
     const declined = documents.find((d) => d["_label"] === "accession EX-D-0001")!;
     expect(declined["part"]).toBeUndefined();
@@ -595,6 +720,79 @@ describe("exportLinkedArt on invented events", () => {
       "Untitled",
       "Sans titre",
     ]);
+  });
+});
+
+describe("the profile's examples of a price, a Safe's signers and an essay link", () => {
+  const example = (name: string): ProfileVersion => {
+    const doc = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "..", "profile", "examples", "valid", `${name}.v1-2.json`),
+        "utf8",
+      ),
+    ) as { envelope: { registry: string; subjectId: Hex; version: number }; payload: ProfilePayload };
+    return {
+      registry: doc.envelope.registry,
+      subjectId: doc.envelope.subjectId,
+      version: 1,
+      payload: doc.payload,
+    };
+  };
+  const records = [
+    example("event.example-token-purchase"),
+    example("observation.example-safe-signers"),
+    example("entity.example-essay-link"),
+    example("relation.example-essay-documents-work"),
+    ent("EX-T-0005", "token", {
+      label: { en: "Token 5" },
+      identifiers: [
+        { scheme: "caip19", value: "eip155:1/erc721:0x7777777777777777777777777777777777777777/5" },
+      ],
+    }),
+    ent("EX-A-0005", "agent", { label: { en: "An artist" } }),
+    ent("EX-A-0006", "agent", { label: { en: "An author" } }),
+    ent("EX-I-0001", "group", {
+      label: { en: "An institution" },
+      identifiers: [{ scheme: "caip10", value: "eip155:1:0x2222222222222222222222222222222222222222" }],
+    }),
+  ];
+  const { documents, skipped } = run(records);
+  let checks: StandardsChecks;
+  beforeAll(async () => {
+    checks = await loadStandardsChecks();
+  }, 60_000);
+
+  it("maps the purchase as the institution's acquisition and keeps the price in its text", () => {
+    const sale = documents.find((d) => d["_label"] === "sale EX-EV-2026-0005")!;
+    expect(sale["classified_as"]).toContainEqual(
+      expect.objectContaining({ id: "http://vocab.getty.edu/aat/300157782" }),
+    );
+    expect(sale["carried_out_by"]).toEqual([expect.objectContaining({ _label: "An institution" })]);
+    expect(sale["participant"]).toEqual([expect.objectContaining({ _label: "An artist" })]);
+    expect(JSON.stringify(sale["referred_to_by"])).toContain("for 0.5 ETH");
+  });
+
+  it("cites the signers' observation on the institution that holds the Safe's account", () => {
+    const institution = byLabel(documents, "Group", "An institution");
+    expect((institution["subject_of"] as LinkedArtNode[]).map((s) => s["_label"])).toContain(
+      "PRV_OBSERVATION example.org/EX-OBS-2026-0005, version 1",
+    );
+  });
+
+  it("makes the essay a text about the token, named by its address", () => {
+    const essay = byLabel(documents, "LinguisticObject", "Light as a material");
+    expect(essay["about"]).toEqual([expect.objectContaining({ type: "DigitalObject", _label: "Token 5" })]);
+    expect(JSON.stringify(essay["identified_by"])).toContain(
+      "https://example.org/essays/light-as-a-material",
+    );
+    expect(skipped).toEqual([]);
+  });
+
+  it("passes the Linked Art class schemas and expands", async () => {
+    for (const doc of documents) {
+      expect(checks.checkLinkedArt(doc), String(doc["id"])).toEqual([]);
+      expect(await checks.expandLinkedArt(doc), String(doc["id"])).toEqual([]);
+    }
   });
 });
 

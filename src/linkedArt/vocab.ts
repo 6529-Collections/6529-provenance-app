@@ -25,6 +25,7 @@ export const AAT = {
   briefText: aat("300418049", "Brief Text"),
   licenseStatement: aat("300435434", "Copyright/License Statement"),
   provenanceActivity: aat("300055863", "Provenance Activity"),
+  acquisition: aat("300157782", "acquisition (collections management)"),
   exhibiting: aat("300054766", "Exhibiting"),
   exhibition: aat("300417531", "Exhibition"),
   collection: aat("300025976", "Collection"),

@@ -9,8 +9,9 @@ match their versions' digests.
 
 ## Run it
 
-[`examples/export-lido.mjs`](../../examples/export-lido.mjs) reads a release, checks every version
-against the registry, and writes the LIDO file:
+[`examples/export-lido.mjs`](../../examples/export-lido.mjs) reads a registry's current catalog,
+each subject's newest version that is not deleted, or with `RELEASE` the versions one release
+published. It checks every version against the registry and writes the LIDO file:
 
 ```bash
 pnpm install --frozen-lockfile
@@ -18,10 +19,10 @@ pnpm build
 node examples/export-lido.mjs museum-lido.xml
 ```
 
-On 29 November 2026, at Sepolia block 12,237,825, it read release 2 of the Museum registry
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`RELEASE=2 FROM_BLOCK=12234267`). All 589 versions
-matched their digest, canonical form and CID, and it wrote 29 LIDO records, one per work, in
-178,759 bytes:
+On 4 December 2026 it read release 2 of the earlier Museum registry, with
+`REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 RELEASE=2 FROM_BLOCK=12234267 BLOCK=12237825`
+and Tenderly's public Sepolia endpoint as `RPC_URL`. All 589 versions matched their digest,
+canonical form and CID, and it wrote 29 LIDO records, one per work, in 178,779 bytes:
 
 | The records that carry                          | Count |
 | ----------------------------------------------- | ----: |
@@ -36,7 +37,8 @@ matched their digest, canonical form and CID, and it wrote 29 LIDO records, one 
 
 `GATEWAY` sets the prefix of file links (default `https://media.6529.io/ipfs/`), and `KINDS` the
 entity kinds exported, comma-separated (default `work`).
-[`examples/read-release.mjs`](../../examples/read-release.mjs) lists the network settings.
+[`examples/read-records.mjs`](../../examples/read-records.mjs) lists the network settings, and
+`IPFS_GATEWAYS`, the gateways it fetches from.
 
 In code:
 

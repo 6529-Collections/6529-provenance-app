@@ -246,3 +246,8 @@ as an observation's `result` and `environment`: a reader finds times, references
 references by following the schema to the places it types them, never by a member's name. Only the rules for the payload as JSON apply inside `ext`:
 member names are unique, numbers follow [Numbers](#numbers), nesting follows
 [Nesting](#nesting), and the bytes hash under `RFC8785_JCS` with the rest of the payload.
+
+The toolkit's IIIF, Linked Art, LIDO and PREMIS exports leave `ext` out. A field there means what
+one institution says it means, and a second reader has no rule to map it by. A fact for an export
+to carry goes in a profile field: [recording.md](recording.md) gives the fields for a price
+paid, a Safe's signers and an essay.

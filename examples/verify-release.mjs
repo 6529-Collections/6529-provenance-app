@@ -9,7 +9,9 @@
 // endpoint), CHAIN_ID (default 11155111, Sepolia), REGISTRY (default: the package's registry pin),
 // RELEASE (default 1) and BLOCK (default: the finalized block; a past block needs an endpoint that
 // serves its state). Every read uses one block. For a registry on another EVM chain, set CHAIN_ID,
-// RPC_URL and REGISTRY.
+// RPC_URL and REGISTRY. IPFS_GATEWAYS, a comma-separated list of gateway URLs such as
+// http://127.0.0.1:8080 for your own IPFS node, replaces the package's default gateways, in the
+// order given.
 //
 // It prints the registry's build, the release, the manifest reconciliation, and for every version
 // in the release whether the bytes fetched by its own CID match the digest, the canonical form and
@@ -29,6 +31,7 @@ import {
   hex,
   makeClient,
   parseCidV1,
+  parseIpfsGateways,
   provenanceRegistryAbi,
   readAllVersions,
   readBlockNumber,
@@ -45,6 +48,7 @@ const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ether
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = Number(process.env.RELEASE ?? 1);
 const withFiles = process.argv.includes("--files");
+const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 
 const client = makeClient(CHAIN_ID, rpc);
 const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBlockNumber(client);
@@ -76,7 +80,7 @@ console.log(
   `release ${releaseId}: ${header.recordCount} records, sealed ${header.isSealed}, manifest ${cidToString(header.manifestCid)}`,
 );
 
-const manifest = await fetchContent({ cid: header.manifestCid, arweaveId: header.arweaveId });
+const manifest = await fetchContent({ cid: header.manifestCid, arweaveId: header.arweaveId }, { ipfsGateways });
 const release = await reconcileRelease(client, registry, releaseId, manifest.bytes, { blockNumber });
 const members = release.rows.filter((r) => r.member).length;
 const located = release.rows.filter((r) => r.locator === "match").length;
@@ -96,7 +100,7 @@ await eachLimited(versions, 8, async (v) => {
   const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
   try {
     if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
-    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
+    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId }, { ipfsGateways });
     const result = verifyBytes(
       bytes,
       { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
@@ -121,7 +125,7 @@ console.log(
 let index;
 if (withFiles) {
   try {
-    index = await fetchFileIndex(header.rootCid);
+    index = await fetchFileIndex(header.rootCid, { ipfsGateways });
     const root =
       index.layout === "unixfs" ? "dag-pb CIDv1, raw leaves, 1 MiB chunks" : `${index.codec ?? "unknown"} CIDv1`;
     const size = index.size === undefined ? "" : `, ${index.size} bytes`;
@@ -142,7 +146,7 @@ if (indexVerified) {
       const cid = hex(parseCidV1(entry.cid));
       // fetchContent's own size limit is the guard; 174 MiB is the largest file a single UnixFS
       // root addresses, and the bytes are checked against the index's size after the fetch.
-      const { bytes } = await fetchContent({ cid }, { maxBytes: 174 * 1024 * 1024 });
+      const { bytes } = await fetchContent({ cid }, { maxBytes: 174 * 1024 * 1024, ipfsGateways });
       const sha = createHash("sha256").update(bytes).digest("hex");
       if (bytes.length !== entry.bytes) throw new Error(`${bytes.length} bytes, the index says ${entry.bytes}`);
       if (sha !== entry.sha256) throw new Error(`SHA-256 ${sha}, the index says ${entry.sha256}`);

@@ -1,34 +1,42 @@
 // SPDX-License-Identifier: Apache-2.0
-// Exports one release of a registry as Linked Art JSON-LD, from the chain and IPFS alone.
+// Exports a registry's current catalog, or one release, as Linked Art JSON-LD, from the chain and
+// IPFS alone.
 //
 //   pnpm build
-//   node examples/export-linked-art.mjs              # release 1 of the Sepolia Museum registry
+//   node examples/export-linked-art.mjs              # the Sepolia Museum registry's catalog
+//   RELEASE=2 node examples/export-linked-art.mjs    # only the versions release 2 published
 //
 // Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
 // endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
-// (default 1), BLOCK (default: the finalized block),
-// BASE_URI (the URI the documents will be published under; default https://example.org/linked-art/),
-// GATEWAY (the IPFS gateway file links use; default https://media.6529.io/ipfs/) and OUT (the folder
-// to write; default linked-art-out).
+// (default: the current catalog), BLOCK (default: the finalized block), BASE_URI (the URI the
+// documents will be published under; default https://example.org/linked-art/), GATEWAY (the IPFS
+// gateway file links use; default https://media.6529.io/ipfs/), IPFS_GATEWAYS (a comma-separated
+// list of gateway URLs to fetch records from, such as http://127.0.0.1:8080 for your own IPFS node,
+// in place of the package's default gateways) and OUT (the folder to write; default
+// linked-art-out).
 //
-// It fetches every version of the release by its own CID and keeps only bytes that match the
-// registry's digest, canonical form and CID. A payload that lacks the types the export reads
-// (payloadShapeProblem) is an issue, and goes to the export as its subject's newest version, which
-// the export skips. It maps the records with exportLinkedArt and writes one JSON-LD file per
-// document under OUT, at a path made from the parts of its id the export builds: the class's
-// segment, the subject ID and, for a file, its CID read with parseCidV1. A document whose id has
-// another form is not written. OUT/report.json lists what was skipped and what was not carried. It
-// exits 1 if any version fails to verify or any document is not written.
+// By default it reads the current catalog: each subject's current version, the newest one not
+// deleted, whatever release published it (catalogVersions), so a record corrected in a later
+// release is mapped with the records it refers to. It fetches each version by its own CID and keeps
+// only bytes that match the registry's digest, canonical form and CID. A payload that lacks the
+// types the export reads (payloadShapeProblem) is an issue, and goes to the export as its subject's
+// newest version, which the export skips. It maps the records with exportLinkedArt and writes one
+// JSON-LD file per document under OUT, at a path made from the parts of its id the export builds:
+// the class's segment, the subject ID and, for a file, its CID read with parseCidV1. A document whose
+// id has another form is not written. OUT/report.json lists what was skipped and what was not
+// carried. It exits 1 if any version fails to verify or any document is not written.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   acceptVerified,
+  catalogVersions,
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
   fetchContent,
   makeClient,
   parseCidV1,
+  parseIpfsGateways,
   parseProfileJson,
   payloadShapeProblem,
   readAllVersions,
@@ -43,7 +51,8 @@ import { exportLinkedArt } from "../dist/linkedArt/index.js";
 const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
 const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
-const releaseId = Number(process.env.RELEASE ?? 1);
+const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
+const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.BASE_URI ?? "https://example.org/linked-art/";
 const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
 const out = process.env.OUT ?? "linked-art-out";
@@ -53,8 +62,9 @@ const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBl
 const overview = await readOverview(client, registry, { chainId: CHAIN_ID, blockNumber });
 const regs = await readRegistrations(client, registry, overview, blockNumber);
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
-const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
-  (v) => v.releaseId === releaseId,
+const versions = catalogVersions(
+  await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber),
+  { releaseId },
 );
 
 // Runs `work` on each item, `width` at a time.
@@ -80,7 +90,7 @@ await eachLimited(versions, 8, async (v) => {
     // A body whose digest does not match is refused on its hash, before anything parses it.
     const { bytes } = await fetchContent(
       { cid: v.cid, arweaveId: v.arweaveId },
-      { accept: acceptVerified(expected, { kind }) },
+      { accept: acceptVerified(expected, { kind }), ipfsGateways },
     );
     const result = verifyBytes(bytes, expected, { kind });
     if (result.verdict !== "match" || result.cid.status !== "match")
@@ -150,7 +160,7 @@ writeFileSync(join(out, "report.json"), `${JSON.stringify({ skipped: result.skip
 
 const byType = {};
 for (const d of result.documents) byType[d.type] = (byType[d.type] ?? 0) + 1;
-console.log(`registry ${registry} at block ${blockNumber}, release ${releaseId}: ${versions.length} versions`);
+console.log(`registry ${registry} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}: ${versions.length} versions`);
 console.log(`versions that match: ${records.length} of ${versions.length}`);
 console.log(
   `documents: ${result.documents.length} (${Object.entries(byType)
