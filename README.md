@@ -8,15 +8,17 @@ straight from the chain and check every file against the hash its owner publishe
 server involved. The owner uses it to run its registry from a Safe and to publish releases. It
 depends only on [viem](https://viem.sh) and has no user interface.
 
-The first registry holds the 6529 Network Museum's catalog on the Sepolia test network; its
+The 6529 Network Museum publishes its catalog on the Sepolia test network; its registries,
 releases and counts are in the
 [deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.5.2 is not on npm and has not been audited, with no audit planned. The
-record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
+**Status:** version 0.5.3 is not on npm and has not been audited, with no audit planned. The
+record profile in [profile/](profile/README.md) is draft V1.2. The Museum's registry,
+`0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
+Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, runs `v1.0.0-beta.1` and keeps the
+catalog's releases 1 to 3 as history
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 ## Check the live release yourself
@@ -34,10 +36,11 @@ git clone https://github.com/6529-Collections/6529-provenance-app.git
 cd 6529-provenance-app
 pnpm install --frozen-lockfile
 pnpm build
-node examples/verify-release.mjs --files
+REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 node examples/verify-release.mjs --files
 ```
 
-On 3 December 2026, at the finalized Sepolia block 12,265,889, it printed:
+Without `REGISTRY` it checks the Museum's registry, the first in `registryPins`. On 3 December 2026,
+at the finalized Sepolia block 12,265,889, it printed for release 1 of the earlier Museum registry:
 
 ```text
 registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12265889: build v1.0.0-beta.1
@@ -146,7 +149,8 @@ them using [CIDOC CRM](https://cidoc-crm.org/) or [Linked Art](https://linked.ar
 - The earlier Sepolia test registries run test builds without `findCurrent`. On them
   `readCurrentVersion` makes one `current` call, whose gas grows with the deleted versions above
   the live one, with no bound. A subject with enough deleted versions there fails with the RPC
-  endpoint's gas cap, whatever `window` and `maxCalls` say. The beta.1 registry has `findCurrent`.
+  endpoint's gas cap, whatever `window` and `maxCalls` say. Every build from `v1.0.0-beta.1` on has
+  `findCurrent`.
 - A match shows that the bytes are the ones the registry's publisher published. It does not show
   that what they say is true.
 
@@ -170,8 +174,8 @@ later is a peer dependency. `package.json` sets `"private": true`, so `npm publi
 import { checkRegistry, makeClient, readOverview, verifyBytes } from "@6529-collections/provenance-core";
 
 const client = makeClient(11155111, "https://ethereum-sepolia-rpc.publicnode.com");
-const registry = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
-const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0-beta.1"
+const registry = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
+const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0-beta.3"
 const overview = await readOverview(client, registry, { chainId: 11155111 });
 ```
 
@@ -211,7 +215,7 @@ const { bytes, url } = await fetchContent({ cid, arweaveId }, { accept });
 
 `fetchContent` throws when no location returns bytes that verify, with every attempt and its
 verdict. It takes content up to 32 MiB by default; pass `maxBytes` for up to 174 MiB. The live
-tests run this example against the beta.1 registry.
+tests run this example against the earlier Museum registry, of `v1.0.0-beta.1`.
 
 `verifyBytes(bytes, { algorithm, digest, canonicalizationLiteral, cid })` hashes the bytes as
 fetched, compares the result with the registry's digest, checks that the bytes are in canonical
@@ -232,10 +236,10 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
 
 ## What is tested
 
-- `pnpm test:live` reads the Sepolia Museum registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`
-  and reconciles its release 1 against the manifest pinned on `media.6529.io`: 589 rows, each in
-  the release with its digest. The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68`
-  owns it.
+- `pnpm test:live` reads the earlier Sepolia Museum registry
+  `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of `v1.0.0-beta.1`, and reconciles its release 1
+  against the manifest pinned on `media.6529.io`: 589 rows, each in the release with its digest.
+  The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68` owns it.
 - The live tests also read three earlier test registries the same Safe owns:
   `0x0e289576c7565D29018134517309668946Ffc912`, the catalog registry
   `0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850` and the profile registry
@@ -247,9 +251,9 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
   envelope.
 - The fork tests run on an Anvil fork of Sepolia. The Safe grants a publisher key and batches
   registrations. The key publishes a 40-record release in calls of at most 10 KiB, then resumes a
-  partly filled release and seals it. The Safe deletes a version. Another fork test deploys the
-  beta.1 registry on a fresh Anvil chain with chain ID 424242 and no Multicall3, and reads it at the
-  finalized and at the latest block.
+  partly filled release and seals it. The Safe deletes a version. Another fork test deploys a
+  registry of `v1.0.0-beta.3` on a fresh Anvil chain with chain ID 424242 and no Multicall3. It
+  publishes a record with a 200-byte label and reads it at the finalized and at the latest block.
 
 Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
 [docs/development.md](docs/development.md) lists every test and check.
@@ -261,7 +265,7 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 | `src/`                                        | The package. `src/index.ts` exports everything but the optional exports                                             |
 | `src/linkedArt/`                              | The Linked Art export, entry point `/linked-art`                                                                    |
 | `src/iiif.ts`, `src/lido.ts`, `src/premis.ts` | The IIIF, LIDO and PREMIS exports, entry points `/iiif`, `/lido` and `/premis`                                      |
-| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                                        |
+| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.3`, with `pin.json`                                        |
 | `vectors/`                                    | Shared test vectors, plain JSON                                                                                     |
 | `test/`                                       | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                                        |
 | `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |

@@ -210,7 +210,7 @@ function labelProblem(label: string, o: LabelLimit): string | undefined {
  * Why the registry would refuse a record in a publish call, for the rules the package can check
  * without reading state: a non-zero subject ID, algorithm 1 or 2, a non-zero digest, effectiveAt
  * after 0, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID, and a label within the
- * build's limit in UTF-8 bytes (`o.maxLabelBytes`, 128 on every known build). Undefined when none
+ * build's limit in UTF-8 bytes (`o.maxLabelBytes`: 128 up to beta.1, 256 from beta.2). Undefined when none
  * applies; the chain simulation checks the rest.
  */
 export function recordProblem(r: RecordInput, o: LabelLimit = {}): string | undefined {

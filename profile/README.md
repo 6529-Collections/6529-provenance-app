@@ -36,7 +36,9 @@ stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves op
 runs only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and other vocabulary
-terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The Sepolia Museum
+terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The Museum's registry on
+Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C` of contract `v1.0.0-beta.3`, holds the
+Museum's catalog under V1.2. The earlier Sepolia Museum
 registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered the
 nine `PRV_*_V1.1` and then the nine `PRV_*_V1.2` ([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f)), with the hashes
 and CIDs in [`profile.json`](profile.json). It holds the Museum's catalog as 589 V1.1 records in

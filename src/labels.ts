@@ -7,7 +7,7 @@ import { readBuild, releaseHasSealedBy } from "./registry.js";
 
 /**
  * A label as the registry holds it. The contract takes any bytes up to its build's limit
- * (`maxLabelBytes`, 128 on every known build) and does not check them as UTF-8, while viem decodes
+ * (`maxLabelBytes`: 128 up to beta.1, 256 from beta.2) and does not check them as UTF-8, while viem decodes
  * an ABI string with a replacement character for each invalid sequence. A screen that needs to tell
  * the two apart reads the bytes.
  */

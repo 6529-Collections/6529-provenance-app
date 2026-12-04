@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // A registry on a chain the package does not list: FORK=1 pnpm test:fork
 // A fresh Anvil chain with chain ID 424242, not a fork, which has no Multicall3. A registry of build
-// v1.0.0-beta.1 is deployed there from test/fixtures by an Anvil dev account, which publishes one
-// record. The package reads it with makeClient's chain ID and RPC URL alone, first at the finalized
-// block and then at the latest. Nothing reaches a public network.
+// v1.0.0-beta.3 is deployed there from test/fixtures by an Anvil dev account, which publishes one
+// record with a label over beta.1's 128-byte limit. The package reads it with makeClient's chain ID
+// and RPC URL alone, first at the finalized block and then at the latest. Nothing reaches a public
+// network.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -30,8 +31,10 @@ const run = process.env["FORK"] === "1" ? describe : describe.skip;
 const CHAIN_ID = 424242;
 const KEY: Address = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"; // Anvil dev account 1, unlocked
 const Z = `0x${"00".repeat(32)}` as Hex;
+// 200 bytes: over the 128 that beta.1 takes, within beta.3's 256.
+const LABEL = `Version 1 ${"x".repeat(190)}`;
 const fixture = JSON.parse(
-  readFileSync(join(__dirname, "..", "fixtures", "ProvenanceRegistry.v1.0.0-beta.1.creation.json"), "utf8"),
+  readFileSync(join(__dirname, "..", "fixtures", "ProvenanceRegistry.v1.0.0-beta.3.creation.json"), "utf8"),
 ) as { creationCode: Hex; runtimeCodeHash: Hex };
 
 run("a registry on a chain the package does not list", () => {
@@ -128,7 +131,7 @@ run("a registry on a chain the package does not list", () => {
           effectiveAt: 1795353444n,
           cid: bytesToHex(rawCidV1(record)),
           arweaveId: Z,
-          label: "Version 1",
+          label: LABEL,
           expectedVersion: 0,
         },
       ],
@@ -141,7 +144,7 @@ run("a registry on a chain the package does not list", () => {
     expect(await readBlockNumber(finalized)).toBe(0n);
     expect(await readBlockNumber(latest)).toBeGreaterThan(0n);
     expect((await checkRegistry(finalized, registry, { chainId: CHAIN_ID })).hasCode).toBe(false);
-    expect((await checkRegistry(latest, registry, { chainId: CHAIN_ID })).build?.name).toBe("v1.0.0-beta.1");
+    expect((await checkRegistry(latest, registry, { chainId: CHAIN_ID })).build?.name).toBe("v1.0.0-beta.3");
   }, 60_000);
 
   it("reads the registry at the finalized block once its blocks are final", async () => {
@@ -149,7 +152,7 @@ run("a registry on a chain the package does not list", () => {
     const block = await readBlockNumber(finalized);
     expect(block).toBeGreaterThan(0n);
     const check = await checkRegistry(finalized, registry, { chainId: CHAIN_ID });
-    expect(check.build?.name).toBe("v1.0.0-beta.1");
+    expect(check.build?.name).toBe("v1.0.0-beta.3");
     const overview = await readOverview(finalized, registry, { chainId: CHAIN_ID });
     expect(overview).toMatchObject({
       owner: KEY,
@@ -163,7 +166,7 @@ run("a registry on a chain the package does not list", () => {
     for await (const chunk of iterateAllVersions(finalized, registry, overview.subjectCount))
       versions.push(...chunk);
     expect(versions).toHaveLength(1);
-    expect(versions[0]).toMatchObject({ subjectId: S, version: 1, label: "Version 1" });
+    expect(versions[0]).toMatchObject({ subjectId: S, version: 1, label: LABEL });
     const current = await readCurrentVersion(finalized, registry, S);
     expect(current).toMatchObject({ method: "findCurrent", status: "found", block });
   }, 60_000);

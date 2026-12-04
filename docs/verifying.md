@@ -331,8 +331,8 @@ checking a SafeTx, read the latest block whatever the client's tag: a transactio
 definition with that ID and the endpoint. Reads batch their calls through Multicall3 when the
 client knows its address: pass it as `multicall3` for such a chain. Without one, each call of a
 batch is its own `eth_call`, at the same block. Pass `chainId` to `checkRegistry` and
-`readOverview` so that an endpoint on another chain fails. The fork tests deploy the beta.1
-registry on a fresh Anvil chain with chain ID 424242 and no Multicall3, and read it at the
+`readOverview` so that an endpoint on another chain fails. The fork tests deploy a registry of
+`v1.0.0-beta.3` on a fresh Anvil chain with chain ID 424242 and no Multicall3, and read it at the
 finalized and at the latest block.
 
 ## The current version
@@ -368,7 +368,8 @@ them. They also read `current` on the earlier Sepolia catalog registry, of test 
 ## Labels
 
 A version's label and a release's label are bytes, up to the limit of the registry's build
-(`maxLabelBytes` in [builds.ts](../src/config/builds.ts), 128 bytes on every known build). The
+(`maxLabelBytes` in [builds.ts](../src/config/builds.ts): 128 bytes up to `v1.0.0-beta.1`, 256
+from `v1.0.0-beta.2`). The
 contract does not check that they are UTF-8, and they carry no language tag. viem decodes them as
 strings, with U+FFFD for each invalid sequence, and every reader in the package that returns a
 version or a release returns that string. A label can also hold U+FFFD as valid text, so the string

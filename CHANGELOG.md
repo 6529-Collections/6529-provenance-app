@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.3 (2026-12-04)
+
+The Museum's catalog moves to a new Sepolia registry of contract `v1.0.0-beta.3`. The git tag
+`v0.5.3` is the release. The registered profile schemas are unchanged.
+
+- The ABI pin moves to contract tag `v1.0.0-beta.3`: runtime code hash
+  `0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958`, interface `0xbaf53c64`.
+  Its only ABI change from `v1.0.0-beta.1` is `InvalidEffectiveAt(uint64)`, selector `0x8fa3c40b`,
+  which carries the refused value.
+- `knownBuilds` lists `v1.0.0-beta.2` and `v1.0.0-beta.3`, each with `maxLabelBytes` 256. Code that
+  matches no known build is still held to 128 bytes, the smallest limit.
+- `decodeRevert` names the errors of every known build. `legacyErrorsAbi` in `src/abi/legacy.ts`
+  holds `InvalidEffectiveAt()`, selector `0xb9fb57e8`, which `v1.0.0-beta.1` and the test builds
+  revert with.
+- `registryPins` puts the Sepolia Museum registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`
+  (`v1.0.0-beta.3`) first, so the examples read it by default. The earlier Museum registry
+  `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`v1.0.0-beta.1`) keeps its pin and its releases 1
+  to 3. The same test Safe owns both.
+- The fork test on a chain the package does not list deploys `v1.0.0-beta.3` from
+  `test/fixtures/ProvenanceRegistry.v1.0.0-beta.3.creation.json` and publishes a 200-byte label.
+  The fork test of `readCurrentVersion` still deploys `v1.0.0-beta.1`.
+
 ## 0.5.2 (2026-12-04)
 
 Fixes from an outside attack review of package 0.4.2

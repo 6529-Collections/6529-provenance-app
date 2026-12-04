@@ -45,12 +45,16 @@ pnpm install --frozen-lockfile
 ## The ABI pin
 
 `src/abi/` holds `ProvenanceRegistry.abi.json` and `ProvenanceRegistry.code.json`, byte for byte
-from the contract repository's `test/snapshots/` at tag `v1.0.0-beta.1`, and `pin.json` with the tag,
+from the contract repository's `test/snapshots/` at tag `v1.0.0-beta.3`, and `pin.json` with the tag,
 its commit and the SHA-256 of both files. `src/abi/provenanceRegistry.ts` is generated from the
 snapshot, so viem types every read and write from it.
 
-The package also reads three earlier test builds from before `v1.0.0-beta.1`, listed by code hash
-in [src/config/builds.ts](../src/config/builds.ts). Three earlier Sepolia test registries run test
+The package also reads `v1.0.0-beta.1` and `v1.0.0-beta.2`, and three earlier test builds from
+before `v1.0.0-beta.1`, listed by code hash in [src/config/builds.ts](../src/config/builds.ts).
+`v1.0.0-beta.2` has the pinned ABI. `v1.0.0-beta.1` has the same functions and events, and reverts
+with `InvalidEffectiveAt()`, selector `0xb9fb57e8`, where later builds revert with
+`InvalidEffectiveAt(uint64)`, `0x8fa3c40b`. `legacyErrorsAbi` in `src/abi/legacy.ts` holds the
+older error, and `decodeRevert` names both. Three earlier Sepolia test registries run test
 builds 1 and 2; no registry runs test build 3. Test builds 1 and 2 have no `sealedBy` in
 `getRelease` and `ReleaseSealed` and no declaration time in `SuccessorDeclared`. Test builds 1 to 3
 have no `findCurrent` and emit the owner and publisher log indexes in `OwnerChanged` and
@@ -84,7 +88,7 @@ To move to a new tag, sync from a clone, add the tag's build to
 [src/config/builds.ts](../src/config/builds.ts), and run the checks:
 
 ```bash
-pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.1
+pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.3
 ```
 
 ## Unit tests and vectors
@@ -147,7 +151,9 @@ rebuild it, compile `src/` of the tag in the contract repository and take `bytec
 `out/ProvenanceRegistry.sol/ProvenanceRegistry.json`.
 
 `test/fork/anychain.fork.test.ts` starts a fresh Anvil chain with chain ID 424242, which forks
-nothing and has no Multicall3. It deploys the same build there and publishes a record. It then
+nothing and has no Multicall3. It deploys a registry of `v1.0.0-beta.3` there, from
+[`test/fixtures/ProvenanceRegistry.v1.0.0-beta.3.creation.json`](../test/fixtures/ProvenanceRegistry.v1.0.0-beta.3.creation.json),
+made the same way, and publishes a record with a 200-byte label, over beta.1's limit of 128. It then
 reads the record with `makeClient(424242, url)`: at the finalized block before and after 70 blocks
 are mined, and at the latest. It reaches no public network.
 
