@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+No change to the package, the ABI pin, the registry pin or the profile.
+
+- 6529 Writer 0.10.0 checks the repository's writing. `.6529-writer.json` gives each page its
+  voice, skips the changelog and the hashed copies, names the glossary and lists the claims that
+  are untrue here. The `Writing` workflow runs it on the lines a pull request changes, and it is not
+  a required check. [development.md](docs/development.md#checks) has the command.
+- `docs/WRITING.md`, the glossary's "Words we do not use" table, `tools/check_writing.py` and its
+  tests are gone, with their two steps in the `checks` job. The `glossary_patterns` in
+  `.6529-writer.json` keep the glossary's retired words.
+
 ## 0.5.1 (2026-12-04)
 
 The git tag `v0.5.1` is the release. The contract, the ABI pin, the registry pin and the registered

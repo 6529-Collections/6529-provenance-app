@@ -9,7 +9,9 @@ refuses imports of React, Next.js, wagmi and Safe's SDKs in `src/`.
 - Node.js 22.12 or later (`engines` in [package.json](../package.json)) and pnpm 10
   (`packageManager` pins the version).
 - For the fork tests: Foundry's `anvil` (tested with 1.7.1).
-- For the writing check: Python 3.10 or later.
+- For the profile's checker: Python 3.10 or later.
+- For the writing check: 6529 Writer 0.10.0, pinned in `.github/workflows/writing.yml`. Install it
+  with `pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.0"`.
 
 On Windows, some paths under `test/fixtures/` pass Git's default limit of 260 characters when the
 clone sits in a deep folder. Clone to a short path, or turn on long paths for that clone:
@@ -26,18 +28,17 @@ Run every check before you open a pull request. CI runs the same commands.
 pnpm install --frozen-lockfile
 ```
 
-| Command                                                                                                                                                                                                                             | Fails when                                                                                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm abi:check`                                                                                                                                                                                                                    | The vendored ABI or code snapshot differs from `src/abi/pin.json`, the TypeScript ABI differs from the snapshot, a selector or the interface ID does not match the ABI, or `src/config/builds.ts` lacks the pinned build           |
-| `pnpm lint`                                                                                                                                                                                                                         | ESLint finds an error, including a UI or wallet import in `src/`                                                                                                                                                                   |
-| `pnpm format:check`                                                                                                                                                                                                                 | A file is not formatted by Prettier                                                                                                                                                                                                |
-| `pnpm typecheck`                                                                                                                                                                                                                    | TypeScript finds an error                                                                                                                                                                                                          |
-| `pnpm test`                                                                                                                                                                                                                         | A unit test or a vector fails, or a golden IIIF, Linked Art, LIDO or PREMIS export leaves its official schema ([standards-schemas.mjs](../scripts/standards-schemas.mjs), which fetches the pinned schemas on the first run)       |
-| `pnpm build`                                                                                                                                                                                                                        | The package does not compile to `dist/`                                                                                                                                                                                            |
-| `python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close` | A page, profile pages included, breaks a strict rule of [check_writing.py](../tools/check_writing.py): a word fault such as a banned word, or a structural fault such as an opening that describes the page                        |
-| `python tools/test_check_writing.py`                                                                                                                                                                                                | The writing check misses a fault its tests plant, or hits a sentence they mark as fine                                                                                                                                             |
-| `python profile/tools/check.py`                                                                                                                                                                                                     | A profile example is accepted or rejected wrongly, a generated file differs from `build.py`'s output, or a Sepolia record no longer hashes to its on-chain value. Needs `pip install --require-hashes -r profile/requirements.txt` |
-| `pnpm test:fork`                                                                                                                                                                                                                    | A fork flow fails                                                                                                                                                                                                                  |
+| Command                                | Fails when                                                                                                                                                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm abi:check`                       | The vendored ABI or code snapshot differs from `src/abi/pin.json`, the TypeScript ABI differs from the snapshot, a selector or the interface ID does not match the ABI, or `src/config/builds.ts` lacks the pinned build           |
+| `pnpm lint`                            | ESLint finds an error, including a UI or wallet import in `src/`                                                                                                                                                                   |
+| `pnpm format:check`                    | A file is not formatted by Prettier                                                                                                                                                                                                |
+| `pnpm typecheck`                       | TypeScript finds an error                                                                                                                                                                                                          |
+| `pnpm test`                            | A unit test or a vector fails, or a golden IIIF, Linked Art, LIDO or PREMIS export leaves its official schema ([standards-schemas.mjs](../scripts/standards-schemas.mjs), which fetches the pinned schemas on the first run)       |
+| `pnpm build`                           | The package does not compile to `dist/`                                                                                                                                                                                            |
+| `python profile/tools/check.py`        | A profile example is accepted or rejected wrongly, a generated file differs from `build.py`'s output, or a Sepolia record no longer hashes to its on-chain value. Needs `pip install --require-hashes -r profile/requirements.txt` |
+| `pnpm test:fork`                       | A fork flow fails                                                                                                                                                                                                                  |
+| `6529-writer check --diff origin/main` | A strict 6529 Writer rule hits a line the change touches. CI runs it as the `writing` job, which is not a required check, so a failure there does not block a merge                                                                |
 
 `pnpm check` runs the first six.
 
@@ -161,9 +162,10 @@ node scripts/vitest-env.mjs FORK=1 run test/fork/flows.fork.test.ts
 
 ## The writing check
 
-`tools/check_writing.py` reads every Markdown page git lists, `profile/` included, except the
-frozen ones: CHANGELOG.md, CLAUDE.md, the copies of content under `test/fixtures/` and
-`profile/examples/`, and `profile/docs/canonicalization/`, whose hashes are registered on a
-Sepolia registry. The docstring of [check_writing.py](../tools/check_writing.py) describes its
-rules, its output and how to opt a line out. `tools/test_check_writing.py` tests it; it is a copy
-of the contract repository's checker with this repository's page list, and the two change together.
+6529 Writer reads every Markdown page git lists, `profile/` included.
+[`.6529-writer.json`](../.6529-writer.json) holds its settings: the voice of each page, the pages
+it skips and the reason for each, the glossary, and the claims that are untrue for this
+repository. It skips CHANGELOG.md, CLAUDE.md and the skill copied from 6529 Writer. It also skips
+the copies of Museum files under `test/fixtures/content/`, the payloads under `profile/examples/`,
+and `profile/docs/canonicalization/`, whose hashes are registered on a Sepolia registry.
+`6529-writer scope` lists the pages a full check reads, with the voice of each.
