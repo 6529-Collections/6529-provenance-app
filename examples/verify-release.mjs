@@ -103,8 +103,9 @@ await eachLimited(versions, 8, async (v) => {
       { kind: canonicalizationKindFor(canon, aliases) },
     );
     if (result.verdict === "match" && result.cid.status === "match") matches++;
-    if (result.pairing === "named") paired++;
     else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
+    // A pair the canonicalization's page does not name is counted, not failed.
+    if (result.pairing === "named") paired++;
   } catch (e) {
     issues.push(`sequence ${v.sequence}: ${e.message}`);
   }

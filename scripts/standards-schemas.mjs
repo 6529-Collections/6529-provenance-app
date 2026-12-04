@@ -328,49 +328,65 @@ const memoryPath = (name) => {
   return `${u.host}${u.pathname}`;
 };
 
-let xmlSchemaFiles;
+const XSD_PINS = new Map(
+  Object.keys(PINNED)
+    .filter((n) => PINNED[n].url.endsWith(".xsd"))
+    .map((n) => [PINNED[n].url, n]),
+);
+const xmlSchemaFiles = new Map();
 
 /**
- * Every pinned XML Schema, read once, with each schemaLocation replaced by the absolute in-memory
- * path of the pinned file it names. A location is resolved against the file's own address, and an
- * http:// address names the same file as its https:// form. A location that names no pinned file
- * throws, so the validator never looks for a file it was not given.
+ * One pinned XML Schema, read once, with each schemaLocation replaced by the absolute in-memory
+ * path of the pinned file it names, and the names of those files. A location is resolved against
+ * the file's own address, and an http:// address names the same file as its https:// form. A
+ * location that names no pinned file throws, so the validator never looks for a file it was not
+ * given.
  */
-function loadXmlSchemaFiles() {
-  xmlSchemaFiles ??= (async () => {
-    const names = Object.keys(PINNED).filter((n) => PINNED[n].url.endsWith(".xsd"));
-    const byUrl = new Map(names.map((n) => [PINNED[n].url, n]));
-    const files = new Map();
-    await Promise.all(
-      names.map(async (name) => {
+function loadXmlSchemaFile(name) {
+  if (!xmlSchemaFiles.has(name))
+    xmlSchemaFiles.set(
+      name,
+      (async () => {
         const text = new TextDecoder().decode(await pinnedBytes(name));
         const imports = [];
         const contents = text.replace(SCHEMA_LOCATION, (_match, head, quote, location) => {
           const target = new URL(location, PINNED[name].url).href.replace(/^http:/, "https:");
-          const pin = byUrl.get(target);
+          const pin = XSD_PINS.get(target);
           if (pin === undefined)
             throw new Error(`${PINNED[name].url} names ${location}, which is not pinned`);
           imports.push(pin);
           return `${head}${quote}/${memoryPath(pin)}${quote}`;
         });
-        files.set(name, { fileName: memoryPath(name), contents, imports });
-      }),
+        return { fileName: memoryPath(name), contents, imports };
+      })(),
     );
-    return files;
-  })();
-  return xmlSchemaFiles;
+  return xmlSchemaFiles.get(name);
 }
 
 /**
  * Problems with an XML document against a pinned XML Schema and the files it imports, as
  * "line N: message"; empty when the document is valid. A document that is not well-formed XML
- * reports the parser's error.
+ * reports the parser's error. Only the schema and the files it imports, directly or through
+ * another, are loaded: PREMIS, which imports nothing, never waits on LIDO's GML.
  */
 async function checkXml(schema, xml) {
-  const files = await loadXmlSchemaFiles();
-  const needed = new Set([schema]);
-  for (const name of needed) for (const dep of files.get(name).imports) needed.add(dep);
-  const [main, ...rest] = [...needed].map((name) => {
+  const needed = [schema];
+  const files = new Map();
+  // Each round loads the files the previous round's files import and no earlier round loaded.
+  for (let frontier = [schema]; frontier.length > 0;) {
+    const loaded = await Promise.all(frontier.map(loadXmlSchemaFile));
+    const next = [];
+    loaded.forEach((file, k) => {
+      files.set(frontier[k], file);
+      for (const dep of file.imports)
+        if (!needed.includes(dep)) {
+          needed.push(dep);
+          next.push(dep);
+        }
+    });
+    frontier = next;
+  }
+  const [main, ...rest] = needed.map((name) => {
     const { fileName, contents } = files.get(name);
     return { fileName, contents };
   });

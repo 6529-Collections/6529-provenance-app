@@ -213,6 +213,11 @@ describe("recordFromFile", () => {
     expect(recordFromFile(name, new Uint8Array([1]), options).input.label).toBe("\u00e9".repeat(64));
     const wide = recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 256 });
     expect(wide.input.label).toBe(name);
+    expect(recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 0 }).input.label).toBe("");
+    for (const maxLabelBytes of [-1, 1.5, Number.NaN])
+      expect(() => recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes })).toThrow(
+        RangeError,
+      );
     expect(recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 201 }).input.label).toBe(
       "\u00e9".repeat(99),
     );
@@ -234,5 +239,6 @@ describe("parseRecordRows and the build's label limit", () => {
     };
     expect(() => parseRecordRows(JSON.stringify([row]))).toThrow(/200 bytes, over the 128/);
     expect(parseRecordRows(JSON.stringify([row]), { maxLabelBytes: 256 })[0]!.input.label).toHaveLength(200);
+    expect(() => parseRecordRows(JSON.stringify([row]), { maxLabelBytes: -1 })).toThrow(RangeError);
   });
 });

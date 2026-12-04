@@ -89,9 +89,10 @@ export function redirectAllowed(from: string | URL, to: string | URL): boolean {
 // Fetches `url`, following at most MAX_REDIRECTS redirects. Each Location resolves against the
 // URL that answered with it, and every target is checked with `redirectAllowed` against `url`, the
 // URL first asked for, never against the hop before it: a chain cannot walk from one subdomain to
-// another. A browser hides a redirect's target from script ("opaqueredirect"); there the fetch is
-// made again with the browser following, and the final URL must pass the same rule. A browser that
-// gives no final URL fails the fetch, since the host it ended on is unknown.
+// another. A browser hides a redirect's target from script ("opaqueredirect") and gives it no way
+// to stop before one; there the fetch is made again with the browser following, by its own rules
+// and limit, and only the final URL can be checked against the same rule. A browser that gives no
+// final URL fails the fetch, since the host it ended on is unknown.
 async function fetchFollowing(url: string, signal: AbortSignal): Promise<Response> {
   let current = url;
   for (let hop = 0; ; hop++) {

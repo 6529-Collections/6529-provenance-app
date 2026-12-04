@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from "node:fs";
 import { keccak256 } from "viem";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
 import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
@@ -526,19 +526,21 @@ describe("toLido on profile V1.2 vocabulary terms", () => {
   });
 });
 
-describe("the LIDO 1.1 XML Schema", () => {
-  let checks: StandardsChecks;
-  beforeAll(async () => {
-    checks = await loadStandardsChecks();
-  }, 60_000);
+// Runs after every test in this file, whichever of them ran, so a filtered run (`-t`) checks the
+// documents its tests wrote and a full run checks them all. A failure here fails the file.
+afterAll(async () => {
+  const checks = await loadStandardsChecks();
+  const failures: { test: string; problems: string[] }[] = [];
+  for (const [xml, test] of written) {
+    const problems = await checks.checkLido(xml);
+    if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
+  }
+  expect(failures, "documents that leave the LIDO 1.1 XML Schema").toEqual([]);
+}, 120_000);
 
-  it("passes every document the tests above wrote", async () => {
-    expect(written.size).toBeGreaterThan(10);
-    const failures: { test: string; problems: string[] }[] = [];
-    for (const [xml, test] of written) {
-      const problems = await checks.checkLido(xml);
-      if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
-    }
-    expect(failures).toEqual([]);
-  }, 120_000);
+describe("the LIDO 1.1 XML Schema", () => {
+  it("has the documents of every test in a full run to check", () => {
+    // The module-level export above is always written; a full run adds the other tests' documents.
+    expect(written.size).toBeGreaterThan(0);
+  });
 });

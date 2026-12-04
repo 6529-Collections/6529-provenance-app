@@ -3,7 +3,7 @@ import { bytesToHex, isHex, keccak256, toHex, type Hex } from "viem";
 import type { RecordInput } from "./actions.js";
 import { literalId } from "./actions.js";
 import { arweaveIdFromString, parseCidV1, unixfsFileCidV1, UNIXFS_MAX_FILE_BYTES, ZERO32 } from "./cid.js";
-import { DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
+import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
 import { canonicalize, canonicalizationKind, hashBytes, type CanonicalizationAliases } from "./verify.js";
 
 /**
@@ -134,7 +134,7 @@ export function parseRecordRows(
   text: string,
   o: { maxLabelBytes?: number | undefined } = {},
 ): ParsedRecord[] {
-  const maxLabelBytes = o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES;
+  const maxLabelBytes = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -277,7 +277,7 @@ export function recordFromFile(name: string, bytes: Uint8Array, o: FileRecordOpt
   }
   // Drops whole code points, so a surrogate pair is never split.
   const points = Array.from(label);
-  const max = o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES;
+  const max = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
   while (utf8.encode(points.join("")).length > max) points.pop();
   label = points.join("");
   return {

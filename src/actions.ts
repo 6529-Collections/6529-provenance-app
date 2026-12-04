@@ -11,7 +11,7 @@ import {
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry.js";
 import { cidProblem } from "./cid.js";
-import { DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
+import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
 
 export interface HashRefInput {
   algorithm: number;
@@ -195,7 +195,7 @@ export interface LabelLimit {
 
 // A label's UTF-8 length against the build's limit: the contract counts bytes, not characters.
 function labelProblem(label: string, o: LabelLimit): string | undefined {
-  const max = o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES;
+  const max = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
   const bytes = new TextEncoder().encode(label).length;
   return bytes > max
     ? `The label is ${bytes} bytes of UTF-8, over the ${max} the registry's build takes; the call would revert with LabelTooLong.`

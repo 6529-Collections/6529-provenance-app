@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { loadStandardsChecks, type StandardsChecks } from "../scripts/standards-schemas.mjs";
 import { mediaTypeOfPath, sha256OfRawCid, toPremis as writePremis } from "../src/premis.js";
 import type { CatalogRecord } from "../src/recordCatalog.js";
@@ -389,19 +389,21 @@ describe("helpers", () => {
   });
 });
 
-describe("the PREMIS 3.0 XML Schema", () => {
-  let checks: StandardsChecks;
-  beforeAll(async () => {
-    checks = await loadStandardsChecks();
-  }, 60_000);
+// Runs after every test in this file, whichever of them ran, so a filtered run (`-t`) checks the
+// documents its tests wrote and a full run checks them all. A failure here fails the file.
+afterAll(async () => {
+  const checks = await loadStandardsChecks();
+  const failures: { test: string; problems: string[] }[] = [];
+  for (const [xml, test] of written) {
+    const problems = await checks.checkPremis(xml);
+    if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
+  }
+  expect(failures, "documents that leave the PREMIS 3.0 XML Schema").toEqual([]);
+}, 120_000);
 
-  it("passes every document the tests above wrote", async () => {
-    expect(written.size).toBeGreaterThan(10);
-    const failures: { test: string; problems: string[] }[] = [];
-    for (const [xml, test] of written) {
-      const problems = await checks.checkPremis(xml);
-      if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
-    }
-    expect(failures).toEqual([]);
-  }, 120_000);
+describe("the PREMIS 3.0 XML Schema", () => {
+  it("has the documents of every test in a full run to check", () => {
+    // The module-level export above is always written; a full run adds the other tests' documents.
+    expect(written.size).toBeGreaterThan(0);
+  });
 });

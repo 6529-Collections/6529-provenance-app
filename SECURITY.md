@@ -55,9 +55,10 @@ package's are these:
 - `fetchBytes` follows at most 5 redirects, each only to the same scheme, port and host or a
   subdomain of that host, so a location cannot send a server's fetch to another host. The host's
   own DNS still decides where its name and its subdomains point. Every hop is checked against the
-  URL first asked for. A browser hides a redirect's target from script, so there the redirect is
-  followed and the final URL is checked after the request was made; with no final URL, the fetch
-  fails.
+  URL first asked for. A browser hides a redirect's target from script and cannot be stopped
+  before one, so there the browser follows the redirects by its own rules and limit, the hops in
+  between are unchecked, and only the final URL is checked, after the requests were made. With no
+  final URL, the fetch fails.
 - A canonicalization literal means what one registry registered. `canonicalizationKindFor` reads a
   profile literal by its profile meaning only when the registry registered it with the profile
   page's CID, and any other literal only through the registry's alias map. Given a literal alone,

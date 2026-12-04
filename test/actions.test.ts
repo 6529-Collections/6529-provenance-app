@@ -174,5 +174,6 @@ describe("labels against the build's limit", () => {
     expect(releaseHeaderProblem({ ...header, label: "x".repeat(65) }, { maxLabelBytes: 64 })).toMatch(
       /over the 64/,
     );
+    expect(() => recordProblem(record, { maxLabelBytes: -1 })).toThrow(RangeError);
   });
 });

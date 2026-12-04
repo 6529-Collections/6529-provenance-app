@@ -86,6 +86,16 @@ export const ERC165_INVALID_ID = "0xffffffff" as const;
  */
 export const DEFAULT_MAX_LABEL_BYTES: number = Math.min(...knownBuilds.map((b) => b.maxLabelBytes));
 
+/**
+ * Throws a RangeError unless `maxLabelBytes` is a whole number of bytes, 0 or more; returns it.
+ * A limit of 0 allows only empty labels.
+ */
+export function checkMaxLabelBytes(maxLabelBytes: number): number {
+  if (!Number.isSafeInteger(maxLabelBytes) || maxLabelBytes < 0)
+    throw new RangeError(`maxLabelBytes must be a whole number of bytes, 0 or more, not ${maxLabelBytes}.`);
+  return maxLabelBytes;
+}
+
 /** The label limit of a registry's build, or `DEFAULT_MAX_LABEL_BYTES` for code that matches no known build. */
 export function maxLabelBytesFor(build: KnownBuild | undefined): number {
   return build?.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES;

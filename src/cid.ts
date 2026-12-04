@@ -383,7 +383,8 @@ export const BLOCK_MAX_DEPTH = 512;
  *   for links and bytes, which the package does not decode.
  * - dag-cbor (`0x71`): exactly one DAG-CBOR item. Lengths are definite, and every integer and
  *   length takes its shortest form. Map keys are UTF-8 text strings, sorted by length and then
- *   bytewise, with no duplicate. Text is UTF-8. A float is 64-bit and neither NaN nor infinite.
+ *   bytewise, with no duplicate. Text is UTF-8. A float is 64-bit and neither NaN, infinite nor
+ *   negative zero.
  *   The only simple values are false, true and null. The only tag is 42, around a byte string of
  *   0x00 followed by a CID that `decodeCidBytes` reads.
  *
@@ -516,6 +517,8 @@ function dagCborProblem(bytes: Uint8Array): string | undefined {
         if (info === 20 || info === 21 || info === 22) return;
         if (info === 27) {
           if (((BigInt(arg) >> 52n) & 0x7ffn) === 0x7ffn) fail("NaN or an infinity", start);
+          // The specification's strictness rules refuse -0.0; zero is 0x0000000000000000.
+          if (BigInt(arg) === 0x8000000000000000n) fail("negative zero", start);
           return;
         }
         // The DAG-CBOR specification's strictness rules encode every float in 64 bits, never in

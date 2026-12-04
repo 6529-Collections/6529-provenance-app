@@ -133,6 +133,8 @@ describe("blockDecodeProblem", () => {
       "1818", // 24, the first integer that needs a byte
       "3903e7", // -1000
       "fb3ff0000000000000", // 1.0 as a 64-bit float
+      "fb0000000000000000", // 0.0
+      "fbbff0000000000000", // -1.0
       "4401020304", // a byte string
       "a0", // {}
       link,
@@ -155,6 +157,7 @@ describe("blockDecodeProblem", () => {
     ["fa3f800000", /fewer than 64 bits/],
     ["fb7ff8000000000000", /NaN or an infinity/],
     ["fb7ff0000000000000", /NaN or an infinity/],
+    ["fb8000000000000000", /negative zero/],
     ["f7", /undefined/],
     ["f820", /simple value/],
     ["c101", /tag 1; dag-cbor has tag 42 only/],
