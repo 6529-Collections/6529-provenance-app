@@ -686,6 +686,8 @@ describe("buildIiif rules", () => {
   describe("rights", () => {
     const AS_OF = new Date("2026-11-29T00:00:00Z");
     const CC_BY_NC = { name: "CC BY-NC 4.0", uri: "https://creativecommons.org/licenses/by-nc/4.0/" };
+    const CC0 = { name: "CC0 1.0", uri: "https://creativecommons.org/publicdomain/zero/1.0/" };
+    const IN_COPYRIGHT = { name: "In Copyright", uri: "http://rightsstatements.org/vocab/InC/1.0/" };
     let n = 0;
     beforeEach(() => {
       n = 0;
@@ -765,9 +767,119 @@ describe("buildIiif rules", () => {
       );
     });
 
+    // With no statement on image reproduction, the one statement with a Creative Commons or
+    // RightsStatements.org URI sets `rights`, whatever its scope.
     it.each([
-      ["scope all_listed_uses", () => [statement(reproduction({ scope: "all_listed_uses" }))]],
-      ["scope display", () => [statement(reproduction({ scope: "display" }))]],
+      [
+        "a licence with scope all_listed_uses",
+        () => [statement(reproduction({ scope: "all_listed_uses" }))],
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      ],
+      [
+        "a licence with scope display",
+        () => [statement(reproduction({ scope: "display" }))],
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      ],
+      [
+        "a copyright status with the RightsStatements.org In Copyright URI",
+        () => [
+          statement(
+            { scope: "all_listed_uses", status: "in_copyright", licence: IN_COPYRIGHT },
+            "copyright_status",
+          ),
+        ],
+        "http://rightsstatements.org/vocab/InC/1.0/",
+      ],
+      [
+        "a licence with status public_domain and CC0",
+        () => [statement({ scope: "all_listed_uses", status: "public_domain", licence: CC0 })],
+        "http://creativecommons.org/publicdomain/zero/1.0/",
+      ],
+      [
+        "a URI beside statements without one",
+        () => [
+          statement({ scope: "all_listed_uses", status: "in_copyright" }, "copyright_status"),
+          statement(reproduction({ scope: "all_listed_uses" })),
+          statement({ scope: "display", status: "licensed", licence: { name: "Other" } }),
+        ],
+        "http://creativecommons.org/licenses/by-nc/4.0/",
+      ],
+      [
+        "a copyright status on image reproduction",
+        () => [
+          statement(
+            { scope: "image_reproduction", status: "in_copyright", licence: IN_COPYRIGHT },
+            "copyright_status",
+          ),
+          statement(reproduction({ scope: "all_listed_uses" })),
+        ],
+        "http://rightsstatements.org/vocab/InC/1.0/",
+      ],
+    ])("sets rights from %s", (_name, make, expected) => {
+      const statements = make();
+      const m = manifestWith(statements);
+      expect(m.rights).toBe(expected);
+      expect(rightsRows(m)).toHaveLength(statements.length);
+      expect(checks.checkIiif(m)).toEqual([]);
+    });
+
+    it.each([
+      [
+        "scope all_listed_uses without a URI",
+        () => [statement(reproduction({ scope: "all_listed_uses", licence: { name: "CC BY-NC 4.0" } }))],
+      ],
+      [
+        "a copyright status without a URI",
+        () => [statement({ scope: "all_listed_uses", status: "in_copyright" }, "copyright_status")],
+      ],
+      [
+        "a copyright status with a Creative Commons URI",
+        () => [
+          statement({ scope: "all_listed_uses", status: "public_domain", licence: CC0 }, "copyright_status"),
+        ],
+      ],
+      [
+        "a copyright status with status restricted",
+        () => [
+          statement(
+            { scope: "all_listed_uses", status: "restricted", licence: IN_COPYRIGHT },
+            "copyright_status",
+          ),
+        ],
+      ],
+      [
+        "a licence with status in_copyright",
+        () => [statement(reproduction({ scope: "all_listed_uses", status: "in_copyright" }))],
+      ],
+      [
+        "status restricted on another scope",
+        () => [statement(reproduction({ scope: "all_listed_uses", status: "restricted" }))],
+      ],
+      [
+        "two statements with a URI and none on reproduction",
+        () => [
+          statement(reproduction({ scope: "all_listed_uses" })),
+          statement({ scope: "display", status: "in_copyright", licence: IN_COPYRIGHT }, "copyright_status"),
+        ],
+      ],
+      [
+        "a statement on reproduction that does not count, beside a licence with a URI",
+        () => [
+          statement(reproduction({ licence: { name: "CC BY-NC 4.0" } })),
+          statement(reproduction({ scope: "all_listed_uses" })),
+        ],
+      ],
+      [
+        "a licence on another scope whose validity has ended",
+        () => [statement(reproduction({ scope: "all_listed_uses", valid: "2020/2025" }))],
+      ],
+      [
+        "a takedown beside a licence on another scope",
+        () => [
+          statement(reproduction({ scope: "all_listed_uses" })),
+          statement({ scope: "display", status: "restricted" }, "takedown"),
+        ],
+      ],
       ["kind permission", () => [statement(reproduction(), "permission")]],
       ["status restricted", () => [statement(reproduction({ status: "restricted" }))]],
       ["no licence URI", () => [statement(reproduction({ licence: { name: "CC BY-NC 4.0" } }))]],
@@ -940,6 +1052,120 @@ describe("buildIiif rules", () => {
       const m = manifestWith([statement(reproduction(), "licence", "W-R", "related")]);
       expect(m.rights).toBeUndefined();
       expect(rightsRows(m)).toEqual([]);
+    });
+
+    describe("a digital object that documents a work", () => {
+      // MED-R holds the image; the works hold none, so MED-R's is the only Manifest.
+      const image = entity(
+        "MED-R",
+        { label: { en: "Image record" }, media: [media("derivative", "bafkmed")] },
+        { kind: "digital_object" },
+      );
+      const work = (id: string) => entity(id, { label: { en: `Work ${id}` } });
+      const relation = (id: string, target: string, recordType = "PRV_ENTITY"): ProfilePayload => ({
+        profile: "PRV_PROFILE_V1.2",
+        record_type: "PRV_RELATION",
+        kind: "documents",
+        subject: { ns: "example", local_id: id },
+        status: "active",
+        visibility: "public",
+        body: {
+          source: { record_type: "PRV_ENTITY", local_id: "MED-R" },
+          target: { record_type: recordType, local_id: target },
+        },
+      });
+      const build = (others: ProfilePayload[], statements: ProfilePayload[]) => {
+        const built = buildIiif(
+          [
+            rec(image),
+            ...others.map((o) => rec(o)),
+            ...statements.map((s, i) => ({ ...rec(s), cid: `bafkrights${i}` })),
+          ],
+          { ...opts([["bafkmed", 1, 1]]), asOf: AS_OF },
+        );
+        expect(built.manifests.map((f) => f.localId)).toEqual(["MED-R"]);
+        return built.manifests[0]!.json;
+      };
+      const inCopyright = (about = "W-R") =>
+        statement(
+          { scope: "all_listed_uses", status: "in_copyright", licence: IN_COPYRIGHT },
+          "copyright_status",
+          about,
+        );
+
+      it("takes the rights of the one work it documents, and lists the work's statements", () => {
+        const m = build([work("W-R"), relation("REL-1", "W-R")], [inCopyright()]);
+        expect(m.rights).toBe("http://rightsstatements.org/vocab/InC/1.0/");
+        expect(m.metadata.find((r) => r.label["en"]?.[0] === "Documents")?.value).toEqual({
+          en: ["Work W-R"],
+        });
+        expect(rightsRows(m)).toEqual([
+          "kind copyright_status; scope all_listed_uses; status in_copyright; licence In Copyright, " +
+            "http://rightsstatements.org/vocab/InC/1.0/; record W-R.RIGHTS.1 version 1, " +
+            "https://media.6529.io/ipfs/bafkrights0",
+        ]);
+        expect(checks.checkIiif(m)).toEqual([]);
+      });
+
+      it("takes a public-domain dedication of the work", () => {
+        const cc0 = statement({ scope: "all_listed_uses", status: "public_domain", licence: CC0 });
+        expect(build([work("W-R"), relation("REL-1", "W-R")], [cc0]).rights).toBe(
+          "http://creativecommons.org/publicdomain/zero/1.0/",
+        );
+      });
+
+      it("sets no rights when it documents two works, and lists neither's statements", () => {
+        const m = build(
+          [work("W-R"), work("W-S"), relation("REL-1", "W-R"), relation("REL-2", "W-S")],
+          [inCopyright("W-R"), inCopyright("W-S")],
+        );
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
+      });
+
+      it("counts only the entities it documents", () => {
+        const m = build(
+          [work("W-R"), relation("REL-1", "W-R"), relation("REL-2", "EV-1", "PRV_EVENT")],
+          [inCopyright()],
+        );
+        expect(m.rights).toBe("http://rightsstatements.org/vocab/InC/1.0/");
+      });
+
+      it("sets no rights when a takedown about the work stands beside its licence", () => {
+        const m = build(
+          [work("W-R"), relation("REL-1", "W-R")],
+          [
+            statement(reproduction({ scope: "all_listed_uses" })),
+            statement({ scope: "display", status: "restricted" }, "takedown"),
+          ],
+        );
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toHaveLength(2);
+        expect(checks.checkIiif(m)).toEqual([]);
+      });
+
+      it("reads only its own statements when it has any", () => {
+        const ofWork = inCopyright();
+        const own = statement(
+          { scope: "display", status: "licensed", licence: { name: "Other" } },
+          "licence",
+          "MED-R",
+        );
+        const m = build([work("W-R"), relation("REL-1", "W-R")], [ofWork, own]);
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([
+          "kind licence; scope display; status licensed; licence Other; record W-R.RIGHTS.2 version 1, " +
+            "https://media.6529.io/ipfs/bafkrights1",
+        ]);
+      });
+
+      it("reads no work through a disputed or withdrawn relation", () => {
+        for (const change of [{ assertion: { mode: "disputed" } }, { status: "withdrawn" }]) {
+          const m = build([work("W-R"), { ...relation("REL-1", "W-R"), ...change }], [inCopyright()]);
+          expect(m.rights).toBeUndefined();
+          expect(rightsRows(m)).toEqual([]);
+        }
+      });
     });
 
     it("judges validity at asOf", () => {

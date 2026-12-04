@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1 (2026-12-04)
+
+The git tag `v0.5.1` is the release. The contract, the ABI pin, the registry pin and the registered
+profile schemas are unchanged.
+
+- IIIF reads a Manifest's `rights` from the statements about the one entity it `documents` when its
+  own entity has none, and lists them in its metadata. With no statement on `image_reproduction`,
+  the one statement with a Creative Commons or RightsStatements.org URI sets `rights` whatever its
+  scope, and a `public_domain` licence or a `copyright_status` with a RightsStatements.org URI
+  counts ([iiif.md](docs/standards/iiif.md#rights)). A digital object's images reproduce the work
+  it documents, and a Creative Commons licence or RightsStatements.org statement says by its own
+  terms which uses it covers, copying the images included.
+
 ## 0.5.0 (2026-12-03)
 
 Fixes from three outside reviews ([docs/review-dispositions.md](docs/review-dispositions.md)). The

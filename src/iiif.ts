@@ -206,12 +206,17 @@ const DOCUMENTATION_ROLE = "documentation";
 // The profile versions the manifests read. V1.2 adds vocabulary terms, listed in the metadata.
 const PROFILES = new Set(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2"]);
 // The rights scope that covers the images a Manifest paints. PRV_RIGHTS.md names it for image
-// reproduction, and spectrum.md maps Spectrum's Reproduction procedure to it. Another scope, such as
-// `display` or `all_listed_uses`, names a use the record or the institution defines, which this
-// module cannot read as permission to copy the images.
+// reproduction, and spectrum.md maps Spectrum's Reproduction procedure to it. A statement with this
+// scope decides `rights` when there is one. Another scope, such as `display` or `all_listed_uses`,
+// names a use the record or the institution defines. A statement of such a scope still sets
+// `rights` when it is the only one with a Creative Commons or RightsStatements.org URI: that
+// licence, tool or statement says by its own terms which uses it covers, copying the images
+// included.
 const REPRODUCTION_SCOPE = "image_reproduction";
 // Kinds that can withhold the images whatever their scope, so any one of them blocks `rights`.
 const BLOCKING_KINDS = new Set(["restriction", "takedown"]);
+// The statuses under which a licence's URI can set `rights`.
+const GRANTING_STATUSES = new Set(["licensed", "public_domain"]);
 const DEFAULT_MAX_COLLECTION_DEPTH = 32;
 const DEFAULT_MAX_COLLECTION_STEPS = 1_000_000;
 
@@ -452,9 +457,11 @@ export function iiifImageNeeds(records: readonly IiifSourceRecord[]): IiifImageN
  * - one top Collection listing every non-empty Collection and every Manifest.
  *
  * Only the latest public version of each subject counts, and only active records. Every rights
- * statement about an entity is listed in its `metadata`; a Manifest's `rights` is set only when one
- * statement passes the rule in docs/standards/iiif.md. The result is plain JSON, ready to write at
- * each file's `path`. It never fetches. It throws only on an invalid option; a field it cannot read
+ * statement about an entity is listed in its `metadata`. A Manifest whose entity has none, and that
+ * `documents` exactly one entity, lists that entity's statements instead: a digital object's images
+ * reproduce the work it documents. A Manifest's `rights` is set only when one of the statements it
+ * lists passes the rule in docs/standards/iiif.md. The result is plain JSON, ready to write at each
+ * file's `path`. It never fetches. It throws only on an invalid option; a field it cannot read
  * is left out, and `skipped` lists what was left out and why.
  */
 export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOptions): IiifBuild {
@@ -636,10 +643,19 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       : [];
   };
 
-  // The rights statements about an entity in local ID order, each listed with its qualifiers. A
-  // statement whose body is not read is listed by its kind, visibility and profile.
-  const statementsAbout = (e: Entry): IiifSourceRecord[] =>
-    [...(rightsFor.get(e.key) ?? [])].sort((a, b) => {
+  // The rights statements a Manifest reads, for `rights` and for its "Rights statement" entries:
+  // those about its entity. An entity with none that `documents` exactly one entity reads that
+  // entity's, since a digital object's images reproduce the work it documents.
+  const manifestStatements = (e: Entry): readonly IiifSourceRecord[] => {
+    const own = rightsFor.get(e.key) ?? [];
+    if (own.length > 0) return own;
+    const documented = (documents.get(e.key) ?? []).filter((k) => k.split("\u0000")[1] === "PRV_ENTITY");
+    return documented.length === 1 ? (rightsFor.get(documented[0]!) ?? []) : [];
+  };
+  // Rights statements in local ID order, each listed with its qualifiers. A statement whose body is
+  // not read is listed by its kind, visibility and profile.
+  const inLocalIdOrder = (statements: readonly IiifSourceRecord[]): IiifSourceRecord[] =>
+    [...statements].sort((a, b) => {
       const [x, y] = [a.payload.subject, b.payload.subject];
       return x.local_id !== y.local_id
         ? x.local_id < y.local_id
@@ -670,31 +686,50 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     return parts.join("; ");
   };
 
-  /**
-   * The `rights` of a Manifest: the http form of the licence URI of the one statement about the
-   * entity that covers reproducing its images now, everywhere. Undefined when no statement, or more
-   * than one, could set it. docs/standards/iiif.md states the rule.
-   */
-  const rightsOf = (e: Entry): string | undefined => {
-    const statements = rightsFor.get(e.key) ?? [];
-    // A statement whose body is not read could conflict, and so could a restriction or a takedown.
-    if (statements.some((r) => !readable(r.payload) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
-    const scoped = statements.filter((r) => r.payload.body?.["scope"] === REPRODUCTION_SCOPE);
-    if (scoped.length !== 1) return undefined;
-    const r = scoped[0]!;
+  /** The http form of a statement's licence `uri`, when it is a Creative Commons or RightsStatements.org URI. */
+  const statementUri = (r: IiifSourceRecord): string | undefined => {
     const b = r.payload.body ?? {};
-    if (r.payload.kind !== "licence" || b["status"] !== "licensed") return undefined;
     const licence = isRec(b["licence"]) ? b["licence"] : undefined;
     const uri = licence ? str(licence["uri"]) : undefined;
-    const mapped = uri ? rightsUri(uri) : undefined;
+    return uri ? rightsUri(uri) : undefined;
+  };
+
+  /**
+   * The `rights` of a Manifest, from the statements it reads: the http form of the URI of the one
+   * statement that applies to its images now, everywhere. Undefined when no statement, or more than
+   * one, could set it. docs/standards/iiif.md states the rule.
+   */
+  const rightsOf = (statements: readonly IiifSourceRecord[]): string | undefined => {
+    // A statement whose body is not read could conflict, and so could a restriction or a takedown.
+    if (statements.some((r) => !readable(r.payload) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
+    // The one statement on image reproduction is the candidate. Without one, the one statement with
+    // a Creative Commons or RightsStatements.org URI is, whatever its scope.
+    const scoped = statements.filter((r) => r.payload.body?.["scope"] === REPRODUCTION_SCOPE);
+    const candidates = scoped.length > 0 ? scoped : statements.filter((r) => statementUri(r) !== undefined);
+    if (candidates.length !== 1) return undefined;
+    const r = candidates[0]!;
+    const b = r.payload.body ?? {};
+    const mapped = statementUri(r);
     if (!mapped) return undefined;
+    // A licence counts when it grants the use or dedicates the work to the public domain. A copyright
+    // status counts with a RightsStatements.org statement, which names the status itself.
+    const status = b["status"];
+    const counts =
+      typeof status === "string" &&
+      (r.payload.kind === "licence"
+        ? GRANTING_STATUSES.has(status)
+        : r.payload.kind === "copyright_status" &&
+          status !== "restricted" &&
+          mapped.startsWith("http://rightsstatements.org/"));
+    if (!counts) return undefined;
     if (b["valid"] !== undefined && (typeof b["valid"] !== "string" || edtfCovers(b["valid"], asOf) !== true))
       return undefined;
     if (b["jurisdiction"] !== undefined && b["jurisdiction"] !== "international") return undefined;
     return mapped;
   };
 
-  const commonMetadata = (e: Entry): IiifLabelValue[] => {
+  /** The metadata of a Manifest or Collection, with an entry for each of the rights statements given. */
+  const commonMetadata = (e: Entry, statements: readonly IiifSourceRecord[]): IiifLabelValue[] => {
     const p = e.rec.payload;
     const md: IiifLabelValue[] = [{ label: field("Kind"), value: plain(p.kind) }];
     const creators: LanguageMap = {};
@@ -739,7 +774,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     for (const t of documents.get(e.key) ?? [])
       addTo(documented, labelOf(t) ?? plain(t.split("\u0000")[2] ?? ""));
     if (Object.keys(documented).length > 0) md.push({ label: field("Documents"), value: documented });
-    for (const r of statementsAbout(e))
+    for (const r of inLocalIdOrder(statements))
       md.push({ label: field("Rights statement"), value: field(statementText(r)) });
     md.push({ label: field("Record"), value: plain(`${p.subject.local_id}, version ${e.rec.version}`) });
     md.push({ label: field("Registry"), value: plain(options.registry) });
@@ -750,11 +785,10 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     e: Entry,
     id: string,
     type: T,
+    rights?: string,
   ): Omit<IiifDescriptive, "metadata"> & { type: T } => {
     const label = langMap(e.body["label"]);
     const summary = langMap(e.body["description"]);
-    // A Collection paints nothing, so a statement about reproducing images never sets its `rights`.
-    const rights = type === "Manifest" ? rightsOf(e) : undefined;
     return {
       "@context": IIIF_PRESENTATION_3_CONTEXT,
       id,
@@ -850,9 +884,10 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     }
     const first = canvases[0]?.items[0]?.items[0]?.body;
     const seeAlso = [...recordLink(e), ...documentation];
+    const statements = manifestStatements(e);
     const manifest: IiifManifest = {
-      ...describe(e, manifestId, "Manifest"),
-      metadata: commonMetadata(e),
+      ...describe(e, manifestId, "Manifest", rightsOf(statements)),
+      metadata: commonMetadata(e, statements),
       ...(first ? { thumbnail: [first] } : {}),
       ...(seeAlso.length > 0 ? { seeAlso } : {}),
       partOf: [{ id: indexId, type: "Collection" }],
@@ -974,8 +1009,10 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       localId,
       subjectId,
       json: {
+        // A Collection paints nothing, so no statement sets its `rights`, and it lists only the
+        // statements about its own entity.
         ...describe(e, base + path, "Collection"),
-        metadata: commonMetadata(e),
+        metadata: commonMetadata(e, rightsFor.get(e.key) ?? []),
         ...(f.thumbnail ? { thumbnail: f.thumbnail } : {}),
         ...(seeAlso.length > 0 ? { seeAlso } : {}),
         partOf: [{ id: indexId, type: "Collection" }],

@@ -154,9 +154,9 @@ integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the
 | `metadata`, Identifier                          | Each identifier as `scheme: value`, such as a CAIP-19 token or an accession number                                                                                                                                                          |
 | `metadata`, Classification, Material, Technique | A V1.2 record's `classified_as`, `materials` and `techniques`, each as its vocabulary URI                                                                                                                                                   |
 | `metadata`, Documents                           | The labels of the subjects this entity `documents`, from active `PRV_RELATION` records                                                                                                                                                      |
-| `metadata`, Rights statement                    | One entry for each active `PRV_RIGHTS` record whose primary `about` is this entity ([Rights](#rights))                                                                                                                                      |
+| `metadata`, Rights statement                    | One entry for each active `PRV_RIGHTS` record whose primary `about` is this entity. A Manifest of an entity with none lists those of the one entity it documents ([Rights](#rights)).                                                       |
 | `metadata`, Record and Registry                 | The local ID, version number and the registry's CAIP-10 ID                                                                                                                                                                                  |
-| `rights`                                        | On a Manifest only, the licence URI of the one statement that passes the [rights rule](#rights), as its `http` URI                                                                                                                          |
+| `rights`                                        | On a Manifest only, the licence `uri` of the one statement that passes the [rights rule](#rights), as its `http` URI                                                                                                                        |
 | `requiredStatement`                             | "Published by" and the registry declaration's `name`                                                                                                                                                                                        |
 | `provider`                                      | With `providerId`, an Agent with that `id` and the declaration's `name` as its label ([The provider](#the-provider))                                                                                                                        |
 | `thumbnail`                                     | The first painted image                                                                                                                                                                                                                     |
@@ -201,34 +201,53 @@ gives this entry when its record comes with no CID:
 kind licence; scope image_reproduction; status licensed; licence CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/; valid 2026-11-01/2031-10-31; jurisdiction international; record EX-W-0001/image_reproduction version 1
 ```
 
-A Manifest gets `rights` only when all of these hold for the statements about its entity:
+A Manifest reads the statements about its own entity. When its entity has none and `documents`
+exactly one entity, by an active, undisputed `PRV_RELATION`, the Manifest reads the statements
+about that entity instead: a digital object's images reproduce the work it documents. Its "Rights
+statement" entries are then the work's, so you see which statements `rights` comes from, and its
+"Documents" entry names the work. A `documents` relation to a record that is not a `PRV_ENTITY`
+does not count. A Collection lists only the statements about its own entity.
 
-1. Exactly one of them has scope `image_reproduction`.
-2. That statement has kind `licence` and status `licensed`.
-3. Its licence `uri` is a Creative Commons licence or public-domain tool, under
+A Manifest gets `rights` only when all of these hold for the statements it reads:
+
+1. None of them has kind `restriction` or `takedown`, whatever its scope.
+2. Every one of them is readable: none is a sealed stub or a record under a profile other than V1.1
+   and V1.2.
+3. One of them is the candidate. When exactly one has scope `image_reproduction`, it is the
+   candidate. When none has that scope, the candidate is the one statement whose licence `uri` is
+   a Creative Commons or RightsStatements.org URI (condition 5), whatever its scope. Two or more
+   statements with scope `image_reproduction`, or, without one, two or more with such a URI, leave
+   no candidate.
+4. The candidate is a `licence` with status `licensed` or `public_domain`, or a `copyright_status`
+   with any status but `restricted`.
+5. Its licence `uri` is a Creative Commons licence or public-domain tool, under
    `creativecommons.org/licenses/` or `creativecommons.org/publicdomain/`, or a RightsStatements.org
-   statement, under `rightsstatements.org/vocab/`, over http or https.
-4. Its `valid`, when present, is an exact date or interval that contains `asOf`. Each end is a year,
+   statement, under `rightsstatements.org/vocab/`, over http or https. A `copyright_status` needs a
+   RightsStatements.org statement.
+6. Its `valid`, when present, is an exact date or interval that contains `asOf`. Each end is a year,
    a month, a day or a UTC second, or `..` for an open end. These do not count: a date marked
    uncertain, approximate or unspecified (`?`, `~`, `%`, `X`), a season, a day the calendar lacks
    and a year before 0000. Neither does a lone `..`, or an interval that ends before it starts.
-5. Its `jurisdiction` is absent or `international`.
-6. None of them has kind `restriction` or `takedown`, whatever its scope.
-7. Every one of them is readable: none is a sealed stub or a record under a profile other than V1.1
-   and V1.2.
+7. Its `jurisdiction` is absent or `international`.
 
-`rights` is then the statement's URI with `http`, the form IIIF requires for those two vocabularies.
-With `asOf` from 1 November 2026 to the end of 31 October 2031, UTC, the profile's example licence
-sets the `rights` of the Manifest of `EX-W-0001`, given an image to paint, to
-`http://creativecommons.org/licenses/by-nc/4.0/`.
+`rights` is then the candidate's URI with `http`, the form IIIF requires for those two
+vocabularies. With `asOf` from 1 November 2026 to the end of 31 October 2031, UTC, the profile's
+example licence sets the `rights` of the Manifest of `EX-W-0001`, given an image to paint, to
+`http://creativecommons.org/licenses/by-nc/4.0/`. A `copyright_status` with status `in_copyright`,
+any scope and the licence `uri` `http://rightsstatements.org/vocab/InC/1.0/` sets that URI, when
+it is the only statement the Manifest reads.
 
-IIIF reads a Manifest's `rights` as the licence of its content, the images it paints included, so
-only a licence to reproduce the entity's images sets it. The profile names that scope
-`image_reproduction` ([PRV_RIGHTS](../../profile/docs/families/PRV_RIGHTS.md)), and the
-[Spectrum guide](../../profile/docs/spectrum.md) maps Spectrum's Reproduction procedure to it. A
-scope such as `display`, `commercial_use` or an institution's `all_listed_uses` names a use the
-record or the institution defines, and the statement does not say whether that use includes copying
-the images. Such a statement stays in `metadata`, with its scope beside it.
+IIIF reads a Manifest's `rights` as the licence of its content, the images it paints included. The
+profile names the use of copying an entity's images `image_reproduction`
+([PRV_RIGHTS](../../profile/docs/families/PRV_RIGHTS.md)), and the
+[Spectrum guide](../../profile/docs/spectrum.md) maps Spectrum's Reproduction procedure to it, so a
+statement with that scope decides. A scope such as `display`, `commercial_use` or an institution's
+`all_listed_uses` names a use the record or the institution defines. A statement of such a scope
+sets `rights` only by its URI, when no statement has scope `image_reproduction` and it is the one
+statement with a Creative Commons or RightsStatements.org URI. A Creative Commons licence or
+public-domain tool, or a RightsStatements.org statement, says by its own terms which uses it
+covers, copying the images included, so its scope does not decide. A statement of another scope
+without such a URI stays in `metadata`, with its scope beside it.
 
 A Collection never gets `rights`. It paints no image, and IIIF would read its `rights` as the
 licence of every resource it lists.
