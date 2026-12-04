@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Reads one release of a registry for the export examples (export-lido.mjs, export-premis.mjs): every
 // version in it, fetched by its own CID and checked against the registry's digest, canonical form and
-// CID, with the chain facts the exports take. A version that does not match is left out and listed
-// in `issues`, so no unchecked bytes reach an export.
+// CID, with the chain facts the exports take. A body whose digest does not match is refused on its
+// hash before anything parses it. A version that does not match is left out and listed in `issues`,
+// so no unchecked bytes reach an export. A version whose payload the strict parser refuses, or that
+// lacks the types the exports read (payloadShapeProblem), is listed in `issues` and still passed on,
+// with `payload` null when it does not parse: an export leaves it out, lists it in `omitted`, and no
+// older version stands in for it.
 //
 // Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
 // endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
@@ -11,12 +15,15 @@
 // block that deployed the pinned registry, when REGISTRY is not set; otherwise transaction hashes
 // are left out unless FROM_BLOCK is set.
 import {
+  acceptVerified,
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
   fetchContent,
   fetchFileIndex,
   makeClient,
+  parseProfileJson,
+  payloadShapeProblem,
   provenanceRegistryAbi,
   readAllVersions,
   readBlockNumber,
@@ -98,17 +105,32 @@ export async function readRelease() {
     try {
       const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
       if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
-      const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
-      const result = verifyBytes(
-        bytes,
-        { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
-        { kind: canonicalizationKindFor(canon, aliases) },
+      const expected = { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid };
+      const kind = canonicalizationKindFor(canon, aliases);
+      const { bytes } = await fetchContent(
+        { cid: v.cid, arweaveId: v.arweaveId },
+        { accept: acceptVerified(expected, { kind }) },
       );
+      const result = verifyBytes(bytes, expected, { kind });
       if (!result.verified) throw new Error(`${result.verdict}, CID ${result.cid.status}`);
+      // A payload the strict parser refuses, or one that lacks the types the export reads, still goes
+      // to the export as its subject's newest version, so an older version never stands in for it. The
+      // export leaves it out and says why, and the run lists it as an issue. A payload that parses,
+      // JSON null included, goes through the type check.
+      let payload = null;
+      let parsed = false;
+      try {
+        payload = parseProfileJson(new TextDecoder().decode(bytes));
+        parsed = true;
+      } catch (e) {
+        issues.push(`sequence ${v.sequence}: the payload is not profile JSON: ${e.message}`);
+      }
+      const shape = parsed ? payloadShapeProblem(payload) : undefined;
+      if (shape) issues.push(`sequence ${v.sequence}: ${shape}`);
       records.push({
         subjectId: v.subjectId,
         version: v.version,
-        payload: JSON.parse(new TextDecoder().decode(bytes)),
+        payload,
         contentHash: { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest },
         cid: cidToString(v.cid),
         size: bytes.length,

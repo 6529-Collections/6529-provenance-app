@@ -4,6 +4,57 @@ Every finding an external review makes about this repository is fixed, or has a 
 it stays and who can change it. The contract repository keeps its own record in
 [docs/security/review-dispositions.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/security/review-dispositions.md).
 
+## Attack review of package 0.4.2
+
+An outside review attacked toolkit commit `126e207` (package 0.4.2) and contract commit `a1b4e6f`,
+with fuzzed and hand-built hostile input. Version 0.5.2 carries the fixes marked Fixed in 0.5.2;
+the contract, the ABI pin and the registered profile schemas are unchanged. Its findings about the
+contract belong to the contract repository's record.
+
+### Checker, reader and downloader
+
+| Finding                                                                                           | Disposition                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fetch_release.py` dies with a traceback on a redirect urllib cannot parse, such as `http://[::1` | Fixed in 0.5.2. Such a redirect, or one to a URL that is not printable ASCII, is refused as one to another origin is: the row is skipped, or nothing is written for the manifest. The self-test tries four.                 |
+| `fetch_release.py` dies with `RecursionError` on a deeply nested manifest                         | Fixed in 0.5.2. The manifest is refused and nothing is written; the self-test serves one 100,000 arrays deep.                                                                                                               |
+| `verifyBytes` canonicalizes a body after its digest fails to match, at many times the body's size | Fixed in 0.5.2 for fetched bodies: `acceptVerified` refuses a mismatch on its hash, before anything parses it. `verifyBytes` still names a mismatch's form, as `vectors/verify.json` pins, and SECURITY.md states the cost. |
+| Redirects in `fetchContent`                                                                       | Fixed in 0.5.0: at most 5, each to the same host or a subdomain of it.                                                                                                                                                      |
+| The exported `parseCid` has no length cap, and base58 decoding is quadratic                       | Fixed in 0.5.2. Text over `MAX_CID_TEXT` characters is refused before it is decoded.                                                                                                                                        |
+| `check.py` and the package read a file index entry's CID text by two rules                        | Fixed in 0.5.2. `check.py` takes the package's rule, and both run the 20 cases of the new `profile/vectors/file-index-cid.json`.                                                                                            |
+
+### Exports
+
+| Finding                                                                                                          | Disposition                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The exports trust the shape of record values, and the examples export any record whose bytes match               | Fixed in 0.5.2. Every export checks the JSON type of each field it reads (`payloadShapeProblem`) and leaves out a payload that fails, with the reason. The examples parse with `parseProfileJson` and skip such a payload too. |
+| `export-linked-art.mjs` builds file paths from `doc.id`, so a CID with `../` writes outside the folder           | Fixed in 0.5.2. A file CID must be `b` and lowercase letters and digits. The example builds each path from the class, the subject ID and a CID read with `parseCidV1`, and `export-iiif.mjs` writes only the build's paths.    |
+| `el()` writes the names of object children and attributes unescaped, so XML can be injected into LIDO and PREMIS | Fixed in 0.5.2. `el` refuses a name that is not an ASCII XML name, an attribute value that is not a string or a number, and a child it did not make, and the shape check keeps record objects out.                             |
+| Object values can inject JSON-LD keywords into Linked Art                                                        | Fixed in 0.5.2. A payload with an object where text belongs is skipped, and a test checks that no key but a document's own `@context` starts with `@`.                                                                         |
+| `VOCAB_URI[scheme]` reaches `Object` for scheme `constructor`                                                    | Fixed in 0.5.2, with the same pattern in Linked Art's languages, pin prefixes, PREMIS file extensions, Safe error names and IIIF language maps: each reads own entries only.                                                   |
+| Linked Art's `String(val)` throws on an object whose `toString` is not a function                                | Fixed in 0.5.2. A qualifier value is noted as JSON text, which also covers the objects without a prototype that the strict parser makes.                                                                                       |
+| Linked Art's `push` compares every value with the whole list, which is quadratic                                 | Fixed in 0.5.2. Each list keeps the JSON text of its values in a set; 6,000 identifiers on one record took 5.2 seconds before and 11 ms after, in the unit test on 4 December 2026.                                            |
+| IIIF passes text that starts with `<` and ends with `>`, which clients read as HTML                              | Fixed in 0.5.2. Such a `summary`, `metadata` or `requiredStatement` value ends with a space, as section 4.5 of Presentation 3.0 recommends ([iiif.md](standards/iiif.md#text-that-starts-with--and-ends-with-)).               |
+
+### Publishing and signing
+
+| Finding                                                                                            | Disposition                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subjectTemplate.replaceAll` reads `$` patterns in a file name, so `0001$'` and `0001` share an ID | Fixed in 0.5.2. The name goes in through a replacement function, as it is.                                                                          |
+| A lone surrogate becomes U+FFFD, so two subject texts share an ID                                  | Fixed in 0.5.2. A subject text, file name, template or label with a lone surrogate is refused; the records file's parser refuses one in any string. |
+| Import row fields are not type-checked, and a duplicate member is read as the last one             | Fixed in 0.5.2. Every field has one JSON type and nothing is converted, and the records file is read with the strict JSON parser.                   |
+| `eip1193Sender` takes any receipt, and any answer to `eth_sendTransaction`                         | Fixed in 0.5.2. The receipt's `transactionHash` must be the hash sent and its `to` the registry, and the answer must be 32 bytes of hex.            |
+| A `removeListener` that throws after the send loses the hash                                       | Fixed in 0.5.2. It runs in its own `try`.                                                                                                           |
+| `exportForScript` skips `validatePublishPlan`                                                      | Fixed in 0.5.2. It exports the validated copy.                                                                                                      |
+| `simulateSequence` does not check that each call has an answer                                     | Fixed in 0.5.2. It refuses an answer without one block of one call per call sent.                                                                   |
+| `checkSafeTxSignature` takes 129 hex digits as 65 bytes                                            | Fixed in 0.5.2. It takes exactly 130. Recovery refused such a signature before too.                                                                 |
+
+### CI and dependencies
+
+| Finding                                                                                                 | Disposition                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI's ABI check never reads the contract repository, so two tuple members can trade names and stay green | Fixed in 0.5.2. CI clones the contract repository at the pinned tag and runs `pnpm abi:check --with-contract`, which compares both files byte for byte. An ABI with `subjectId` and `arweaveId` swapped fails it ([development.md](development.md#the-abi-pin)). |
+| The dev dependency `cross-spawn` 7.0.6 has advisory GHSA-ghv9-86vm-4v8m                                 | Fixed in 0.5.2. The lockfile takes 7.1.2, which also fixes GHSA-m6qr-m48x-3xhh. It is a dev dependency under ESLint; the package's only dependency is still viem.                                                                                                |
+
 ## Export review and profile comments of 30 November and 1 December 2026
 
 An AI review of the exports read toolkit commit `126e207` (package 0.4.2 and a docs commit) and

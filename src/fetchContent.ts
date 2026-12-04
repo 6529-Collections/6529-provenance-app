@@ -27,7 +27,11 @@ export const DEFAULT_ARWEAVE_GATEWAYS = ["https://arweave.net"];
 
 /**
  * The fetch functions refuse content larger than this by default, 32 MiB, so a hostile host cannot
- * exhaust memory. Pass `maxBytes` for a larger limit, up to `MAX_FETCH_BYTES`.
+ * make them hold more. Pass `maxBytes` for a larger limit, up to `MAX_FETCH_BYTES`. Checking a body
+ * against a CID hashes it, and `acceptVerified` refuses a body whose digest does not match on its
+ * hash, before anything parses it. `verifyBytes` canonicalizes the bytes it is given even when
+ * their digest does not match, which for JSON costs many times their size in memory, so check
+ * bodies from a host you do not trust with `acceptVerified` first.
  */
 export const MAX_CONTENT_BYTES = 32 * 1024 * 1024;
 

@@ -60,7 +60,10 @@ export interface LinkedArtLanguage {
  */
 export function language(tag: string): LinkedArtLanguage {
   const primary = tag.split("-")[0]!.toLowerCase();
-  const known = AAT_LANGUAGES[primary];
+  // An own property only: a tag such as `constructor` is a language the table does not list.
+  const known = Object.prototype.hasOwnProperty.call(AAT_LANGUAGES, primary)
+    ? AAT_LANGUAGES[primary]
+    : undefined;
   const full = tag.toLowerCase() !== primary;
   if (known)
     return {

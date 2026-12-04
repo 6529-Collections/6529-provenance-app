@@ -135,11 +135,16 @@ ID shortened:
 ```
 
 Only the latest version of each subject counts, and only when it is public, under profile V1.1 or
-V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. A subject
-whose latest version is sealed is left out, whatever an older public version said. A record whose
-payload subject does not derive to the subject ID it was published under does not conform, so it
-counts for no subject, and `skipped` names it. An image whose width or height is not an
-integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the size it was passed.
+V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. The
+latest version is the newest one given under the registry's subject ID, whatever its payload holds,
+so an older version never stands in for a newer one that cannot be mapped. A subject whose latest
+version is sealed is left out, whatever an older public version said. A record whose payload
+subject does not derive to the subject ID it was published under does not conform, so it counts
+for no subject, and `skipped` names it. A version whose payload lacks the JSON types the exports
+read (`payloadShapeProblem`) is read by nothing, and `skipped` names the first field that fails.
+Such a payload holds an object where a language map holds text, say, or a file CID with characters
+other than `b` and lowercase letters and digits. An image whose width or height is not an integer
+from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the size it was passed.
 
 ## Field mapping
 
@@ -167,6 +172,16 @@ integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the
 Field names such as "Creator" are written in `fieldLanguage`, English by default. Values carry the
 record's own language tags, or `none` for codes, dates and identifiers. A rights statement's value
 is written in `fieldLanguage`, since it joins field names to the record's codes.
+
+### Text that starts with < and ends with >
+
+Section 4.5 of the Presentation 3.0 specification has a client read a `summary`, or the `value` of
+a `metadata` entry or of `requiredStatement`, as HTML when it starts with `<` and ends with `>`.
+Every value the build writes there is text from a record, so the build adds a space at the end of
+any such value, as that section recommends for text. A client that follows the section shows the
+characters as written, and a record's text cannot place markup or a script in a viewer. A label is
+never read as HTML, so it keeps its text unchanged. The tests write a description, a date and a
+registry name of `<img src="x" onerror="alert(1)">` and check each of those values.
 
 ## The provider
 

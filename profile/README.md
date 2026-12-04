@@ -86,6 +86,7 @@ fit is partial.
 | [`examples/sepolia`](examples/sepolia) | A fixed snapshot of records read on 23 November 2026 from an earlier Sepolia test registry, before profile V1.1, with copies of their content |
 | [`vectors/integers.json`](vectors/integers.json) | Number tokens and whether a payload may hold them, shared with the TypeScript package |
 | [`vectors/depth.json`](vectors/depth.json) | Payloads at the nesting limit and past it, shared with the TypeScript package |
+| [`vectors/file-index-cid.json`](vectors/file-index-cid.json) | The `cid` texts a file index entry can carry and those it cannot, shared with the TypeScript package |
 | [`vectors/records.json`](vectors/records.json) | What the checker concludes for every example: subject ID, digests, CID, error codes and the checks it could not run |
 | [`vectors/vocabulary.json`](vectors/vocabulary.json) | The forms of Getty, Wikidata and CAIP-19 IDs, and the findings of the optional vocabulary checks on small policies |
 | [`vocabularies/`](vocabularies) | Example vocabulary policies for the optional checks ([vocabularies.md](docs/vocabularies.md)) |

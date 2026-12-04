@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 
 _RC = [
     0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
@@ -80,6 +81,66 @@ def raw_cid_from_sha256(digest: bytes) -> str:
 def raw_cid_string(data: bytes) -> str:
     """The raw CIDv1 of `data` as a base32 multibase string."""
     return raw_cid_from_sha256(sha256(data))
+
+
+MIN_CID_BYTES = 34
+MAX_CID_BYTES = 64
+# The longest CID text the TypeScript package's parseCidV1 reads: 0x and the hex of 64 bytes.
+MAX_CID_TEXT = 2 + 2 * MAX_CID_BYTES
+_B32 = "abcdefghijklmnopqrstuvwxyz234567"
+_B32_TEXT = re.compile(r"b[a-z2-7]+")
+
+
+def _varint(b: bytes, i: int) -> tuple[int, int]:
+    """A multiformats unsigned varint at b[i:], at most 9 bytes and minimally encoded."""
+    value = shift = 0
+    for j in range(i, min(len(b), i + 9)):
+        value += (b[j] & 0x7F) << shift
+        if b[j] & 0x80 == 0:
+            if b[j] == 0 and j > i:
+                raise ValueError("a varint is not minimally encoded")
+            return value, j + 1
+        shift += 7
+    raise ValueError("a varint is truncated")
+
+
+def cid_text_problem(text) -> str | None:
+    """Why `text` is not lowercase base32 text (multibase prefix `b`) of a CIDv1 the registry would
+    hold, or None when it is. The text decodes to whole bytes with no bits left over: version 1, a
+    codec, and a multihash whose length is its digest's, 32 bytes for SHA-256 and Keccak-256, with
+    every varint minimal; 34 to 64 bytes in all. It is the TypeScript package's file index rule:
+    the same pattern and then parseCidV1, which vectors/file-index-cid.json checks in both."""
+    if not isinstance(text, str) or not _B32_TEXT.fullmatch(text):
+        return "not lowercase base32 CIDv1 text"
+    if len(text) > MAX_CID_TEXT:
+        return f"{len(text)} characters is longer than any CID the registry holds"
+    out = bytearray()
+    buf = bits = 0
+    for ch in text[1:]:
+        buf = (buf << 5) | _B32.index(ch)
+        bits += 5
+        if bits >= 8:
+            out.append((buf >> (bits - 8)) & 0xFF)
+            bits -= 8
+        buf &= (1 << bits) - 1
+    if bits >= 5 or buf:
+        return "the base32 text does not end on a byte boundary"
+    if not out or out[0] != 0x01:
+        return "base32 text is a CIDv1, but it does not decode to version 1"
+    try:
+        _, a = _varint(out, 0)
+        _, b = _varint(out, a)
+        hash_code, c = _varint(out, b)
+        length, d = _varint(out, c)
+    except ValueError as e:
+        return str(e)
+    if d + length != len(out):
+        return f"digest length {length} does not match {len(out) - d} bytes"
+    if hash_code in (0x12, 0x1B) and length != 32:
+        return f"a SHA-256 or Keccak-256 digest is 32 bytes, not {length}"
+    if not MIN_CID_BYTES <= len(out) <= MAX_CID_BYTES:
+        return f"the CID is {len(out)} bytes; the registry takes {MIN_CID_BYTES} to {MAX_CID_BYTES}"
+    return None
 
 
 def cid_string_to_bytes(cid: str) -> bytes:

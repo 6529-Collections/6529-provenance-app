@@ -193,9 +193,13 @@ export interface LabelLimit {
   maxLabelBytes?: number | undefined;
 }
 
-// A label's UTF-8 length against the build's limit: the contract counts bytes, not characters.
+// A label's UTF-8 length against the build's limit: the contract counts bytes, not characters. A
+// lone surrogate would be sent as U+FFFD, so the label published would not be the one given. With
+// the `u` flag, \p{Cs} matches a surrogate only when it lacks its pair.
 function labelProblem(label: string, o: LabelLimit): string | undefined {
   const max = checkMaxLabelBytes(o.maxLabelBytes ?? DEFAULT_MAX_LABEL_BYTES);
+  if (/\p{Cs}/u.test(label))
+    return "The label holds a lone surrogate, which UTF-8 cannot carry; the registry would store U+FFFD in its place.";
   const bytes = new TextEncoder().encode(label).length;
   return bytes > max
     ? `The label is ${bytes} bytes of UTF-8, over the ${max} the registry's build takes; the call would revert with LabelTooLong.`

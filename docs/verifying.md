@@ -27,7 +27,10 @@ and of the profile's [canonicalization pages](../profile/docs/canonicalization/R
    own rules and limit, and only the final URL is checked against that rule
    ([SECURITY.md](../SECURITY.md)). Only the comparison in step 3 decides: `fetchContent` makes it
    when you pass `accept: acceptVerified(expected, options)`, which takes only bytes whose verdict
-   is `match` ([README](../README.md#read-and-verify) has the example). `fetchContent` takes up to
+   is `match` ([README](../README.md#read-and-verify) has the example). It refuses a body whose
+   digest does not match on its hash alone, before anything decodes or parses it, so a host that
+   serves other bytes costs their size and one hash. `verifyBytes` called on such bytes still
+   canonicalizes them to name their form, which for JSON costs many times their size in memory. `fetchContent` takes up to
    32 MiB (`MAX_CONTENT_BYTES`) by default; `maxBytes` raises that to at most 174 MiB
    (`MAX_FETCH_BYTES`), the largest file `recordFromFile` builds.
 2. Hash the bytes as fetched with the version's algorithm: 1 is Keccak-256, 2 is SHA-256.

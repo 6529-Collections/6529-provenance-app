@@ -14,7 +14,7 @@ releases and counts are in the
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.5.1 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.5.2 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).

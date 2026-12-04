@@ -6,6 +6,7 @@ import { compactPrefix, dryRun } from "../src/dryrun.js";
 import { PlanError } from "../src/pack.js";
 import { planPublish } from "../src/publish.js";
 import { STANDARD_SENDER } from "../src/senders.js";
+import { simulateSequence, type SimCall } from "../src/simulate.js";
 
 const FROM: Address = "0x56ec02E81f5Cd36E49cA5382A5f55a00A4906F94";
 const REG: Address = "0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850";
@@ -75,6 +76,33 @@ const input = (client: PublicClient, over: Partial<Parameters<typeof planPublish
   gasLimit: 30_000_000n,
   capability: STANDARD_SENDER,
   ...over,
+});
+
+describe("simulateSequence", () => {
+  const calls: SimCall[] = [0, 1, 2].map(() => ({ from: FROM, to: REG, data: "0x01" as Hex }));
+  const answering = (blocks: unknown) =>
+    ({
+      getBlockNumber: async () => 100n,
+      request: async () => blocks,
+    }) as unknown as PublicClient;
+  const ok = { calls: [{ status: "0x1", gasUsed: "0x5208", returnData: "0x", logs: [] }] };
+
+  it("takes one answered block per call", async () => {
+    const r = await simulateSequence(answering([ok, ok, ok]), calls);
+    expect(r.results.map((x) => x.ok)).toEqual([true, true, true]);
+  });
+
+  it.each([
+    ["fewer blocks than calls", [ok, ok]],
+    ["more blocks than calls", [ok, ok, ok, ok]],
+    ["no array", { calls: [] }],
+    ["a block with no call", [ok, { calls: [] }, ok]],
+    ["a block with two calls", [ok, { calls: [...ok.calls, ...ok.calls] }, ok]],
+  ])("refuses an answer with %s", async (_name, blocks) => {
+    await expect(simulateSequence(answering(blocks), calls)).rejects.toThrow(
+      /eth_simulateV1 answered .*; the package sent 3 blocks of one call each/,
+    );
+  });
 });
 
 describe("planPublish on a partly filled release", () => {

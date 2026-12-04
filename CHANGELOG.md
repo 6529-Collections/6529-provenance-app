@@ -1,8 +1,89 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 (2026-12-04)
 
-No change to the package, the ABI pin, the registry pin or the profile.
+Fixes from an outside attack review of package 0.4.2
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.5.2` is the release.
+The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged.
+
+### Exports
+
+- Every export checks the JSON type of each payload field it reads before it maps a payload, with
+  the new `payloadShapeProblem`, and leaves out a payload that fails with the reason: LIDO and
+  PREMIS in `omitted`, IIIF and Linked Art in `skipped`. Such a version still counts as its
+  subject's newest, so an older one does not stand in for it, and PREMIS writes no object for it.
+  A value of a record reaches a document only as text, a number or a structure the export builds,
+  so a payload cannot name an XML element, add a JSON-LD keyword such as `@context`, or give a file
+  CID that names a path. LIDO no longer reads a rights record whose licence is not an object with a
+  name as one with no licence: it leaves the record out.
+- The XML writer behind LIDO and PREMIS refuses an element or attribute name that is not an ASCII
+  XML name, an attribute value that is not a string or a number, and a child that is neither text
+  nor an element `el` made. Elements are frozen.
+- IIIF takes each subject's latest version as the newest one under its registry subject ID before
+  it reads the payload, as the other exports do. A newest version that is not an object, does not
+  derive to its subject ID or lacks the profile's types leaves its subject out; an older version no
+  longer stands in for it.
+- IIIF ends a `summary`, `metadata` or `requiredStatement` value that starts with `<` and ends with
+  `>` with a space, so a client that follows section 4.5 of Presentation 3.0 shows it as text
+  ([iiif.md](docs/standards/iiif.md#text-that-starts-with--and-ends-with-)).
+- A vocabulary scheme, language tag, pin prefix, file extension or revert reason that names a
+  property every object inherits, such as `constructor`, no longer reaches it: `identifierUri`,
+  Linked Art's `language`, `pinMatchesDigest`, `mediaTypeOfPath` and the Safe error names read own
+  entries only, and IIIF's language maps define their keys.
+- Linked Art notes a qualifier value as JSON text, so an object `String` cannot convert no longer
+  stops the export, and it adds to a list in linear time, keeping the JSON text of what it holds.
+- `export-linked-art.mjs` writes each document at a path built from its class, its subject ID and
+  a CID read with `parseCidV1`, never from the id's text, and `export-iiif.mjs` writes only paths of
+  the form the build gives. The export examples refuse a body on its hash with `acceptVerified`,
+  parse payloads with `parseProfileJson` and leave out a payload `payloadShapeProblem` refuses.
+
+### Reading
+
+- `acceptVerified` refuses a body whose digest does not match on its hash, before anything decodes
+  or parses it. `verifyBytes` still canonicalizes such bytes to name their form, as
+  `vectors/verify.json` pins; its comment, `MAX_CONTENT_BYTES`'s and SECURITY.md say what that
+  costs.
+- `parseCid` refuses text over `MAX_CID_TEXT` characters before it decodes it, as `parseCidV1`
+  does, since base58 decoding takes time quadratic in the length. Before the change, the unit test's
+  200,002-character `Qm` text took 22 seconds to refuse, on 4 December 2026 on Windows Server 2025.
+
+### Publishing
+
+- `recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
+  were replacement patterns, so `W-{name}` gave `0001$'` and `0001` one subject ID. It refuses a
+  name or template with a lone surrogate, and `recordProblem` and `releaseHeaderProblem`, and so
+  `planPublish`, `validatePublishPlan` and `sendPlan`, refuse such a label.
+- `parseRecordRows` reads a records file with the strict JSON parser, which refuses a member named
+  twice and a lone surrogate, and checks every field's JSON type: `expectedVersion` `"5"`, `true`
+  or `"0x10"`, or a number as a label, is refused, never converted. `null` counts as left out.
+- `eip1193Sender` refuses an answer to `eth_sendTransaction` that is not 32 bytes of hex, and a
+  receipt whose `transactionHash` is not the hash sent or whose `to` is not the plan's registry.
+  A `removeListener` that throws after the send no longer loses the hash.
+- `exportForScript` validates the plan with `validatePublishPlan` and exports the checked copy.
+- `simulateSequence` refuses an `eth_simulateV1` answer without one block of one call for each
+  call sent.
+- `checkSafeTxSignature`, and so `signCheckedSafeTx` and `proposeToTxService`, takes exactly 130
+  hex digits; 129 had passed `size` as 65 bytes.
+
+### Profile tools
+
+- `fetch_release.py` refuses a redirect urllib cannot follow, such as `http://[::1` or a host or
+  path that is not ASCII, as it refuses one to another origin: the row is skipped, or for the
+  manifest nothing is written. It refuses a manifest nested past Python's recursion limit, and its
+  report escapes what a console cannot show.
+- `check.py` reads a file index entry's `cid` by the package's rule: lowercase base32 text that
+  decodes to a CIDv1 of 34 to 64 bytes. The new shared `profile/vectors/file-index-cid.json` holds
+  20 cases that both check.
+
+### CI and dependencies
+
+- CI clones the contract repository at the tag `src/abi/pin.json` names and runs
+  `pnpm abi:check --with-contract`, which compares the vendored ABI and code snapshot byte for byte
+  with the tag. Without it, two tuple members that trade names kept every selector and passed.
+- The lockfile moves the dev dependency `cross-spawn`, under ESLint, from 7.0.6 to 7.1.2 for
+  GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. The package's only dependency is still viem.
+
+### Writing
 
 - 6529 Writer 0.10.0 checks the repository's writing. `.6529-writer.json` gives each page its
   voice, skips the changelog and the hashed copies, names the glossary and lists the claims that

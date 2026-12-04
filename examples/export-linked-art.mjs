@@ -12,18 +12,25 @@
 // to write; default linked-art-out).
 //
 // It fetches every version of the release by its own CID and keeps only bytes that match the
-// registry's digest, canonical form and CID. It maps those records with exportLinkedArt and writes
-// one JSON-LD file per document under OUT, named after its id, and OUT/report.json with what was
-// skipped and what was not carried. It exits 1 if any version fails to verify.
+// registry's digest, canonical form and CID. A payload that lacks the types the export reads
+// (payloadShapeProblem) is an issue, and goes to the export as its subject's newest version, which
+// the export skips. It maps the records with exportLinkedArt and writes one JSON-LD file per
+// document under OUT, at a path made from the parts of its id the export builds: the class's
+// segment, the subject ID and, for a file, its CID read with parseCidV1. A document whose id has
+// another form is not written. OUT/report.json lists what was skipped and what was not carried. It
+// exits 1 if any version fails to verify or any document is not written.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+  acceptVerified,
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
   fetchContent,
   makeClient,
+  parseCidV1,
   parseProfileJson,
+  payloadShapeProblem,
   readAllVersions,
   readBlockNumber,
   readOverview,
@@ -68,14 +75,30 @@ await eachLimited(versions, 8, async (v) => {
     if (v.deleted) throw new Error("deleted");
     const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
     if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
-    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId });
-    const result = verifyBytes(
-      bytes,
-      { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
-      { kind: canonicalizationKindFor(canon, aliases) },
+    const expected = { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid };
+    const kind = canonicalizationKindFor(canon, aliases);
+    // A body whose digest does not match is refused on its hash, before anything parses it.
+    const { bytes } = await fetchContent(
+      { cid: v.cid, arweaveId: v.arweaveId },
+      { accept: acceptVerified(expected, { kind }) },
     );
+    const result = verifyBytes(bytes, expected, { kind });
     if (result.verdict !== "match" || result.cid.status !== "match")
       throw new Error(`${result.verdict}, CID ${result.cid.status}`);
+    // A payload the strict parser refuses, or one that lacks the types the export reads, still goes
+    // to the export as its subject's newest version, so an older version never stands in for it. The
+    // export leaves it out and says why, and the run lists it as an issue. A payload that parses,
+    // JSON null included, goes through the type check.
+    let payload = null;
+    let parsed = false;
+    try {
+      payload = parseProfileJson(new TextDecoder().decode(bytes));
+      parsed = true;
+    } catch (e) {
+      issues.push(`sequence ${v.sequence}: the payload is not profile JSON: ${e.message}`);
+    }
+    const shape = parsed ? payloadShapeProblem(payload) : undefined;
+    if (shape) issues.push(`sequence ${v.sequence}: ${shape}`);
     records.push({
       registry: caip10,
       subjectId: v.subjectId,
@@ -85,16 +108,40 @@ await eachLimited(versions, 8, async (v) => {
       publishedAt: Number(v.publishedAt),
       digest: v.contentHash.digest,
       digestAlgorithm: v.contentHash.algorithm,
-      payload: parseProfileJson(new TextDecoder().decode(bytes)),
+      payload,
     });
   } catch (e) {
     issues.push(`sequence ${v.sequence}: ${e.message}`);
   }
 });
 
+// The path of a document's file, from the parts of its id the export builds, or undefined for an id
+// of any other form. A file's CID is read with parseCidV1 and must read back as the same text, so
+// no text from a payload ever names a path. SEGMENTS lists the path segments of SEGMENT in
+// src/linkedArt/index.ts; a document of a class missing here is reported and not written.
+const SEGMENTS = new Set(["object", "digital", "visual", "text", "work", "person", "group", "place", "set", "event"]);
+function fileOf(id) {
+  if (typeof id !== "string" || !id.startsWith(baseUri)) return undefined;
+  const parts = id.slice(baseUri.length).split("/");
+  const [segment, subject, cid] = parts;
+  if (parts.length > 3 || !SEGMENTS.has(segment) || !/^0x[0-9a-f]{64}$/.test(subject ?? "")) return undefined;
+  if (parts.length === 2) return join(out, segment, `${subject}.json`);
+  let text;
+  try {
+    text = cidToString(parseCidV1(cid));
+  } catch {
+    return undefined;
+  }
+  return text === cid ? join(out, segment, subject, `${text}.json`) : undefined;
+}
+
 const result = exportLinkedArt(records, { baseUri, contentUrl: (cid) => `${gateway}${cid}` });
 for (const doc of result.documents) {
-  const file = join(out, `${doc.id.slice(baseUri.length)}.json`);
+  const file = fileOf(doc.id);
+  if (file === undefined) {
+    issues.push(`document ${String(doc.id).slice(0, 120)}: not an id the export builds; not written`);
+    continue;
+  }
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
 }

@@ -67,6 +67,18 @@ describe("CIDs", () => {
     expect(bytesToHex(parseCidV1(bytesToHex(v0)))).toBe(bytesToHex(cidV0ToV1(v0)));
   });
 
+  it("refuses CID text longer than any CID the registry holds before decoding it", () => {
+    // Base58 decoding takes time quadratic in the text's length; 200,000 characters would take
+    // seconds, so the length is checked first, as parseCidV1 checks it.
+    const started = Date.now();
+    expect(() => parseCid(`Qm${"z".repeat(200_000)}`)).toThrow(/200002 characters is longer than any CID/);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(() => parseCid(`b${"a".repeat(200)}`)).toThrow(/longer than any CID/);
+    expect(() => parseCid(`0x${"01".repeat(65)}`)).toThrow(/longer than any CID/);
+    // The longest text of a 64-byte CID, as hex, is still read, with spaces around it.
+    expect(parseCid(`  0x01${"00".repeat(63)}  `)).toHaveLength(64);
+  });
+
   it("encodes a multi-byte codec varint", () => {
     const cid = encodeCidV1(0x0129, 0x1b, new Uint8Array(32));
     expect(bytesToHex(cid.slice(0, 5))).toBe("0x01a9021b20");

@@ -7,6 +7,7 @@
 import { pinMatchesDigest } from "./pin.js";
 import { edgeHoldsAt } from "./recordCatalog.js";
 import { subjectDerives } from "./subjectId.js";
+import { payloadShapeProblem } from "./payloadShape.js";
 
 export { imageSize, type ImageSize } from "./imageSize.js";
 
@@ -235,7 +236,38 @@ const toIiif = (m: Record<string, string>): LanguageMap =>
   Object.fromEntries(Object.entries(m).map(([k, s]) => [k, [s]]));
 
 function addTo(target: LanguageMap, m: LanguageMap): void {
-  for (const [k, values] of Object.entries(m)) (target[k] ??= []).push(...values);
+  for (const [k, values] of Object.entries(m)) {
+    // An own property only, defined rather than assigned: a key such as `constructor` or
+    // `__proto__` is a language tag here, never a property the object inherits.
+    if (Object.prototype.hasOwnProperty.call(target, k)) target[k]!.push(...values);
+    else
+      Object.defineProperty(target, k, {
+        value: [...values],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+  }
+}
+
+/**
+ * Text that IIIF clients would read as HTML, kept as text. Presentation 3.0, section 4.5, has a
+ * client treat a `summary`, `metadata` or `requiredStatement` value that starts with `<` and ends
+ * with `>` as HTML, and recommends a space at the end of such a value that is text.
+ */
+const asText = (s: string): string => (s.startsWith("<") && s.endsWith(">") ? `${s} ` : s);
+const textValues = (m: LanguageMap): LanguageMap =>
+  Object.fromEntries(Object.entries(m).map(([k, values]) => [k, values.map(asText)]));
+
+const shapes = new WeakMap<IiifSourceRecord, string | null>();
+/** Why a record's payload lacks the types the exports read (`payloadShapeProblem`); cached per record. */
+function shapeProblem(rec: IiifSourceRecord): string | undefined {
+  let problem = shapes.get(rec);
+  if (problem === undefined) {
+    problem = payloadShapeProblem(rec.payload) ?? null;
+    shapes.set(rec, problem);
+  }
+  return problem ?? undefined;
 }
 
 interface ContentRef {
@@ -288,16 +320,26 @@ interface Entry {
   body: Rec;
 }
 
-/** The latest version of each subject, whatever its visibility or profile. */
+/**
+ * The latest version of each subject, whatever its visibility or profile, by the profile key of its
+ * payload. The newest version of each registry subject ID is chosen first, whatever its payload,
+ * so an older version never stands in for a newer one that is broken. A subject whose newest
+ * payload is not an object, or does not derive to the subject ID it was published under, has no
+ * latest version: such a payload never answers for the subject it claims. A newest version whose
+ * payload lacks the profile's types is kept here, and nothing reads it.
+ */
 function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
-  const out = new Map<string, IiifSourceRecord>();
+  const newest = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
+    const id = rec.subjectId.toLowerCase();
+    const seen = newest.get(id);
+    if (!seen || rec.version > seen.version) newest.set(id, rec);
+  }
+  const out = new Map<string, IiifSourceRecord>();
+  for (const rec of newest.values()) {
     const p = rec.payload;
-    // A payload published under another subject never answers for the subject it claims.
-    if (!subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
-    const key = keyOf(p.subject.ns, p.record_type, p.subject.local_id);
-    const seen = out.get(key);
-    if (!seen || rec.version > seen.version) out.set(key, rec);
+    if (!isRec(p) || !subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
+    out.set(keyOf(p.subject.ns, p.record_type, p.subject.local_id), rec);
   }
   return out;
 }
@@ -306,11 +348,13 @@ const readable = (p: ProfilePayload): p is ProfilePayload & { body: Rec } =>
   PROFILES.has(p.profile) && p.visibility === "public" && isRec(p.body);
 
 function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
-  // The latest version of each subject, when it is public and under V1.1 or V1.2. An older public
-  // version of a subject whose latest version is sealed is superseded, so it has no say here.
+  // The latest version of each subject, when it is public, under V1.1 or V1.2, and has the
+  // profile's types. An older public version of a subject whose latest version is sealed is
+  // superseded, so it has no say here.
   const out = new Map<string, Entry>();
   for (const [key, rec] of latestVersions(records))
-    if (readable(rec.payload)) out.set(key, { rec, key, body: rec.payload.body });
+    if (shapeProblem(rec) === undefined && readable(rec.payload))
+      out.set(key, { rec, key, body: rec.payload.body });
   return out;
 }
 
@@ -594,21 +638,26 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const rightsFor = new Map<string, IiifSourceRecord[]>();
   for (const rec of latestVersions(records).values()) {
     const p = rec.payload;
-    if (p.record_type !== "PRV_RIGHTS" || !stated(p)) continue;
+    if (shapeProblem(rec) !== undefined || p.record_type !== "PRV_RIGHTS" || !stated(p)) continue;
     for (const key of primaryAbout(p, keyOfRef)) rightsFor.set(key, [...(rightsFor.get(key) ?? []), rec]);
   }
 
   const indexPath = "collection/index.json";
   const indexId = base + indexPath;
   const skipped: IiifSkip[] = [];
-  for (const rec of records)
-    if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+  for (const rec of records) {
+    const localId = ((id) => (typeof id === "string" ? id : ""))(
+      (rec.payload?.subject as { local_id?: unknown } | null | undefined)?.local_id,
+    );
+    const shape = shapeProblem(rec);
+    if (shape !== undefined)
+      skipped.push({ localId, reason: `version ${rec.version} under subject ID ${rec.subjectId}: ${shape}` });
+    else if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
       skipped.push({
-        localId: ((id) => (typeof id === "string" ? id : ""))(
-          (rec.payload.subject as { local_id?: unknown } | null | undefined)?.local_id,
-        ),
+        localId,
         reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
       });
+  }
   const provider: IiifAgent[] | undefined =
     institution && providerId
       ? [
@@ -625,7 +674,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         ]
       : undefined;
   const requiredStatement: IiifLabelValue | undefined = institution
-    ? { label: field("Published by"), value: toIiif(institution) }
+    ? { label: field("Published by"), value: textValues(toIiif(institution)) }
     : undefined;
 
   const recordUrl = (rec: IiifSourceRecord): string | undefined => (rec.cid ? gateway + rec.cid : undefined);
@@ -778,7 +827,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       md.push({ label: field("Rights statement"), value: field(statementText(r)) });
     md.push({ label: field("Record"), value: plain(`${p.subject.local_id}, version ${e.rec.version}`) });
     md.push({ label: field("Registry"), value: plain(options.registry) });
-    return md;
+    return md.map(({ label, value }) => ({ label, value: textValues(value) }));
   };
 
   const describe = <T extends "Manifest" | "Collection">(
@@ -794,7 +843,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       id,
       type,
       label: label ? toIiif(label) : plain(e.rec.payload.subject.local_id),
-      ...(summary ? { summary: toIiif(summary) } : {}),
+      ...(summary ? { summary: textValues(toIiif(summary)) } : {}),
       ...(requiredStatement ? { requiredStatement } : {}),
       ...(rights ? { rights } : {}),
       ...(provider ? { provider } : {}),
@@ -1080,7 +1129,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     id: indexId,
     type: "Collection",
     label: institution ? toIiif(institution) : field("Collections and manifests"),
-    metadata: [{ label: field("Registry"), value: plain(options.registry) }],
+    metadata: [{ label: field("Registry"), value: textValues(plain(options.registry)) }],
     ...(requiredStatement ? { requiredStatement } : {}),
     ...(provider ? { provider } : {}),
     items: [...collections.map(ref), ...manifests.map(ref)],

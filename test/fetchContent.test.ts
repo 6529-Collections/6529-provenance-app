@@ -153,8 +153,26 @@ describe("fetchContent", () => {
       { fallbackUrl: "https://example.org/x", accept: acceptVerified(expected, { kind: "jcs" }) },
     );
     expect(f.url).toBe("https://example.org/x");
-    expect(f.attempts[0]).toMatchObject({ ok: false, error: "verdict not-canonical" });
+    // A body whose digest does not match is refused on its hash, before anything parses it.
+    expect(f.attempts[0]).toMatchObject({
+      ok: false,
+      error: "verdict mismatch: the bytes do not hash to the version's digest",
+    });
     expect(seen).toHaveLength(2);
+  });
+
+  it("with acceptVerified, never reads a body whose digest does not match", () => {
+    const expected = { algorithm: 1, digest: vectors.records[0]!.keccak256 as Hex, cid: CID };
+    const accept = acceptVerified(expected, { kind: "jcs" });
+    // Bytes that are not UTF-8, and JSON nested past any limit: reading either would fail with its
+    // own error, so the plain mismatch shows that neither was read.
+    const notUtf8 = new Uint8Array([0x7b, 0xff, 0xfe, 0x7d]);
+    const deep = new TextEncoder().encode("[".repeat(100_000) + "]".repeat(100_000));
+    for (const body of [notUtf8, deep])
+      expect(accept(body, "https://example.org/x")).toBe(
+        "verdict mismatch: the bytes do not hash to the version's digest",
+      );
+    expect(accept(PAYLOAD, "https://example.org/x")).toBeUndefined();
   });
 });
 

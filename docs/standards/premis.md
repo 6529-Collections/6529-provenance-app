@@ -56,8 +56,10 @@ Each item of `records` holds a version's `subjectId`, `version` and parsed `payl
 facts the export uses when they are present: `contentHash`, `cid`, `size`, `publisher`,
 `publishedAt`, `transactionHash`, `deleted`, `deletedAt` and `deletionTransactionHash`. The result
 carries the document as `xml` and the counts of objects, events, agents and rights statements. It
-also carries `omitted`, each subject whose newest version feeds no mapping, with the reason, and
-`unresolvedPins`, each pinned reference the records do not hold.
+also carries `omitted` and `unresolvedPins`. `omitted` lists each subject whose newest version feeds
+no mapping, with the reason, and every version whose payload lacks the JSON types the exports read
+(`payloadShapeProblem`), which gets no object. `unresolvedPins` lists each pinned reference the
+records do not hold.
 
 `fileIndex` is taken as given, so pass it only after checking its bytes against the release's
 `rootCid`: `verifyFileIndex` and `fetchFileIndex` do that
@@ -73,7 +75,8 @@ given. An `owner` given alone, read at one block, is listed as an agent and auth
 
 Every version given becomes a `premis:object` of type `premis:file`: deleted versions, earlier
 versions, sealed stubs, and withdrawn, superseded or disputed records included. Each keeps its
-identifiers and fixity. Only a public, active, undisputed version's statement feeds the rest of the
+identifiers and fixity. A version whose payload lacks the JSON types the exports read is the one
+exception: the export reads nothing from it, and `omitted` names it. Only a public, active, undisputed version's statement feeds the rest of the
 mapping, such as its media and its rights:
 
 | PREMIS element           | Written from                                                                                                                                                                                                                                           |

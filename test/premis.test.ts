@@ -367,6 +367,26 @@ describe("toPremis", () => {
   it("needs at least one record", () => {
     expect(() => toPremis([], { registry: chain.registry })).toThrow(/at least one object/);
   });
+
+  it("writes no object for a version whose payload lacks the profile's types, and says why", () => {
+    const forged = { name: "premis:evil", attrs: [], children: ["injected"] };
+    const r: CatalogRecord = {
+      ...rights,
+      payload: { ...rights.payload, body: { ...rights.payload.body, terms: { en: forged } } },
+    };
+    const out = toPremis([...records.filter((x) => x !== rights), r], options);
+    expect(out.xml).not.toContain("premis:evil");
+    expect(out.xml).not.toContain("injected");
+    expect(out.objects).toBe(premis.objects - 1);
+    expect(out.rightsStatements).toBe(premis.rightsStatements - 1);
+    expect(out.omitted).toContainEqual({
+      subjectId: rights.subjectId,
+      version: rights.version,
+      reason: "the payload does not have the profile's shape: body.terms.en is not a string",
+    });
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
+    expect(() => toPremis([r], options)).toThrow(/no payload given has the profile's types/);
+  });
 });
 
 describe("helpers", () => {
@@ -380,6 +400,10 @@ describe("helpers", () => {
   });
 
   it.each([
+    // An extension an object inherits names no media type.
+    ["a.constructor", "application/octet-stream"],
+    ["a.__proto__", "application/octet-stream"],
+    ["a.toString", "application/octet-stream"],
     ["a/b.webp", "image/webp"],
     ["README.md", "text/markdown"],
     ["x.JSON", "application/json"],
