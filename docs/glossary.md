@@ -1,8 +1,6 @@
 # Glossary
 
-Each idea in this repository has one name, the term in the first column below. Pages, JSDoc,
-comments, error messages and the profile use that name, and [WRITING.md](WRITING.md) gives the
-reason. Terms for the registry follow the contract repository's
+Terms for the registry follow the contract repository's
 [glossary](https://github.com/6529-Collections/6529-provenance/blob/main/docs/glossary.md).
 
 ## The registry
@@ -66,16 +64,3 @@ reason. Terms for the registry follow the contract repository's
 | Vocabulary term   | A URI from a controlled vocabulary, such as a Getty AAT concept, in a V1.2 `classified_as`, `materials`, `techniques` or `role_classified_as` list. |
 | Vocabulary policy | The JSON file the optional vocabulary checks measure records against: which authorities, roles and licences the institution uses.                   |
 | JSON-LD context   | An optional file that lets a JSON-LD processor read a payload as linked data, without changing its bytes.                                           |
-
-## Words we do not use
-
-| Instead of                           | Write                                                             | Why                                                                              |
-| ------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| verified, on its own                 | a match, or a member match with its pointer                       | A member match leaves the rest of the file unchecked                             |
-| immutable record, permanently stored | what stays and where                                              | The owner can delete a version's locations; the claim needs its limit            |
-| retract, retraction                  | delete, deletion                                                  | The registry has one removal operation                                           |
-| erase                                | delete, and say what remains                                      | A blockchain keeps its history; nothing is erased                                |
-| tombstoned                           | deleted                                                           | One word for one state                                                           |
-| trustless                            | name what a reader does not have to trust, and what they still do | Readers still trust the RPC endpoint and the owner's keys                        |
-| private, for a sealed body           | sealed, and who can read it                                       | The institution can disclose the full payload, and each recipient can pass it on |
-| NFT registry                         | registry                                                          | The registry holds records about works; it holds no tokens                       |

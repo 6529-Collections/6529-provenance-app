@@ -249,7 +249,8 @@ schemas are unchanged.
 - CONTRIBUTING.md separates the sign-off rule from what the DCO app checks and gives the full reach
   of the review bypass. `tools/check_writing.py`, as in the contract repository: `negative-close`
   passes a paragraph that ends on a step to take, and the structural rules catch a few more
-  phrasings. WRITING.md records that the check is a heuristic aid.
+  phrasings. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.2/docs/WRITING.md#the-check)
+  records that the check is a heuristic aid.
 
 ## 0.4.1 (2026-11-29)
 
@@ -294,7 +295,7 @@ signatures.
 - The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests
   and its CI job are gone.
 - `tools/check_writing.py` has five strict structural rules: `opening-caveat`, `slogan-opener`,
-  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](docs/WRITING.md#the-check)
+  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.0/docs/WRITING.md#the-check)
   describes each. An irregular past tense, such as "made", now counts as a verb in an opening.
 
 ### Profile V1.2 (draft)
