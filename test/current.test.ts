@@ -40,6 +40,8 @@ describe("readCurrentVersion", () => {
       ["test build 2", false],
       ["test build 3", false],
       ["v1.0.0-beta.1", true],
+      ["v1.0.0-beta.2", true],
+      ["v1.0.0-beta.3", true],
     ]);
   });
 

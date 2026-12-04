@@ -13,9 +13,11 @@ repository's
 `buildGovernanceSafeTxs(pin, actions, nonce)` turns governance calls into SafeTxs for one pinned
 registry, in order, with consecutive nonces. It refuses a first nonce below 0 and a run whose last
 nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it.
-`registryPins` holds one pin, the Sepolia Museum registry (`v1.0.0-beta.1`), and `findPin` returns
-only it. The earlier Sepolia test registries are in `legacyRegistries`, which the package reads
-but builds no SafeTx for; the contract repository's
+`registryPins` holds two pins, both owned by the Sepolia test Safe: the Sepolia Museum registry
+(`v1.0.0-beta.3`), first, and the earlier Museum registry (`v1.0.0-beta.1`), which keeps the
+catalog's releases 1 to 3. `findPin` returns only these two. The earlier Sepolia test registries
+are in `legacyRegistries`, which the package reads but builds no SafeTx for; the contract
+repository's
 [deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#earlier-test-registries)
 lists them.
 
@@ -98,10 +100,11 @@ each registry call. A signer's screen shows those calls, never the hex data.
 3. It stops at a record or release header the registry would refuse for its shape.
    `recordProblem` and `releaseHeaderProblem` check the zero subject, the hash rule, CID-1, the
    32-byte Arweave ID, a location, and the label. A label counts in UTF-8 bytes against the build's
-   `maxLabelBytes` in [builds.ts](../src/config/builds.ts): 128 on every known build, and the
-   smallest known limit, `DEFAULT_MAX_LABEL_BYTES`, for code that matches none. One label over it
-   reverts a whole `publish` call with `LabelTooLong`, so planning stops first. The plan records
-   the limit as `maxLabelBytes`, and `sendPlan` checks every label against it again.
+   `maxLabelBytes` in [builds.ts](../src/config/builds.ts): 128 up to `v1.0.0-beta.1`, 256 from
+   `v1.0.0-beta.2`, and the smallest known limit, `DEFAULT_MAX_LABEL_BYTES`, for code that matches
+   none. One label over it reverts a whole `publish` call with `LabelTooLong`, so planning stops
+   first. The plan records the limit as `maxLabelBytes`, and `sendPlan` checks every label against
+   it again.
 4. `checkPublisher` reads `isPublisher` and `owner` at that block. Any other account would revert
    with `NotPublisher` (rule REL-1), so planning stops.
 5. Each `publish` call takes as many records as fit the sender's calldata limit and record limit.

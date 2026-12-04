@@ -75,6 +75,29 @@ export const knownBuilds: readonly KnownBuild[] = [
     findCurrent: true,
     maxLabelBytes: 128,
   },
+  {
+    // The same functions and events as beta.1. InvalidEffectiveAt carries the refused value
+    // (InvalidEffectiveAt(uint64)); beta.1's InvalidEffectiveAt() decodes with legacyErrorsAbi in
+    // src/abi/legacy.ts. Labels take up to 256 bytes. No registry this package pins runs it.
+    name: "v1.0.0-beta.2",
+    runtimeCodeHash: "0x46f68fc80d2e8bb2c7581aea3418a6e1c8d5a3f5dd0a2fc123ff16154cd429c9",
+    runtimeCodeBytes: 23553,
+    interfaceId: "0xbaf53c64",
+    sealedBy: true,
+    findCurrent: true,
+    maxLabelBytes: 256,
+  },
+  {
+    // The same ABI as beta.2. A freeze in a block whose time cuts to 0 as a uint40 records 1.
+    // The Sepolia Museum registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C runs it.
+    name: "v1.0.0-beta.3",
+    runtimeCodeHash: "0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958",
+    runtimeCodeBytes: 23573,
+    interfaceId: "0xbaf53c64",
+    sealedBy: true,
+    findCurrent: true,
+    maxLabelBytes: 256,
+  },
 ];
 
 export const ERC165_ID = "0x01ffc9a7" as const;

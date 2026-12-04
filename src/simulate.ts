@@ -11,7 +11,7 @@ import {
   type PublicClient,
 } from "viem";
 import { provenanceRegistryAbi as abi } from "./abi/provenanceRegistry.js";
-import { legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy.js";
+import { legacyErrorsAbi, legacyReleaseEventsAbi, legacyIndexEventsAbi } from "./abi/legacy.js";
 import { describeAction, encodeAction, toCall, type Action } from "./actions.js";
 import {
   approvedHashSignatures,
@@ -144,11 +144,14 @@ export async function simulateSequence(
   return { block, results };
 }
 
-/** Names a revert: a registry error with its arguments, a Safe GS code, or the node's message. */
+/**
+ * Names a revert: a registry error of any known build with its arguments, a Safe GS code, or the
+ * node's message.
+ */
 export function decodeRevert(data: Hex | undefined, fallback?: string): string {
   if (data && data !== "0x") {
     try {
-      const d = decodeErrorResult({ abi, data });
+      const d = decodeErrorResult({ abi: [...abi, ...legacyErrorsAbi], data });
       const args = (d.args ?? []).map((a) => (typeof a === "bigint" ? a.toString() : String(a)));
       return `${d.errorName}(${args.join(", ")})`;
     } catch {
