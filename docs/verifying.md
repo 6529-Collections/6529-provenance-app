@@ -21,13 +21,15 @@ and of the profile's [canonicalization pages](../profile/docs/canonicalization/R
    name. A dag-pb CID over SHA-256 refuses bytes that do not rebuild it with `unixfsFileCidV1`'s
    import settings, 1 MiB raw-leaf chunks, so content added with other settings is not fetched.
    The result's `cidChecked` is true when the CID checked the bytes returned, and false with no
-   CID or one the package cannot check. A fetch follows at most 5 redirects (`MAX_REDIRECTS`).
-   `redirectAllowed` takes only a redirect to the same scheme, port and host, or to a subdomain of
-   the host, as arweave.net makes. Only the comparison in step 3 decides: `fetchContent` makes it when you pass
-   `accept: acceptVerified(expected, options)`, which takes only bytes whose verdict is `match`
-   ([README](../README.md#read-and-verify) has the example). `fetchContent` takes up to 32 MiB
-   (`MAX_CONTENT_BYTES`) by default; `maxBytes` raises that to at most 174 MiB (`MAX_FETCH_BYTES`),
-   the largest file `recordFromFile` builds.
+   CID or one the package cannot check. Outside a browser, a fetch follows at most 5 redirects
+   (`MAX_REDIRECTS`), and `redirectAllowed` takes only a redirect to the same scheme, port and
+   host, or to a subdomain of the host, as arweave.net makes. A browser follows redirects by its
+   own rules and limit, and only the final URL is checked against that rule
+   ([SECURITY.md](../SECURITY.md)). Only the comparison in step 3 decides: `fetchContent` makes it
+   when you pass `accept: acceptVerified(expected, options)`, which takes only bytes whose verdict
+   is `match` ([README](../README.md#read-and-verify) has the example). `fetchContent` takes up to
+   32 MiB (`MAX_CONTENT_BYTES`) by default; `maxBytes` raises that to at most 174 MiB
+   (`MAX_FETCH_BYTES`), the largest file `recordFromFile` builds.
 2. Hash the bytes as fetched with the version's algorithm: 1 is Keccak-256, 2 is SHA-256.
 3. Compare the result with the digest. `digestMatch` is true when they are equal.
 4. Check that the bytes are in canonical form, by what the canonicalization means on the

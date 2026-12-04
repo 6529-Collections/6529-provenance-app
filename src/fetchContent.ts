@@ -64,7 +64,7 @@ export interface Fetched {
   cidChecked: boolean;
 }
 
-/** The most redirects one fetch follows. */
+/** The most redirects one fetch follows outside a browser, which follows redirects by its own limit. */
 export const MAX_REDIRECTS = 5;
 
 /**
@@ -123,8 +123,9 @@ async function fetchFollowing(url: string, signal: AbortSignal): Promise<Respons
 
 /**
  * Fetches a URL's body, refusing one over `maxBytes` and stopping after `timeoutMs`. It sends no
- * credentials and follows at most `MAX_REDIRECTS` redirects, each only to the same scheme, port and
- * host or a subdomain of it (`redirectAllowed`).
+ * credentials. Outside a browser it follows at most `MAX_REDIRECTS` redirects, each only to the same
+ * scheme, port and host or a subdomain of it (`redirectAllowed`). A browser follows redirects by its
+ * own rules and limit, and only the final URL is checked against that rule.
  */
 export async function fetchBytes(
   url: string,
