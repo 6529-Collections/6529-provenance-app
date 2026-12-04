@@ -135,8 +135,8 @@ any means." The receivers carry the activity out, the givers take part in it, an
 it has no `Acquisition`.
 
 A `sale` or `transfer` that cites no evidence, or names no one who gave or received title, is an
-`Activity` with a note giving the reason. Its named parties are in `participant` and its objects in
-`used_specific_object`. So is one that names only who gave a token.
+`Activity` with a note giving the reason. Its named parties are in `participant`, and the things it
+names are listed as the next paragraph says. So is one that names only who gave a token.
 
 An activity lists what it concerns in `used_specific_object` when that is a `HumanMadeObject` or a
 `Set`, the two classes the API allows there, and in `influenced_by` otherwise. In CIDOC CRM, "used

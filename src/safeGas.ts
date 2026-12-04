@@ -96,8 +96,8 @@ function callsWithData(tx: SafeTx): { index: number; to: Address }[] {
 function revertData(e: unknown): Hex | undefined {
   for (let c = e as { data?: unknown; cause?: unknown } | undefined, i = 0; c && i < 8; i++) {
     if (typeof c.data === "string" && c.data.startsWith("0x")) return c.data as Hex;
-    if (c.data && typeof (c.data as { data?: unknown }).data === "string")
-      return (c.data as { data: Hex }).data;
+    const nested = (c.data as { data?: unknown } | undefined)?.data;
+    if (typeof nested === "string" && nested.startsWith("0x")) return nested as Hex;
     c = c.cause as typeof c;
   }
   return undefined;
@@ -112,15 +112,16 @@ function messageOf(e: unknown): string {
  * A gas limit for executing a SafeTx: execTransaction through `safe`, as its signers will send it.
  *
  * Every read, the estimate and the check use one numbered block, the latest unless
- * `blockNumber` names one, and never an earlier block than `minBlock`. Every call the SafeTx makes
- * with data must reach code at that block: a call to an address with no code succeeds without
- * running anything, so an estimate made before a registry's deployment is mined prices the
- * Safe's own work only, and the transaction reverts once the registry exists. Such a SafeTx
- * throws a SafeGasError with problem `no-code`.
+ * `blockNumber` names one, and never an earlier block than `minBlock`. Every call that carries data,
+ * and a delegatecall's target, must reach code at that block: a call to an address with no code
+ * succeeds without running anything, so an estimate made before a registry's deployment is mined
+ * prices the Safe's own work only, and the transaction reverts once the registry exists. Such a
+ * SafeTx throws a SafeGasError with problem `no-code`. A call with no data, such as a transfer of
+ * ETH, is not checked.
  *
  * The estimate is eth_estimateGas of the real execTransaction from the Safe's first owner, with
- * that owner's approval as the signature and the threshold overridden to 1 for the estimate only.
- * The limit adds `SAFE_SIGNATURE_GAS` per signature of the real threshold, then
+ * that owner's approval as the signature and the threshold overridden to 1, in the estimate and the
+ * check only. The limit adds `SAFE_SIGNATURE_GAS` per signature of the real threshold, then
  * `marginPercent`. An eth_call at that limit, at the same block, must execute the SafeTx and
  * return true; a limit that fails is doubled, up to three times and never past the chain's cap
  * (`maxTransactionGas`). Under Glamsterdam a transaction can need a limit above the gas it uses,

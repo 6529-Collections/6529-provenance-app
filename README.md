@@ -57,10 +57,10 @@ Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RP
 what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
 `CHAIN_ID` and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain.
 `IPFS_GATEWAYS`, a comma-separated list of gateway URLs such as `http://127.0.0.1:8080` for your
-own IPFS node, replaces the default gateways, so the check reads files pinned anywhere
-([publishing.md](docs/publishing.md#pinning-and-serving-files)). The export examples take the same
-settings, and export a registry's current catalog, each subject's newest version that is not
-deleted, unless `RELEASE` names one release.
+own IPFS node, replaces the default gateways, so the check can read files the default gateways do
+not serve ([publishing.md](docs/publishing.md#pinning-and-serving-files)). The export examples take
+the same settings, and export a registry's current catalog, each subject's newest version that is
+not deleted, unless `RELEASE` names one release.
 
 ## What it does
 

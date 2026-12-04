@@ -41,8 +41,9 @@ bytes:
 
 [`examples/read-records.mjs`](../../examples/read-records.mjs) lists the network settings, and
 `IPFS_GATEWAYS`, the gateways it fetches from.
-Transaction hashes come from the publish and seal events, read from `FROM_BLOCK`, which defaults to
-the pinned registry's deployment block.
+Transaction hashes come from the publish and seal events, read from `FROM_BLOCK`. Without
+`REGISTRY`, `FROM_BLOCK` defaults to the pinned registry's deployment block. With `REGISTRY`, set
+`FROM_BLOCK` too, or the export carries no transaction hashes.
 
 In code:
 

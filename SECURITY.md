@@ -2,7 +2,7 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.5.3. It has not been audited, and no audit is
+signer means to approve. The package is version 0.5.4. It has not been audited, and no audit is
 planned.
 
 ## Report a vulnerability
@@ -159,6 +159,8 @@ package's are these:
   passed with it.
 - `safeExecutionGas` takes its estimate and its check from the RPC endpoint, at one block. An
   endpoint that answers wrongly, or state that changes before the transaction runs, can leave the
-  limit too low, and the transaction then reverts and spends its gas. It refuses to estimate a
-  SafeTx that calls an address with no code, so it cannot price a registry that is not deployed
-  yet. It sets the threshold to 1 for the estimate only, so it says nothing about the signatures.
+  limit too low, and the transaction then reverts and spends its gas. It refuses to estimate while
+  a call that carries data, or a delegatecall's target, has no code, so it cannot price a registry
+  that is not deployed yet. A call with no data, such as a plain transfer of ETH, is not checked.
+  The estimate and the check both run with the threshold set to 1 and one owner's approval, so they
+  say nothing about the signatures.

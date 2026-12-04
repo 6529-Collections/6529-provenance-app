@@ -97,11 +97,13 @@ estimates that transaction's gas itself. A script that sends it takes the limit 
 1. It reads at one numbered block: the latest, or `blockNumber`. When that block is before
    `minBlock`, it throws `SafeGasError` with problem `behind`. Pass as `minBlock` the block of the
    receipt of a transaction the SafeTx depends on, such as the registry's deployment.
-2. It throws `SafeGasError` with problem `no-code` when a call in the SafeTx goes to an address
-   with no code at that block. A call to such an address succeeds and runs nothing, so an estimate
-   made before the registry's deployment is mined prices the Safe's own work alone.
+2. It throws `SafeGasError` with problem `no-code` when a call in the SafeTx that carries data, or
+   a delegatecall's target, has no code at that block. A call to such an address succeeds and runs
+   nothing, so an estimate made before the registry's deployment is mined prices the Safe's own
+   work alone.
 3. It runs `eth_estimateGas` of the real `execTransaction`, from the Safe's first owner, with that
-   owner's approval as the signature and the threshold set to 1 for the estimate only. It adds
+   owner's approval as the signature and the threshold set to 1. The check in step 4 runs the same
+   way, so neither says anything about the signatures. It adds
    `SAFE_SIGNATURE_GAS`, 15,000 gas, for each signature of the Safe's real threshold, then
    `marginPercent`, 30 by default.
 4. An `eth_call` at that limit, at the same block, must execute the SafeTx and return true. A
