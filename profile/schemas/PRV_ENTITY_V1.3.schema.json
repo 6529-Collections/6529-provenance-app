@@ -359,8 +359,8 @@
     },
     "did_url": {
       "type": "string",
-      "maxLength": 640,
-      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3A[0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"
+      "maxLength": 642,
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3A[0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,129}$"
     },
     "signer_id": {
       "anyOf": [

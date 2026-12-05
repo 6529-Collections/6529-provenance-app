@@ -1466,7 +1466,9 @@ def check_signature_primitives() -> list[str]:
     to its program, and fails with one character of its checksum changed; a Base58Check string
     fails with one character changed; the did:key of RFC 8032's third key decodes to that key. The
     V1.3 schema's counterparty: form, bounded by maxLength, and the checker's take a 250-character
-    asset name and refuse 251; an ERC-20 takes no token ID; a did:web port is written %3A only."""
+    asset name and refuse 251; an ERC-20 takes no token ID; a did:web port is written %3A only; the
+    longest did:key has a key_id; a price's currency is three capitals, a CAIP-19 ID or a
+    counterparty: reference."""
     out = []
     for pk_hex, msg_hex, sig_hex in ED25519_VECTORS:
         pk, msg, sig = bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)
@@ -1522,6 +1524,16 @@ def check_signature_primitives() -> list[str]:
     for value, ok in (("did:web:example.com%3A8443", True), ("did:web:example.com%3a8443", False)):
         if v.valid(value, defs["did"]) != ok or v.valid(value + "#key-1", defs["did_url"]) != ok:
             out.append(f"did: {value} is {'refused' if ok else 'accepted'}")
+    # A did:key's fragment is its own identifier, so the longest did:key has a key_id.
+    long_key = "did:key:z" + "1" * 128
+    if not v.valid(long_key, defs["did"]) or not v.valid(long_key + "#z" + "1" * 128, defs["did_url"]):
+        out.append("did_url: a did:key with a 128-character key and its own identifier as fragment is refused")
+    event = load(ROOT / SCHEMAS["PRV_EVENT_V1.3"]["file"])
+    currency = event["$defs"]["body"]["properties"]["price"]["properties"]["currency"]
+    for value, ok in (("GBP", True), ("eip155:1/slip44:60", True), ("counterparty:PEPECASH", True),
+                      ("counterparty:pepecash", False), ("eth", False)):
+        if Validator(event).valid(value, currency) != ok:
+            out.append(f"price currency: {value} is {'refused' if ok else 'accepted'}")
     chain33 = "1" * 33
     for value, where in ((f"eip155:{chain33}:0x" + "ab" * 20, "evm_account"),
                          (f"eip155:{chain33}/erc721:0x" + "ab" * 20 + "/1", "uri_ref")):

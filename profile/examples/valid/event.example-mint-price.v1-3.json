@@ -1,0 +1,88 @@
+{
+  "$comment": "An invented example: an institution mints a token from an artist's contract for 0.1 ETH, the mint price. body.price gives the amount paid in the event, here to the contract, as on any event kind. The registry, the contract, the transaction and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_EVENT",
+    "schema": "PRV_EVENT_V1.3",
+    "subjectId": "0xadacffd8c032a153d9e898a486ad84fdd3ec256934ebe6d1efe683cf4e900147",
+    "version": 1,
+    "effectiveAt": 1796342400
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_EVENT",
+    "kind": "mint",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-EV-2026-0007"
+    },
+    "effective_at": "2026-12-04T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-T-0005"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "A",
+        "ref": "https://etherscan.io/tx/0x3333333333333333333333333333333333333333333333333333333333333333",
+        "supports": "payment",
+        "label": "Mint of the token for 0.1 ETH from the institution's Safe"
+      }
+    ],
+    "body": {
+      "when": "2026-12-03",
+      "objects": [
+        {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-T-0005"
+        }
+      ],
+      "participants": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0005"
+          },
+          "role": "artist"
+        },
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "minter"
+        }
+      ],
+      "summary": {
+        "en": "Minted from the artist's contract for 0.1 ETH, paid from the institution's Safe."
+      },
+      "price": {
+        "amount": "0.1",
+        "currency": "eip155:1/slip44:60"
+      }
+    }
+  }
+}

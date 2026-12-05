@@ -24,7 +24,7 @@ occurrence.
 | `participants` | no | Agents with roles: seller, buyer, lender, conservator |
 | `where` | no | A place reference |
 | `summary` | no | A language map |
-| `price` | no, and only for a `sale` or a `transfer` | `{amount, currency, amount_as_recorded}`: what was paid ([Price](#price)). From V1.3. |
+| `price` | no | `{amount, currency, amount_as_recorded}`: the amount paid in or for the event, if any ([Price](#price)). From V1.3. |
 
 ## Price
 
@@ -32,13 +32,20 @@ V1.2 has no field for a price. A V1.2 sale gives the price paid in `summary` and
 payment's evidence ([recording.md](../recording.md#a-price-paid)), and no export reads it as a
 number.
 
-V1.3 adds `body.price`, optional, on an event of kind `sale` or `transfer`:
+V1.3 adds `body.price`, optional, on an event of any kind: the amount paid in or for the event, if
+any. A sale's price, a mint's price and a restitution payment each fit it:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `amount` | yes | A decimal string: up to 78 digits before an optional `.` and up to 18 after it, no leading zero before a digit, no sign and no exponent, such as `0.5` or `1200` |
-| `currency` | yes | An ISO 4217 code in capitals, such as `GBP`, or the CAIP-19 ID of a crypto asset, such as `eip155:1/slip44:60` for ether on Ethereum mainnet ([core.md](../core.md#tokens-and-accounts)) |
+| `currency` | yes | An ISO 4217 code in capitals, such as `GBP`; the CAIP-19 ID of a crypto asset, such as `eip155:1/slip44:60` for ether on Ethereum mainnet; or a Counterparty asset as its `counterparty:` reference, such as `counterparty:PEPECASH` ([core.md](../core.md#tokens-and-accounts)) |
 | `amount_as_recorded` | no | The price as the source wrote it, as a language map, such as `{"en": "£1,200"}` |
+
+The schema checks an ISO 4217 code's shape only, three capital letters, so `ETH` and `ZZZ` pass it
+too. A crypto asset is named by its CAIP-19 ID or its `counterparty:` reference, never by a ticker,
+so one currency has one form: ether is `eip155:1/slip44:60`, not `ETH`, and PEPECASH is
+`counterparty:PEPECASH`. A Counterparty currency follows the asset name rules of a `counterparty`
+identifier, at most 250 characters after the prefix.
 
 The amount is a string, so a price of any size or precision keeps its digits: a number in a payload
 is an integer within plus or minus 2^53 - 1 ([Numbers](../core.md#numbers)). 18 fraction digits hold
@@ -62,3 +69,7 @@ is a sale in the southern spring of 1938, its date as the ledger wrote it in Por
 is a token bought for 0.5 ETH, with `body.price`, and
 [`event.example-sale-price.v1-3.json`](../../examples/valid/event.example-sale-price.v1-3.json) a
 1938 sale for 1200 GBP with the price as the catalogue printed it.
+[`event.example-mint-price.v1-3.json`](../../examples/valid/event.example-mint-price.v1-3.json) is a
+mint for 0.1 ETH, and
+[`event.example-sale-pepecash.v1-3.json`](../../examples/valid/event.example-sale-pepecash.v1-3.json)
+a RAREPEPE bought for 1000 `counterparty:PEPECASH`.

@@ -13,6 +13,11 @@ python profile/tools/check.py my-record.json                    # validate recor
 python profile/tools/check.py --evidence-dir content/ my-record.json
 ```
 
+Every schema pattern ends in `$`. A validator built on Python's `re`, python-jsonschema among them,
+lets `$` match before a final line feed, so it accepts a value such as `"1984\n"` as an EDTF date.
+The checker refuses it, as validators built on ECMA-262 or RE2 regular expressions do, and the
+checker is the reference for a profile verdict.
+
 ## Validating your records
 
 Given files, the checker reads each one as untrusted input: an object with `envelope` and
@@ -346,7 +351,7 @@ for byte the calls the earlier Sepolia Museum profile registry received. `--sche
 gives the calls that register the V1.3 schemas, which no registry has received yet. A schema is
 registered by hash and CID, with no document bytes. `--documents` stores each document on-chain
 too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of documents for the nine V1.2
-schemas, 70,179 for the V1.1 ones and 95,649 for the V1.3 ones. `--skip LITERAL` leaves out a
+schemas, 70,179 for the V1.1 ones and 95,717 for the V1.3 ones. `--skip LITERAL` leaves out a
 literal the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test
 registry that registered it before the profile.
 

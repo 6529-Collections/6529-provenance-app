@@ -72,7 +72,7 @@ and every earlier record keeps its schema and its verdict. Every new field is op
 | An EDTF date holds the Gregorian form alone | `date_as_recorded`, `when_as_recorded` and `valid_as_recorded` keep each date as its source wrote it, in any calendar and language ([core.md](core.md#dates-as-recorded)) | A register's or an inscription's own date stays in the record, for LIDO's display date and Linked Art's timespan name |
 | A signer is an Ethereum account, and `jws` and `cose` sign bytes the profile does not fix | A signer is a CAIP-10 account on any chain or a `did:web` or `did:key` DID, under the schemes `tezos`, `bip137`, `bip322`, `solana`, `jws`, `cose` and `webauthn` ([signature-schemes.md](signature-schemes.md)) | Artists, estates and holders sign with the keys they already have, Counterparty wallets for the Rare Pepes included |
 | An identifier's value is free text | A `caip19` value is a CAIP-19 ID with an ERC token's address in lower case and its token ID in decimal, and `counterparty` names a Counterparty asset, as does a `counterparty:` reference ([core.md](core.md#tokens-and-accounts)) | One token has one form, which the token index keys on |
-| A price paid is text in a sale's summary and its evidence | `body.price` on a sale or a transfer: an amount as a decimal string, an ISO 4217 code or a CAIP-19 crypto asset as the currency, and the price as recorded ([PRV_EVENT](families/PRV_EVENT.md#price)) | A reader and an export read the amount and the currency without parsing prose |
+| A price paid is text in a sale's summary and its evidence | `body.price` on any event: an amount as a decimal string, an ISO 4217 code, a CAIP-19 crypto asset or a `counterparty:` asset as the currency, and the price as recorded ([PRV_EVENT](families/PRV_EVENT.md#price)) | A reader and an export read the amount and the currency without parsing prose |
 | No index from a token to the records about it | A release manifest can map each token to its subjects ([token-index.md](token-index.md)) | A reader finds a token's records from one manifest per release |
 | `jurisdiction` is two capital letters or `international` | ISO 3166-2 subdivisions such as `BR-SP`, and `EU`, which the V1.2 pattern already took, documented ([PRV_RIGHTS](families/PRV_RIGHTS.md#jurisdiction)) | Rights law differs between a federation's states, and the European Union legislates for its members |
 | Rights kinds: copyright status, licence, permission, consent, restriction, takedown | Also `moral_rights`, and `cultural_protocol`, which cites a protocol such as a Local Contexts label in `body.protocol` ([PRV_RIGHTS](families/PRV_RIGHTS.md)) | An author's right to be named, and a community's conditions on its heritage, are rights positions a museum records |
@@ -82,9 +82,9 @@ and every earlier record keeps its schema and its verdict. Every new field is op
 A registry is a `ProvenanceRegistry` contract on an EVM chain, so under V1.3 the fields that name a
 registry or its keys stay Ethereum accounts.
 
-[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 22 examples of
+[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 24 examples of
 the new fields and rules. Eleven of them are attestations signed under the new schemes, and one
-names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 32 that V1.3
+names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 33 that V1.3
 refuses. The checker accepts and refuses each as its `expect` says, and gives every earlier example
 the verdict it gave before.
 
@@ -101,13 +101,19 @@ when it holds one of these, and a migration tool writes the V1.3 form:
 | An ERC CAIP-19 ID with an address in mixed case, in a reference or a `caip19` identifier, such as CAIP-19's own example `eip155:1/erc721:0x06012c8cf97BEaD5deAe237070F9587f8E7A266d/771769` | One token has one form | The address in lower case |
 | An ERC token ID in hex or with leading zeros | The same | The ID in decimal, without leading zeros |
 | An ERC-20 CAIP-19 ID with a token ID | An ERC-20 has no token IDs | The ID without it |
+| An ERC CAIP-19 ID whose chain ID is `0`, has a leading zero or is not a number, such as `eip155:01/erc721:…` | CAIP-2 writes an `eip155` chain ID in decimal from 1 | The chain ID in decimal, without leading zeros |
+| An ERC CAIP-19 ID whose address is not `0x` and 40 hex digits, such as `erc721:0x1234` | The address names no contract | The contract's 20-byte address, `0x` and 40 lower-case hex digits |
+| An ERC token ID of 79 or more digits | CAIP-19 bounds a token ID at 78 characters | No form: `uint256` has at most 78 digits |
+| A `/` after an ERC token ID | One token has one form | The ID with nothing after it |
+| A `did:web` whose host has a capital letter, a `_` or one label alone, such as `did:web:localhost`, or whose path has a `%` or a character outside `A-Za-z0-9._~-` | The did:web method writes a lower-case domain name, and one DID has one string | The domain in lower case, with its path segments as the method writes them |
 | A `counterparty:` reference or `counterparty` identifier outside the name grammar, such as `counterparty:rarepepe` or `counterparty:XCP` | The name is checked as Counterparty forms it | The asset's name as the protocol writes it |
 | An `eip155` chain ID of more than 32 digits | CAIP-2 bounds a chain reference at 32 characters | No form: no chain has such an ID |
 | A `did:web` port written `%3a` | One DID has one string | `%3A` |
 | An EDTF date of `..` alone or `../..` | It names no date at either end ([core.md](core.md#the-edtf-forms-v12-accepts)) | The known end with `..` for the other, such as `../1999`, or no date field |
 | An EDTF time past 23:59:59, such as `T24:00:00Z` or `T29:59:69Z` | It names no moment | A UTC time from 00:00:00 to 23:59:59, or the date alone |
 
-An ERC token ID above 2^256 - 1 passes the V1.3 schema and fails the checker as `TOKEN_ID`.
+An ERC token ID of 78 digits above 2^256 - 1 passes the V1.3 schema and fails the checker as
+`TOKEN_ID`.
 
 ### Decisions
 
