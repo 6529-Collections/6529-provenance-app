@@ -250,7 +250,11 @@ and V1.3 schemas:
 | `2021-20`, `2021-42`, `2021-25-05` | refused | refused |
 
 A season of 21 to 24 names no hemisphere, and the Northern and Southern codes do. A reader that
-turns a code into months uses the hemisphere the code names.
+turns a code into months uses the hemisphere the code names. The toolkit's exports read a season
+with a hemisphere, 25 to 32, as a meteorological season of whole months. The northern spring is
+March to May, the southern spring September to November, and each winter runs to the end of the
+next February ([linked-art.md](../../docs/standards/linked-art.md)). The exports read the codes 25
+to 41 in V1.3 records only.
 
 ### Dates as recorded
 
@@ -266,8 +270,11 @@ requires the EDTF date when the date as recorded is present, so a reader that so
 dates always has one.
 
 An export writes a date as recorded as LIDO's display date, `lido:displayDate`, and as the name
-of the Linked Art timespan the EDTF date becomes. The toolkit's exports read V1.1 and V1.2 records
-and none reads V1.3 yet.
+of the Linked Art timespan the EDTF date becomes. The toolkit's exports read V1.1 to V1.3 records.
+LIDO writes one `displayDate` per language of the map ([lido.md](../../docs/standards/lido.md)).
+Linked Art adds a name of the timespan per language
+([linked-art.md](../../docs/standards/linked-art.md)). IIIF lists the date in the manifest's
+`metadata` ([iiif.md](../../docs/standards/iiif.md)).
 
 ## Language tags
 

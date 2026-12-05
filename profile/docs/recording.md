@@ -51,7 +51,10 @@ for an amount with its currency, so no export reads the price as a number. V1.3 
 ```
 
 [`event.example-token-purchase-price.v1-3.json`](../examples/valid/event.example-token-purchase-price.v1-3.json)
-is the purchase above with it. No export reads V1.3 records yet. A
+is the purchase above with it. The Linked Art export writes the price as a Payment part of the
+acquisition ([linked-art.md](../../docs/standards/linked-art.md)). The LIDO export writes no sale
+event, so no price ([lido.md](../../docs/standards/lido.md)), and PREMIS leaves it in the payload
+as record content ([premis.md](../../docs/standards/premis.md)). A
 [`PRV_OBSERVATION`](families/PRV_OBSERVATION.md) of kind `chain_state` can record the payment as
 read from the chain, with the amount in its `result`. The exports cite an observation and do not
 map its result.

@@ -114,8 +114,8 @@ EDTF value V1.2 accepts, V1.3 accepts too.
    change, since a registration cannot change (rule REG-3). That registry is the Museum's
    `v1.0.0-beta.3` registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, or a community-test
    registry deployed from the final contract tag. It registers V1.2 and V1.3 together, so testers can
-   publish under either. The Museum's catalog stays on V1.2 until the toolkit's exports read V1.3
-   (12). Its records would gain only `body.when` on decisions before 1970, and moved records would
+   publish under either. The Museum's catalog moves to V1.3 only with exports that read V1.3,
+   which the toolkit has from the release that carries V1.3 (12). Without them, moved records would
    lose `when` and the dates as recorded in every export.
 2. **The 6529 chain.** V1.3 has no `6529chain` scheme. A later profile version can add it once the
    chain publishes its signing and grant format ([signature-schemes.md](signature-schemes.md#the-6529-chain)).
@@ -155,17 +155,20 @@ EDTF value V1.2 accepts, V1.3 accepts too.
     member without a new `kind`, and one release can hold records of several versions. A map, when
     present, lists every token the release's records name, and a publisher includes one in every
     release whose records name a token ([token-index.md](token-index.md)).
-12. **Exports.** Registering V1.3 on a test registry does not wait on the exports, and the Museum's
-    move does (1). An export that reads V1.3 maps:
-    - `body.when` on decisions;
-    - the dates as recorded, as LIDO's `displayDate` and the Linked Art timespan's name;
-    - the codes 25 to 41 as month ranges by the hemisphere each names, with a stated rule for 21
-      to 24, which name none;
-    - Counterparty identifiers and `body.price`;
-    - the two new rights kinds, under the rule that refuses a rights-limiting record whose shape
-      fails.
-
-    No export reads V1.3 yet.
+12. **Exports.** The toolkit's four exports read V1.1 to V1.3 records, from the release that
+    carries V1.3. Each reads a hemisphere season, 25 to 32, as a meteorological season of whole
+    months, and the codes 25 to 41 in V1.3 records only ([core.md](core.md#sub-year-groupings-in-v13)):
+    - Linked Art dates a decision by `body.when`, names each timespan as recorded, maps the codes
+      25 to 41 to month ranges, reads Counterparty identifiers and writes `body.price` as a
+      Payment ([linked-art.md](../../docs/standards/linked-art.md));
+    - LIDO dates an accession by `body.when` and writes the dates as recorded as `displayDate`, a
+      code as its first and last month, and the two new rights kinds as rights types. It writes no
+      sale event, so no price ([lido.md](../../docs/standards/lido.md));
+    - PREMIS writes `moral_rights` and `cultural_protocol` as other rights bases, and leaves a
+      price and a date as recorded in the payload ([premis.md](../../docs/standards/premis.md));
+    - IIIF lists a date as recorded and the rights statements in `metadata`. A `moral_rights` or
+      `cultural_protocol` record limits a manifest's `rights` only when the institution also
+      records the limit as a `restriction` or a `takedown` ([iiif.md](../../docs/standards/iiif.md)).
 
 ## V1.2
 

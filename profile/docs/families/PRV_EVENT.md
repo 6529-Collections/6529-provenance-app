@@ -43,7 +43,9 @@ V1.3 adds `body.price`, optional, on an event of kind `sale` or `transfer`:
 The amount is a string, so a price of any size or precision keeps its digits: a number in a payload
 is an integer within plus or minus 2^53 - 1 ([Numbers](../core.md#numbers)). 18 fraction digits hold
 an amount in wei written in ether. The summary and the payment's evidence can still state the
-price in words. The token index does not read `currency`: a currency is what was paid, not what the
+price in words. The toolkit's Linked Art export writes `body.price` as a Payment part of the
+acquisition ([linked-art.md](../../../docs/standards/linked-art.md)). The token index does not read
+`currency`: a currency is what was paid, not what the
 record is about ([token-index.md](../token-index.md)).
 
 Public events carry `evidence`. An event is a claim about the world and can be wrong, so

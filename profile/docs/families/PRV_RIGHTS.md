@@ -39,6 +39,14 @@ A rights record states a position. It has legal effect as a license only when th
 cites is a license. A cultural protocol is the community's: the record says the institution
 follows it, and the label's own page says what it asks.
 
+A `moral_rights` or `cultural_protocol` record limits no use by itself. The toolkit's IIIF module
+never sets or withholds a manifest's `rights` from either kind. A use that a protocol withholds
+limits `rights` only when the institution also records it as a `restriction` or a `takedown`
+([iiif.md](../../../docs/standards/iiif.md)). The LIDO, Linked Art and PREMIS exports write each kind
+as its own rights statement: see [lido.md](../../../docs/standards/lido.md) and
+[linked-art.md](../../../docs/standards/linked-art.md). PREMIS writes it as another rights basis
+([premis.md](../../../docs/standards/premis.md)).
+
 ## Labels
 
 Each item of `protocol.labels` is 1 to 64 characters: a letter or digit, then letters, digits,
