@@ -188,7 +188,7 @@ An event and a relation date themselves this way. Under the proposed V1.3, a dec
 
 ### The EDTF forms V1.2 accepts
 
-The V1.2 `edtf` pattern accepts a subset of EDTF levels 0 and 1. A date is a year of four digits
+The V1.2 `edtf` pattern accepts a subset of EDTF levels 0 to 2. A date is a year of four digits
 or `X`, with an optional leading `-`. After the year come a month and a day, a month alone, a
 season or nothing. A full date can add a time, `THH:MM:SSZ`. One qualifier, `?`, `~` or `%`, can
 end a date. An interval is two dates joined by `/`, and `..` stands for either end. The pattern
@@ -215,9 +215,12 @@ them.
 
 ### Sub-year groupings in V1.3
 
-The proposed V1.3 `edtf` pattern takes every sub-year code EDTF defines, 21 to 41, in the month's
-place, with no day after it ([EDTF](https://www.loc.gov/standards/datetime/), 4 February 2019).
-Codes 21 to 24 are EDTF level 1, and 25 to 41 level 2:
+The proposed V1.3 `edtf` pattern takes every sub-year code EDTF defines, 21 to 41
+([EDTF](https://www.loc.gov/standards/datetime/), 4 February 2019). Codes 21 to 24 are EDTF level
+1, and V1.3 takes them where V1.2 does. Codes 25 to 41 are level 2, which defines them as a whole
+value only: a year of four digits, a hyphen and the code, as in `2021-33`. It shows no qualified
+form of them and no interval. V1.3 takes them in that form alone, with no qualifier, no `X` in the
+year and not as the end of an interval.
 
 | Code | Meaning |
 | --- | --- |
@@ -228,13 +231,14 @@ Codes 21 to 24 are EDTF level 1, and 25 to 41 level 2:
 | 37, 38, 39 | Quadrimesters 1 to 3, of four months each |
 | 40, 41 | Semesters 1 and 2, of six months each |
 
-The rest of the pattern is V1.2's. Run against the V1.2 and V1.3 schemas:
+The rest of the pattern is V1.2's, so V1.3 accepts every value V1.2 accepts. Run against the V1.2
+and V1.3 schemas:
 
 | Value | V1.2 | V1.3 |
 | --- | --- | --- |
-| `2021-21`, `2021-24` | accepted | accepted |
-| `2021-25`, `2021-29`, `2021-33`, `2021-37`, `2021-40`, `2021-41`, `2021-41~` | refused | accepted |
-| `2021-29/2022-32` | refused | accepted |
+| `2021-21`, `2021-24`, `2021-21~` | accepted | accepted |
+| `2021-25`, `2021-29`, `2021-33`, `2021-37`, `2021-40`, `2021-41`, `-0500-40` | refused | accepted |
+| `2021-41~`, `2021-29/2022-32`, `../2021-41`, `XXXX-33`, `1X2X-25` | refused | refused |
 | `2021-20`, `2021-42`, `2021-25-05` | refused | refused |
 
 A season of 21 to 24 names no hemisphere, and the Northern and Southern codes do. A reader that

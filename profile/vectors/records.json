@@ -1122,7 +1122,29 @@
       "notChecked": []
     },
     {
+      "file": "examples/invalid/edtf-qualified-semester.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
       "file": "examples/invalid/edtf-season-42.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-season-interval.json",
       "schema": "PRV_EVENT_V1.3",
       "expect": {
         "error": "SCHEMA"
@@ -1135,6 +1157,17 @@
     {
       "file": "examples/invalid/edtf-season-with-day.json",
       "schema": "PRV_ENTITY_V1.2",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-unspecified-year-quarter.json",
+      "schema": "PRV_EVENT_V1.3",
       "expect": {
         "error": "SCHEMA"
       },
