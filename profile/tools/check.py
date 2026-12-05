@@ -1098,15 +1098,17 @@ def schema_fields(version: str = "1.1") -> set:
     return names
 
 
-# The JSON-LD contexts (docs/json-ld.md): each file's schema version, and either the SHA-256 its
-# bytes keep or the containers its membership terms map to. The first two map a set's members to
-# one RDF list and are kept byte for byte, so a reader can reproduce a graph made with them; the
-# r2 contexts give each member its own la:has_member triple and the order its own property.
+# The JSON-LD contexts (docs/json-ld.md): each file's schema version, the SHA-256 its bytes keep or
+# None, and the containers its membership terms map to or None. The first two map a set's members to
+# one RDF list; the r2 contexts give each member its own la:has_member triple and the order its own
+# property. Those four are kept byte for byte, so a reader can reproduce a graph made with them.
 CONTEXTS = {
     "prv-v1.1.context.jsonld": ("1.1", "0x628be5f55354eb57b7655ad0b99594e7699b3103402ed58bfa33b0a2cda13a23", None),
     "prv-v1.2.context.jsonld": ("1.2", "0xcf13b44f3585d030c93081dcf8e5bdf1b1ca013a4cbf530e9d42dfae627f20dc", None),
-    "prv-v1.1-r2.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
-    "prv-v1.2-r2.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.1-r2.context.jsonld": ("1.1", "0x3f256af942d5af50ec7624cae14a9789eb0314de6bcafa585d2b68b74986fe10",
+                                   {"members": "@set", "member_order": "@list"}),
+    "prv-v1.2-r2.context.jsonld": ("1.2", "0x588981b4001096511ccfbf24b1be3e51b21ace76c64e6941916c7819984a0fc3",
+                                   {"members": "@set", "member_order": "@list"}),
     "prv-v1.1-r3.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
     "prv-v1.2-r3.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
     "prv-v1.3.context.jsonld": ("1.3", None, {"members": "@set", "member_order": "@list"}),
@@ -1138,7 +1140,7 @@ def prv_terms(doc) -> set:
 
 def check_jsonld_context() -> list[str]:
     """The files in CONTEXTS are well-formed JSON-LD 1.1 contexts, each with a term for every
-    field of its version's schemas. The earlier two keep their bytes; the r2, r3 and V1.3 ones map
+    field of its version's schemas. The first two and the r2 ones keep their bytes; the r2, r3 and V1.3 ones map
     a set's members one triple each, and the r3 and V1.3 ones put the profile's terms under
     TERM_BASE, where docs/json-ld.md has an anchor for each term and each record type."""
     out = []
@@ -1285,7 +1287,9 @@ def token_map_errors(manifest, rows=None) -> list[str]:
     """What is wrong with a manifest's tokens member; empty when nothing is or when there is none.
     Without rows, the form, and that every subject ID is one of the manifest's rows. With the
     (subject ID, payload) of every version the release holds, also that the map is the one those
-    payloads give, no token more and no subject less."""
+    payloads give, no token more and no subject less. A map value is lower case, and a manifest row
+    may write its subject_id's hex in either case, so a value matches a row after the row's
+    subject_id is lower-cased (docs/token-index.md)."""
     if not isinstance(manifest, dict):
         return ["manifest: not a JSON object"]
     if "tokens" not in manifest:
@@ -1294,6 +1298,7 @@ def token_map_errors(manifest, rows=None) -> list[str]:
     if not isinstance(tokens, dict):
         return ["tokens: not an object"]
     records = manifest.get("records")
+    # Each row's subject_id, lower-cased: the form every map value takes.
     listed = {r["subject_id"].lower() for r in records if isinstance(r, dict) and isinstance(r.get("subject_id"), str)} \
         if isinstance(records, list) else set()
     out = []
@@ -1359,9 +1364,10 @@ def token_vectors() -> dict:
     right = token_map(pairs)
     cp, erc = "counterparty:RAREPEPE", next(t for t in right if t.startswith("eip155:"))
 
-    def case(name, change=None):
+    def case(name, change=None, upper_rows=False):
         tokens = json.loads(json.dumps(right))
-        manifest = {"kind": "6529-provenance release manifest v1", "records": rows, "tokens": tokens}
+        records = [{**r, "subject_id": "0x" + r["subject_id"][2:].upper()} for r in rows] if upper_rows else rows
+        manifest = {"kind": "6529-provenance release manifest v1", "records": records, "tokens": tokens}
         if change == "drop":
             del manifest["tokens"]
         elif change:
@@ -1377,6 +1383,7 @@ def token_vectors() -> dict:
         "records": records,
         "manifests": {"files": files, "payloads": [legacy], "cases": [
             case("the map the records give"),
+            case("rows in upper-case hex, the map in lower case", upper_rows=True),
             case("no tokens member", "drop"),
             case("a token no record names", lambda t: t.update({"eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1": [rows[2]["subject_id"]]})),
             case("a subject left out", lambda t: t.update({cp: t[cp][1:]})),
@@ -1466,7 +1473,9 @@ def check_signature_primitives() -> list[str]:
     to its program, and fails with one character of its checksum changed; a Base58Check string
     fails with one character changed; the did:key of RFC 8032's third key decodes to that key. The
     V1.3 schema's counterparty: form, bounded by maxLength, and the checker's take a 250-character
-    asset name and refuse 251; an ERC-20 takes no token ID; a did:web port is written %3A only."""
+    asset name and refuse 251; an ERC-20 takes no token ID; a did:web port is written %3A only; the
+    longest did:key has a key_id; a price's currency is three capitals, a CAIP-19 ID or a
+    counterparty: reference."""
     out = []
     for pk_hex, msg_hex, sig_hex in ED25519_VECTORS:
         pk, msg, sig = bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)
@@ -1522,6 +1531,16 @@ def check_signature_primitives() -> list[str]:
     for value, ok in (("did:web:example.com%3A8443", True), ("did:web:example.com%3a8443", False)):
         if v.valid(value, defs["did"]) != ok or v.valid(value + "#key-1", defs["did_url"]) != ok:
             out.append(f"did: {value} is {'refused' if ok else 'accepted'}")
+    # A did:key's fragment is its own identifier, so the longest did:key has a key_id.
+    long_key = "did:key:z" + "1" * 128
+    if not v.valid(long_key, defs["did"]) or not v.valid(long_key + "#z" + "1" * 128, defs["did_url"]):
+        out.append("did_url: a did:key with a 128-character key and its own identifier as fragment is refused")
+    event = load(ROOT / SCHEMAS["PRV_EVENT_V1.3"]["file"])
+    currency = event["$defs"]["body"]["properties"]["price"]["properties"]["currency"]
+    for value, ok in (("GBP", True), ("eip155:1/slip44:60", True), ("counterparty:PEPECASH", True),
+                      ("counterparty:pepecash", False), ("eth", False)):
+        if Validator(event).valid(value, currency) != ok:
+            out.append(f"price currency: {value} is {'refused' if ok else 'accepted'}")
     chain33 = "1" * 33
     for value, where in ((f"eip155:{chain33}:0x" + "ab" * 20, "evm_account"),
                          (f"eip155:{chain33}/erc721:0x" + "ab" * 20 + "/1", "uri_ref")):

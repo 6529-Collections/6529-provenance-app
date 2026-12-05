@@ -43,15 +43,23 @@ The Linked Art export carries the summary as the sale's description, and maps a 
 an agent in the export as that buyer's acquisition
 ([linked-art.md](../../docs/standards/linked-art.md#what-each-record-becomes)). V1.2 has no field
 for an amount with its currency, so no export reads the price as a number. V1.3 adds
-`body.price`, an amount as a decimal string and a currency, on a sale or a transfer
-([PRV_EVENT](families/PRV_EVENT.md#price)):
+`body.price` on any event, the amount paid in or for it: an amount as a decimal string and a
+currency ([PRV_EVENT](families/PRV_EVENT.md#price)):
 
 ```json
 "price": { "amount": "0.5", "currency": "eip155:1/slip44:60" }
 ```
 
+The currency is an ISO 4217 code, the CAIP-19 ID of a crypto asset, or a Counterparty asset as
+`counterparty:` and its name, such as `counterparty:PEPECASH`. A crypto asset is named by that ID or
+reference, never by a ticker such as `ETH`.
 [`event.example-token-purchase-price.v1-3.json`](../examples/valid/event.example-token-purchase-price.v1-3.json)
-is the purchase above with it. No export reads V1.3 records yet. A
+is the purchase above with it, and
+[`event.example-mint-price.v1-3.json`](../examples/valid/event.example-mint-price.v1-3.json) a mint
+with its mint price. The Linked Art export writes the price as a Payment part of the
+acquisition ([linked-art.md](../../docs/standards/linked-art.md)). The LIDO export writes no sale
+event, so no price ([lido.md](../../docs/standards/lido.md)), and PREMIS leaves it in the payload
+as record content ([premis.md](../../docs/standards/premis.md)). A
 [`PRV_OBSERVATION`](families/PRV_OBSERVATION.md) of kind `chain_state` can record the payment as
 read from the chain, with the amount in its `result`. The exports cite an observation and do not
 map its result.

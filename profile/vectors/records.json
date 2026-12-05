@@ -450,6 +450,28 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/event.example-mint-price.v1-3.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": "valid",
+      "subjectId": "0xadacffd8c032a153d9e898a486ad84fdd3ec256934ebe6d1efe683cf4e900147",
+      "digest": "keccak256:0x5c767be7c274f56f531cd9331be56e6d56128535d0ad737d6c5deeeca6cc5f7d",
+      "canonicalSha256": "0x8cb0599311a34c9ebad47776326eba27cff26df7820203a624be3f312646766d",
+      "bytes": 1106,
+      "cid": "bafkreiemwbmzgendjsplvvdxoyzg5orhz7zg354caib2mjf6h4ysmrtwnu",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/event.example-sale-pepecash.v1-3.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": "valid",
+      "subjectId": "0xca791a9f3f7a43bf3dd2ac4778636a5cbec53ffb1b4b92375f65beec3f7d56f2",
+      "digest": "keccak256:0xcc2ab6008b1e47c5cedf5348bec88d33d7c6e3c12eed9580bd22456a941eafd8",
+      "canonicalSha256": "0x512f8e8ca4bedc6263593ddf45fd3c940cee5682dd45e40b597ee83e01fb5fa0",
+      "bytes": 938,
+      "cid": "bafkreicrf6hizjf63rrggwj535c72peubtxfnaw5ixsawwl65a7ad627ua",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/event.example-sale-price.v1-3.json",
       "schema": "PRV_EVENT_V1.3",
       "expect": "valid",
@@ -1177,8 +1199,41 @@
       "notChecked": []
     },
     {
+      "file": "examples/invalid/edtf-impossible-time.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
       "file": "examples/invalid/edtf-not-a-month.json",
       "schema": "PRV_ENTITY_V1.2",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-open-alone.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-open-both-ends.json",
+      "schema": "PRV_EVENT_V1.3",
       "expect": {
         "error": "SCHEMA"
       },
@@ -1386,7 +1441,7 @@
       "notChecked": []
     },
     {
-      "file": "examples/invalid/price-currency-not-iso.json",
+      "file": "examples/invalid/price-currency-counterparty-lowercase.json",
       "schema": "PRV_EVENT_V1.3",
       "expect": {
         "error": "SCHEMA"
@@ -1397,7 +1452,7 @@
       "notChecked": []
     },
     {
-      "file": "examples/invalid/price-on-loan.json",
+      "file": "examples/invalid/price-currency-not-iso.json",
       "schema": "PRV_EVENT_V1.3",
       "expect": {
         "error": "SCHEMA"
@@ -1563,6 +1618,18 @@
       },
       "errorCodes": [
         "SIGNATURE"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/signature-did-web-resolved-at-impossible.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA",
+        "TIME"
       ],
       "notChecked": []
     },

@@ -47,7 +47,7 @@
         "class": "A",
         "ref": "eip155:1/erc1155:0x2222222222222222222222222222222222222222/01",
         "supports": "token_identity",
-        "label": "ERC-1155 token 2^256 - 1"
+        "label": "ERC-1155 token 01"
       }
     ],
     "body": {

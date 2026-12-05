@@ -220,7 +220,8 @@ These schemes check a signature against a key the signer publishes. `signer` is 
   it once and takes the verification method `key_id` names, one of the document's
   `assertionMethod` keys. It writes that key in `public_key`, in did:key's multibase form: `z` and
   the Base58 of the multicodec prefix and the key, `0xed 0x01` for Ed25519. It writes the time
-  it resolved the document, a UTC time, in `verification.resolved_at`. Both are required for a
+  it resolved the document in `verification.resolved_at`, a UTC time whose pattern takes a real
+  month and day and a time from 00:00:00 to 23:59:59. Both are required for a
   `did:web` signer and refused for a `did:key` one. A reader verifies the signature against
   `public_key`, so the verdict does not change when the document does. That the document named the
   key at `resolved_at` is the institution's word, as an `erc1271` result is at its block.

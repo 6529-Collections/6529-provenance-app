@@ -13,6 +13,11 @@ python profile/tools/check.py my-record.json                    # validate recor
 python profile/tools/check.py --evidence-dir content/ my-record.json
 ```
 
+Every schema pattern ends in `$`. A validator built on Python's `re`, python-jsonschema among them,
+lets `$` match before a final line feed, so it accepts a value such as `"1984\n"` as an EDTF date.
+The checker refuses it, as validators built on ECMA-262 or RE2 regular expressions do, and the
+checker is the reference for a profile verdict.
+
 ## Validating your records
 
 Given files, the checker reads each one as untrusted input: an object with `envelope` and
@@ -192,7 +197,7 @@ failure:
    the codes of the checks the checker could not run. The self-test recomputes the file and fails
    if it differs. A second implementation can compare its own results with it.
    [`vectors/tokens.json`](../vectors/tokens.json) holds the tokens each valid example names and
-   ten release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
+   eleven release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
    and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
    both files after a deliberate change. The V1.3 signature code is tested against published
    vectors. RFC 8032's three Ed25519 signatures verify, and fail with a changed message, key or R,
@@ -222,7 +227,8 @@ failure:
     term for every field of its version's schemas. The `-r2` and `-r3` contexts and the V1.3 one map
     a set's `members` one triple each. The `-r3` ones and the V1.3 one put the profile's terms under
     the `https://6529.io/provenance/terms/` base, and `docs/json-ld.md` has an anchor for each of
-    those terms. The earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+    those terms. The first two files and the `-r2` ones keep the SHA-256 of their bytes
+    ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
     self-test starts on 127.0.0.1:
     - It refuses a redirect to the other gateway unless `--allow-origin` names it, and follows one
@@ -346,7 +352,7 @@ for byte the calls the earlier Sepolia Museum profile registry received. `--sche
 gives the calls that register the V1.3 schemas, which no registry has received yet. A schema is
 registered by hash and CID, with no document bytes. `--documents` stores each document on-chain
 too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of documents for the nine V1.2
-schemas, 70,179 for the V1.1 ones and 94,317 for the V1.3 ones. `--skip LITERAL` leaves out a
+schemas, 70,179 for the V1.1 ones and 95,717 for the V1.3 ones. `--skip LITERAL` leaves out a
 literal the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test
 registry that registered it before the profile.
 

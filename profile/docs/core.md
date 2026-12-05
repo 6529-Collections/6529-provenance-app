@@ -216,10 +216,22 @@ calendar and no clock. Run against the V1.2 schema:
 | `1938-11-05T10:00:00`, `1938-11-05T10:00:00+01:00` | refused | Level 0 times in local time and with an offset |
 
 The optional vocabulary checks report each accepted value above that names no date or time as
-`VOCAB_DATE` ([vocabularies.md](vocabularies.md)), and never change a verdict. Making the schema
-refuse them, or accept an empty end, changes the V1.2 schemas, which the beta.1 Sepolia registry
-has registered, and takes a new literal. The V1.3 schemas keep these forms as V1.2 has
-them.
+`VOCAB_DATE` ([vocabularies.md](vocabularies.md)), and never change a verdict. The V1.2 schemas,
+which the beta.1 Sepolia registry has registered, keep these forms. A registered schema stays as it
+is, so a form that names no date would stay valid under it for good.
+
+The V1.3 `edtf` pattern refuses three of them: `..` alone, `../..`, and a time past 23:59:59, with
+hours from 00 to 23 and seconds from 00 to 59. `..` still stands for one end of an interval whose
+other end is a date, as in `../1999` and `1984/..`. V1.3 still takes `2021-02-31`, which only a
+calendar check catches, and still refuses the empty end. Run against the V1.2 and V1.3 schemas:
+
+| Value | V1.2 | V1.3 |
+| --- | --- | --- |
+| `../1999`, `1984/..`, `2021-01-01T23:59:59Z` | accepted | accepted |
+| `..`, `../..` | accepted | refused |
+| `2021-01-01T29:59:69Z`, `2021-12-01T24:00:00Z`, `2021-01-01T23:59:60Z` | accepted | refused |
+| `2021-02-31` | accepted | accepted |
+| `1984/`, `/2006` | refused | refused |
 
 ### Sub-year groupings in V1.3
 
@@ -239,8 +251,9 @@ year and not as the end of an interval.
 | 37, 38, 39 | Quadrimesters 1 to 3, of four months each |
 | 40, 41 | Semesters 1 and 2, of six months each |
 
-The rest of the pattern is V1.2's, so V1.3 accepts every value V1.2 accepts. Run against the V1.2
-and V1.3 schemas:
+The rest of the pattern is V1.2's, less the three forms above that name no date or time
+([The EDTF forms V1.2 accepts](#the-edtf-forms-v12-accepts)). Run against the V1.2 and V1.3
+schemas:
 
 | Value | V1.2 | V1.3 |
 | --- | --- | --- |
@@ -250,7 +263,11 @@ and V1.3 schemas:
 | `2021-20`, `2021-42`, `2021-25-05` | refused | refused |
 
 A season of 21 to 24 names no hemisphere, and the Northern and Southern codes do. A reader that
-turns a code into months uses the hemisphere the code names.
+turns a code into months uses the hemisphere the code names. The toolkit's exports read a season
+with a hemisphere, 25 to 32, as a meteorological season of whole months. The northern spring is
+March to May, the southern spring September to November, and each winter runs to the end of the
+next February ([linked-art.md](../../docs/standards/linked-art.md)). The exports read the codes 25
+to 41 in V1.3 records only.
 
 ### Dates as recorded
 
@@ -266,8 +283,11 @@ requires the EDTF date when the date as recorded is present, so a reader that so
 dates always has one.
 
 An export writes a date as recorded as LIDO's display date, `lido:displayDate`, and as the name
-of the Linked Art timespan the EDTF date becomes. The toolkit's exports read V1.1 and V1.2 records
-and none reads V1.3 yet.
+of the Linked Art timespan the EDTF date becomes. The toolkit's exports read V1.1 to V1.3 records.
+LIDO writes one `displayDate` per language of the map ([lido.md](../../docs/standards/lido.md)).
+Linked Art adds a name of the timespan per language
+([linked-art.md](../../docs/standards/linked-art.md)). IIIF lists the date in the manifest's
+`metadata` ([iiif.md](../../docs/standards/iiif.md)).
 
 ## Language tags
 

@@ -63,8 +63,11 @@ V1.3 examples. The accession names no token, and the other three name the two to
 | A key | A token in its one key form ([Keys](#keys)): a CAIP-19 asset ID, which ends in a token ID, such as `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031`, or a Counterparty asset as `counterparty:` and its name, such as `counterparty:RAREPEPE` ([core.md](core.md#tokens-and-accounts)) |
 | A value | An array of one or more subject IDs, each `0x` and 64 lower-case hex digits, distinct and in ascending order |
 
-Each subject ID is the `subject_id` of a row of the same manifest. A CAIP-19 asset type with no
-token ID, such as a whole ERC-721 contract, is no key: the map indexes tokens.
+Each subject ID is the `subject_id` of a row of the same manifest. A row can write its
+`subject_id`'s hex in either case ([release manifest](../../docs/release-manifest.md#a-row)), and a
+map value is in lower case, so a value matches a row after the row's `subject_id` is lower-cased.
+A CAIP-19 asset type with no token ID, such as a whole ERC-721 contract, is no key: the map indexes
+tokens.
 
 The member is optional, and stays so under V1.3. Manifest version 1 cannot gain a required member
 without a new `kind` ([a new version](../../docs/release-manifest.md#a-new-version)), and one
@@ -114,7 +117,7 @@ A subject is listed under a token when any version of it that the release holds 
    ([verifying.md](../../docs/verifying.md#releases-and-their-manifests)).
 2. Check the form of `tokens`. Each key is a token in its key form, with an ERC token ID of at most
    2^256 - 1. Each value is a non-empty array of lower-case subject IDs in ascending order, each the
-   `subject_id` of one of the rows.
+   `subject_id` of one of the rows once that `subject_id` is lower-cased.
 3. To look a token up, fetch the versions of each subject the map lists under it, from the rows
    of that subject, and check each version's bytes against its row's digest. At least one of those
    versions names the token. A listed subject none of whose versions in the release names the
@@ -129,8 +132,10 @@ has no other entry. An indexer that reads a whole release runs that check once.
 The checker's `token_ids`, `token_map` and `token_map_errors` functions in
 [`tools/check.py`](../tools/check.py) implement the rules above, and its self-test compares them with
 [`vectors/tokens.json`](../vectors/tokens.json). The file gives the tokens of every valid example,
-and ten manifests built from four examples and a V1.2 payload that writes its token's address in
-mixed case, which the file holds. Two maps are right, and eight are wrong:
+and eleven manifests built from four examples and a V1.2 payload that writes its token's address in
+mixed case, which the file holds. Three maps are right: the one the records give, the same map
+beside rows that write their subject IDs in upper-case hex, and a manifest with no map. Eight are
+wrong:
 
 - a token no record names;
 - a subject left out;
