@@ -927,7 +927,11 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
         declaration_checks(p, env, body, r)
     if fam == "PRV_OBSERVATION" and body:
         r.did("observation interval")
-        if body["observed_to"] != p["effective_at"]:
+        # The registry stores effective_at as a Unix time from 1 up, 1970-01-01T00:00:01Z. From V1.3,
+        # an observation that ended before then takes effective_at as the time of the institution's
+        # statement, later than observed_to, as an event does (docs/families/PRV_OBSERVATION.md).
+        ended_before_registry = SCHEMAS[lit]["profile"] == "PRV_PROFILE_V1.3" and unix(body["observed_to"]) < 1
+        if body["observed_to"] != p["effective_at"] and not ended_before_registry:
             r.error("OBSERVATION_TIME", "effective_at must equal body.observed_to")
         if unix(body["observed_from"]) > unix(body["observed_to"]):
             r.error("OBSERVATION_TIME", "observed_from is after observed_to")

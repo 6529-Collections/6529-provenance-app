@@ -29,7 +29,7 @@ New versions track changes to the position.
 | `status` | yes | A lowercase word: `licensed`, `public_domain`, `in_copyright`, `restricted`, `asserted`, `community_protocol` |
 | `holders` | no | Rights holders, with roles |
 | `licence` | no | `{name, uri}` |
-| `protocol` | for `cultural_protocol` | `{name, uri, labels}`: the protocol's name, where it is published, such as a Local Contexts Hub project page, and the codes of the labels applied, such as `TK-A`. From V1.3. |
+| `protocol` | for `cultural_protocol` | `{name, uri, labels}`: the protocol's name, where it is published, such as a Local Contexts Hub project page, and the labels applied ([Labels](#labels)). From V1.3. |
 | `valid` | no | An EDTF interval |
 | `valid_as_recorded` | no, and only with `valid` | The interval as the source wrote it, as a language map ([core.md](../core.md#dates-as-recorded)). From V1.3. |
 | `terms` | no | A language map |
@@ -38,6 +38,15 @@ New versions track changes to the position.
 A rights record states a position. It has legal effect as a license only when the document it
 cites is a license. A cultural protocol is the community's: the record says the institution
 follows it, and the label's own page says what it asks.
+
+## Labels
+
+Each item of `protocol.labels` is 1 to 64 characters: a letter or digit, then letters, digits,
+spaces, `.`, `_` and `-`. For a Local Contexts protocol, a label is the abbreviation the Local
+Contexts Hub gives it, written as the Hub writes it, with its space: `TK A` for TK Attribution. <!-- writing: allow residue: TK is Local Contexts' own prefix for its Traditional Knowledge labels -->
+The protocol's `uri` names the Hub project, which holds the community's own text of each label.
+Another protocol's labels are its own codes, as it writes them. Two institutions that apply one
+Local Contexts label then write it the same way.
 
 ## Jurisdiction
 
@@ -62,4 +71,4 @@ which names version 1 by digest in `revision.corrects`.
 [`rights.example-moral-rights.v1-3.json`](../../examples/valid/rights.example-moral-rights.v1-3.json)
 is an author's right of attribution under French law, valid from 1938 with no end.
 [`rights.example-cultural-protocol.v1-3.json`](../../examples/valid/rights.example-cultural-protocol.v1-3.json)
-is a Local Contexts TK Attribution label applied to a work, with jurisdiction `AU-NT`.
+is a Local Contexts TK Attribution label, `TK A`, applied to a work, with jurisdiction `AU-NT`. <!-- writing: allow residue: TK is Local Contexts' own prefix for its Traditional Knowledge labels -->

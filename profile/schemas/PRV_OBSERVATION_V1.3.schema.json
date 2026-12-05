@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_OBSERVATION_V1.3",
   "title": "PRV_OBSERVATION_V1.3",
-  "description": "A measurement by a stated method over a stated interval. effective_at equals observed_to, the end of the observation. One subject per observation; a second report is a new subject. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "A measurement by a stated method over a stated interval. effective_at equals observed_to, the end of the observation, unless observed_to falls before 1970-01-01T00:00:01Z, which the registry cannot store; then effective_at is when the institution's statement takes effect. One subject per observation; a second report is a new subject. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

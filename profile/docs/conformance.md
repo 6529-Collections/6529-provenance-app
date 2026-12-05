@@ -309,7 +309,7 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `HASH_PAIR` | The envelope's `contentHash` uses a hash algorithm the payload's canonicalization page does not name: every payload is `RFC8785_JCS`, whose page names Keccak-256, so a `sha256:` hash fails |
 | `DECLARATION` | A registry declaration names another registry or namespace |
 | `DECLARATION_AUTHORITY` | A registry declaration with trust-policy fields was published by an account other than the owner the envelope gives |
-| `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards |
+| `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards. Under V1.3, an observation whose `observed_to` falls before 1970-01-01T00:00:01Z needs no equality |
 | `STATEMENT_DIGEST` | An attestation's digest is not that of its statement |
 | `ATTESTATION_CLAIM` | A `PRV_STATEMENT_V2` statement's signed `claim` differs from the record's `kind` |
 | `SIGNATURE` | An `eip712` signature does not recover to the signer, a V1.3 signature the checker verifies does not verify, its key does not belong to the signer or its algorithm cannot verify with that key, or `verification.result` disagrees |

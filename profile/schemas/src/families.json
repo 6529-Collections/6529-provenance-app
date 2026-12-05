@@ -203,7 +203,7 @@
     ]
   },
   "PRV_OBSERVATION": {
-    "description": "A measurement by a stated method over a stated interval. effective_at equals observed_to, the end of the observation. One subject per observation; a second report is a new subject.",
+    "description": "A measurement by a stated method over a stated interval. effective_at equals observed_to, the end of the observation, unless observed_to falls before 1970-01-01T00:00:01Z, which the registry cannot store; then effective_at is when the institution's statement takes effect. One subject per observation; a second report is a new subject.",
     "kinds": ["condition", "fixity", "render_capture", "chain_state", "api_status", "publication_capture", "market_data", "technical_analysis"],
     "body": {
       "type": "object",
@@ -256,7 +256,7 @@
           "properties": {
             "name": {"type": "string", "minLength": 1, "maxLength": 200},
             "uri": {"$ref": "#/$defs/uri_ref"},
-            "labels": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
+            "labels": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$"}}
           },
           "required": ["name", "uri"],
           "additionalProperties": false

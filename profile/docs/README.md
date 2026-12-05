@@ -80,7 +80,7 @@ its verdict. Every new field is optional:
 A registry is a `ProvenanceRegistry` contract on an EVM chain, so under V1.3 the fields that name a
 registry or its keys stay Ethereum accounts.
 
-[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 19 examples of
+[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 20 examples of
 the new fields and rules. Eleven of them are attestations signed under the new schemes, and one
 names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 26 that V1.3
 refuses. The checker accepts and
