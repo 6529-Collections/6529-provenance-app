@@ -212,9 +212,17 @@ describe("the tokens member of a release manifest", () => {
     // A listed subject none of whose versions names the token makes the member wrong.
     const accession = versions[1]!;
     expect(tokenLookupProblems(token, [...found.subjects, accession.subjectId], versions)).toHaveLength(1);
+    // Rows may write their subject IDs in upper-case hex; the map's lower-case values still match.
+    const upperRows = vectors.manifests.cases.find((c) => c.name.startsWith("rows in upper-case hex"))!;
+    expect(findSubjectsByToken(upperRows.manifest, token)).toEqual(found);
     const wrong = vectors.manifests.cases.find((c) => c.name === "an upper-case subject ID")!;
     expect(findSubjectsByToken(wrong.manifest, token)).toMatchObject({ indexed: true, subjects: [] });
-    expect(findSubjectsByToken(vectors.manifests.cases[1]!.manifest, token)).toEqual({
+    expect(
+      findSubjectsByToken(
+        vectors.manifests.cases.find((c) => c.name === "no tokens member")!.manifest,
+        token,
+      ),
+    ).toEqual({
       indexed: false,
       subjects: [],
       problems: [],

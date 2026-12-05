@@ -14,8 +14,9 @@ releases and counts are in the
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.5.5 is not on npm and has not been audited, with no audit planned. The
-record profile in [profile/](profile/README.md) is draft V1.2. The Museum's registry,
+**Status:** version 0.6.0 is not on npm and has not been audited, with no audit planned. The
+record profile in [profile/](profile/README.md) is draft V1.2, with draft V1.3 beside it
+([V1.3](profile/docs/README.md#v13)), and the package's exports read records of both. The Museum's registry,
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
 Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, runs `v1.0.0-beta.1` and keeps the
 catalog's releases 1 to 3 as history

@@ -153,10 +153,12 @@ A `sale` or `transfer` that cites no evidence, or names no one who gave or recei
 `Activity` with a note giving the reason. Its named parties are in `participant`, and the things it
 names are listed as the next paragraph says. So is one that names only who gave a token.
 
-A V1.3 `sale` or `transfer` can give the price paid in `body.price`. It holds a decimal `amount`,
-a `currency` that is an ISO 4217 code or a CAIP-19 asset ID, and `amount_as_recorded`, the amount
-as its source wrote it. The price becomes a `Payment` part of the acquisition, paid from the receivers
-to the givers, as the Linked Art model records a purchase
+A V1.3 event of any kind can give the amount paid in or for it in `body.price`
+([PRV_EVENT](../../profile/docs/families/PRV_EVENT.md#price)). It holds a decimal `amount`, a
+`currency` and `amount_as_recorded`, the amount as its source wrote it. The currency is an ISO 4217
+code, the CAIP-19 ID of a crypto asset, or a Counterparty asset's `counterparty:` reference. The
+price of a stated acquisition becomes a `Payment` part of it, paid from the receivers to the givers,
+as the Linked Art model records a purchase
 ([Acquisitions](https://linked.art/model/provenance/acquisition/)):
 
 - Its `paid_amount` is a `MonetaryAmount` whose `value` is the amount as a JSON number, when one
@@ -165,8 +167,9 @@ to the givers, as the Linked Art model records a purchase
   `0.123456789012345678` ETH would be written `0.12345678901234568`, another amount, so the
   Payment then has no `paid_amount`, which needs a `value`. It keeps the amount and currency as
   text in a statement classified by the profile's term `json-ld.md#price`, and `notes` says why.
-- The `currency` is a `Currency` with the code or the ID as its label. A CAIP-19 ID, such as
-  `eip155:1/slip44:60` for ether, is its URI. An ISO 4217 code becomes the profile's term for it,
+- The `currency` is a `Currency` with the code, the ID or the reference as its label. A CAIP-19
+  ID, such as `eip155:1/slip44:60` for ether, or a reference such as `counterparty:PEPECASH`, is its
+  URI. An ISO 4217 code becomes the profile's term for it,
   `families/PRV_EVENT.md#currency-USD` under the term base: the Linked Art API's currency reference
   takes an id, a type and a label only.
 - Each language of `amount_as_recorded` is a Name of the `MonetaryAmount`, in that language, or a
@@ -176,7 +179,8 @@ to the givers, as the Linked Art model records a purchase
 A transfer of title of a `HumanMadeObject` then has two parts, its `Acquisition` and its `Payment`.
 A token's acquisition with a price is also classified as a Provenance Activity, since only that class
 of the API takes a `Payment` part. Its schema has no `participant`, so the givers appear as the
-Payment's `paid_to`. An event that states no acquisition keeps its price as statements, with a note.
+Payment's `paid_to`. An event that states no acquisition, such as a sale without evidence or a
+mint, keeps its price as statements, with a note.
 
 An activity lists what it concerns in `used_specific_object` when that is a `HumanMadeObject` or a
 `Set`, the two classes the API allows there, and in `influenced_by` otherwise. In CIDOC CRM, "used

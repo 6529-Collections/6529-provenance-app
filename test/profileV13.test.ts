@@ -518,6 +518,44 @@ describe("Linked Art on V1.3 records", () => {
     );
   });
 
+  it("names a Counterparty currency by its reference, and keeps a mint's price as text", () => {
+    const sale = catalog.find((v) => v.file === "invented EX-EV-1938-0014")!;
+    const pepecash = v13Record(
+      "PRV_EVENT",
+      "EX-EV-2016-0001",
+      "sale",
+      {
+        ...(sale.payload["body"] as object),
+        when: "2016-09",
+        price: { amount: "250", currency: "counterparty:PEPECASH" },
+      },
+      { evidence: [{ class: "A", ref: "https://example.org/tx/3" }] },
+    );
+    const mint = v13Record(
+      "PRV_EVENT",
+      "EX-EV-2021-0001",
+      "mint",
+      {
+        when: "2021-03",
+        objects: [{ record_type: "PRV_ENTITY", local_id: "EX-T-0005" }],
+        price: { amount: "0.05", currency: "eip155:1/slip44:60" },
+      },
+      { evidence: [{ class: "A", ref: "https://example.org/tx/4" }] },
+    );
+    const out = linkedArt([...catalog, pepecash, mint]);
+    const payment = (byId(out.documents, "PRV_EVENT", "EX-EV-2016-0001")["part"] as LinkedArtNode[])[1]!;
+    expect((payment["paid_amount"] as LinkedArtNode)["currency"]).toEqual({
+      id: "counterparty:PEPECASH",
+      type: "Currency",
+      _label: "counterparty:PEPECASH",
+    });
+    const minted = byId(out.documents, "PRV_EVENT", "EX-EV-2021-0001");
+    expect(minted["part"]).toBeUndefined();
+    expect((minted["referred_to_by"] as LinkedArtNode[]).map((s) => s["content"])).toEqual([
+      "0.05 eip155:1/slip44:60",
+    ]);
+  });
+
   it("states a price as text on an event that states no acquisition", () => {
     const sale = v13Record(
       "PRV_EVENT",
