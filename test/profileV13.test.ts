@@ -818,6 +818,71 @@ describe("IIIF on V1.3 records", () => {
   });
 });
 
+// The vocabulary terms V1.2 added stay in V1.3; every export reads them in a V1.3 record as in V1.2.
+describe("V1.2 vocabulary terms in V1.3 records", () => {
+  const PAINTING = "http://vocab.getty.edu/aat/300033618";
+  const OIL = "http://vocab.getty.edu/aat/300015050";
+  const IMPASTO = "http://vocab.getty.edu/aat/300053373";
+  const PAINTER = "http://vocab.getty.edu/aat/300025136";
+  const vocab = {
+    classified_as: [PAINTING],
+    materials: [OIL],
+    techniques: [IMPASTO],
+    created_by: [
+      {
+        agent: { ns: "example.org", record_type: "PRV_ENTITY", local_id: "EX-A-0001" },
+        role: "artist",
+        role_classified_as: [PAINTER],
+      },
+    ],
+  };
+  const work = v13Record("PRV_ENTITY", "EX-W-0200", "work", {
+    label: { en: "A painting" },
+    media: [{ role: "component", content: IMAGE }],
+    ...vocab,
+  });
+  const object = v13Record("PRV_ENTITY", "EX-OBJ-0200", "object", { label: { en: "A canvas" }, ...vocab });
+  const records = [...catalog, work, object];
+
+  it("Linked Art classifies the thing, makes the object of its materials, and classifies the role", () => {
+    const { documents } = linkedArt(records);
+    const visual = byId(documents, "PRV_ENTITY", "EX-W-0200");
+    expect(visual["classified_as"]).toContainEqual({ id: PAINTING, type: "Type" });
+    const creation = visual["created_by"] as LinkedArtNode;
+    expect(creation["technique"]).toEqual([{ id: IMPASTO, type: "Type" }]);
+    expect(JSON.stringify(creation["part"])).toContain(PAINTER);
+    const thing = byId(documents, "PRV_ENTITY", "EX-OBJ-0200");
+    expect(thing["type"]).toBe("HumanMadeObject");
+    expect(thing["made_of"]).toEqual([{ id: OIL, type: "Material" }]);
+  });
+
+  it("LIDO writes the work type, the materials and techniques, and the role's term", () => {
+    const r = flat(lido(records).xml);
+    const start = r.indexOf(`>${sid("PRV_ENTITY", "EX-W-0200")}</lido:lidoRecID>`);
+    const record = r.slice(r.lastIndexOf("<lido:lido>", start), r.indexOf("</lido:lido>", start));
+    expect(record).toContain(
+      `<lido:objectWorkType><lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">${PAINTING}</lido:conceptID></lido:objectWorkType>`,
+    );
+    expect(record).toContain(
+      `<lido:termMaterialsTech lido:type="material"><lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">${OIL}</lido:conceptID>`,
+    );
+    expect(record).toContain(
+      `<lido:termMaterialsTech lido:type="technique"><lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">${IMPASTO}</lido:conceptID>`,
+    );
+    expect(record).toContain(
+      `<lido:roleActor><lido:conceptID lido:type="http://terminology.lido-schema.org/lido00099">${PAINTER}</lido:conceptID></lido:roleActor>`,
+    );
+  });
+
+  it("IIIF lists the classification, material and technique", () => {
+    const manifest = iiif(records).manifests.find((f) => f.localId === "EX-W-0200")!.json;
+    const md = (label: string) => manifest.metadata.find((e) => e.label["en"]?.[0] === label)?.value;
+    expect(md("Classification")).toEqual({ none: [PAINTING] });
+    expect(md("Material")).toEqual({ none: [OIL] });
+    expect(md("Technique")).toEqual({ none: [IMPASTO] });
+  });
+});
+
 describe("the official schemas on every V1.3 document the tests wrote", () => {
   let checks: StandardsChecks;
   beforeAll(async () => {

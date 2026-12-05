@@ -241,7 +241,7 @@ Every document also has:
 - A V1.3 date as recorded, `date_as_recorded` or `when_as_recorded`, as a further Name of the
   TimeSpan per language, in tag order, with the language as above. The 1938 print's TimeSpan is
   named `1938` and, in Japanese, `昭和十三年`.
-- A V1.2 record's vocabulary terms. `classified_as` joins the kind's Type in `classified_as`.
+- A V1.2 or V1.3 record's vocabulary terms. `classified_as` joins the kind's Type in `classified_as`.
   `materials` becomes `made_of` on a `HumanMadeObject`, one `Material` per term. `techniques`
   becomes the creation's `technique`. A role's `role_classified_as` classifies that agent's part of
   the creation, next to the profile's term for the role.
@@ -378,8 +378,8 @@ transfer of title, a text's file and a work's files. They also compare the golde
 reviewed copy and check that every link between documents resolves.
 [`test/profileV13.test.ts`](../../test/profileV13.test.ts) runs both checks on every document it
 writes from the profile's V1.3 examples and invented V1.3 records. Those include a decision dated by
-`when`, dates as recorded, moral rights, a cultural protocol, payments with and without a
-`MonetaryAmount`, and a Counterparty asset.
+`when`, dates as recorded, vocabulary terms, moral rights, a cultural protocol, payments with and
+without a `MonetaryAmount`, and a Counterparty asset.
 
 To check an export, run `node scripts/standards-schemas.mjs --linked-art linked-art-out`. On 29
 November 2026 the exports of both Museum releases, at Sepolia blocks 12,237,615 (release 2) and

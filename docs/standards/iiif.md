@@ -169,7 +169,7 @@ integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the
 | `metadata`, Date                                | `body.date`, the EDTF string as written                                                                                                                                                                                                     |
 | `metadata`, Date as recorded                    | A V1.3 record's `body.date_as_recorded`, the date as its source wrote it, with the record's language tags: `{"en": ["First quarter of 1938"], "fr": ["premier trimestre 1938"]}`                                                            |
 | `metadata`, Identifier                          | Each identifier as `scheme: value`, such as a CAIP-19 token or an accession number                                                                                                                                                          |
-| `metadata`, Classification, Material, Technique | A V1.2 record's `classified_as`, `materials` and `techniques`, each as its vocabulary URI                                                                                                                                                   |
+| `metadata`, Classification, Material, Technique | A V1.2 or V1.3 record's `classified_as`, `materials` and `techniques`, each as its vocabulary URI                                                                                                                                           |
 | `metadata`, Documents                           | The labels of the subjects this entity `documents`, from active `PRV_RELATION` records                                                                                                                                                      |
 | `metadata`, Rights statement                    | One entry for each active `PRV_RIGHTS` record whose primary `about` is this entity. A Manifest of an entity with none lists those of the one entity it documents ([Rights](#rights)).                                                       |
 | `metadata`, Record and Registry                 | The local ID, version number and the registry's CAIP-10 ID                                                                                                                                                                                  |
@@ -379,8 +379,8 @@ and SHA-256 and fetches it from GitHub on the first run. The unit tests also che
 output with a `providerId`, a Manifest under each case of the rights rule, and Collections cut by
 each walk limit against the schema.
 [`test/profileV13.test.ts`](../../test/profileV13.test.ts) checks its builds of the profile's V1.3
-examples and invented V1.3 records against the schema, with a date as recorded, moral rights and a
-cultural protocol beside a licence.
+examples and invented V1.3 records against the schema, with a date as recorded, vocabulary terms,
+and moral rights and a cultural protocol beside a licence.
 
 To check a folder of exporter output, run:
 
