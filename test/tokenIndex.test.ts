@@ -55,7 +55,11 @@ describe("profileTokens", () => {
     const entity = payloadOf("examples/valid/entity.century-31.v1-3.json");
     expect(profileTokens({ ...entity, profile: "PRV_PROFILE_V9.9" })).toEqual([]);
     expect(profileTokens({ ...entity, record_type: "PRV_OTHER" })).toEqual([]);
-    expect(profileTokens({ ...entity, body: {}, ext: { x: { ref: "counterparty:RAREPEPE" } } })).toEqual([]);
+    expect(profileTokens(entity)).toEqual([
+      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+    ]);
+    const bare = { ...entity, about: [], evidence: [], body: { label: { en: "x" } } };
+    expect(profileTokens({ ...bare, ext: { x: { ref: "counterparty:RAREPEPE" } } })).toEqual([]);
     expect(profileTokens(null)).toEqual([]);
   });
 

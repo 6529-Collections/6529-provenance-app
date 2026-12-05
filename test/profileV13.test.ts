@@ -190,7 +190,7 @@ describe("EDTF sub-year groupings 25 to 41", () => {
     });
     // The V1.1 schema takes any two digits as a month, so `2021-33` is a valid V1.1 date.
     const v11 = linkedArt([work("PRV_PROFILE_V1.1")]);
-    expect(v11.documents[0]!["produced_by"]).toBeUndefined();
+    expect((v11.documents[0]!["produced_by"] as LinkedArtNode)["timespan"]).toBeUndefined();
     expect(v11.notes.map((n) => n.note)).toContain("date 2021-33 is not an EDTF date the export reads");
     expect(edtfRange("2021-33", false)).toEqual({ earliest: "2021-12", latest: "2021-12" });
   });

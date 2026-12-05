@@ -119,8 +119,11 @@ export function profileTokens(payload: unknown): string[] {
   if (!isObject(payload)) return [];
   const { profile, record_type: recordType } = payload;
   if (typeof profile !== "string" || typeof recordType !== "string") return [];
+  const paths = uriReferencePaths(profile, recordType);
+  // A payload whose profile or record type the package does not know follows no schema it knows.
+  if (paths.length === 0) return [];
   const found = new Set<string>();
-  for (const path of uriReferencePaths(profile, recordType))
+  for (const path of paths)
     for (const v of valuesAt(payload, path)) {
       const key = tokenKey(v);
       if (key !== undefined) found.add(key);
