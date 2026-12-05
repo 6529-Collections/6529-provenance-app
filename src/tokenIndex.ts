@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The token index a release manifest may carry under the proposed profile V1.3: its optional
+// The token index a release manifest may carry under profile V1.3: its optional
 // `tokens` member maps each token the release's records name to the subjects of those records
 // (profile/docs/token-index.md). A token is a CAIP-19 asset ID that ends in a token ID, or a
 // Counterparty asset as `counterparty:` and its name, and the member keys each token on one form

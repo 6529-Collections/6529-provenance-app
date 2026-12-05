@@ -6,7 +6,8 @@ a DID. Each scheme fixes the bytes its signer signs, the steps that check them
 and the standard they follow, so two readers give one record the same verdict. Rare Pepe holders,
 for example, sign in the format their Counterparty wallets already write.
 
-No registry has registered the V1.3 schemas yet ([V1.3](README.md#v13)).
+The Museum's `v1.0.0-beta.3` Sepolia registry registered the V1.3 schemas at block 12,277,164
+([V1.3](README.md#v13)).
 The statement and the `eip712`, `eip191` and `erc1271` schemes are those of
 [attestations.md](attestations.md), and V1.3 keeps them, with `c2pa` and `document_scan`.
 

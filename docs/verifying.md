@@ -265,7 +265,7 @@ manifest lists. On 28 November 2026 release 1 of the Sepolia Museum registry
 
 ### The token index
 
-Under the proposed profile V1.3, a manifest can carry a `tokens` member that maps each token its
+Under profile V1.3, a manifest can carry a `tokens` member that maps each token its
 records name, a CAIP-19 asset ID or a `counterparty:` asset, to the subjects that name it
 ([token-index.md](../profile/docs/token-index.md)). `reconcileRelease` reads a manifest with it as
 it reads any other, and four functions of the main entry point handle the member:

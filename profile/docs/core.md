@@ -17,7 +17,7 @@ repeats the parts a reader checks against the registry:
 | --- | --- | --- |
 | `subjectId` | `subject.ns`, `subject.local_id`, `record_type` | The subject ID derives from them ([subject-ids.md](subject-ids.md)) |
 | `recordType` | `record_type` | Equal literals |
-| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.2`, or the V1.1 or V1.0 schema for a payload whose `profile` is `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0`, or the proposed V1.3 schema for `PRV_PROFILE_V1.3`; [`profile.json`](../profile.json) lists all four |
+| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.2`, or the V1.1 or V1.0 schema for a payload whose `profile` is `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0`, or the V1.3 schema for `PRV_PROFILE_V1.3`; [`profile.json`](../profile.json) lists all four |
 | `effectiveAt` | `effective_at` | The RFC 3339 time equals the Unix time |
 | `version` | `revision.reason` | Version 1 has reason `initial` or `migration`; no later version has `initial` |
 

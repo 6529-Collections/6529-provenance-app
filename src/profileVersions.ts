@@ -13,7 +13,7 @@ export const PROFILE_VERSIONS: Readonly<Record<string, string>> = Object.freeze(
   "PRV_PROFILE_V1.3": "1.3",
 });
 
-/** The proposed V1.3 profile literal. No registry has registered its schemas yet. */
+/** The V1.3 profile literal. The beta.3 Sepolia registry registered its schemas at block 12,277,164. */
 export const PROFILE_V1_3 = "PRV_PROFILE_V1.3";
 
 /** The nine record types of profile v1, one per family. */
