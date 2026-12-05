@@ -261,6 +261,30 @@ def dump(obj) -> str:
     return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
 
 
+# Lookahead and lookbehind. JSON Schema's regular-expression subset lists lookahead, but validators
+# built on RE2, Go's among them, compile neither, and such a reader could not load the schema.
+LOOKAROUND = ("(?=", "(?!", "(?<=", "(?<!")
+
+
+def lookaround_patterns(doc) -> list[str]:
+    """Each pattern in a schema document that uses lookahead or lookbehind."""
+    out: list[str] = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            p = o.get("pattern")
+            if isinstance(p, str) and any(x in p for x in LOOKAROUND):
+                out.append(p)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(doc)
+    return out
+
+
 def generated() -> dict[str, str]:
     """Every generated file's path and expected text."""
     schemas = build_schemas()
@@ -270,6 +294,11 @@ def generated() -> dict[str, str]:
 
 
 def main() -> int:
+    for lit, doc in build_schemas().items():
+        bad = lookaround_patterns(doc)
+        if bad:
+            raise SystemExit(f"{lit}: a pattern uses lookahead or lookbehind, which RE2-based validators cannot "
+                             f"compile: {bad[0]}")
     for rel, text in generated().items():
         (ROOT / rel).write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {rel}")

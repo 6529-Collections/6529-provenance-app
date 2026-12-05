@@ -130,8 +130,8 @@ token forms, and give each one written form:
 | --- | --- | --- | --- |
 | CAIP-10 account | A declaration's `recognized_signers`, an attestation's `signer` | `namespace:reference:address` as [CAIP-10](https://standards.chainagnostic.org/CAIPs/caip-10) gives it; an `eip155` address in lower case | `tezos:NetXdQprcVkpaWU:tz1MJx9vhaNRSimcuXPK2rW4fLccQnDAnVKJ` |
 | Ethereum account | A declaration's `registry`, `keys`, `predecessor` and `successor`; a record reference's `registry` | `eip155:`, a chain ID and a lower-case address | `eip155:1:0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266` |
-| DID | `recognized_signers`; the `signer` of the `jws`, `cose` and `webauthn` schemes | `did:web:` and a domain, or `did:key:z` and Base58 | `did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME` |
-| CAIP-19 token | A reference; an identifier of scheme `caip19` | [CAIP-19](https://standards.chainagnostic.org/CAIPs/caip-19); an ERC-20, ERC-721 or ERC-1155 address in lower case, a token ID in decimal | `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031` |
+| DID | `recognized_signers`; the `signer` of the `jws`, `cose` and `webauthn` schemes | `did:web:` and a domain, with a port written `%3A` and the number, or `did:key:z` and Base58 | `did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME` |
+| CAIP-19 token | A reference; an identifier of scheme `caip19` | [CAIP-19](https://standards.chainagnostic.org/CAIPs/caip-19); an ERC-20, ERC-721 or ERC-1155 address in lower case, with a decimal token ID for an ERC-721 or ERC-1155 and none for an ERC-20 | `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031` |
 | Counterparty asset | A reference | `counterparty:` and the asset's name | `counterparty:RAREPEPE` |
 | Counterparty asset | An identifier of scheme `counterparty` | The asset's name | `RAREPEPE` |
 

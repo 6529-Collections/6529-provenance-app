@@ -1199,6 +1199,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/invalid/erc20-token-id.json",
+      "schema": "PRV_ENTITY_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
       "file": "examples/invalid/ext-not-namespaced.json",
       "schema": "PRV_ENTITY_V1.0",
       "expect": {

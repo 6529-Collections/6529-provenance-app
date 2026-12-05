@@ -152,7 +152,8 @@ failure:
    spec CID carries ([canonicalization-errata.md](canonicalization-errata.md)).
 3. **Schema keywords.** Every schema uses only the keywords the checker's validator enforces,
    listed in `tools/prv/schema.py`. A schema with any other keyword fails, so a schema cannot mean
-   more than the checker tests.
+   more than the checker tests. No pattern in a V1.3 schema uses lookahead or lookbehind, which
+   validators built on RE2 cannot compile; `tools/build.py` refuses to write one too.
 4. **The Sepolia snapshot** in [`examples/sepolia`](../examples/sepolia):
    - five subject IDs, from their preimages, each preimage split into its parts and rebuilt under
      the [subject-ID rules](subject-ids.md#one-preimage-one-split);
@@ -202,8 +203,10 @@ failure:
    text that is not UTF-8 is refused too. So is WebAuthn authenticator data with the
    attested-credential flag, or with extension data and no extension flag. Where a signature over the refused form is valid,
    made with `@noble/curves` 1.9.1, only the rule refuses it, and no verifier raises. A
-   `counterparty:` reference with a 250-character name passes the V1.3 schema, and one of 251
-   fails, as does an `eip155` chain ID of 33 digits.
+   `counterparty:` reference with a 250-character name passes the V1.3 schema and the token
+   index's check, and one of 251 fails both, as does an `eip155` chain ID of 33 digits. An ERC-20
+   with a token ID fails as a reference and as a `caip19` identifier, and a `did:web` port written
+   `%3a` fails.
 9. **Vocabulary vectors and policies.** Each form in
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
    each URI, term, date and language tag there gives the findings it lists, and so does each

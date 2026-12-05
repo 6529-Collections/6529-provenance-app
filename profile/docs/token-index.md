@@ -83,8 +83,9 @@ The tokens a version names are read from its payload, with the schema its `profi
 
 Values under `ext`, and inside objects the schema leaves free, are not read, as for every rule of
 the core ([core.md](core.md#extensions)). A sealed stub names only what it publishes. Tokens compare
-as strings, exactly as written. A V1.3 schema takes an ERC-20, ERC-721 or ERC-1155 token's address
-in lower case and its token ID in decimal, so one such token has one key. A record of an earlier
+as strings, exactly as written. A V1.3 schema takes an ERC-721 or ERC-1155 token's address in
+lower case and its token ID in decimal, so one such token has one key. An ERC-20 has no token IDs,
+and V1.3 refuses one. A record of an earlier
 version that writes a token in another form is indexed under that form.
 
 A subject is listed under a token when any version of it that the release holds names the token.

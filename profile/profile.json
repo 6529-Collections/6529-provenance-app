@@ -649,13 +649,13 @@
       "file": "schemas/PRV_REGISTRY_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0xc8bd25817cc3bbfef85a48994a0e8a1cce23861cb72c6b507ec14801c6e69148",
+        "digest": "0x20a2c569af9e89096f73b2f6d5e0a6ac5b7a7082ea1b5cf93f2cfc6bf60d8132",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreiduco4mrx4b4dzowmr5ev6d5iebyia4eek3tyladoqdflmua42xcq",
-      "documentCidHex": "0x015512207413b8c8df81e0f2eb323d257c3ea081c201c2115b9e1601ba032ad940735714",
-      "documentBytes": 10613
+      "documentCid": "bafkreihf4uyuj2u4cvtkqqihkpaii2wlxqbffp6u3tfl43rqcz3bydjyfe",
+      "documentCidHex": "0x01551220e5e53144ea9c1566a8410753c0846acbbc0252bfd4dccabe6e3016761c0d3829",
+      "documentBytes": 10646
     },
     {
       "literal": "PRV_ENTITY_V1.3",
@@ -666,13 +666,13 @@
       "file": "schemas/PRV_ENTITY_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x6e2bff7111c1e4e77e7c3a75ec13b30d62b3bec9001ac67c4450ffa5c0eb9fea",
+        "digest": "0xed8f786f58350740ff1f4ec001a39e36d208a1d0d496bbfcde5062062737e0ef",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreiel3gzvoufzfs4qyjxmn73cjetbrggnfmeere6fy2iokjyfjvmkdu",
-      "documentCidHex": "0x015512208bd9b35750b92cb90c26ec6ff6249261898cd2b084893c5c690e527054d58a1d",
-      "documentBytes": 10588
+      "documentCid": "bafkreicdse6xy7mwsvmvs5eqkefstab777ru2ksnb3hshbwlslwbpeelwu",
+      "documentCidHex": "0x0155122043913d7c7d969559597490510b29803fffe34d2a4d0ecf2386cb92ec17908bb5",
+      "documentBytes": 10621
     },
     {
       "literal": "PRV_RELATION_V1.3",
@@ -683,13 +683,13 @@
       "file": "schemas/PRV_RELATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x712d7888b438d6fd0e7b54870164e710c5bc200a65f760a329b0f4c9254e849b",
+        "digest": "0x5b0c57f3f0e3236a5e654e95519ebbaa0a9e15af1256a2bdeca88e06b0d7910c",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreiavez5vkw7tvn2glf3mxciod56uou2snphrz3a2ssicghaprzh25i",
-      "documentCidHex": "0x0155122015267b555bf3ab7465976cb890e1f7d4753526bcf1cec1a9490231c0f8e4faea",
-      "documentBytes": 9380
+      "documentCid": "bafkreigkqwfy3ctzwrvt5mswqgts56gyrbgxpms3a4gbgnzagg3hzaaxa4",
+      "documentCidHex": "0x01551220ca858b8d8a79b46b3eb25681a72ef8d8884d77b25b070c13372031b67c801707",
+      "documentBytes": 9413
     },
     {
       "literal": "PRV_EVENT_V1.3",
@@ -700,13 +700,13 @@
       "file": "schemas/PRV_EVENT_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x568f13ad8a357f3ece9a7db9599ee9b281b1f4509b9f61aa93edbe2745ba9201",
+        "digest": "0x8b7687379ddecbf20ee1d07e0cecc0c7b86e598e7aef68a474508d2c87f7217f",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreifcj6wt3mbxao6zm7hzbkp4pe42l7jfdyylckf6hnxznsmsqays2m",
-      "documentCidHex": "0x01551220a24fad3db03703bd967cf90a9fc7939a5fd251e30b128be3b6f96c99280312d3",
-      "documentBytes": 9415
+      "documentCid": "bafkreigu2m7gi4ngk6ese7tdbnrlt2frwm52bxdkf74rofxp5hir2wlhoi",
+      "documentCidHex": "0x01551220d4d33e6471a65789227e630b62b9e8b1b33ba0dc6a2ff91716efe9d11d596772",
+      "documentBytes": 9448
     },
     {
       "literal": "PRV_DECISION_V1.3",
@@ -717,13 +717,13 @@
       "file": "schemas/PRV_DECISION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x23567a92b5da29b06fbd01a3bb71e4df85e07bcba0a06cc1b0e852a0bd80cf0a",
+        "digest": "0x1afacb5fc173adfdb05b0f2439ae80347d80e4c3851ec1fcd3d1fbcd87f33948",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreibpsznrpt37rm3d6ybeogcznnp67hcaaz3qywqh5nzcwgxfqbxq7e",
-      "documentCidHex": "0x015512202f965b17cf7f8b363f6024718596b5fef9c4006770c5a07eb722b1ae5806f0f9",
-      "documentBytes": 9870
+      "documentCid": "bafkreiggpmjzdy3qcfkq3dtpenqfljepkjqejpatgdpkax2xdgsqtaae34",
+      "documentCidHex": "0x01551220c67b1391e37011550d8e6f236055a48f526044bc1330dea05f5719a5098004df",
+      "documentBytes": 9903
     },
     {
       "literal": "PRV_OBSERVATION_V1.3",
@@ -734,13 +734,13 @@
       "file": "schemas/PRV_OBSERVATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0xf0b3b9f5f82782f939b37648650be6f5a54f78b396d8a1b3b3095261c51ae44d",
+        "digest": "0xd1cfb2ee18a018096efbfae145dfed2a1d3d37e5915e231875ecad3aac50c9f0",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreia5xa46or6iiprsn366px66ngstnjn4ulix2vgzngcxzvvcisg4nq",
-      "documentCidHex": "0x015512201db839e747c843e326efde7dfde69a536a5bca2d17d54d969857cd6a2448dc6c",
-      "documentBytes": 9642
+      "documentCid": "bafkreif5txs47tnt5crscffv27lxcqob3kbfm2sbdi6fwlt3oko2ysakje",
+      "documentCidHex": "0x01551220bd9de5cfcdb3e8a32114b5d7d77141c1da82566a411a3c5b2e7b729dac480a49",
+      "documentBytes": 9675
     },
     {
       "literal": "PRV_RIGHTS_V1.3",
@@ -751,13 +751,13 @@
       "file": "schemas/PRV_RIGHTS_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x61594fed7fec7bb982e61568118678eaedb582c1b52a867a7fc7e2b4f2d4bd3e",
+        "digest": "0xe18fbaa82cb0e88c91a45e5527b97237261748610d9bb2a30a875e1eaf42fdc7",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreifklbigtw5g3cye2ekxybnhhlrsqirbv5o3uzdlyb7324eeryaera",
-      "documentCidHex": "0x01551220aa585069dba6d8b04d1157c05a73ae3282221af5dba646bc07fbd70848e00488",
-      "documentBytes": 10108
+      "documentCid": "bafkreicfdmdwqq4kevlysbv5yu3v5crjja23sbpyprxcus56scszfyrdvm",
+      "documentCidHex": "0x01551220451b0768438a25578906bdc5375e8a294835b905f87c6e2a4bbe90a592e223ab",
+      "documentBytes": 10141
     },
     {
       "literal": "PRV_DOCUMENT_V1.3",
@@ -768,13 +768,13 @@
       "file": "schemas/PRV_DOCUMENT_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0xdd67a3235b28905cc9a4f2e81255651295935bf30d466caf79d2a8df7c4215ac",
+        "digest": "0xc935e41764735d386c67655a0130ea0249da68feb2ff1146702c672be6f0b431",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreif5ixjnmbxhhewbopnulxuticg2v52qk7bblwnfv6avtz6s6u2bha",
-      "documentCidHex": "0x01551220bd45d2d606e7392c173db45de93408daaf75057c215d9a5af8159e7d2f534138",
-      "documentBytes": 9465
+      "documentCid": "bafkreibvjvgns3swhcmla6elsnlqpwrb2bchucjraragjln5uowbfujgjm",
+      "documentCidHex": "0x01551220354d4cd96e563898b0788b935707da21d0447a0931044064adbda3ac12d1264b",
+      "documentBytes": 9498
     },
     {
       "literal": "PRV_ATTESTATION_V1.3",
@@ -785,13 +785,13 @@
       "file": "schemas/PRV_ATTESTATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0xe93d6d722eb1ea60594f7d5a5a10c8398a9c75b44b16bbf59e243713b4d8c33e",
+        "digest": "0xe7aaffce50e8abc61e58bed954d485cc7ecf7d91cfe18bc57242026d747fd7a3",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreifvfljyezb3ffus5xd22bv7j2n7pk7hyj2klefxjmq7mehba2onva",
-      "documentCidHex": "0x01551220b52ad382643b29692edc7ad06bf4e9bf7abe7c274a590b74b21f610e1069cda8",
-      "documentBytes": 13732
+      "documentCid": "bafkreieiqe57rxv2miimudyrijn4ts26vgf6kfsl3wdvxho2e57klvd74i",
+      "documentCidHex": "0x0155122088813bf8deba6210ca0f11425bc9cb5ea98be5164bdd875b9dda277ea5d47fe2",
+      "documentBytes": 13765
     }
   ]
 }

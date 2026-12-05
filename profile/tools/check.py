@@ -459,7 +459,7 @@ def time_errors(nodes) -> list[tuple[str, str]]:
 # The V1.3 schema's eip155 rule gives an ERC token ID 1 to 78 decimal digits with no leading zero,
 # CAIP-19's bound. ERC-721 and ERC-1155 type a token ID as uint256, and 78 digits reach past
 # 2^256 - 1, so the checker bounds the value, as it does a time's calendar.
-ERC_TOKEN = re.compile(r"eip155:[1-9][0-9]{0,31}/erc(?:20|721|1155):0x[0-9a-f]{40}/(0|[1-9][0-9]{0,77})")
+ERC_TOKEN = re.compile(r"eip155:[1-9][0-9]{0,31}/erc(?:721|1155):0x[0-9a-f]{40}/(0|[1-9][0-9]{0,77})")
 UINT256_MAX = 2**256 - 1
 
 
@@ -990,6 +990,11 @@ def check_generated() -> list[str]:
         bad = check_keywords(load(f))
         if bad:
             out.append(f"{f.name} uses keywords this checker does not enforce: {bad}")
+    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{build.PROPOSED}.schema.json")):
+        for p in build.lookaround_patterns(load(f)):
+            out.append(f"{f.name}: a pattern uses lookahead or lookbehind, which RE2-based validators cannot compile: {p}")
+    if not build.lookaround_patterns({"pattern": "^a(?=b)"}) or build.lookaround_patterns({"pattern": "^(?:ab)$"}):
+        out.append("the lookahead check does not tell a lookahead from a group")
     return out
 
 
@@ -1162,12 +1167,19 @@ def check_record_vectors() -> list[str]:
 # which names one token of a contract and so ends in a token ID, or the profile's reference to a
 # Counterparty asset.
 CAIP19_ASSET_ID = re.compile(r"[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}/[-.%a-zA-Z0-9]{1,78}")
-COUNTERPARTY_REF = re.compile(r"counterparty:(?=[!-~]{1,250}$)([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\.[a-zA-Z0-9_@!-]+)*")
+# The V1.3 schema's counterparty: form, with the asset name's 250 characters bounded by length, as
+# the schema bounds them with maxLength rather than a lookahead.
+COUNTERPARTY_REF = re.compile(r"counterparty:([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\.[a-zA-Z0-9_@!-]+)*")
+COUNTERPARTY_REF_MAX = len("counterparty:") + 250
 TOKEN_VECTORS = ROOT / "vectors/tokens.json"
 
 
+def is_counterparty_ref(v) -> bool:
+    return isinstance(v, str) and len(v) <= COUNTERPARTY_REF_MAX and bool(COUNTERPARTY_REF.fullmatch(v))
+
+
 def is_token_id(v) -> bool:
-    return isinstance(v, str) and bool(CAIP19_ASSET_ID.fullmatch(v) or COUNTERPARTY_REF.fullmatch(v))
+    return isinstance(v, str) and bool(CAIP19_ASSET_ID.fullmatch(v) or is_counterparty_ref(v))
 
 
 def token_ids(p) -> list[str]:
@@ -1320,7 +1332,8 @@ def check_signature_primitives() -> list[str]:
     raised by the group order L; RIPEMD-160 gives its published values; a BIP 173 address decodes
     to its program, and fails with one character of its checksum changed; a Base58Check string
     fails with one character changed; the did:key of RFC 8032's third key decodes to that key. The
-    V1.3 schema's counterparty: lookahead takes a 250-character asset name and refuses 251."""
+    V1.3 schema's counterparty: form, bounded by maxLength, and the checker's take a 250-character
+    asset name and refuse 251; an ERC-20 takes no token ID; a did:web port is written %3A only."""
     out = []
     for pk_hex, msg_hex, sig_hex in ED25519_VECTORS:
         pk, msg, sig = bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)
@@ -1363,6 +1376,16 @@ def check_signature_primitives() -> list[str]:
     for name, ok in (("RAREPEPE." + "a" * 241, True), ("RAREPEPE." + "a" * 242, False)):
         if v.valid("counterparty:" + name, defs["uri_ref"]) != ok:
             out.append(f"counterparty: a {len(name)}-character asset name is {'refused' if ok else 'accepted'}")
+        if is_counterparty_ref("counterparty:" + name) != ok:
+            out.append(f"is_counterparty_ref: a {len(name)}-character asset name is {'refused' if ok else 'accepted'}")
+    erc20 = "eip155:1/erc20:0x" + "ab" * 20
+    for value, ok in ((erc20, True), (erc20 + "/5", False), ("eip155:1/erc1155:0x" + "ab" * 20 + "/5", True)):
+        for where in ("uri_ref", "caip19"):
+            if v.valid(value, defs[where]) != ok:
+                out.append(f"{where}: {value} is {'refused' if ok else 'accepted'}")
+    for value, ok in (("did:web:example.com%3A8443", True), ("did:web:example.com%3a8443", False)):
+        if v.valid(value, defs["did"]) != ok or v.valid(value + "#key-1", defs["did_url"]) != ok:
+            out.append(f"did: {value} is {'refused' if ok else 'accepted'}")
     chain33 = "1" * 33
     for value, where in ((f"eip155:{chain33}:0x" + "ab" * 20, "evm_account"),
                          (f"eip155:{chain33}/erc721:0x" + "ab" * 20 + "/1", "uri_ref")):
