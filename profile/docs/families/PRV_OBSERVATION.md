@@ -11,7 +11,14 @@ Each observation is one subject. A second condition report is a new subject, and
 the first corrects only the first.
 
 `effective_at` is the end of the observation. It equals `body.observed_to`, and the checker
-rejects a payload where it does not.
+rejects a payload where it does not, with one exception from V1.3. The registry stores
+`effective_at` as a Unix time from 1970-01-01T00:00:01Z, so an observation that ended earlier,
+such as a condition report from a 1955 paper file, cannot carry its end there. Under V1.3, when
+`observed_to` falls before 1970-01-01T00:00:01Z, `effective_at` is when the institution's statement
+takes effect, later than `observed_to`, as for an event. `observed_from` and `observed_to` take any
+year. [`observation.example-condition-1955.v1-3.json`](../../examples/valid/observation.example-condition-1955.v1-3.json)
+is such a report, and V1.2 refuses the same record
+([`observation-before-1970-v1-2.json`](../../examples/invalid/observation-before-1970-v1-2.json)).
 
 `assertion.mode` is `observed`.
 

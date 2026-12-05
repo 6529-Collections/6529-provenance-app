@@ -1,0 +1,77 @@
+{
+  "$comment": "An invented example of the jws scheme. Signed with the Ed25519 key of RFC 8032, section 7.1, test 3, as a did:key; the key is published, so never trust it for anything. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0xe05cd7ede6e4824f305d1484fdc52105c43eb4ff52a9b555da13b441330b4a0c",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "authentication",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0104"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the jws attestation format. It makes no claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0x2ac4509dae973f3b4e88aeebc180f4b97b0d9599458e6739b97ab8fa67d1ce43",
+      "signature": {
+        "scheme": "jws",
+        "signer": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+        "key_id": "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME#z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME",
+        "value": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRpZDprZXk6ejZNa3dTRDhkQmRxY1hRektKWlFGUHkyaGgyaXp6eHNrbmRLQ2pkbUMyZEJwZk1FI3o2TWt3U0Q4ZEJkcWNYUXpLSlpRRlB5MmhoMml6enhza25kS0NqZG1DMmRCcGZNRSJ9..ibDWCUQ53W5Z_btOfLggsy0WjsHmOBZTjNWqMDGSJVbpLvqnJ4MFWdxnwmK0akq66oaqtcI6aC7IMT9Vy9XGCw"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ed25519"
+      }
+    }
+  }
+}

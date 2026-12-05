@@ -30,13 +30,14 @@ registry's records as Linked Art, LIDO, PREMIS or IIIF.
 | --- | --- |
 | Accession numbers, catalogue numbers | The institution mints one as each entity's `local_id` ([subject-ids.md](subject-ids.md)) and can list it in `body.identifiers` |
 | [CAIP-19](https://chainagnostic.org/CAIPs/caip-19) | A token, as `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031`, in `body.identifiers` or in any reference |
+| Counterparty asset names | Under V1.3, a Counterparty asset such as a Rare Pepe, as `RAREPEPE` in `body.identifiers` or `counterparty:RAREPEPE` in a reference ([core.md](core.md#tokens-and-accounts)) |
 | Getty ULAN and TGN | An agent's or place's ID in `body.identifiers`, or its URI wherever a reference is allowed, such as `created_by`, an event's `participants` and `where` |
 | Getty AAT | Under V1.2, an entity's `classified_as`, `materials` and `techniques`, and an agent role's `role_classified_as`, each a list of terms such as `http://vocab.getty.edu/aat/300033618` |
 | Wikidata | The same places as ULAN: a `Q` ID in `body.identifiers`, or the entity URI as a reference |
 | DOI, ISBN | `body.identifiers`, a reference (`doi:10.1000/182`), or a `local_id` where the subject is the published thing |
-| EDTF | Every date the record describes: an entity's `date`, an event's `when`, a relation's `when`, a rights record's `valid` |
+| EDTF | Every date the record describes: an entity's `date`, the `when` of an event and a relation, a rights record's `valid`, and under V1.3 a decision's `when`, each with its V1.3 `*_as_recorded` companion |
 | [BCP 47](https://www.rfc-editor.org/info/bcp47) | `lang`, a document's `content_lang`, and the keys of every language map, such as `label`, `title` and `text` |
-| ISO 3166 | A rights record's `jurisdiction` |
+| ISO 3166 | A rights record's `jurisdiction`: a country code, and under V1.3 an ISO 3166-2 subdivision or `EU` too |
 
 An identifier is `{scheme, value}`, with a lowercase scheme name the institution chooses, such as
 `accession_number`, `caip19`, `ulan` or `wikidata`; the profile does not fix the list. An entity's
@@ -119,13 +120,15 @@ this object:
 ```
 
 The toolkit's optional [Linked Art export](../../docs/standards/linked-art.md), `exportLinkedArt`
-from `@6529-collections/provenance-core/linked-art`, maps profile V1.1 and V1.2 records, and its
+from `@6529-collections/provenance-core/linked-art`, maps profile V1.1 to V1.3 records, and its
 output is checked against the official Linked Art schemas
 ([validation](../../docs/standards/linked-art.md#validation)). The latest version of each public
 work, object, artist, collection, text and decision becomes a JSON-LD document in the model's terms;
 sealed, withdrawn and superseded records are skipped. A V1.2 record's terms become `classified_as`,
-`made_of` and `technique`. Every document cites the registry record it came from, so a reader can
-check each statement against the chain.
+`made_of` and `technique`. A V1.3 record's `body.when`, dates as recorded, sub-year codes and price
+become time spans, names and a Payment ([linked-art.md](../../docs/standards/linked-art.md)). Every
+document cites the registry record it came from, so a reader can check each statement against the
+chain.
 
 ## Families and CIDOC CRM classes
 
@@ -280,8 +283,10 @@ administrative part among them:
 
 The toolkit's optional [LIDO export](../../docs/standards/lido.md), `toLido` from
 `@6529-collections/provenance-core/lido`, writes one record per work, with its title,
-token, creators, accession, rights and images from profile V1.1 and V1.2 records. A V1.2 record's
-terms become LIDO's work types, materials and techniques, and actor roles. Its
+token, creators, accession, rights and images from profile V1.1 to V1.3 records. A V1.2 record's
+terms become LIDO's work types, materials and techniques, and actor roles. A V1.3 record's dates as
+recorded become `displayDate`s, and its new rights kinds rights types
+([lido.md](../../docs/standards/lido.md)). Its
 [field mapping](../../docs/standards/lido.md#field-mapping) leaves out exhibitions, condition
 reports and texts, which LIDO would hold in its relation sections. The export of the Museum's
 release 2, 29 records, passed the generic LIDO 1.1 XSD in an external check on 29 November 2026;
@@ -347,8 +352,9 @@ Event, with its method and interval.
 
 The toolkit's optional [PREMIS export](../../docs/standards/premis.md), `toPremis` from
 `@6529-collections/provenance-core/premis`, writes each record version and each file of a release as
-a PREMIS Object with its fixity, and each publication as an Event with its transaction. The export
-of the Museum's release 2 passed the PREMIS 3.0 XSD in an external check on 29 November 2026; CI
+a PREMIS Object with its fixity, and each publication as an Event with its transaction. It reads
+V1.1 to V1.3 records, and writes a V1.3 `moral_rights` or `cultural_protocol` record as another
+rights basis ([premis.md](../../docs/standards/premis.md)). The export of the Museum's release 2 passed the PREMIS 3.0 XSD in an external check on 29 November 2026; CI
 does not run that check.
 
 The registry holds each record version's digest. A release header can also name a file index by
@@ -416,13 +422,15 @@ on the Canvas. Labels are language maps, as the profile's are:
 
 The toolkit's optional [IIIF module](../../docs/standards/iiif.md), `buildIiif` from
 `@6529-collections/provenance-core/iiif`, builds Presentation 3.0 manifests and collections from
-profile V1.1 and V1.2 records, and its output is checked against the official IIIF schema
+profile V1.1 to V1.3 records, and its output is checked against the official IIIF schema
 ([validation](../../docs/standards/iiif.md#validation)). It gives each image of the work itself a
 Canvas of its own, painted from its IPFS CID through a gateway, and writes no manifest for a record
 with no image to paint. The record's label, creators, identifiers and rights statements sit beside it, and a
 documentation image is linked in `seeAlso`, never painted. The images are whole files, and a static
 image URL is no IIIF Image API service at any compliance level, so a viewer scales the full image
-and cannot fetch tiles.
+and cannot fetch tiles. A V1.3 record's date as recorded joins `metadata`, and a V1.3 `moral_rights`
+or `cultural_protocol` record never sets or withholds `rights` by itself
+([iiif.md](../../docs/standards/iiif.md)).
 
 ## EDTF
 
@@ -438,7 +446,12 @@ date can also be a season, so spring 2021 is `2021-21`. The V1.2 schemas check t
 month and day, so `2021-13` fails; V1.1 asks only for two digits or `X`. Neither knows month
 lengths, so `2021-02-31` passes. A time's digits are checked for form only, so `T29:59:69Z`
 passes, and so does `..` on its own. EDTF's empty end, which marks an unknown end as in `1984/`,
-fails; the schemas take the open end, `1984/..`.
+fails; the schemas take the open end, `1984/..`. The V1.3 schemas take every sub-year code
+EDTF defines, 21 to 41, such as `1938-29` for the southern spring and `1938-33` for the first
+quarter. They take 25 to 41 as a whole value only, as EDTF level 2 defines them, so `1938-29~` and
+`1938-29/1939-32` fail ([core.md](core.md#sub-year-groupings-in-v13)). They refuse `..` alone,
+`../..` and a time past 23:59:59, which V1.2 takes. A record can also keep a date as its source wrote it, beside the EDTF form
+([core.md](core.md#dates-as-recorded)).
 
 ## Language tags
 

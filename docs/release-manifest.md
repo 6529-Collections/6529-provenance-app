@@ -19,13 +19,19 @@ links to it.
 
 ## The object
 
-| Member    | Required | Value                                                                       |
-| --------- | -------- | --------------------------------------------------------------------------- |
-| `kind`    | Yes      | The string `"6529-provenance release manifest v1"`                          |
-| `records` | Yes      | An array with one row per record of the release, in sequence order, no gaps |
+| Member    | Required | Value                                                                                                                               |
+| --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`    | Yes      | The string `"6529-provenance release manifest v1"`                                                                                  |
+| `records` | Yes      | An array with one row per record of the release, in sequence order, no gaps                                                         |
+| `tokens`  | No       | A map from each token the release's records name to the subject IDs that name it ([token-index.md](../profile/docs/token-index.md)) |
 
 The array holds exactly the release's `recordCount` rows. Row `i`, counting from 0, is the record
 at the release's `firstSequence` plus `i`.
+
+`tokens` is optional. A manifest that has it follows the profile's
+[token index](../profile/docs/token-index.md), and a producer gives no other member that name.
+`reconcileRelease` does not read it. Its subject IDs are in lower case, and each matches a row
+after the row's `subject_id` is lower-cased, since a row can write its hex in either case.
 
 Other members are allowed, and a reader of this version ignores them. The manifest of the Sepolia
 Museum registry's release 1 adds `catalog`, `museum_commit`, `profile`, `registry` and

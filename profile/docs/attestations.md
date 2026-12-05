@@ -70,13 +70,21 @@ The other schemes:
 | --- | --- | --- |
 | `eip191` | The 32-byte digest as an Ethereum personal message | ecrecover of the signer |
 | `erc1271` | The EIP-712 hash above, checked by the signer contract's `isValidSignature` | Valid at `at_block` only, since a Safe's signers change. `at_block` is required. |
-| `jws`, `cose`, `c2pa` | Per their own specifications | Per the scheme |
+| `jws`, `cose`, `c2pa` | Per their own specifications; V1.3 fixes the bytes of `jws` and `cose` | Per the scheme |
 | `document_scan` | Nothing machine-checkable: a scan of a wet-ink signature | Evidence without a checkable signature; the result is `not_verifiable` |
 
 The V1.1 and V1.2 schemas require `not_verifiable` for a `document_scan`; the V1.0 schema allows any
 result. The checker in this repository verifies `eip712` signatures and checks
 `verification.result` against them. It reports the other schemes as not checked, and their `verification.result` with
 them ([gaps.md](gaps.md#attestation-signatures)).
+
+The V1.3 schemas let a signer hold its key on Tezos, Bitcoin or Solana, or publish it
+through a `did:web` or `did:key` DID. They add the schemes `tezos`, `bip137`, `bip322`, `solana`
+and `webauthn`, and fix the bytes `jws` and `cose` sign.
+[signature-schemes.md](signature-schemes.md) gives each scheme's signed bytes, its checks and its
+standard. For V1.3 records, the checker also verifies `tezos` with a `tz1` key, `bip137`, `solana`,
+and `jws`, `cose` and `webauthn` with an Ed25519 key, from a `did:key` or from the `public_key` a
+`did:web` signature carries.
 
 The registry declaration lists the external keys the institution recognizes, and for which kinds
 ([PRV_REGISTRY](families/PRV_REGISTRY.md)). That list counts only in a declaration the registry's

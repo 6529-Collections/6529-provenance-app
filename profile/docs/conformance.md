@@ -2,7 +2,9 @@
 
 `tools/check.py` tells you whether a record follows the profile, and says which checks it could not
 run. It needs Python 3.10 or later and the `rfc8785` package. Keccak-256, the JSON Schema checks
-and secp256k1 recovery are standard library code under `tools/prv/`. CI runs it on Python 3.10 and
+and secp256k1 recovery are standard library code under `tools/prv/`, and so are Ed25519,
+RIPEMD-160, Base58, Bech32 and the CBOR a COSE signature needs, for the V1.3 signature
+schemes ([signature-schemes.md](signature-schemes.md)). CI runs it on Python 3.10 and
 3.12. Run it from the repository root:
 
 ```sh
@@ -10,6 +12,11 @@ python profile/tools/check.py                                   # test this repo
 python profile/tools/check.py my-record.json                    # validate records you supply
 python profile/tools/check.py --evidence-dir content/ my-record.json
 ```
+
+Every schema pattern ends in `$`. A validator built on Python's `re`, python-jsonschema among them,
+lets `$` match before a final line feed, so it accepts a value such as `"1984\n"` as an EDTF date.
+The checker refuses it, as validators built on ECMA-262 or RE2 regular expressions do, and the
+checker is the reference for a profile verdict.
 
 ## Validating your records
 
@@ -138,19 +145,20 @@ reads on that registry.
 With no files, or with `--self-test`, the checker runs these, and exits with status 1 on any
 failure:
 
-1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.2.schema.json` equal what
-   `tools/build.py` makes from `schemas/src/` and the canonicalization pages. Each schema's document
-   hash in `profile.json` uses the algorithm its canonicalization page names.
+1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.3.schema.json`
+   equal what `tools/build.py` makes from `schemas/src/` and the canonicalization pages. Each
+   schema's document hash in `profile.json` uses the algorithm its canonicalization page names.
 2. **Frozen schemas.** Each of the nine `schemas/PRV_*_V1.0.schema.json` still hashes to the
    document hash the earlier Sepolia Museum profile registry registered. Each of the nine
-   `schemas/PRV_*_V1.1.schema.json` still hashes to the one the beta.1 Sepolia registry registered.
-   `tools/build.py` lists both. That
+   `schemas/PRV_*_V1.1.schema.json` and the nine `schemas/PRV_*_V1.2.schema.json` still hashes to
+   the one the beta.1 Sepolia registry registered. `tools/build.py` lists all three. That
    hash covers the document's RFC 8785 form, which a whitespace or member-order edit keeps, so each
    file's own bytes are pinned by SHA-256 too. Each canonicalization page still has the SHA-256 its
    spec CID carries ([canonicalization-errata.md](canonicalization-errata.md)).
 3. **Schema keywords.** Every schema uses only the keywords the checker's validator enforces,
    listed in `tools/prv/schema.py`. A schema with any other keyword fails, so a schema cannot mean
-   more than the checker tests.
+   more than the checker tests. No pattern in a V1.3 schema uses lookahead or lookbehind, which
+   validators built on RE2 cannot compile; `tools/build.py` refuses to write one too.
 4. **The Sepolia snapshot** in [`examples/sepolia`](../examples/sepolia):
    - five subject IDs, from their preimages, each preimage split into its parts and rebuilt under
      the [subject-ID rules](subject-ids.md#one-preimage-one-split);
@@ -183,20 +191,44 @@ failure:
    whose keys are a lone surrogate, `\ud800` in JSON, and `en-a` gets both reported, the surrogate
    as its escape, and fails with `SCHEMA`.
 7. **Family pages.** Each page under `docs/families/` lists every kind its schema allows.
-8. **Record vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
+8. **Record and token vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
    concludes for every example. A valid one has its subject ID, and the Keccak-256, SHA-256,
    length and CID of its payload's RFC 8785 bytes. An invalid one has its error codes. Both have
    the codes of the checks the checker could not run. The self-test recomputes the file and fails
    if it differs. A second implementation can compare its own results with it.
-   `python profile/tools/check.py --write-vectors` rewrites it after a deliberate change.
+   [`vectors/tokens.json`](../vectors/tokens.json) holds the tokens each valid example names and
+   eleven release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
+   and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
+   both files after a deliberate change. The V1.3 signature code is tested against published
+   vectors. RFC 8032's three Ed25519 signatures verify, and fail with a changed message, key or R,
+   or with S raised by the group order. The twelve
+   [ed25519-speccheck](https://github.com/novifinancial/ed25519-speccheck) cases get the verdicts
+   the [Ed25519 rule](signature-schemes.md#ed25519) gives: 2 to 5 pass, the rest fail. RIPEMD-160
+   gives its authors' values. A BIP 173 address decodes and fails with a changed checksum, as a
+   Base58Check string does with a changed character. An Ed25519 key of small order is refused. A
+   JWS with `alg` `Ed25519` and a COSE_Sign1 with `alg` -19 verify. A JWS header with no `alg`,
+   with `alg` `none`, with `b64`, in UTF-16 or nested 100,000 deep is refused, and so is `alg`
+   `ES256` from an Ed25519 `did:key`. A COSE header with `crit`, with no `alg`, with `kid` in both
+   headers, with `alg` -7 from an Ed25519 `did:key` or with text that is not UTF-8 is refused too.
+   So is WebAuthn authenticator data with the attested-credential flag, without the user-verified
+   flag, or with extension data and no extension flag, and client data from a cross-origin frame.
+   Where a signature over the refused form is valid, made with `@noble/curves` 1.9.1, only the
+   rule refuses it, and no verifier raises. A
+   `counterparty:` reference with a 250-character name passes the V1.3 schema and the token
+   index's check, and one of 251 fails both, as does an `eip155` chain ID of 33 digits. An ERC-20
+   with a token ID fails as a reference and as a `caip19` identifier, and a `did:web` port written
+   `%3a` fails.
 9. **Vocabulary vectors and policies.** Each form in
    [`vectors/vocabulary.json`](../vectors/vocabulary.json) is accepted or refused as the file says,
    each URI, term, date and language tag there gives the findings it lists, and so does each
    policy. The policies it marks as bad are refused, and the example policies under
    `vocabularies/` load ([vocabularies.md](vocabularies.md)).
-10. **JSON-LD contexts.** The four files under `context/` are JSON-LD 1.1 syntax, and each has a
-    term for every field of its version's schemas. The `-r2` contexts map a set's `members` one
-    triple each, and the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+10. **JSON-LD contexts.** The seven files under `context/` are JSON-LD 1.1 syntax, and each has a
+    term for every field of its version's schemas. The `-r2` and `-r3` contexts and the V1.3 one map
+    a set's `members` one triple each. The `-r3` ones and the V1.3 one put the profile's terms under
+    the `https://6529.io/provenance/terms/` base, and `docs/json-ld.md` has an anchor for each of
+    those terms. The first two files and the `-r2` ones keep the SHA-256 of their bytes
+    ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
     self-test starts on 127.0.0.1:
     - It refuses a redirect to the other gateway unless `--allow-origin` names it, and follows one
@@ -219,7 +251,10 @@ failure:
     - A folder of another manifest, and one with other `.json` files, are refused.
 12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
-   nine families have examples under V1.0, V1.1 and V1.2.
+   nine families have examples under V1.0, V1.1, V1.2 and V1.3. Eleven V1.3
+   attestation examples carry signatures under `tezos`, `bip137`, `solana`, `jws`, `cose` and
+   `webauthn`, made with `@noble/curves` 1.9.1 from published test keys, and the checker verifies
+   each.
 
 ## Record files
 
@@ -275,15 +310,16 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `SEALED_DIGEST` | The `disclosed` full payload does not hash to `sealed.digest`, lacks a salt or a body, or differs from the stub in a field the stub carries. Values compare as JSON, so `true` and `1` differ at any depth, extensions included. |
 | `EFFECTIVE_AT` | `effective_at` differs from the envelope's `effectiveAt` |
 | `TIME` | A value the schema types as a time names no real UTC time, such as `2026-02-30T10:00:00Z` |
+| `TOKEN_ID` | Under V1.3, a CAIP-19 ID or a reference names an `eip155` ERC token whose ID is above 2^256 - 1, the largest `uint256` |
 | `REVISION` | Version 1 with a reason other than `initial` or `migration`, a later version with `initial`, or a `corrects` that is not an earlier version of this subject |
 | `PAYLOAD_DIGEST` | The payload's Keccak-256, or for a `sha256:` hash its SHA-256, differs from the envelope's `contentHash` |
 | `HASH_PAIR` | The envelope's `contentHash` uses a hash algorithm the payload's canonicalization page does not name: every payload is `RFC8785_JCS`, whose page names Keccak-256, so a `sha256:` hash fails |
 | `DECLARATION` | A registry declaration names another registry or namespace |
 | `DECLARATION_AUTHORITY` | A registry declaration with trust-policy fields was published by an account other than the owner the envelope gives |
-| `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards |
+| `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards. Under V1.3, an observation whose `observed_to` falls before 1970-01-01T00:00:01Z needs no equality |
 | `STATEMENT_DIGEST` | An attestation's digest is not that of its statement |
 | `ATTESTATION_CLAIM` | A `PRV_STATEMENT_V2` statement's signed `claim` differs from the record's `kind` |
-| `SIGNATURE` | An `eip712` signature does not recover to the signer, or `verification.result` disagrees |
+| `SIGNATURE` | An `eip712` signature does not recover to the signer, a V1.3 signature the checker verifies does not verify, its key does not belong to the signer or its algorithm cannot verify with that key, or `verification.result` disagrees |
 | `CONTENT` | A content reference of at most 1 MiB names a CID other than the raw CID of its SHA-256. Or its hash or size differs from the local copy. Or `RAW_BYTES_LF` text has CR, a byte-order mark or bytes that are not UTF-8. |
 | `CONTENT_PATH` | A `files` entry is not a file inside the evidence directory, or passes the [content limits](#limits) |
 | `REF_DIGEST` | A pinned reference to a Sepolia version names a digest the registry does not hold |
@@ -299,7 +335,7 @@ with `PARSE`.
 | --- | --- |
 | `CONTENT_FILE` | Content with no local copy in `files`, or a copy not read because `--evidence-dir` was not given |
 | `CONTENT_CHUNKED` | The CID of content over 1 MiB, which is chunked and needs the bytes and the import settings |
-| `SIGNATURE_SCHEME` | A signature under a scheme other than `eip712`, and its `verification.result` |
+| `SIGNATURE_SCHEME` | A signature the checker does not verify, and its `verification.result`: every scheme but `eip712` before V1.3, and under V1.3 the schemes and forms [signature-schemes.md](signature-schemes.md#the-schemes) names |
 | `LEGACY_STATEMENT` | The referent and kind of a V1.0 statement, which its signed bytes do not name |
 | `SEALED_UNDISCLOSED` | A sealed body that was not disclosed |
 | `SEALED_SCHEMA_UNKNOWN` | A disclosed body whose schema the checker does not have; its commitment was checked |
@@ -312,11 +348,13 @@ with `PARSE`.
 nine `registerRecordType` and nine `registerSchema`, each with its literal, ID and calldata. It
 registers the V1.2 schemas by default. `--schema-version 1.1` gives the V1.1 calls instead, which
 the beta.1 Sepolia registry received, and `--schema-version 1.0` the V1.0 calls, which match byte
-for byte the calls the earlier Sepolia Museum profile registry received. A schema is registered
-by hash and CID, with no document bytes. `--documents` stores each document on-chain too, which
-takes 74,522 bytes of documents for the nine V1.2 schemas, and 70,179 for the V1.1 ones. `--skip LITERAL` leaves out a literal
-the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test registry that
-registered it before the profile.
+for byte the calls the earlier Sepolia Museum profile registry received. `--schema-version 1.3`
+gives the calls that register the V1.3 schemas, which no registry has received yet. A schema is
+registered by hash and CID, with no document bytes. `--documents` stores each document on-chain
+too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of documents for the nine V1.2
+schemas, 70,179 for the V1.1 ones and 95,717 for the V1.3 ones. `--skip LITERAL` leaves out a
+literal the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test
+registry that registered it before the profile.
 
 The script sends nothing, reads no chain and holds no key. Every schema document and
 canonicalization spec must be retrievable at its CID before the owner signs. Where the CIDs are

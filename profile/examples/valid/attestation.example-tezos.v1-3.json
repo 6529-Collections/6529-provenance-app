@@ -1,0 +1,78 @@
+{
+  "$comment": "An invented example of the tezos scheme. Signed with the Ed25519 key of RFC 8032, section 7.1, test 2, as a tz1 account; the key is published, so never trust it for anything. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x1a55527ed45142afc7dee3f4639754b25fb0b5820f308a4baa2a74a24b2cd400",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "artist_statement",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0102"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "artist_statement",
+        "text": {
+          "en": "A test statement that shows the tezos attestation format. It makes no claim about any real work.",
+          "ja": "試験用の声明です。署名者は𠮷田。"
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0xb80fcf86205bbc2efaa6103a93a7193e4d0e5c665d49cc68cad1c12dbf0c65a2",
+      "signature": {
+        "scheme": "tezos",
+        "signer": "tezos:NetXdQprcVkpaWU:tz1gSWiJFwBFap91L6cXVfVvSS5rUcRmuQKs",
+        "public_key": "edpku7CVg68gRqtyVLqLaQewPcrhTwL3kg4fhLYFGGqq2Gr14JnfDQ",
+        "value": "edsigtfG3CEruvvW4CBuvMAdDZFHdWQzuKePV4Nwp28Kun97hgS38y1yiYdhrK4mhR2VKn7E6QyDUHcHSaTxkHwoFPpzuEYFqKE"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ed25519"
+      }
+    }
+  }
+}

@@ -37,15 +37,16 @@ contributor, and the rules below as well.
 ## Rules for the profile
 
 - `python profile/tools/build.py` generates `profile/profile.json` and
-  `profile/schemas/PRV_*_V1.2.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
+  `profile/schemas/PRV_*_V1.3.schema.json`. Never edit them by hand. Hashes in `profile.json` cover
   the exact bytes of the schemas and spec pages, so Prettier skips `profile/`.
-- `profile/schemas/PRV_*_V1.0.schema.json`, `profile/schemas/PRV_*_V1.1.schema.json` and
-  `profile/docs/canonicalization/*.md` are frozen: Sepolia registries registered their hashes, and a
-  registration cannot change. The beta.1 registry has registered the V1.2 schemas too, so
-  `build.py` pins their hashes and bytes: a source change that alters a V1.2 file fails `check.py`.
-  A change to a registered schema gets a new literal, such as `_V1.3`. `build.py` pins each
-  canonicalization page's SHA-256 too; a correction to one goes on
-  `profile/docs/canonicalization-errata.md`, and a change of meaning is a new literal.
+- `profile/schemas/PRV_*_V1.0.schema.json`, `profile/schemas/PRV_*_V1.1.schema.json`,
+  `profile/schemas/PRV_*_V1.2.schema.json` and `profile/docs/canonicalization/*.md` are frozen:
+  Sepolia registries registered their hashes, and a registration cannot change. `build.py` pins
+  their hashes and bytes, and `check.py` fails if one changes. A change to a registered schema gets
+  a new literal, such as `_V1.4`. No registry has registered the V1.3 schemas yet, so they change
+  with `schemas/src/` until one does. `build.py` pins each canonicalization page's SHA-256 too; a
+  correction to one goes on `profile/docs/canonicalization-errata.md`, and a change of meaning is a
+  new literal.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.
 
 ## Writing

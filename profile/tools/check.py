@@ -17,8 +17,9 @@ A FILE may be a folder; it stands for the .json files directly inside it.
 
 The self-test checks, in order:
 
-1. The generated files (profile.json, schemas/PRV_*_V1.2.schema.json) match their sources, and
-   the registered V1.0, V1.1 and V1.2 schemas still have the hashes their registries registered:
+1. The generated files (profile.json, and schemas/PRV_*_V1.3.schema.json, V1.3) match
+   their sources, and the registered V1.0, V1.1 and V1.2 schemas still have the hashes their
+   registries registered:
    V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry.
    Each canonicalization page still has the SHA-256 its spec CID carries, and each schema document
    hash in profile.json uses the algorithm its canonicalization page names.
@@ -32,7 +33,8 @@ The self-test checks, in order:
 5. The integer vectors in vectors/integers.json and the nesting vectors in vectors/depth.json.
 6. Hostile and malformed files given as untrusted input each fail with their code, and the files
    after them are still checked; a report, vocabulary findings included, stays within its limits.
-7. The record, vocabulary and JSON-LD context checks against their vectors and files.
+7. The record, token map, vocabulary and JSON-LD context checks against their vectors and files,
+   and the V1.3 signature code against published vectors.
 8. tools/fetch_release.py against two gateways the self-test starts on 127.0.0.1, redirects
    urllib cannot follow and a manifest nested 100,000 deep included.
 9. Every example under examples/valid passes, and every example under examples/invalid fails
@@ -70,6 +72,7 @@ from prv.crypto import (  # noqa: E402
 from prv.abi import encode_call  # noqa: E402
 from prv.schema import Validator, check_keywords, child_path, json_equal, show  # noqa: E402
 from prv import jsonld, vocab  # noqa: E402
+from prv import sig as sigs  # noqa: E402
 
 ROOT = build.ROOT
 SEPOLIA = ROOT / "examples/sepolia"
@@ -453,6 +456,25 @@ def time_errors(nodes) -> list[tuple[str, str]]:
     return errs
 
 
+# The V1.3 schema's eip155 rule gives an ERC token ID 1 to 78 decimal digits with no leading zero,
+# CAIP-19's bound. ERC-721 and ERC-1155 type a token ID as uint256, and 78 digits reach past
+# 2^256 - 1, so the checker bounds the value, as it does a time's calendar.
+ERC_TOKEN = re.compile(r"eip155:[1-9][0-9]{0,31}/erc(?:721|1155):0x[0-9a-f]{40}/(0|[1-9][0-9]{0,77})")
+UINT256_MAX = 2**256 - 1
+
+
+def token_id_errors(schema: dict, p) -> list[tuple[str, str]]:
+    """Every value the schema types as a CAIP-19 ID or a reference that is an eip155 ERC token in
+    the schema's form with a token ID above 2^256 - 1. A value of another form is left to the
+    schema."""
+    errs = []
+    for _, path, v in semantic_nodes(schema, p, {"caip19", "uri_ref"}):
+        m = ERC_TOKEN.fullmatch(v) if isinstance(v, str) else None
+        if m and int(m.group(1)) > UINT256_MAX:
+            errs.append(("TOKEN_ID", f"{path}: token ID {m.group(1)} is above 2^256 - 1, the largest uint256"))
+    return errs
+
+
 def envelope_errors(env) -> list[tuple[str, str]]:
     """The envelope a record is checked against: the registry's view of the version. Each field
     must have the type and range the registry stores, or the comparisons that use it mean nothing."""
@@ -715,9 +737,60 @@ def attestation_checks(p: dict, body: dict, r: Result):
         if (body["verification"]["result"] == "valid") != ok:
             r.error("SIGNATURE", "verification.result disagrees with the signature check")
         r.did("eip712 signature")
-    else:
-        r.skip("SIGNATURE_SCHEME", f"{sig['scheme']} signatures are not verified by this checker, so "
+        return
+    # V1.3 defines the bytes each further scheme signs (docs/signature-schemes.md). Earlier
+    # versions name jws and cose without saying what they sign, so their signatures stay unchecked.
+    verdict = v13_signature(st, body) if p.get("profile") == "PRV_PROFILE_V1.3" else None
+    if verdict is None or verdict[0] is None:
+        why = f" ({verdict[1]})" if verdict else ""
+        r.skip("SIGNATURE_SCHEME", f"{sig['scheme']} signatures are not verified by this checker{why}, so "
                                    f"verification.result was not checked")
+        return
+    ok, what = verdict
+    if not ok:
+        r.error("SIGNATURE", f"{sig['scheme']}: {what}")
+    elif (body["verification"]["result"] == "valid") != ok:
+        r.error("SIGNATURE", "verification.result disagrees with the signature check")
+    r.did(f"{sig['scheme']} signature")
+    if str(sig["signer"]).startswith("did:web:"):
+        # The checker verified against the key the record carries; that the DID document named it is
+        # the institution's word, as of the time it resolved the document.
+        r.unestablished(f"that the DID document of {sig['signer']} gave public_key as {sig['key_id']}, an "
+                        f"assertionMethod key, when the institution resolved it at "
+                        f"{body['verification'].get('resolved_at')}; the signature was checked against public_key")
+
+
+def v13_signature(st: dict, body: dict):
+    """(verdict, message) for a V1.3 signature under a scheme other than eip712: True or False
+    when the checker verified it, None when it does not check that scheme or form. The statement
+    bytes are the RFC 8785 serialization of the statement, which statement_digest hashes."""
+    sig = body["signature"]
+    s_bytes = rfc8785.dumps(st)
+    scheme, signer = sig["scheme"], sig["signer"]
+    if scheme == "solana":
+        return sigs.verify_solana(s_bytes, signer, sig["value"])
+    if scheme == "tezos":
+        return sigs.verify_tezos(s_bytes, signer, sig["public_key"], sig["value"])
+    if scheme == "bip137":
+        return sigs.verify_bip137(s_bytes, signer, sig["value"])
+    if scheme == "jws":
+        return sigs.verify_jws(s_bytes, signer, sig["key_id"], sig["value"], sig.get("public_key"))
+    if scheme == "cose":
+        return sigs.verify_cose(s_bytes, signer, sig["key_id"], sig["value"], sig.get("public_key"))
+    if scheme == "webauthn":
+        return sigs.verify_webauthn(keccak256(s_bytes), signer, sig["key_id"], sig["value"],
+                                    sig["authenticator_data"], sig["client_data_json"], sig.get("public_key"))
+    return None, UNCHECKED_SCHEMES.get(scheme, "the checker has no rule for this scheme")
+
+
+# Why each V1.3 scheme the checker does not verify stays unchecked (docs/signature-schemes.md).
+UNCHECKED_SCHEMES = {
+    "eip191": "the checker verifies eip712 alone among the Ethereum message schemes",
+    "erc1271": "an erc1271 signature needs a call to the signer contract, and the checker reads no chain",
+    "bip322": "a BIP-322 signature needs a Bitcoin script interpreter",
+    "c2pa": "the checker does not read C2PA manifests",
+    "document_scan": "a scan of a wet-ink signature has nothing a machine can verify",
+}
 
 
 def declaration_checks(p: dict, env: dict, body: dict, r: Result):
@@ -787,6 +860,11 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
     for e in time_errors(nodes) + number_errors(p):
         r.error(*e)
     r.did("nesting depth, numbers, times and subject-ID rules")
+    # V1.2 and earlier are registered, and their schemas leave the token ID's range open.
+    if SCHEMAS[lit]["profile"] == "PRV_PROFILE_V1.3":
+        for e in token_id_errors(schema, p):
+            r.error(*e)
+        r.did("ERC token IDs within uint256")
     files = ex.get("files", {})
     if not isinstance(files, dict):
         r.error("CONTENT_PATH", "files is not an object")
@@ -849,7 +927,11 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
         declaration_checks(p, env, body, r)
     if fam == "PRV_OBSERVATION" and body:
         r.did("observation interval")
-        if body["observed_to"] != p["effective_at"]:
+        # The registry stores effective_at as a Unix time from 1 up, 1970-01-01T00:00:01Z. From V1.3,
+        # an observation that ended before then takes effective_at as the time of the institution's
+        # statement, later than observed_to, as an event does (docs/families/PRV_OBSERVATION.md).
+        ended_before_registry = SCHEMAS[lit]["profile"] == "PRV_PROFILE_V1.3" and unix(body["observed_to"]) < 1
+        if body["observed_to"] != p["effective_at"] and not ended_before_registry:
             r.error("OBSERVATION_TIME", "effective_at must equal body.observed_to")
         if unix(body["observed_from"]) > unix(body["observed_to"]):
             r.error("OBSERVATION_TIME", "observed_from is after observed_to")
@@ -918,6 +1000,11 @@ def check_generated() -> list[str]:
         bad = check_keywords(load(f))
         if bad:
             out.append(f"{f.name} uses keywords this checker does not enforce: {bad}")
+    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{build.PROPOSED}.schema.json")):
+        for p in build.lookaround_patterns(load(f)):
+            out.append(f"{f.name}: a pattern uses lookahead or lookbehind, which RE2-based validators cannot compile: {p}")
+    if not build.lookaround_patterns({"pattern": "^a(?=b)"}) or build.lookaround_patterns({"pattern": "^(?:ab)$"}):
+        out.append("the lookahead check does not tell a lookahead from a group")
     return out
 
 
@@ -1011,23 +1098,54 @@ def schema_fields(version: str = "1.1") -> set:
     return names
 
 
-# The JSON-LD contexts (docs/json-ld.md): each file's schema version, and either the SHA-256 its
-# bytes keep or the containers its membership terms map to. The first two map a set's members to
-# one RDF list and are kept byte for byte, so a reader can reproduce a graph made with them; the
-# r2 contexts give each member its own la:has_member triple and the order its own property.
+# The JSON-LD contexts (docs/json-ld.md): each file's schema version, the SHA-256 its bytes keep or
+# None, and the containers its membership terms map to or None. The first two map a set's members to
+# one RDF list; the r2 contexts give each member its own la:has_member triple and the order its own
+# property. Those four are kept byte for byte, so a reader can reproduce a graph made with them.
 CONTEXTS = {
     "prv-v1.1.context.jsonld": ("1.1", "0x628be5f55354eb57b7655ad0b99594e7699b3103402ed58bfa33b0a2cda13a23", None),
     "prv-v1.2.context.jsonld": ("1.2", "0xcf13b44f3585d030c93081dcf8e5bdf1b1ca013a4cbf530e9d42dfae627f20dc", None),
-    "prv-v1.1-r2.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
-    "prv-v1.2-r2.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.1-r2.context.jsonld": ("1.1", "0x3f256af942d5af50ec7624cae14a9789eb0314de6bcafa585d2b68b74986fe10",
+                                   {"members": "@set", "member_order": "@list"}),
+    "prv-v1.2-r2.context.jsonld": ("1.2", "0x588981b4001096511ccfbf24b1be3e51b21ace76c64e6941916c7819984a0fc3",
+                                   {"members": "@set", "member_order": "@list"}),
+    "prv-v1.1-r3.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.2-r3.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.3.context.jsonld": ("1.3", None, {"members": "@set", "member_order": "@list"}),
 }
+# Where the profile's own terms resolve in the V1.3 context and the r3 editions of the V1.1 and V1.2
+# ones: 6529.io serves the pages of profile/docs/ under this base, so prv:effective_at is the
+# JSON-LD page's anchor effective_at there (docs/json-ld.md). The earlier V1.1 and V1.2 contexts
+# keep the GitHub base they were published with.
+TERM_BASE = "https://6529.io/provenance/terms/"
+TERM_PAGE = ROOT / "docs/json-ld.md"
+
+
+def term_base_contexts() -> list[str]:
+    return [n for n, (version, _, _) in CONTEXTS.items() if version == "1.3" or "-r3." in n]
+
+
+def prv_terms(doc) -> set:
+    """The local names of the prv: IRIs a context's terms map to: each term's own name under
+    @vocab, or the name after prv: in its @id."""
+    out = set()
+    for term, v in doc.get("@context", {}).items():
+        if term.startswith("@") or term == "prv":
+            continue
+        iri = v if isinstance(v, str) else v.get("@id") if isinstance(v, dict) else None
+        if isinstance(iri, str) and iri.startswith("prv:"):
+            out.add(iri[len("prv:"):])
+    return out
 
 
 def check_jsonld_context() -> list[str]:
     """The files in CONTEXTS are well-formed JSON-LD 1.1 contexts, each with a term for every
-    field of its version's schemas. The earlier two keep their bytes; the r2 ones map a set's
-    members one triple each (docs/json-ld.md)."""
+    field of its version's schemas. The first two and the r2 ones keep their bytes; the r2, r3 and V1.3 ones map
+    a set's members one triple each, and the r3 and V1.3 ones put the profile's terms under
+    TERM_BASE, where docs/json-ld.md has an anchor for each term and each record type."""
     out = []
+    page = TERM_PAGE.read_text(encoding="utf-8")
+    anchors = set(re.findall(r'<a id="([A-Za-z0-9_]+)"></a>', page))
     for name, (version, sha, containers) in CONTEXTS.items():
         f = ROOT / "context" / name
         doc = load(f)
@@ -1036,6 +1154,13 @@ def check_jsonld_context() -> list[str]:
             out.append(f"JSON-LD context {name}: its bytes changed; it is kept as published, so a new context gets a new file")
         if containers is not None:
             out += [f"JSON-LD context {name}: {m}" for m in jsonld.container_problems(doc, containers)]
+        ctx = doc.get("@context", {})
+        if name in term_base_contexts():
+            if not (ctx.get("@vocab") == ctx.get("prv") == TERM_BASE + "json-ld.md#"):
+                out.append(f"JSON-LD context {name}: prv and @vocab are not {TERM_BASE}json-ld.md#")
+            missing = sorted((prv_terms(doc) | {t["literal"] for t in PROFILE["recordTypes"]}) - anchors)
+            if missing:
+                out.append(f"JSON-LD context {name}: docs/json-ld.md has no anchor for {missing}")
     return out
 
 
@@ -1075,6 +1200,471 @@ def check_record_vectors() -> list[str]:
     if load(RECORD_VECTORS) != record_vectors():
         return ["vectors/records.json differs from what the checker concludes; run python tools/check.py --write-vectors"]
     return []
+
+
+# The token map a release manifest may carry (docs/token-index.md). A token is a CAIP-19 asset ID,
+# which names one token of a contract and so ends in a token ID, or the profile's reference to a
+# Counterparty asset.
+CAIP19_ASSET_ID = re.compile(r"[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}/[-.%a-zA-Z0-9]{1,78}")
+# The V1.3 schema's counterparty: form, with the asset name's 250 characters bounded by length, as
+# the schema bounds them with maxLength rather than a lookahead.
+COUNTERPARTY_REF = re.compile(r"counterparty:([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\.[a-zA-Z0-9_@!-]+)*")
+COUNTERPARTY_REF_MAX = len("counterparty:") + 250
+TOKEN_VECTORS = ROOT / "vectors/tokens.json"
+
+
+def is_counterparty_ref(v) -> bool:
+    return isinstance(v, str) and len(v) <= COUNTERPARTY_REF_MAX and bool(COUNTERPARTY_REF.fullmatch(v))
+
+
+def is_token_id(v) -> bool:
+    return isinstance(v, str) and bool(CAIP19_ASSET_ID.fullmatch(v) or is_counterparty_ref(v))
+
+
+# An eip155 ERC token as any profile version may write it: the address in either case, and a token
+# ID in any form CAIP-19 allows. token_key reduces it to the one key the index uses.
+ERC_ANY = re.compile(r"eip155:([^/]*)/(erc20|erc721|erc1155):([^/]*)/(.*)", re.ASCII)
+
+
+def token_key(v) -> str | None:
+    """The one key a token takes in the token index, or None when the value names no token. An
+    eip155 ERC-721 or ERC-1155 token is keyed with its address in lower case, its chain ID and token
+    ID in decimal without leading zeros, and the token ID at most 2^256 - 1; one written otherwise,
+    and an ERC-20 with a token ID, names no token. A counterparty: reference and a token in another
+    CAIP-19 namespace are keyed as written."""
+    if is_counterparty_ref(v):
+        return v
+    if not isinstance(v, str) or not CAIP19_ASSET_ID.fullmatch(v):
+        return None
+    m = ERC_ANY.fullmatch(v)
+    if m is None:
+        return v
+    chain, standard, address, token = m.groups()
+    if (standard == "erc20" or not re.fullmatch(r"[1-9][0-9]{0,31}", chain)
+            or not re.fullmatch(r"0x[0-9a-fA-F]{40}", address) or not re.fullmatch(r"0|[1-9][0-9]{0,77}", token)
+            or int(token) > UINT256_MAX):
+        return None
+    return f"eip155:{chain}/{standard}:{address.lower()}/{token}"
+
+
+def token_ids(p) -> list[str]:
+    """The tokens a payload names, sorted, each by its key (token_key): each value its own schema
+    types as a URI reference that is a token, and each value of an entity identifier of scheme
+    caip19 or counterparty that is one, the second written as counterparty: and the asset name.
+    Values under ext and in objects the schema leaves free are never read. A payload of no profile
+    version names none."""
+    if not isinstance(p, dict) or not isinstance(p.get("record_type"), str) or not isinstance(p.get("profile"), str):
+        return []
+    lit = f"{p['record_type']}_V{PROFILE_VERSIONS.get(p['profile'])}"
+    if lit not in SCHEMAS:
+        return []
+    if lit not in _SCHEMA_DOCS:
+        _SCHEMA_DOCS[lit] = load(ROOT / SCHEMAS[lit]["file"])
+    found = {token_key(v) for _, _, v in semantic_nodes(_SCHEMA_DOCS[lit], p, {"uri_ref"})}
+    body = p.get("body")
+    if p["record_type"] == "PRV_ENTITY" and isinstance(body, dict) and isinstance(body.get("identifiers"), list):
+        for item in body["identifiers"]:
+            if (not isinstance(item, dict) or not isinstance(item.get("value"), str)
+                    or not isinstance(item.get("scheme"), str)):
+                continue
+            value = {"caip19": item["value"], "counterparty": "counterparty:" + item["value"]}.get(item["scheme"])
+            if value is not None and (item["scheme"] != "caip19" or CAIP19_ASSET_ID.fullmatch(value)):
+                found.add(token_key(value))
+    return sorted(found - {None})
+
+
+def token_map(rows) -> dict:
+    """The map from each token to the subjects whose payloads name it, from (subject ID, payload)
+    pairs, one per version the release holds."""
+    out: dict = {}
+    for sid, p in rows:
+        for t in token_ids(p):
+            out.setdefault(t, set()).add(sid.lower())
+    return {t: sorted(out[t]) for t in sorted(out)}
+
+
+def token_map_errors(manifest, rows=None) -> list[str]:
+    """What is wrong with a manifest's tokens member; empty when nothing is or when there is none.
+    Without rows, the form, and that every subject ID is one of the manifest's rows. With the
+    (subject ID, payload) of every version the release holds, also that the map is the one those
+    payloads give, no token more and no subject less. A map value is lower case, and a manifest row
+    may write its subject_id's hex in either case, so a value matches a row after the row's
+    subject_id is lower-cased (docs/token-index.md)."""
+    if not isinstance(manifest, dict):
+        return ["manifest: not a JSON object"]
+    if "tokens" not in manifest:
+        return []
+    tokens = manifest["tokens"]
+    if not isinstance(tokens, dict):
+        return ["tokens: not an object"]
+    records = manifest.get("records")
+    # Each row's subject_id, lower-cased: the form every map value takes.
+    listed = {r["subject_id"].lower() for r in records if isinstance(r, dict) and isinstance(r.get("subject_id"), str)} \
+        if isinstance(records, list) else set()
+    out = []
+    for t, subjects in tokens.items():
+        erc = ERC_TOKEN.fullmatch(t)
+        if not is_token_id(t):
+            out.append(f"tokens: {show(t)} is not a CAIP-19 asset ID or a counterparty: reference")
+        elif erc and int(erc.group(1)) > UINT256_MAX:
+            out.append(f"tokens: {show(t)} has a token ID above 2^256 - 1, the largest uint256")
+        elif token_key(t) != t:
+            out.append(f"tokens: {show(t)} is not in the one form the index keys a token on: "
+                       f"{token_key(t) or 'it names no token'}")
+        if (not isinstance(subjects, list) or not subjects
+                or not all(isinstance(s, str) and HEX32.fullmatch(s) for s in subjects)):
+            out.append(f"tokens[{show(t)}]: not a non-empty array of lower-case subject IDs")
+            continue
+        if subjects != sorted(set(subjects)):
+            out.append(f"tokens[{show(t)}]: the subject IDs are not in ascending order, or one repeats")
+        stray = [s for s in subjects if s not in listed]
+        if stray:
+            out.append(f"tokens[{show(t)}]: {stray[0]} is the subject of no row of the manifest")
+    if rows is not None:
+        want = token_map(rows)
+        for t in sorted(set(want) | set(tokens)):
+            if want.get(t) != tokens.get(t):
+                out.append(f"tokens[{show(t)}]: the release's records give {want.get(t, 'no entry')}")
+    return out
+
+
+# A V1.2 record may write an ERC token's address in EIP-55 mixed case; the index keys it in lower case.
+LEGACY_TOKEN_SOURCE = "examples/valid/entity.century-31.v1-2.json"
+CHECKSUM_ADDRESS = "0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270"
+
+
+def legacy_token_record() -> dict:
+    """A V1.2 entity whose references write its token's address in EIP-55 mixed case, which V1.2
+    allows: CENTURY #31's V1.2 example under the subject EX-W-0007 of example.org."""
+    ex = json.loads(json.dumps(load(ROOT / LEGACY_TOKEN_SOURCE)))
+    p = ex["payload"]
+    p["subject"] = {"ns": "example.org", "local_id": "EX-W-0007"}
+    for item in p["about"] + p["evidence"]:
+        if isinstance(item.get("ref"), str):
+            item["ref"] = item["ref"].replace(CHECKSUM_ADDRESS.lower(), CHECKSUM_ADDRESS)
+    env = {k: v for k, v in ex["envelope"].items() if k != "subjectId"}
+    return {"envelope": env, "payload": p}
+
+
+def token_vectors() -> dict:
+    """The token IDs each valid example names, and manifests whose token maps are right or wrong,
+    built from four of the examples and one V1.2 record that writes its token in mixed case
+    (docs/token-index.md)."""
+    records = []
+    for f in sorted((ROOT / "examples/valid").glob("*.json")):
+        records.append({"file": f.relative_to(ROOT).as_posix(), "tokens": token_ids(load(f)["payload"])})
+    files = ["examples/valid/attestation.example-bip137.v1-3.json", "examples/valid/decision.example-accession-1938.v1-3.json",
+             "examples/valid/entity.century-31.v1-3.json", "examples/valid/entity.example-counterparty.v1-3.json"]
+    legacy = legacy_token_record()["payload"]
+    rows, pairs = [], []
+    for p in [load(ROOT / name)["payload"] for name in files] + [legacy]:
+        sid = subject_id(p["subject"]["ns"], p["record_type"], p["subject"]["local_id"])
+        rows.append({"subject_id": sid, "digest": hex0x(keccak256(rfc8785.dumps(p))), "version": 1})
+        pairs.append((sid, p))
+    right = token_map(pairs)
+    cp, erc = "counterparty:RAREPEPE", next(t for t in right if t.startswith("eip155:"))
+
+    def case(name, change=None, upper_rows=False):
+        tokens = json.loads(json.dumps(right))
+        records = [{**r, "subject_id": "0x" + r["subject_id"][2:].upper()} for r in rows] if upper_rows else rows
+        manifest = {"kind": "6529-provenance release manifest v1", "records": records, "tokens": tokens}
+        if change == "drop":
+            del manifest["tokens"]
+        elif change:
+            change(tokens)
+        return {"name": name, "manifest": manifest, "valid": not token_map_errors(manifest, pairs)}
+
+    return {
+        "description": ("The tokens each valid example names, and the tokens member of release manifests built "
+                        "from four examples and one V1.2 payload that writes its token's address in mixed case, "
+                        "with whether each map is right. A token is a CAIP-19 asset ID or a counterparty: "
+                        "reference, keyed in one form (docs/token-index.md). Regenerate with python "
+                        "tools/check.py --write-vectors."),
+        "records": records,
+        "manifests": {"files": files, "payloads": [legacy], "cases": [
+            case("the map the records give"),
+            case("rows in upper-case hex, the map in lower case", upper_rows=True),
+            case("no tokens member", "drop"),
+            case("a token no record names", lambda t: t.update({"eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1": [rows[2]["subject_id"]]})),
+            case("a subject left out", lambda t: t.update({cp: t[cp][1:]})),
+            case("subject IDs out of order", lambda t: t.update({cp: t[cp][::-1]})),
+            case("a subject that is no row's", lambda t: t.update({erc: sorted(t[erc] + ["0x" + "ab" * 32])})),
+            case("an upper-case subject ID", lambda t: t.update({erc: [t[erc][0].upper().replace("0X", "0x")]})),
+            case("a contract in place of a token", lambda t: t.update({erc.rsplit("/", 1)[0]: t.pop(erc)})),
+            case("a token keyed as the V1.2 record writes it",
+                 lambda t: t.update({erc.replace(CHECKSUM_ADDRESS.lower(), CHECKSUM_ADDRESS): t.pop(erc)})),
+            case("a token ID above 2^256 - 1",
+                 lambda t: t.update({erc.rsplit("/", 1)[0] + "/" + str(2**256): [rows[2]["subject_id"]]})),
+        ]},
+    }
+
+
+def check_token_vectors() -> list[str]:
+    if not TOKEN_VECTORS.exists():
+        return ["vectors/tokens.json is missing; run python tools/check.py --write-vectors"]
+    out = []
+    # The V1.2 payload the manifests use is a valid V1.2 record, so its mixed-case address is a form
+    # a registry can hold.
+    legacy = check_record(legacy_token_record(), ROOT / "examples/valid", ROOT)
+    if legacy.errors:
+        out.append(f"the V1.2 token record of vectors/tokens.json is not valid: {legacy.errors[0]}")
+    if load(TOKEN_VECTORS) != token_vectors():
+        out.append("vectors/tokens.json differs from what the checker concludes; run python tools/check.py --write-vectors")
+    return out
+
+
+# Published vectors for the V1.3 signature code in tools/prv/sig.py: RFC 8032, section 7.1, tests 1
+# to 3 (public key, message, signature); the RIPEMD-160 values of its authors' test strings; and a
+# valid BIP 173 address with its witness program.
+ED25519_VECTORS = (
+    ("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a", "",
+     "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"),
+    ("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c", "72",
+     "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"),
+    ("fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025", "af82",
+     "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"),
+)
+RIPEMD160_VECTORS = {
+    b"": "9c1185a5c5e9fc54612808977ee8f548b2258d31",
+    b"abc": "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc",
+    b"message digest": "5d0689ef49d2fae572b881b123a85ffa21595f36",
+    b"abcdefghijklmnopqrstuvwxyz": "f71c27109c692c1b56bbdceb5b9d2865b3708dbc",
+}
+BECH32_VECTOR = ("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "751e76e8199196d454941c45d1b3a323f1433bd6")
+# The twelve cases of ed25519-speccheck (cases.json of github.com/novifinancial/ed25519-speccheck, from
+# "Taming the many EdDSAs"): message, public key, signature, and the verdict the profile's Ed25519
+# rule gives (docs/signature-schemes.md, Ed25519). Cases 2 to 5 pass: R of small or mixed order, and
+# a signature that only the cofactored equation accepts. Cases 0 and 1 fail on a key of small order,
+# 6 and 7 on S of L or more, 8 to 11 on a non-canonical R or key.
+ED25519_SPECCHECK = (
+    ("8c93255d71dcab10e8f379c26200f3c7bd5f09d9bc3068d3ef4edeb4853022b6", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+     "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a0000000000000000000000000000000000000000000000000000000000000000", False),
+    ("9bd9f44f4dcc75bd531b56b2cd280b0bb38fc1cd6d1230e14861d861de092e79", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+     "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43a5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04", False),
+    ("aebf3f2601a0c8c5d39cc7d8911642f740b78168218da8471772b35f9d35b9ab", "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+     "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa8c4bd45aecaca5b24fb97bc10ac27ac8751a7dfe1baff8b953ec9f5833ca260e", True),
+    ("9bd9f44f4dcc75bd531b56b2cd280b0bb38fc1cd6d1230e14861d861de092e79", "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+     "9046a64750444938de19f227bb80485e92b83fdb4b6506c160484c016cc1852f87909e14428a7a1d62e9f22f3d3ad7802db02eb2e688b6c52fcd6648a98bd009", True),
+    ("e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec4011eaccd55b53f56c", "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+     "160a1cb0dc9c0258cd0a7d23e94d8fa878bcb1925f2c64246b2dee1796bed5125ec6bc982a269b723e0668e540911a9a6a58921d6925e434ab10aa7940551a09", True),
+    ("e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec4011eaccd55b53f56c", "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+     "21122a84e0b5fca4052f5b1235c80a537878b38f3142356b2c2384ebad4668b7e40bc836dac0f71076f9abe3a53f9c03c1ceeeddb658d0030494ace586687405", True),
+    ("85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40", "442aad9f089ad9e14647b1ef9099a1ff4798d78589e66f28eca69c11f582a623",
+     "e96f66be976d82e60150baecff9906684aebb1ef181f67a7189ac78ea23b6c0e547f7690a0e2ddcd04d87dbc3490dc19b3b3052f7ff0538cb68afb369ba3a514", False),
+    ("85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40", "442aad9f089ad9e14647b1ef9099a1ff4798d78589e66f28eca69c11f582a623",
+     "8ce5b96c8f26d0ab6c47958c9e68b937104cd36e13c33566acd2fe8d38aa19427e71f98a473474f2f13f06f97c20d58cc3f54b8bd0d272f42b695dd7e89a8c22", False),
+    ("9bedc267423725d473888631ebf45988bad3db83851ee85c85e241a07d148b41", "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+     "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff03be9678ac102edcd92b0210bb34d7428d12ffc5df5f37e359941266a4e35f0f", False),
+    ("9bedc267423725d473888631ebf45988bad3db83851ee85c85e241a07d148b41", "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+     "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffca8c5b64cd208982aa38d4936621a4775aa233aa0505711d8fdcfdaa943d4908", False),
+    ("e96b7021eb39c1a163b6da4e3093dcd3f21387da4cc4572be588fafae23c155b", "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "a9d55260f765261eb9b84e106f665e00b867287a761990d7135963ee0a7d59dca5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04", False),
+    ("39a591f5321bbe07fd5a23dc2f39d025d74526615746727ceefd6e82ae65c06f", "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "a9d55260f765261eb9b84e106f665e00b867287a761990d7135963ee0a7d59dca5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04", False),
+)
+
+
+def check_signature_primitives() -> list[str]:
+    """The V1.3 signature code against published vectors, and the forms it must refuse: each RFC
+    8032 signature verifies, and fails with one bit of the message, the key or R flipped, or with S
+    raised by the group order L; the twelve ed25519-speccheck cases get the verdicts the profile's
+    Ed25519 rule gives; JWS and COSE signatures under RFC 9864's Ed25519 verify;
+    RIPEMD-160 gives its published values; a BIP 173 address decodes
+    to its program, and fails with one character of its checksum changed; a Base58Check string
+    fails with one character changed; the did:key of RFC 8032's third key decodes to that key. The
+    V1.3 schema's counterparty: form, bounded by maxLength, and the checker's take a 250-character
+    asset name and refuse 251; an ERC-20 takes no token ID; a did:web port is written %3A only; the
+    longest did:key has a key_id; a price's currency is three capitals, a CAIP-19 ID or a
+    counterparty: reference."""
+    out = []
+    for pk_hex, msg_hex, sig_hex in ED25519_VECTORS:
+        pk, msg, sig = bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)
+        if not sigs.ed25519_verify(pk, msg, sig):
+            out.append(f"Ed25519: RFC 8032 signature by {pk_hex[:16]}… does not verify")
+        s_plus_l = (int.from_bytes(sig[32:], "little") + sigs._EL).to_bytes(32, "little")
+        forged = {
+            "another message": (pk, msg + b"\x00", sig),
+            "another key": (bytes([pk[0] ^ 1]) + pk[1:], msg, sig),
+            "another R": (pk, msg, bytes([sig[0] ^ 1]) + sig[1:]),
+            "S + L": (pk, msg, sig[:32] + s_plus_l),
+        }
+        for what, args in forged.items():
+            if sigs.ed25519_verify(*args):
+                out.append(f"Ed25519: the signature by {pk_hex[:16]}… verifies with {what}")
+    for data, want in RIPEMD160_VECTORS.items():
+        if sigs.ripemd160(data).hex() != want:
+            out.append(f"RIPEMD-160 of {data!r} is not {want}")
+    address, program = BECH32_VECTOR
+    if (sigs.segwit_v0_program(address, "bc") or b"").hex() != program:
+        out.append(f"Bech32: {address} does not decode to {program}")
+    if sigs.segwit_v0_program(address[:-1] + "5", "bc") is not None:
+        out.append("Bech32: an address with a changed checksum decodes")
+    tz1 = "tz1MJx9vhaNRSimcuXPK2rW4fLccQnDAnVKJ"
+    if sigs.b58check_decode(tz1, sigs.TEZOS["tz1"]["address"]) is None:
+        out.append(f"Base58Check: {tz1} does not decode")
+    if sigs.b58check_decode(tz1[:-1] + "K", sigs.TEZOS["tz1"]["address"]) is not None:
+        out.append("Base58Check: a string with one character changed decodes")
+    did = "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME"
+    if sigs.did_key_ed25519(did) != bytes.fromhex(ED25519_VECTORS[2][0]):
+        out.append(f"did:key: {did} does not decode to RFC 8032's third key")
+    # A key of small order: the identity point, with R the identity and S = 0, satisfies the
+    # cofactored equation for any message.
+    identity = b"\x01" + b"\x00" * 31
+    if sigs.ed25519_verify(identity, b"any statement", identity + b"\x00" * 32):
+        out.append("Ed25519: a key of small order verifies")
+    for i, (msg_hex, pk_hex, sig_hex, ok) in enumerate(ED25519_SPECCHECK):
+        if sigs.ed25519_verify(bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)) != ok:
+            out.append(f"Ed25519: ed25519-speccheck case {i} is {'refused' if ok else 'accepted'}")
+    out += malformed_signature_problems() + rfc9864_problems()
+    schema = load(ROOT / SCHEMAS["PRV_ENTITY_V1.3"]["file"])
+    v, defs = Validator(schema), schema["$defs"]
+    for name, ok in (("RAREPEPE." + "a" * 241, True), ("RAREPEPE." + "a" * 242, False)):
+        if v.valid("counterparty:" + name, defs["uri_ref"]) != ok:
+            out.append(f"counterparty: a {len(name)}-character asset name is {'refused' if ok else 'accepted'}")
+        if is_counterparty_ref("counterparty:" + name) != ok:
+            out.append(f"is_counterparty_ref: a {len(name)}-character asset name is {'refused' if ok else 'accepted'}")
+    erc20 = "eip155:1/erc20:0x" + "ab" * 20
+    for value, ok in ((erc20, True), (erc20 + "/5", False), ("eip155:1/erc1155:0x" + "ab" * 20 + "/5", True)):
+        for where in ("uri_ref", "caip19"):
+            if v.valid(value, defs[where]) != ok:
+                out.append(f"{where}: {value} is {'refused' if ok else 'accepted'}")
+    for value, ok in (("did:web:example.com%3A8443", True), ("did:web:example.com%3a8443", False)):
+        if v.valid(value, defs["did"]) != ok or v.valid(value + "#key-1", defs["did_url"]) != ok:
+            out.append(f"did: {value} is {'refused' if ok else 'accepted'}")
+    # A did:key's fragment is its own identifier, so the longest did:key has a key_id.
+    long_key = "did:key:z" + "1" * 128
+    if not v.valid(long_key, defs["did"]) or not v.valid(long_key + "#z" + "1" * 128, defs["did_url"]):
+        out.append("did_url: a did:key with a 128-character key and its own identifier as fragment is refused")
+    event = load(ROOT / SCHEMAS["PRV_EVENT_V1.3"]["file"])
+    currency = event["$defs"]["body"]["properties"]["price"]["properties"]["currency"]
+    for value, ok in (("GBP", True), ("eip155:1/slip44:60", True), ("counterparty:PEPECASH", True),
+                      ("counterparty:pepecash", False), ("eth", False)):
+        if Validator(event).valid(value, currency) != ok:
+            out.append(f"price currency: {value} is {'refused' if ok else 'accepted'}")
+    chain33 = "1" * 33
+    for value, where in ((f"eip155:{chain33}:0x" + "ab" * 20, "evm_account"),
+                         (f"eip155:{chain33}/erc721:0x" + "ab" * 20 + "/1", "uri_ref")):
+        if v.valid(value, defs[where]):
+            out.append(f"{where}: an eip155 chain ID of 33 digits is accepted")
+    if token_ids({"profile": "PRV_PROFILE_V1.3", "record_type": "PRV_ENTITY",
+                  "body": {"identifiers": [{"scheme": [], "value": "RAREPEPE"}]}}) != []:
+        out.append("token_ids: an identifier whose scheme is not a string names a token")
+    return out
+
+
+# Signatures by RFC 8032's third key over the statement bytes {}, made with @noble/curves 1.9.1, of
+# inputs the V1.3 rules refuse: a JWS whose header is UTF-16, a JWS header with b64, a COSE_Sign1
+# with crit, one with kid in both headers, and WebAuthn assertions with the attested-credential
+# flag, with extension data but no extension flag, from a cross-origin frame, and without the
+# user-verified flag. Each signature is valid, so only the rule refuses it.
+MALFORMED_SIGNED = {
+    "jws_utf16": "edf536c9e89ba65bcf516421ea0fdf2f11d76aa3ddc6b5e186437c282d8e393442de59b4d0100c077940c663f7ae0dc582d52b0ed092602cee76615cbdb7cb0b",
+    "jws_b64": "c84f522a0b24d443f8b37ab2457e592bbca75d99f1475bf50b9ae3fc730b5f6e666d8a9baae062cb2700173d0cb78f67b772f68c5a8cb6deeabdc2c70532de05",
+    "cose_crit": "3fb7afad9576aaa3e3cb39729b879d7f611d38873f6e3832eb9392d3068da8db8c9fca905b32382e9119c1463cff10e798061162fa4a6e4768b28af473897e06",
+    "cose_both_kid": "4b1faa46ff4a4a518355df965bde906016acece4ee7427348843c591d9f124e91a0fc2f27e13d62b2629489d0703b283a676fa508a9b829bfe261f5fabd8e30c",
+    "webauthn_at": "0c7b4288a669e778cdc00830c9a54bc9abae3dd4a725b1ca0cab84c41461120ff3b62b262b52227818f226f44f26165cc71c13f5f84e92f3104b00644303240c",
+    "webauthn_ed": "a7ebee03e8baafb5fc17024b529ff87879d299594f6c25ffad4c8b14c0ffde89bbe8f160c17f0360a94b06a43dab6c113a6f737d26c8149eeaa162a3564a6b05",
+    "webauthn_cross_origin": "4cfe3f6832d0827446c3bddb4d92fd30ab1f5cf82f120f910b9a0996e5a2afb3ba376fc8363e36560cfcaf28017d98dcc7e0c7afd795ffdb6c688ecf25773e0c",
+    "webauthn_top_origin": "af6d2ae74f9101c95405271ad2109e10469caae57e406e80e2bc35534f45fce273064186a384ed1c203a36833fcb3f3935876f3007e830a48cb706a0896a9f03",
+    "webauthn_no_uv": "2f7c1a0b26820eda4ad7cbaf48c05b6f8d45498bf782492fbc90e471748d13f304cf8400ec8b03177f58b6c6a72c32b1976e977ade04fd17c4cde6b08216e30a",
+}
+# Signatures by the same key, made the same way, under RFC 9864's fully specified Ed25519: a JWS
+# with alg Ed25519 and a COSE_Sign1 with alg -19. Each verifies.
+RFC9864_SIGNED = {
+    "jws_ed25519": "a83065bfcea2b318d3f27ce20303afa4603ee840e5fe1831054fe510e26b27223ac9406f2f8b57f2e8f71689a02a0278208345b740715612e31cbd45cce88008",
+    "cose_ed25519": "9f35493b1bca0d371363899b157a9fbee8c976870d8889f53a53670c50d791df1ade974944f403f59e3484d95f64785c4ebc05a241673abc909ba4eb23046c06",
+}
+SELF_TEST_DID = "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME"
+SELF_TEST_KID = SELF_TEST_DID + "#" + SELF_TEST_DID[len("did:key:"):]
+SELF_TEST_KID_CBOR = b"\x04\x58" + bytes([len(SELF_TEST_KID)]) + SELF_TEST_KID.encode()
+
+
+def self_test_jws(header, sig: bytes = b"\x00" * 64) -> str:
+    raw = header if isinstance(header, bytes) else json.dumps(header).encode()
+    return sigs.b64url_encode(raw) + ".." + sigs.b64url_encode(sig)
+
+
+def self_test_cose(protected: bytes, unprotected: bytes = b"\xa0", sig: bytes = b"\x00" * 64) -> str:
+    head = bytes([0x40 + len(protected)]) if len(protected) < 24 else bytes([0x58, len(protected)])
+    return sigs.b64url_encode(b"\x84" + head + protected + unprotected + b"\xf6\x58\x40" + sig)
+
+
+def rfc9864_problems() -> list[str]:
+    """A JWS with alg Ed25519 and a COSE_Sign1 with alg -19, signed by the did:key of RFC 8032's
+    third key over the statement bytes {}, each verify."""
+    signed = {k: bytes.fromhex(v) for k, v in RFC9864_SIGNED.items()}
+    did, kid = SELF_TEST_DID, SELF_TEST_KID
+    out = []
+    for what, verdict in (
+            ("a JWS with alg Ed25519", sigs.verify_jws(b"{}", did, kid, self_test_jws(
+                {"alg": "Ed25519", "kid": kid}, signed["jws_ed25519"]))),
+            ("a COSE_Sign1 with alg -19", sigs.verify_cose(b"{}", did, kid, self_test_cose(
+                b"\xa2\x01\x32" + SELF_TEST_KID_CBOR, sig=signed["cose_ed25519"])))):
+        if verdict[0] is not True:
+            out.append(f"{what}: the verifier returned {verdict}, not True")
+    return out
+
+
+def malformed_signature_problems() -> list[str]:
+    """JWS, COSE and WebAuthn signatures of the did:key of RFC 8032's third key, over the statement
+    bytes {}, that the V1.3 rules refuse: each verifier returns False, and none raises."""
+    did, kid = SELF_TEST_DID, SELF_TEST_KID
+    signed = {k: bytes.fromhex(v) for k, v in MALFORMED_SIGNED.items()}
+    jws, cose, kid_cbor = self_test_jws, self_test_cose, SELF_TEST_KID_CBOR
+    digest = b"\x11" * 32
+
+    def client_data(**extra) -> str:
+        return sigs.b64url_encode(json.dumps({"type": "webauthn.get", "challenge": sigs.b64url_encode(digest),
+                                              "origin": "https://example.org", **extra}).encode())
+
+    client = sigs.b64url_decode(client_data())
+
+    def auth(flags: int, extra: bytes = b"") -> str:
+        return sigs.b64url_encode(sha256(b"example.org") + bytes([flags]) + b"\x00\x00\x00\x01" + extra)
+
+    cases = {
+        "a JWS header with b64": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws({"alg": "EdDSA", "kid": kid, "b64": True}, signed["jws_b64"])),
+        "a JWS with alg ES256 and an Ed25519 did:key": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws({"alg": "ES256", "kid": kid})),
+        "a COSE kid in both the protected and the unprotected header": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\x01\x27" + kid_cbor, b"\xa1" + kid_cbor, signed["cose_both_kid"])),
+        "a COSE_Sign1 with alg -7 and an Ed25519 did:key": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\x01\x26" + kid_cbor)),
+        "a WebAuthn assertion from a cross-origin frame": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_cross_origin"]), auth(0x05),
+            client_data(crossOrigin=True)),
+        "a WebAuthn assertion with a topOrigin": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_top_origin"]), auth(0x05),
+            client_data(topOrigin="https://other.example")),
+        "a WebAuthn assertion without the user-verified flag": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_no_uv"]), auth(0x01), client_data()),
+        "a JWS with no alg": lambda: sigs.verify_jws(b"{}", did, kid, jws({"kid": kid})),
+        "a JWS with alg none": lambda: sigs.verify_jws(b"{}", did, kid, jws({"alg": "none", "kid": kid})),
+        "a JWS header in UTF-16": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws(json.dumps({"alg": "EdDSA", "kid": kid}).encode("utf-16"), signed["jws_utf16"])),
+        "a JWS header nested 100,000 deep": lambda: sigs.verify_jws(b"{}", did, kid, jws(b"[" * 100_000 + b"]" * 100_000)),
+        "a COSE header with crit": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa3\x01\x27\x02\x81\x01" + kid_cbor, sig=signed["cose_crit"])),
+        "a COSE header with no alg": lambda: sigs.verify_cose(b"{}", did, kid, cose(b"\xa1" + kid_cbor)),
+        "a COSE header with a text string that is not UTF-8": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\x01\x27\x03\x62\xff\xfe", b"\xa1" + kid_cbor)),
+        "a WebAuthn assertion with the attested-credential flag": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_at"]), auth(0x45), sigs.b64url_encode(client)),
+        "a WebAuthn assertion with extension data and no extension flag": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_ed"]), auth(0x05, b"\xa0"),
+            sigs.b64url_encode(client)),
+    }
+    out = []
+    for what, run in cases.items():
+        try:
+            verdict = run()[0]
+        except Exception as e:  # noqa: BLE001 - the failure this test looks for
+            out.append(f"{what}: the verifier raised {type(e).__name__}")
+            continue
+        if verdict is not False:
+            out.append(f"{what}: the verifier returned {verdict}, not False")
+    return out
 
 
 def check_hostile_files() -> list[str]:
@@ -1755,7 +2345,7 @@ def _payload_of(ex):
     return ex if isinstance(ex, dict) and "record_type" in ex else None
 
 
-PROFILE_VERSIONS = {f"PRV_PROFILE_V{v}": v for v in ("1.0", "1.1", "1.2")}
+PROFILE_VERSIONS = {f"PRV_PROFILE_V{v}": v for v in ("1.0", "1.1", "1.2", "1.3")}
 _SCHEMA_DOCS: dict = {}
 
 
@@ -1923,13 +2513,17 @@ def self_test() -> int:
     print(f"untrusted input that is hostile or malformed: {'ok' if not hostile else 'FAIL'}")
     records = check_record_vectors()
     print(f"record vectors: {'ok' if not records else 'FAIL'}")
+    tokens = check_token_vectors()
+    print(f"token map vectors: {'ok' if not tokens else 'FAIL'}")
+    primitives = check_signature_primitives()
+    print(f"V1.3 signature primitives against published vectors: {'ok' if not primitives else 'FAIL'}")
     vocabulary = check_vocabulary_vectors()
     print(f"vocabulary vectors and example policies: {'ok' if not vocabulary else 'FAIL'}")
     context = check_jsonld_context()
     print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
     fetch = check_fetch_release()
     print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + vocabulary + context + fetch
+    problems += sepolia + vectors + depth + hostile + records + tokens + primitives + vocabulary + context + fetch
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))
@@ -1947,7 +2541,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--self-test", action="store_true", help="check this repository (the default with no files)")
     ap.add_argument("--evidence-dir", type=pathlib.Path, metavar="DIR",
                     help="allow reading content files named in a record's files map, from inside DIR only")
-    ap.add_argument("--write-vectors", action="store_true", help="rewrite vectors/records.json from the examples")
+    ap.add_argument("--write-vectors", action="store_true",
+                    help="rewrite vectors/records.json and vectors/tokens.json from the examples")
     ap.add_argument("--vocabulary", type=pathlib.Path, metavar="POLICY",
                     help="also run the optional vocabulary checks of this policy (docs/vocabularies.md)")
     ap.add_argument("--vocabulary-only", type=pathlib.Path, metavar="POLICY",
@@ -1971,9 +2566,10 @@ def main(argv: list[str]) -> int:
     if a.vocabulary_only:
         return vocabulary_only([f.resolve() for f in a.files], policy)
     if a.write_vectors:
-        RECORD_VECTORS.write_text(json.dumps(record_vectors(), indent=2, ensure_ascii=False) + "\n",
-                                  encoding="utf-8", newline="\n")
-        print(f"wrote {display(RECORD_VECTORS)}")
+        for path, build_vectors in ((RECORD_VECTORS, record_vectors), (TOKEN_VECTORS, token_vectors)):
+            path.write_text(json.dumps(build_vectors(), indent=2, ensure_ascii=False) + "\n",
+                            encoding="utf-8", newline="\n")
+            print(f"wrote {display(path)}")
         return 0
     if a.self_test or not a.files:
         if a.files:

@@ -1,0 +1,76 @@
+{
+  "$comment": "An invented example: a PRV_STATEMENT_V2 statement. It names the work by registry and subject ID and signs its claim, so the signed bytes identify what it is about without the enclosing record. Signed with the first Foundry and Anvil test key, whose private key is published with those tools; never trust that key for anything.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x00e54c1c7c029ffe479f797acb3d839f4b744a132601d1a9ee15ce2804281471",
+    "version": 1,
+    "effectiveAt": 1795437000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "artist_statement",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0002"
+    },
+    "effective_at": "2026-11-23T12:30:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "artist_statement",
+        "text": {
+          "en": "A test statement that shows the attestation format. It makes no claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-11-23T12:00:00Z"
+      },
+      "statement_digest": "keccak256:0x0e02633939b133fe08953e4c66a426f7d5c59e91c71ead36e9ce45aba3bac376",
+      "signature": {
+        "scheme": "eip712",
+        "signer": "eip155:1:0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+        "value": "0x58c6a5ab2612f9cff9b6c16f56dfe01a4d7f17a7ed15ae8846595c052deb431d4cd192c07301bfe3426ac2cb8c89c0e7109bb6f3deb095c89e40088d02c572bb1b"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ecrecover"
+      }
+    }
+  }
+}

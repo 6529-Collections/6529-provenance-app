@@ -119,16 +119,22 @@ kind ([V1.0 statements](attestations.md#v10-statements)). An earlier draft of th
 text; a signature made over it verifies under neither current type. An `eip191` signer still
 signs the bare 32-byte digest and sees only the hash.
 
-The reference checker verifies `eip712` signatures only. For `eip191` and `erc1271` it reports the
-signature and `verification.result` as not checked; for those schemes the result is the
-institution's word. Checking an `erc1271` signature needs a call to the signer
-contract at `at_block`, and the checker reads no chain. It does not check `jws`, `cose` or `c2pa`
-signatures.
+The reference checker verifies `eip712` signatures, and for records under V1.3 it
+verifies the schemes [signature-schemes.md](signature-schemes.md) lists as checked. For `eip191`
+and `erc1271` it reports the signature and `verification.result` as not checked; for those schemes
+the result is the institution's word. Checking an `erc1271` signature needs a call to the signer
+contract at `at_block`, and the checker reads no chain. It does not check `c2pa` signatures or the
+V1.3 `bip322` scheme. A V1.3 `did:web` signature carries the key the institution resolved, and the
+checker verifies against that key. That the domain's DID document named the key when the
+institution resolved it is the institution's word, as an `erc1271` result is.
 
 ## No index of what a subject is about
 
 The registry indexes subject, record type and release in its events. Finding every record about a
-token needs an off-chain indexer over `about`.
+token needs an off-chain indexer over `about`. V1.3 adds a map from each token to its
+subjects in each release's manifest ([token-index.md](token-index.md)). A reader can confirm each
+subject the map lists by fetching that record. Only the release's every record shows that the map
+leaves none out.
 
 ## Literals are per registry
 

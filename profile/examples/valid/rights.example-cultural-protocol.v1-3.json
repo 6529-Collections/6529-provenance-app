@@ -1,0 +1,75 @@
+{
+  "$comment": "An invented example: a Local Contexts TK Attribution label that a community applied to a work. The project URI, the registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_RIGHTS",
+    "schema": "PRV_RIGHTS_V1.3",
+    "subjectId": "0xf86f8b68733e78d9132f1d2940367d0520927b5b976411fafc7c744877f79291",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_RIGHTS",
+    "kind": "cultural_protocol",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-W-0004/access"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "rights_manager"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0004"
+        }
+      }
+    ],
+    "body": {
+      "scope": "access",
+      "status": "community_protocol",
+      "holders": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-G-0002"
+          },
+          "role": "community"
+        }
+      ],
+      "protocol": {
+        "name": "Local Contexts TK Labels",
+        "uri": "https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/",
+        "labels": [
+          "TK A"
+        ]
+      },
+      "terms": {
+        "en": "The community asks that anyone who shows or reuses the work names it as the source."
+      },
+      "jurisdiction": "AU-NT"
+    }
+  }
+}

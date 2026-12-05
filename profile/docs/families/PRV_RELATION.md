@@ -3,6 +3,7 @@
 A `PRV_RELATION` record makes a typed edge between two things a subject of its own. The schema is
 `PRV_RELATION_V1.2`.
 Records under `PRV_RELATION_V1.1` and `PRV_RELATION_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
+`PRV_RELATION_V1.3` adds the date as recorded ([V1.3](../README.md#v13)).
 
 The kinds are `created_by`, `member_of`, `component_of`, `documents`, `derived_from`, `same_as`,
 `bound_to`, `held_by`, `corroborates` and `disputes`.
@@ -32,6 +33,7 @@ own and would be embedded under this rule.
 | `target` | yes | A reference |
 | `qualifier` | no | Kind-specific detail, keyed by lowercase names |
 | `when` | no | EDTF time the edge held |
+| `when_as_recorded` | no, and only with `when` | The time as the source wrote it, as a language map ([core.md](../core.md#dates-as-recorded)). From V1.3. |
 
 Public relations carry `evidence`.
 

@@ -1,0 +1,82 @@
+{
+  "$comment": "An invented example: an institution buys RAREPEPE for 1000 PEPECASH. A Counterparty asset as the currency is its counterparty: reference, counterparty:PEPECASH, the form a reference to the asset takes. The registry, the transaction and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_EVENT",
+    "schema": "PRV_EVENT_V1.3",
+    "subjectId": "0xca791a9f3f7a43bf3dd2ac4778636a5cbec53ffb1b4b92375f65beec3f7d56f2",
+    "version": 1,
+    "effectiveAt": 1796342400
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_EVENT",
+    "kind": "sale",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-EV-2026-0008"
+    },
+    "effective_at": "2026-12-04T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": "counterparty:RAREPEPE"
+      }
+    ],
+    "evidence": [
+      {
+        "class": "A",
+        "ref": "https://example.org/counterparty/tx/0001",
+        "supports": "payment",
+        "label": "Payment of 1000 PEPECASH to the seller"
+      }
+    ],
+    "body": {
+      "when": "2026-12-03",
+      "objects": [
+        "counterparty:RAREPEPE"
+      ],
+      "participants": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0005"
+          },
+          "role": "seller"
+        },
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "buyer"
+        }
+      ],
+      "summary": {
+        "en": "Bought RAREPEPE for 1000 PEPECASH."
+      },
+      "price": {
+        "amount": "1000",
+        "currency": "counterparty:PEPECASH"
+      }
+    }
+  }
+}

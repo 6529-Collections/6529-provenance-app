@@ -1,0 +1,72 @@
+{
+  "$comment": "A Counterparty asset name that starts with A. Named assets start with B to Z; A and digits is the form of a numeric asset.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ENTITY",
+    "schema": "PRV_ENTITY_V1.3",
+    "subjectId": "0x65f6e356201026107f8b2dfe7f70c13bcab8c66ffd2dd9521951202f1099d8c4",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ENTITY",
+    "kind": "work",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-W-0099"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": "counterparty:RAREPEPE"
+      }
+    ],
+    "evidence": [
+      {
+        "class": "A",
+        "ref": "counterparty:RAREPEPE",
+        "supports": "token_identity",
+        "label": "Counterparty asset RAREPEPE"
+      }
+    ],
+    "body": {
+      "label": {
+        "en": "RAREPEPE"
+      },
+      "identifiers": [
+        {
+          "scheme": "counterparty",
+          "value": "APEPE"
+        },
+        {
+          "scheme": "accession_number",
+          "value": "EX.2026.0099"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "error": "SCHEMA"
+  }
+}

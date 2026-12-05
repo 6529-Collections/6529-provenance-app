@@ -3,6 +3,9 @@
 A `PRV_REGISTRY` record is the registry declaration: who runs the registry and how to read it. The
 schema is `PRV_REGISTRY_V1.2`. The Sepolia Museum registry's declaration follows
 `PRV_REGISTRY_V1.1`, and the earlier Sepolia Museum profile registry's follows `PRV_REGISTRY_V1.0`.
+`PRV_REGISTRY_V1.3` recognizes signers on any chain ([V1.3](../README.md#v13)),
+as [`registry-declaration.example-signers.v1-3.json`](../../examples/valid/registry-declaration.example-signers.v1-3.json)
+shows.
 
 The only kind is `declaration`.
 
@@ -15,15 +18,15 @@ Each registry has one subject, with local ID `declaration`. A new version replac
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `name` | yes | The registry's name, as a language map |
-| `registry` | yes | This registry, as a CAIP-10 account ID. The checker compares it with the registry the version is read from. |
+| `registry` | yes | This registry, as a CAIP-10 account ID. The checker compares it with the registry the version is read from. Under V1.3, an `eip155` account ([core.md](../core.md#tokens-and-accounts)). |
 | `ns` | yes | The subject namespace. Equals `subject.ns`. |
 | `subject_derivation` | yes | `v1` ([subject-ids.md](../subject-ids.md)) |
-| `profile_version` | yes | `PRV_PROFILE_V1.2`, the version the declaration follows (`PRV_PROFILE_V1.1` and `PRV_PROFILE_V1.0` under the earlier schemas) |
+| `profile_version` | yes | `PRV_PROFILE_V1.2`, the version the declaration follows (`PRV_PROFILE_V1.1` and `PRV_PROFILE_V1.0` under the earlier schemas, `PRV_PROFILE_V1.3` under the V1.3 ones) |
 | `label_lang` | yes | The language of the registry's on-chain labels, which carry no language tag |
 | `keys` | no | Which owner and publisher keys belong to which agents |
 | `aliases` | no | The institution's own record types, each mapped to a family, a kind and its subject prefix |
 | `canonicalization_aliases` | no | Canonicalization literals the registry used before the profile, each mapped to a profile canonicalization |
-| `recognized_signers` | no | External keys the institution accepts for attestations, with the kinds each signs for |
+| `recognized_signers` | no | External keys the institution accepts for attestations, with the kinds each signs for. Under V1.3, a signer is a CAIP-10 account on any chain, or a `did:web` or `did:key` DID. |
 | `predecessor`, `successor` | no | The registries before and after this one |
 
 A key's role is `owner` or `publisher`. A Safe that owns the registry is its owner key; the Safe's

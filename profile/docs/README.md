@@ -16,6 +16,8 @@ runs only on Sepolia as a test.
 | [canonicalization-errata.md](canonicalization-errata.md) | Why the canonicalization pages are frozen, and the corrections to them |
 | [file-index.md](file-index.md) | The JSON a release's `rootCid` names |
 | [attestations.md](attestations.md) | Third-party statements: the signed message and the schemes |
+| [signature-schemes.md](signature-schemes.md) | The V1.3 schemes for keys on Tezos, Bitcoin and Solana and for DIDs: the bytes each signs, its checks and its standard |
+| [token-index.md](token-index.md) | The V1.3 map from each token to its subjects in a release manifest, and how a reader checks it |
 | [public-document.md](public-document.md) | The Sepolia test's `PUBLIC_DOCUMENT` draft and how `PRV_DOCUMENT` replaces it |
 | [gaps.md](gaps.md) | Salts, sealed records and what neither the registry nor the profile solves |
 | [conformance.md](conformance.md) | The checker, its error codes and the bootstrap script |
@@ -53,6 +55,128 @@ departs from the proposal at nine points:
 | Numbers allowed | Integers only | Floating-point serialization differs between JSON libraries |
 | References as a registry reference or a URI | Also a subject reference `{record_type, local_id}` inside one registry | Most references point inside the same registry, and a reader derives the ID. A signed statement is read outside its registry, so from V1.1 it names its referent by registry and subject ID ([attestations.md](attestations.md)) |
 | No canonicalization aliases | `canonicalization_aliases` in the declaration | The Sepolia registry's `LF_NORMALIZED` is `RAW_BYTES_LF` under another literal |
+
+## V1.3
+
+V1.3 is the next version. Its nine schemas, `PRV_*_V1.3`, are built from
+[`schemas/src/`](../schemas/src), and [`profile.json`](../profile.json) lists them with the status
+"draft: not registered on any registry". No registry has registered them yet
+([Decisions](#decisions), 1). The V1.0, V1.1 and V1.2 schema files stay byte for byte as registered,
+and every earlier record keeps its schema and its verdict. Every new field is optional:
+
+| V1.2 | V1.3 | Why |
+| --- | --- | --- |
+| A decision's only date is `effective_at`, a Unix time after 1970 | A decision can carry its date as EDTF in `body.when`, and an export dates the act by it ([PRV_DECISION](families/PRV_DECISION.md)) | A museum that migrates an older register dates each act, from any year |
+| An observation's `effective_at` is `observed_to`, so one that ended before 1970 cannot be published | When `observed_to` falls before 1970-01-01T00:00:01Z, `effective_at` is the time of the institution's statement ([PRV_OBSERVATION](families/PRV_OBSERVATION.md)) | A condition report from a paper file is published with the dates it has |
+| EDTF seasons 21 to 24 | Every EDTF sub-year code, 21 to 41: hemisphere seasons, quarters, quadrimesters and semesters, the codes 25 to 41 as a whole `YYYY-NN` value only; `..` alone, `../..` and times past 23:59:59 refused ([core.md](core.md#sub-year-groupings-in-v13)) | A source that says "the southern spring" or "the first quarter" is recorded as it says |
+| An EDTF date holds the Gregorian form alone | `date_as_recorded`, `when_as_recorded` and `valid_as_recorded` keep each date as its source wrote it, in any calendar and language ([core.md](core.md#dates-as-recorded)) | A register's or an inscription's own date stays in the record, for LIDO's display date and Linked Art's timespan name |
+| A signer is an Ethereum account, and `jws` and `cose` sign bytes the profile does not fix | A signer is a CAIP-10 account on any chain or a `did:web` or `did:key` DID, under the schemes `tezos`, `bip137`, `bip322`, `solana`, `jws`, `cose` and `webauthn` ([signature-schemes.md](signature-schemes.md)) | Artists, estates and holders sign with the keys they already have, Counterparty wallets for the Rare Pepes included |
+| An identifier's value is free text | A `caip19` value is a CAIP-19 ID with an ERC token's address in lower case and its token ID in decimal, and `counterparty` names a Counterparty asset, as does a `counterparty:` reference ([core.md](core.md#tokens-and-accounts)) | One token has one form, which the token index keys on |
+| A price paid is text in a sale's summary and its evidence | `body.price` on any event: an amount as a decimal string, an ISO 4217 code, a CAIP-19 crypto asset or a `counterparty:` asset as the currency, and the price as recorded ([PRV_EVENT](families/PRV_EVENT.md#price)) | A reader and an export read the amount and the currency without parsing prose |
+| No index from a token to the records about it | A release manifest can map each token to its subjects ([token-index.md](token-index.md)) | A reader finds a token's records from one manifest per release |
+| `jurisdiction` is two capital letters or `international` | ISO 3166-2 subdivisions such as `BR-SP`, and `EU`, which the V1.2 pattern already took, documented ([PRV_RIGHTS](families/PRV_RIGHTS.md#jurisdiction)) | Rights law differs between a federation's states, and the European Union legislates for its members |
+| Rights kinds: copyright status, licence, permission, consent, restriction, takedown | Also `moral_rights`, and `cultural_protocol`, which cites a protocol such as a Local Contexts label in `body.protocol` ([PRV_RIGHTS](families/PRV_RIGHTS.md)) | An author's right to be named, and a community's conditions on its heritage, are rights positions a museum records |
+| The JSON-LD `prv:` IRIs are under GitHub | The V1.3 context's are under `https://6529.io/provenance/terms/`, each at its own anchor ([json-ld.md](json-ld.md)) | 6529.io serves the profile's pages there, the base the toolkit's Linked Art export uses |
+| `profile` and a declaration's `profile_version` are `PRV_PROFILE_V1.2` | `PRV_PROFILE_V1.3` | The payload says which version it follows |
+
+A registry is a `ProvenanceRegistry` contract on an EVM chain, so under V1.3 the fields that name a
+registry or its keys stay Ethereum accounts.
+
+[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 24 examples of
+the new fields and rules. Eleven of them are attestations signed under the new schemes, and one
+names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 33 that V1.3
+refuses. The checker accepts and refuses each as its `expect` says, and gives every earlier example
+the verdict it gave before.
+
+### Moving a V1.2 payload to V1.3
+
+Every new field is optional, but V1.3 also tightens some fields V1.2 already had. Every V1.2 example
+passes as V1.3 once it names `PRV_PROFILE_V1.3` and the V1.3 schema. A V1.2 payload fails under V1.3
+when it holds one of these, and a migration tool writes the V1.3 form:
+
+| A V1.2 payload holds | V1.3 refuses it because | Write instead |
+| --- | --- | --- |
+| A `jws` or `cose` signature whose signer is not a `did:key` or `did:web` DID, or that has no `key_id` | The scheme checks the key the DID names | The signer as a DID, and `key_id` as the DID URL of its verification method |
+| A `did:web` signer under `jws` or `cose` | The verdict must not depend on what the domain serves later | The resolved key in `public_key` and the time in `verification.resolved_at` |
+| An ERC CAIP-19 ID with an address in mixed case, in a reference or a `caip19` identifier, such as CAIP-19's own example `eip155:1/erc721:0x06012c8cf97BEaD5deAe237070F9587f8E7A266d/771769` | One token has one form | The address in lower case |
+| An ERC token ID in hex or with leading zeros | The same | The ID in decimal, without leading zeros |
+| An ERC-20 CAIP-19 ID with a token ID | An ERC-20 has no token IDs | The ID without it |
+| An ERC CAIP-19 ID whose chain ID is `0`, has a leading zero or is not a number, such as `eip155:01/erc721:…` | CAIP-2 writes an `eip155` chain ID in decimal from 1 | The chain ID in decimal, without leading zeros |
+| An ERC CAIP-19 ID whose address is not `0x` and 40 hex digits, such as `erc721:0x1234` | The address names no contract | The contract's 20-byte address, `0x` and 40 lower-case hex digits |
+| An ERC token ID of 79 or more digits | CAIP-19 bounds a token ID at 78 characters | No form: `uint256` has at most 78 digits |
+| A `/` after an ERC token ID | One token has one form | The ID with nothing after it |
+| A `did:web` whose host has a capital letter, a `_` or one label alone, such as `did:web:localhost`, or whose path has a `%` or a character outside `A-Za-z0-9._~-` | The did:web method writes a lower-case domain name, and one DID has one string | The domain in lower case, with its path segments as the method writes them |
+| A `counterparty:` reference or `counterparty` identifier outside the name grammar, such as `counterparty:rarepepe` or `counterparty:XCP` | The name is checked as Counterparty forms it | The asset's name as the protocol writes it |
+| An `eip155` chain ID of more than 32 digits | CAIP-2 bounds a chain reference at 32 characters | No form: no chain has such an ID |
+| A `did:web` port written `%3a` | One DID has one string | `%3A` |
+| An EDTF date of `..` alone or `../..` | It names no date at either end ([core.md](core.md#the-edtf-forms-v12-accepts)) | The known end with `..` for the other, such as `../1999`, or no date field |
+| An EDTF time past 23:59:59, such as `T24:00:00Z` or `T29:59:69Z` | It names no moment | A UTC time from 00:00:00 to 23:59:59, or the date alone |
+
+An ERC token ID of 78 digits above 2^256 - 1 passes the V1.3 schema and fails the checker as
+`TOKEN_ID`.
+
+### Decisions
+
+1. **Registration.** V1.3 is registered first on a Sepolia test registry, after its last schema
+   change, since a registration cannot change (rule REG-3). That registry is the Museum's
+   `v1.0.0-beta.3` registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, or a community-test
+   registry deployed from the final contract tag. It registers V1.2 and V1.3 together, so testers can
+   publish under either. The Museum's catalog moves to V1.3 only with exports that read V1.3,
+   which the toolkit has from the release that carries V1.3 (12). Without them, moved records would
+   lose `when` and the dates as recorded in every export.
+2. **The 6529 chain.** V1.3 has no `6529chain` scheme. A later profile version can add it once the
+   chain publishes its signing and grant format ([signature-schemes.md](signature-schemes.md#the-6529-chain)).
+3. **Tezos messages.** A Tezos signer signs the packed Micheline string, which Tezos wallets sign
+   today. TZIP-31 and TZIP-32 are drafts. A TZIP-32 message starts with TZIP-31's magic byte
+   `0x80`, so a later version can accept it as a second form.
+4. **Solana messages.** A Solana signature verifies over the statement bytes, which `signMessage`
+   signs, or over a version 1 off-chain message with the signer as its one signer and the statement
+   as its content. The two cannot be the same bytes. Version 0 of the off-chain format is left out
+   until a wallet needs it.
+5. **P2PKH signers.** A `bip137` or `bip322` signer can be a P2PKH address. The `bip122` CAIP-10 page
+   that leaves legacy addresses out is a draft; CAIP-10 itself gives a P2PKH address as its Bitcoin
+   example, and Counterparty assets sit mostly at P2PKH addresses
+   ([signature-schemes.md](signature-schemes.md#bitcoin-bip-137)).
+6. **`counterparty:`.** The profile's `counterparty:` prefix stays the one form of a Counterparty
+   asset, for mainnet assets. A record names a subasset by its long name. If a CAIP-19 namespace for
+   Counterparty is registered, a later version can accept that form in records, and the token index
+   still keys the asset as `counterparty:` and its name ([token-index.md](token-index.md#keys)).
+7. **`did:web` signers.** V1.3 keeps them. The record carries the key the institution resolved, in
+   `public_key`, and when it resolved the DID document, in `verification.resolved_at`. A reader
+   verifies against `public_key`, so the verdict does not change when the document does; that the
+   document named the key at `resolved_at` is the institution's word
+   ([signature-schemes.md](signature-schemes.md#dids-jws-cose-and-webauthn)).
+8. **Observations before 1970.** Under V1.3, an observation whose `observed_to` falls before
+   1970-01-01T00:00:01Z takes `effective_at` as the time of the institution's statement
+   ([PRV_OBSERVATION](families/PRV_OBSERVATION.md)). The change only turns refused records into
+   accepted ones.
+9. **The forms the vocabulary checks report.** A schema stays as registered, so V1.3 refuses the
+   EDTF forms that name no date or time: `..` alone, `../..`, and a time past 23:59:59. It takes the
+   codes 25 to 41 as a whole value only, so it adds no EDTF form outside levels 0 to 2. Every other
+   value V1.2 accepts stays accepted, `2021-02-31` among them, which only a calendar check catches.
+   The empty end stays refused, the BCP 47 grammar and Getty term forms stay with the vocabulary
+   checks, and V1.2's schemas keep their forms ([core.md](core.md#the-edtf-forms-v12-accepts)).
+10. **JSON-LD contexts.** The `-r3` editions of the V1.1 and V1.2 contexts put the profile's terms
+    under the 6529.io base, as the V1.3 context does. One graph then joins records of every version
+    under one IRI per term. The earlier files keep their bytes ([json-ld.md](json-ld.md)).
+11. **The token map.** The `tokens` member stays optional. Manifest version 1 cannot gain a required
+    member without a new `kind`, and one release can hold records of several versions. A map, when
+    present, lists every token the release's records name, and a publisher includes one in every
+    release whose records name a token ([token-index.md](token-index.md)).
+12. **Exports.** The toolkit's four exports read V1.1 to V1.3 records, from the release that
+    carries V1.3. Each reads a hemisphere season, 25 to 32, as a meteorological season of whole
+    months, and the codes 25 to 41 in V1.3 records only ([core.md](core.md#sub-year-groupings-in-v13)):
+    - Linked Art dates a decision by `body.when`, names each timespan as recorded, maps the codes
+      25 to 41 to month ranges, reads Counterparty identifiers and writes `body.price` as a
+      Payment ([linked-art.md](../../docs/standards/linked-art.md));
+    - LIDO dates an accession by `body.when` and writes the dates as recorded as `displayDate`, a
+      code as its first and last month, and the two new rights kinds as rights types. It writes no
+      sale event, so no price ([lido.md](../../docs/standards/lido.md));
+    - PREMIS writes `moral_rights` and `cultural_protocol` as other rights bases, and leaves a
+      price and a date as recorded in the payload ([premis.md](../../docs/standards/premis.md));
+    - IIIF lists a date as recorded and the rights statements in `metadata`. A `moral_rights` or
+      `cultural_protocol` record limits a manifest's `rights` only when the institution also
+      records the limit as a `restriction` or a `takedown` ([iiif.md](../../docs/standards/iiif.md)).
 
 ## V1.2
 
