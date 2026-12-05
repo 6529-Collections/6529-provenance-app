@@ -449,7 +449,8 @@ passes, and so does `..` on its own. EDTF's empty end, which marks an unknown en
 fails; the schemas take the open end, `1984/..`. The V1.3 schemas take every sub-year code
 EDTF defines, 21 to 41, such as `1938-29` for the southern spring and `1938-33` for the first
 quarter. They take 25 to 41 as a whole value only, as EDTF level 2 defines them, so `1938-29~` and
-`1938-29/1939-32` fail ([core.md](core.md#sub-year-groupings-in-v13)). A record can also keep a date as its source wrote it, beside the EDTF form
+`1938-29/1939-32` fail ([core.md](core.md#sub-year-groupings-in-v13)). They refuse `..` alone,
+`../..` and a time past 23:59:59, which V1.2 takes. A record can also keep a date as its source wrote it, beside the EDTF form
 ([core.md](core.md#dates-as-recorded)).
 
 ## Language tags

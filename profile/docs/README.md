@@ -68,7 +68,7 @@ and every earlier record keeps its schema and its verdict. Every new field is op
 | --- | --- | --- |
 | A decision's only date is `effective_at`, a Unix time after 1970 | A decision can carry its date as EDTF in `body.when`, and an export dates the act by it ([PRV_DECISION](families/PRV_DECISION.md)) | A museum that migrates an older register dates each act, from any year |
 | An observation's `effective_at` is `observed_to`, so one that ended before 1970 cannot be published | When `observed_to` falls before 1970-01-01T00:00:01Z, `effective_at` is the time of the institution's statement ([PRV_OBSERVATION](families/PRV_OBSERVATION.md)) | A condition report from a paper file is published with the dates it has |
-| EDTF seasons 21 to 24 | Every EDTF sub-year code, 21 to 41: hemisphere seasons, quarters, quadrimesters and semesters, the codes 25 to 41 as a whole `YYYY-NN` value only ([core.md](core.md#sub-year-groupings-in-v13)) | A source that says "the southern spring" or "the first quarter" is recorded as it says |
+| EDTF seasons 21 to 24 | Every EDTF sub-year code, 21 to 41: hemisphere seasons, quarters, quadrimesters and semesters, the codes 25 to 41 as a whole `YYYY-NN` value only; `..` alone, `../..` and times past 23:59:59 refused ([core.md](core.md#sub-year-groupings-in-v13)) | A source that says "the southern spring" or "the first quarter" is recorded as it says |
 | An EDTF date holds the Gregorian form alone | `date_as_recorded`, `when_as_recorded` and `valid_as_recorded` keep each date as its source wrote it, in any calendar and language ([core.md](core.md#dates-as-recorded)) | A register's or an inscription's own date stays in the record, for LIDO's display date and Linked Art's timespan name |
 | A signer is an Ethereum account, and `jws` and `cose` sign bytes the profile does not fix | A signer is a CAIP-10 account on any chain or a `did:web` or `did:key` DID, under the schemes `tezos`, `bip137`, `bip322`, `solana`, `jws`, `cose` and `webauthn` ([signature-schemes.md](signature-schemes.md)) | Artists, estates and holders sign with the keys they already have, Counterparty wallets for the Rare Pepes included |
 | An identifier's value is free text | A `caip19` value is a CAIP-19 ID with an ERC token's address in lower case and its token ID in decimal, and `counterparty` names a Counterparty asset, as does a `counterparty:` reference ([core.md](core.md#tokens-and-accounts)) | One token has one form, which the token index keys on |
@@ -84,7 +84,7 @@ registry or its keys stay Ethereum accounts.
 
 [`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 22 examples of
 the new fields and rules. Eleven of them are attestations signed under the new schemes, and one
-names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 29 that V1.3
+names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 32 that V1.3
 refuses. The checker accepts and refuses each as its `expect` says, and gives every earlier example
 the verdict it gave before.
 
@@ -104,9 +104,10 @@ when it holds one of these, and a migration tool writes the V1.3 form:
 | A `counterparty:` reference or `counterparty` identifier outside the name grammar, such as `counterparty:rarepepe` or `counterparty:XCP` | The name is checked as Counterparty forms it | The asset's name as the protocol writes it |
 | An `eip155` chain ID of more than 32 digits | CAIP-2 bounds a chain reference at 32 characters | No form: no chain has such an ID |
 | A `did:web` port written `%3a` | One DID has one string | `%3A` |
+| An EDTF date of `..` alone or `../..` | It names no date at either end ([core.md](core.md#the-edtf-forms-v12-accepts)) | The known end with `..` for the other, such as `../1999`, or no date field |
+| An EDTF time past 23:59:59, such as `T24:00:00Z` or `T29:59:69Z` | It names no moment | A UTC time from 00:00:00 to 23:59:59, or the date alone |
 
-An ERC token ID above 2^256 - 1 passes the V1.3 schema and fails the checker as `TOKEN_ID`. Every
-EDTF value V1.2 accepts, V1.3 accepts too.
+An ERC token ID above 2^256 - 1 passes the V1.3 schema and fails the checker as `TOKEN_ID`.
 
 ### Decisions
 
@@ -143,11 +144,12 @@ EDTF value V1.2 accepts, V1.3 accepts too.
    1970-01-01T00:00:01Z takes `effective_at` as the time of the institution's statement
    ([PRV_OBSERVATION](families/PRV_OBSERVATION.md)). The change only turns refused records into
    accepted ones.
-9. **The forms the vocabulary checks report.** V1.3 takes the EDTF codes 25 to 41 as a whole value
-   only, so it adds no EDTF form outside levels 0 to 2. It keeps V1.2's handling of the rest: `..`
-   alone, the empty end, times past 23:59:59, the BCP 47 grammar and Getty term forms. Every value
-   V1.2 accepts stays accepted, and the vocabulary checks report these forms, as for V1.2
-   ([core.md](core.md#the-edtf-forms-v12-accepts)).
+9. **The forms the vocabulary checks report.** A schema stays as registered, so V1.3 refuses the
+   EDTF forms that name no date or time: `..` alone, `../..`, and a time past 23:59:59. It takes the
+   codes 25 to 41 as a whole value only, so it adds no EDTF form outside levels 0 to 2. Every other
+   value V1.2 accepts stays accepted, `2021-02-31` among them, which only a calendar check catches.
+   The empty end stays refused, the BCP 47 grammar and Getty term forms stay with the vocabulary
+   checks, and V1.2's schemas keep their forms ([core.md](core.md#the-edtf-forms-v12-accepts)).
 10. **JSON-LD contexts.** The `-r3` editions of the V1.1 and V1.2 contexts put the profile's terms
     under the 6529.io base, as the V1.3 context does. One graph then joins records of every version
     under one IRI per term. The earlier files keep their bytes ([json-ld.md](json-ld.md)).

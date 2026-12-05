@@ -1177,8 +1177,41 @@
       "notChecked": []
     },
     {
+      "file": "examples/invalid/edtf-impossible-time.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
       "file": "examples/invalid/edtf-not-a-month.json",
       "schema": "PRV_ENTITY_V1.2",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-open-alone.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/edtf-open-both-ends.json",
+      "schema": "PRV_EVENT_V1.3",
       "expect": {
         "error": "SCHEMA"
       },

@@ -346,7 +346,7 @@ for byte the calls the earlier Sepolia Museum profile registry received. `--sche
 gives the calls that register the V1.3 schemas, which no registry has received yet. A schema is
 registered by hash and CID, with no document bytes. `--documents` stores each document on-chain
 too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of documents for the nine V1.2
-schemas, 70,179 for the V1.1 ones and 94,317 for the V1.3 ones. `--skip LITERAL` leaves out a
+schemas, 70,179 for the V1.1 ones and 95,649 for the V1.3 ones. `--skip LITERAL` leaves out a
 literal the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test
 registry that registered it before the profile.
 
