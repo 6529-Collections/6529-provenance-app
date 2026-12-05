@@ -343,12 +343,12 @@ nine `registerRecordType` and nine `registerSchema`, each with its literal, ID a
 registers the V1.2 schemas by default. `--schema-version 1.1` gives the V1.1 calls instead, which
 the beta.1 Sepolia registry received, and `--schema-version 1.0` the V1.0 calls, which match byte
 for byte the calls the earlier Sepolia Museum profile registry received. `--schema-version 1.3`
-gives the calls that register the V1.3 schemas, which no registry has received yet. A
-schema is registered by hash and CID, with no document bytes. `--documents` stores each document
-on-chain too, which takes 74,522 bytes of documents for the nine V1.2 schemas, 70,179 for the V1.1
-ones and 94,026 for the V1.3 ones. `--skip LITERAL` leaves out a literal
-the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test registry that
-registered it before the profile.
+gives the calls that register the V1.3 schemas, which no registry has received yet. A schema is
+registered by hash and CID, with no document bytes. `--documents` stores each document on-chain
+too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of documents for the nine V1.2
+schemas, 70,179 for the V1.1 ones and 94,317 for the V1.3 ones. `--skip LITERAL` leaves out a
+literal the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test
+registry that registered it before the profile.
 
 The script sends nothing, reads no chain and holds no key. Every schema document and
 canonicalization spec must be retrievable at its CID before the owner signs. Where the CIDs are
