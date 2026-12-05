@@ -49,10 +49,11 @@ under profile V1.2
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of
 release 1 of the Museum's registry from the chain and IPFS. `REGISTRY` and `RELEASE` pick another
-registry and release ([README](README.md#check-the-live-release-yourself)). The demo at
-[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads the earlier registry
-and checks each record and image in the browser before showing it. It does so with its own reader and
-verifier; frontend commit `d91c0af` has no dependency on this package.
+registry and release ([README](README.md#check-the-live-release-yourself)). The Museum at
+[6529.io/museum/network](https://6529.io/museum/network) reads the beta.3 registry and checks each
+record and image in the browser before showing it. Its registry reader and record verifier are its
+own; it copies this package's v0.5.5 code for the file index, CID parsing and the IIIF, LIDO and
+Linked Art exports.
 
 ## Run it
 
