@@ -13,9 +13,11 @@ repository's
 `buildGovernanceSafeTxs(pin, actions, nonce)` turns governance calls into SafeTxs for one pinned
 registry, in order, with consecutive nonces. It refuses a first nonce below 0 and a run whose last
 nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it.
-`registryPins` holds one pin, the Sepolia Museum registry (`v1.0.0-beta.1`), and `findPin` returns
-only it. The earlier Sepolia test registries are in `legacyRegistries`, which the package reads
-but builds no SafeTx for; the contract repository's
+`registryPins` holds two pins, both owned by the Sepolia test Safe: the Sepolia Museum registry
+(`v1.0.0-beta.3`), first, and the earlier Museum registry (`v1.0.0-beta.1`), which keeps the
+catalog's releases 1 to 3. `findPin` returns only these two. The earlier Sepolia test registries
+are in `legacyRegistries`, which the package reads but builds no SafeTx for; the contract
+repository's
 [deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#earlier-test-registries)
 lists them.
 
@@ -86,6 +88,50 @@ each registry call. A signer's screen shows those calls, never the hex data.
    Safe{Wallet}'s queue. Some service hosts need an API key, which the package sends only to the
    service URL, as a bearer token.
 
+### Gas to execute a SafeTx
+
+Once the signers have signed, one account sends `execTransaction` to the Safe. Safe{Wallet}
+estimates that transaction's gas itself. A script that sends it takes the limit from
+`safeExecutionGas(client, safe, tx, { minBlock })`:
+
+1. It reads at one numbered block: the latest, or `blockNumber`. When that block is before
+   `minBlock`, it throws `SafeGasError` with problem `behind`. Pass as `minBlock` the block of the
+   receipt of a transaction the SafeTx depends on, such as the registry's deployment.
+2. It throws `SafeGasError` with problem `no-code` when a call in the SafeTx that carries data, or
+   a delegatecall's target, has no code at that block. A call to such an address succeeds and runs
+   nothing, so an estimate made before the registry's deployment is mined prices the Safe's own
+   work alone.
+3. It runs `eth_estimateGas` of the real `execTransaction`, from the Safe's first owner, with that
+   owner's approval as the signature and the threshold set to 1. The check in step 4 runs the same
+   way, so neither says anything about the signatures. It adds
+   `SAFE_SIGNATURE_GAS`, 15,000 gas, for each signature of the Safe's real threshold, then
+   `marginPercent`, 30 by default.
+4. An `eth_call` at that limit, at the same block, must execute the SafeTx and return true. A
+   limit that fails is doubled, up to three times and never past the chain's cap. When none
+   executes, it throws `SafeGasError` with problem `reverts` and the decoded revert, such as
+   `GS013: a call in the Safe transaction reverted`.
+
+It returns the block, the estimate, the threshold, the gas it added for signatures, and
+`gasLimit`.
+
+On Sepolia on 4 December 2026, a 1-of-1 Safe sent a batch of `registerCanonicalization`,
+`registerRecordType`, `registerSchema` and `setPublisher(key, true)` to a registry deployed in block
+12,267,843. Its gas limit, 219,807, was 30% over an estimate of 169,083 gas made against block
+12,267,842, before the registry had code, and the transaction reverted. Read through Tenderly's
+public Sepolia endpoint on the same day:
+
+| At block   | Read                                                         |       Gas |
+| ---------- | ------------------------------------------------------------ | --------: |
+| 12,267,842 | `eth_estimateGas` of the signed transaction                  |   169,083 |
+| 12,267,843 | `eth_estimateGas` of the signed transaction                  | 2,830,576 |
+| 12,267,843 | Smallest limit at which `eth_call` succeeds, to within 1,000 | 2,823,088 |
+| 12,267,842 | `safeExecutionGas`                                           | `no-code` |
+| 12,267,843 | `safeExecutionGas` `gasLimit`, from an estimate of 2,819,259 | 3,678,036 |
+
+The same transaction, sent again with an 11,309,816 gas limit, used 2,735,242. An estimate made on
+state that holds the registry, plus 30%, would have been enough; the estimate made a block early
+left out the registrations themselves.
+
 ## Publishing transactions
 
 `planPublish(...)` plans a release for one sending account:
@@ -93,13 +139,20 @@ each registry call. A signer's screen shows those calls, never the hex data.
 1. It stops when the client's chain is not `chainId`, or when the gas limit is over the chain's
    cap. `maxTransactionGas(1)` is 2^24, EIP-7825's cap on mainnet; Sepolia runs the Glamsterdam
    rules and has none here.
-2. It stops at a record or release header the registry would refuse for its shape.
+2. It reads the latest block number and the registry's build at that block. A plan is built on the
+   latest block, whatever block the client's reads use.
+3. It stops at a record or release header the registry would refuse for its shape.
    `recordProblem` and `releaseHeaderProblem` check the zero subject, the hash rule, CID-1, the
-   32-byte Arweave ID, a location, and the 128-byte label.
-3. It reads the latest block number, then `checkPublisher` reads `isPublisher` and `owner` at that
-   block. Any other account would revert with `NotPublisher` (rule REL-1), so planning stops.
-4. Each `publish` call takes as many records as fit the sender's calldata limit and record limit.
-5. Each candidate transaction is simulated with `eth_simulateV1` after the calls it depends on, with
+   32-byte Arweave ID, a location, and the label. A label counts in UTF-8 bytes against the build's
+   `maxLabelBytes` in [builds.ts](../src/config/builds.ts): 128 up to `v1.0.0-beta.1`, 256 from
+   `v1.0.0-beta.2`, and the smallest known limit, `DEFAULT_MAX_LABEL_BYTES`, for code that matches
+   none. One label over it reverts a whole `publish` call with `LabelTooLong`, so planning stops
+   first. The plan records the limit as `maxLabelBytes`, and `sendPlan` checks every label against
+   it again.
+4. `checkPublisher` reads `isPublisher` and `owner` at that block. Any other account would revert
+   with `NotPublisher` (rule REL-1), so planning stops.
+5. Each `publish` call takes as many records as fit the sender's calldata limit and record limit.
+6. Each candidate transaction is simulated with `eth_simulateV1` after the calls it depends on, with
    the gas limit it is sent with. It fits only when it succeeds at that limit. Every read and
    simulation of one plan uses the same block, which the plan records as `block`.
 
@@ -166,6 +219,12 @@ before any publish.
   transaction can still be mined, dropped or replaced, so read the subjects' version counts before
   you plan again; a repeated `publish` reverts on `expectedVersion`.
 
+  An answer to `eth_sendTransaction` that is not 32 bytes of hex throws before any wait. The wallet
+  can have sent the transaction all the same, so check its activity before you send again. A
+  receipt counts only when its `transactionHash` is the hash sent and its `to` is the plan's
+  registry. Any other receipt throws a `ReceiptError` with the hash, so the logs `sendPlan` reads,
+  such as an opener's `ReleaseOpened`, are that transaction's.
+
   The sender reads `eth_chainId` before gas estimation and again immediately before `eth_sendTransaction`,
   and a `chainChanged` event in between cancels the send, when the provider has `on` and
   `removeListener`. A provider that emits no `chainChanged` event is covered by the two reads only.
@@ -177,7 +236,8 @@ before any publish.
 - `callbackSender(capability, fn)` wraps a function a UI layer already has, such as wagmi's
   `sendTransaction`.
 - `exportForScript(plan)` gives the calldata and simulated gas of each transaction as JSON, for a
-  script to send.
+  script to send. It checks the plan with `validatePublishPlan` first, as `sendPlan` does, and
+  exports the checked copy.
 - `collectingSender()` collects the transactions without sending.
 
 ### When sending stops
@@ -230,11 +290,22 @@ cap.
 
 ## Importing records
 
-`parseRecordRows(text)` reads a records file. A `subjectId` is exactly 32 bytes of hex, and
-`subject` is the text a subject ID is the keccak256 of; a row gives both only when they agree.
-A record type, schema or canonicalization that starts with `0x` must be the full 32 bytes. An
-effective time is Unix seconds, or an RFC 3339 date-time with a time zone. Each error names its
-row.
+`parseRecordRows(text)` reads a records file with the package's strict JSON parser, so a member
+named twice, which `JSON.parse` would read as the last one, and a lone surrogate in a string are
+refused. A `subjectId` is exactly 32 bytes of hex, and `subject` is the text a subject ID is the
+keccak256 of; a row gives both only when they agree. A record type, schema or canonicalization that
+starts with `0x` must be the full 32 bytes. An effective time is Unix seconds, or an RFC 3339
+date-time with a time zone. Every field has one JSON type and nothing is converted: a text field is
+a string, and `algorithm` and `expectedVersion` are numbers, so `"5"` or `true` is refused, never
+read as 5 or 1. An optional field can be `null`, which counts as left out. A label is refused over
+`maxLabelBytes`, the build's limit, which defaults to `DEFAULT_MAX_LABEL_BYTES`; `recordFromFile`
+cuts a label to the same limit at a code point. Each error names its row.
+
+`recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
+are text, so two names never give one subject ID. It refuses a name or template that holds a lone
+surrogate, and `recordProblem`, `releaseHeaderProblem` and so `planPublish` refuse such a label.
+UTF-8 has no encoding for a lone surrogate and writes U+FFFD in its place, so two texts would give
+the same bytes.
 
 `recordFromFile(name, bytes, options)` builds a record from a file. It returns the canonical bytes
 it committed to (`canonical`). Pin exactly those bytes with CIDv1, raw leaves and a 1 MiB chunker (`ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576`). The pinned CID then equals the record's CID, which `unixfsFileCidV1` computes: one raw block up to 1 MiB, a dag-pb root over 1 MiB raw leaves above it. It refuses a file over 174 MiB, where the layout adds a second level,
@@ -244,6 +315,48 @@ A file up to 32 MiB can be published, fetched and checked with the package's def
 that, `fetchContent` refuses the content unless the reader passes `maxBytes`, which goes up to
 174 MiB (`MAX_FETCH_BYTES`), so a file from 32 MiB to 174 MiB is checked only by readers that
 raise it.
+
+## Test ETH and files on Sepolia
+
+### Test ETH
+
+Every transaction on Sepolia pays gas in Sepolia ETH, which has no market value. On 4 December
+2026, 11 transactions deployed a registry, made seven registrations, and opened, filled and sealed a
+17-record release. They used 56,479,238 gas and cost 0.000068 ETH, at 0.0010 to 0.0017 gwei per
+gas.
+
+A faucet sends Sepolia ETH to an address; ethereum.org lists Sepolia faucets
+([Sepolia](https://ethereum.org/en/developers/docs/networks/#sepolia)). Each faucet sets its own
+conditions. On 4 December 2026, the PoW Faucet at `sepolia-faucet.pk910.de` asked for an address
+and proof-of-work mining in the browser, and for no account. An Anvil fork of Sepolia needs no test
+ETH: Anvil's dev accounts are funded on the fork, and the fork tests run the Safe and publishing
+flows there ([development.md](development.md#fork-tests)).
+
+### Pinning and serving files
+
+A reader fetches each record by its CID through an IPFS gateway, and checks the bytes against the
+registry. The files have to be reachable before anyone checks a release:
+
+- On your own IPFS node, add each file with the settings that give the record's CID,
+  `ipfs add --cid-version=1 --raw-leaves --chunker=size-1048576` in Kubo
+  ([Importing records](#importing-records)). Kubo offers the file to the IPFS network while the node
+  runs, and serves it through its own gateway, which listens on `http://127.0.0.1:8080` by default,
+  for the same machine only.
+- A pinning service keeps a copy online on its own servers, under its own account terms.
+- A public gateway fetches a CID from the IPFS network and serves it over HTTP. The package's
+  default gateways are 6529's `media.6529.io` and `ipfs.6529.io`, then `ipfs.io` and `dweb.link`;
+  6529 pins the content of its own registries.
+
+The examples fetch through the package's default gateways. `IPFS_GATEWAYS`, a comma-separated
+list of gateway URLs, replaces them, tried in the order given. To check a registry whose files only
+your node holds:
+
+```bash
+IPFS_GATEWAYS=http://127.0.0.1:8080 REGISTRY=0x… node examples/verify-release.mjs
+```
+
+In code, `fetchContent` and `fetchFileIndex` take the list as `ipfsGateways`, and
+`parseIpfsGateways` reads the same comma-separated text.
 
 ## What is tested
 
@@ -261,6 +374,11 @@ raise it.
   signature by another account, another chain's signature and a bad v or length, and that
   `proposeToTxService` then posts nothing.
 - The SafeTx hash matches a transaction the test Safe executed on Sepolia.
+- A fork test batches the four registrations and the publisher key above through the test Safe,
+  for a registry an Anvil dev account has not deployed yet. After the deployment, the transaction
+  reverts at the estimate made before it plus 30%, and executes at `safeExecutionGas`'s limit,
+  which refused to estimate before the deployment. Unit tests check, with a stub client, that every
+  read uses one block, the refusals, the gas per signature and the doubling of a limit that fails.
 - The senders are tested with a mock EIP-1193 provider.
 - `pnpm test:fork` runs the flows on an Anvil fork of Sepolia with the real test Safe. The Safe
   grants a publisher key and batches three registrations, each SafeTx executed after two

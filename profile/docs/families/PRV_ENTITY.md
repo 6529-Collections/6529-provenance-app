@@ -18,7 +18,7 @@ Each thing is one subject, under a minted local ID. A new version revises the de
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `label` | yes | The preferred name, as a language map |
+| `label` | yes | The preferred name, as a language map. A reader shows it as the record's label; the version's on-chain label, which no hash covers, is at most a hint before the payload is fetched |
 | `description` | no | A language map |
 | `identifiers` | no | `{scheme, value}` items: a CAIP-19 token, an accession number, a ULAN or Wikidata ID. Under V1.3, a `caip19` value is a CAIP-19 ID and a `counterparty` value a Counterparty asset name ([core.md](../core.md#tokens-and-accounts)). |
 | `classified_as` | no | What the thing is, as vocabulary terms ([core.md](../core.md#vocabulary-terms)): `http://vocab.getty.edu/aat/300033618` for a painting. From V1.2. |

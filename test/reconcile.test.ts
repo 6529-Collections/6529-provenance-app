@@ -46,7 +46,8 @@ function chain(manifest: Uint8Array, manifestCid?: Hex, dagPb = false) {
   };
   return {
     getChainId: async () => 11155111,
-    getBlockNumber: async () => 7n,
+    chain: { contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } },
+    getBlock: async () => ({ number: 7n }),
     getCode: async () => "0x",
     readContract: async ({ functionName }: { functionName: string }) => {
       if (functionName === "getRelease")
@@ -247,7 +248,8 @@ describe("reconcileRelease", () => {
     let reads = 0;
     const client = {
       getChainId: async () => 11155111,
-      getBlockNumber: async () => 7n,
+      chain: { contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } },
+      getBlock: async () => ({ number: 7n }),
       getCode: async () => "0x",
       readContract: async ({ functionName, args }: { functionName: string; args: number[] }) => {
         reads++;

@@ -1,0 +1,82 @@
+{
+  "$comment": "An invented example: the owners and threshold of the institution's Safe, read from the chain at one block. The Safe, the owners and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_OBSERVATION",
+    "schema": "PRV_OBSERVATION_V1.3",
+    "subjectId": "0xa92ad3650e1cbed929cf3e17bec86024579fb87afbde528be2ba3a397b027591",
+    "version": 1,
+    "effectiveAt": 1796385600
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_OBSERVATION",
+    "kind": "chain_state",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-OBS-2026-0005"
+    },
+    "effective_at": "2026-12-04T12:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "observed",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-I-0001"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "A",
+        "ref": "https://etherscan.io/address/0x2222222222222222222222222222222222222222",
+        "supports": "chain_state",
+        "label": "The Safe's getOwners and getThreshold at block 23950000"
+      }
+    ],
+    "body": {
+      "method": {
+        "name": "safe_get_owners",
+        "version": "1.4.1",
+        "ref": "https://github.com/safe-fndn/safe-smart-account/blob/v1.4.1/contracts/base/OwnerManager.sol"
+      },
+      "observer": {
+        "agent": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-I-0001"
+        },
+        "role": "registrar"
+      },
+      "observed_from": "2026-12-04T12:00:00Z",
+      "observed_to": "2026-12-04T12:00:00Z",
+      "target": "eip155:1:0x2222222222222222222222222222222222222222",
+      "result": {
+        "block": 23950000,
+        "owners": [
+          "eip155:1:0x4444444444444444444444444444444444444444",
+          "eip155:1:0x5555555555555555555555555555555555555555",
+          "eip155:1:0x6666666666666666666666666666666666666666"
+        ],
+        "threshold": 2
+      }
+    }
+  }
+}

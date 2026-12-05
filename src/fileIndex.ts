@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { bytesToHex, hexToBytes, type Hex } from "viem";
 import {
+  blockDecodeProblem,
   cidCoversBytes,
   cidMatchesBytes,
   cidToString,
@@ -44,7 +45,9 @@ export interface FileIndex {
  * - `verified`: the bytes are the ones the root CID addresses, and they are a file index in
  *   RFC 8785 form whose fields follow the format.
  * - `mismatch`: the package checks this kind of root CID, and the bytes do not give it.
- * - `unsupported`: the package cannot check bytes against this root CID, so the bytes were not used.
+ * - `unsupported`: the package cannot check bytes against this root CID, so the bytes were not used:
+ *   another codec or hash function, or bytes that hash to a dag-cbor, dag-json or json root CID
+ *   without decoding under its codec.
  * - `invalid`: the bytes are the ones the root CID addresses, but they are not a valid file index.
  */
 export type FileIndexStatus = "verified" | "mismatch" | "unsupported" | "invalid";
@@ -282,6 +285,18 @@ export function verifyFileIndex(bytes: Uint8Array, rootCid: Hex | Uint8Array): F
     };
   const mismatch = rootMismatch(check, bytes);
   if (mismatch) return { status: "mismatch", ...base, problems: [mismatch] };
+  // A dag-cbor, dag-json or json root names a block that decodes under its codec; bytes that only
+  // hash to its digest are not the index it describes.
+  const undecoded =
+    check.kind === "single-block" ? blockDecodeProblem(check.decoded.codec, bytes) : undefined;
+  if (undecoded)
+    return {
+      status: "unsupported",
+      ...base,
+      problems: [
+        `the bytes hash to the root CID's digest, but ${undecoded}, so the root CID does not address them as a ${check.codec} block`,
+      ],
+    };
 
   let value: JsonValue;
   try {

@@ -7,3 +7,5 @@ examples/
 vectors/
 # Hashed bytes: profile.json records the hash of each schema and spec page.
 profile/
+# Copied unchanged from the 6529 Writer release.
+.claude/skills/6529-writer/

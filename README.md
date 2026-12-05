@@ -8,41 +8,46 @@ straight from the chain and check every file against the hash its owner publishe
 server involved. The owner uses it to run its registry from a Safe and to publish releases. It
 depends only on [viem](https://viem.sh) and has no user interface.
 
-The first registry holds the 6529 Network Museum's catalog on the Sepolia test network; its
+The 6529 Network Museum publishes its catalog on the Sepolia test network; its registries,
 releases and counts are in the
 [deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.4.4 is not on npm and has not been audited, with no audit planned. The
-record profile in [profile/](profile/README.md) is draft V1.2. The registry it reads,
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` on Sepolia, runs contract `v1.0.0-beta.1`
+**Status:** version 0.5.5 is not on npm and has not been audited, with no audit planned. The
+record profile in [profile/](profile/README.md) is draft V1.2. The Museum's registry,
+`0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
+Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, runs `v1.0.0-beta.1` and keeps the
+catalog's releases 1 to 3 as history
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 ## Check the live release yourself
 
 [`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
-and IPFS alone. It reads the registry's build and the release header, and reconciles the manifest
-with the release. It then fetches every version's bytes by the version's own CID and checks them
-against its digest, canonical form and CID. With `--files` it also fetches the release's file
-index, checks it against the header's `rootCid` and the index format, and then checks every file it
-lists by size, SHA-256 and CID.
+and IPFS alone, at the finalized block. It reads the registry's build and the release header, and
+reconciles the manifest with the release. It then fetches every version's bytes by the version's
+own CID and checks them against its digest, canonical form and CID. It counts the versions whose
+hash algorithm is the one their canonicalization page names. With `--files` it also fetches the
+release's file index, checks it against the header's `rootCid` and the index format, and then
+checks every file it lists by size, SHA-256 and CID.
 
 ```bash
 git clone https://github.com/6529-Collections/6529-provenance-app.git
 cd 6529-provenance-app
 pnpm install --frozen-lockfile
 pnpm build
-node examples/verify-release.mjs --files
+REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 node examples/verify-release.mjs --files
 ```
 
-On 29 November 2026, at Sepolia block 12,237,227, it printed:
+Without `REGISTRY` it checks the Museum's registry, the first in `registryPins`. On 3 December 2026,
+at the finalized Sepolia block 12,265,889, it printed for release 1 of the earlier Museum registry:
 
 ```text
-registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12237227: build v1.0.0-beta.1
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12265889: build v1.0.0-beta.1
 release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
 manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
 versions: 589 of 589 match their digest, canonical form and CID
+pairs: 589 of 589 use the hash algorithm their canonicalization page names; manifest named
 index: verified (raw CIDv1, 153071 bytes, RFC 8785)
 files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
 OK
@@ -50,28 +55,38 @@ OK
 
 Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
 what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
+`CHAIN_ID` and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain.
+`IPFS_GATEWAYS`, a comma-separated list of gateway URLs such as `http://127.0.0.1:8080` for your
+own IPFS node, replaces the default gateways, so the check can read files the default gateways do
+not serve ([publishing.md](docs/publishing.md#pinning-and-serving-files)). The export examples take
+the same settings, and export a registry's current catalog, each subject's newest version that is
+not deleted, unless `RELEASE` names one release.
 
 ## What it does
 
-The package talks to the chain through the RPC endpoint you give it and fetches content from any
-IPFS gateway, Arweave gateway or URL. Its default IPFS gateways are 6529's `media.6529.io` and
-`ipfs.6529.io`, then `ipfs.io` and `dweb.link`. Fetching alone does not check the digest:
-`fetchContent` refuses only gateway bytes that a raw CID does not address. Pass it
-`acceptVerified`, as in [Read and verify](#read-and-verify), and it returns only bytes that hash to
-the digest the registry holds, in canonical form, trying the next location otherwise. A gateway
-then decides only where bytes come from.
+The package talks to the chain through the RPC endpoint you give it, on any EVM chain, and fetches
+content from any IPFS gateway, Arweave gateway or URL. Reads use the finalized block unless you ask
+for the latest. Its default IPFS gateways are 6529's `media.6529.io` and `ipfs.6529.io`, then
+`ipfs.io` and `dweb.link`. Fetching alone does not check the digest: `fetchContent` refuses bytes
+from any location that the version's CID does not address, when the package can check that CID.
+Pass it `acceptVerified`, as in [Read and verify](#read-and-verify), and it returns only bytes that
+hash to the digest the registry holds, in canonical form, trying the next location otherwise. A
+gateway then decides only where bytes come from.
 
-- Reads a registry from contract state, with no event logs: subjects, versions, releases,
-  registrations, deletions, owners and publisher keys, all typed. `checkRegistry` identifies a
-  registry's code by ERC-165 and its code hash. `readCurrentVersion` finds a subject's current
-  version with `findCurrent`, reading at most a set number of versions per call.
+- Reads a registry on any EVM chain from contract state, with no event logs: subjects, versions,
+  releases, registrations, deletions, owners and publisher keys, all typed. Every read is at one
+  block, the finalized one by default ([verifying.md](docs/verifying.md#the-block-a-read-uses)).
+  `checkRegistry` identifies a registry's code by ERC-165 and its code hash. `readCurrentVersion`
+  finds a subject's current version with `findCurrent`, reading at most a set number of versions
+  per call.
 - Checks fetched bytes against a version's content hash. It hashes the bytes as fetched with
   Keccak-256 or SHA-256 and compares the result with the digest. It checks that the bytes are in
   canonical form (RFC 8785 for JSON, UTF-8 with LF line endings for text), and it checks the CID.
   The three answers stay separate. `verified` is true only when the digest matches, the bytes are
   canonical, and the version's CID addresses them or the version has no CID. A CID the package
   cannot check gives verdict `cid-unchecked` and `verified` false; `contentVerified` covers the
-  digest and form alone ([verifying.md](docs/verifying.md#the-check)).
+  digest and form alone ([verifying.md](docs/verifying.md#the-check)). `pairing` says whether the
+  hash algorithm is the one the canonicalization's page names.
 - Reconciles a sealed release with its manifest, the list of the records the release holds, in
   the format [docs/release-manifest.md](docs/release-manifest.md) defines.
 - Checks the file index a release names in `rootCid` against that CID and the index format before
@@ -95,6 +110,8 @@ then decides only where bytes come from.
   leaves out. `@6529-collections/provenance-core/lido` writes LIDO 1.1 for aggregators
   ([lido.md](docs/standards/lido.md)). `@6529-collections/provenance-core/premis` writes PREMIS 3
   preservation metadata with each record's and each file's fixity ([premis.md](docs/standards/premis.md)).
+  Every test run checks that output against the LIDO 1.1 and PREMIS 3.0 XML Schemas
+  ([lido.md](docs/standards/lido.md#validation), [premis.md](docs/standards/premis.md#validation)).
 - Ships plain JSON test vectors in [vectors/](vectors/): inputs and expected outputs that a second
   implementation, such as the 6529-client Rust core, checks itself against.
 
@@ -137,7 +154,8 @@ them using [CIDOC CRM](https://cidoc-crm.org/) or [Linked Art](https://linked.ar
 - The earlier Sepolia test registries run test builds without `findCurrent`. On them
   `readCurrentVersion` makes one `current` call, whose gas grows with the deleted versions above
   the live one, with no bound. A subject with enough deleted versions there fails with the RPC
-  endpoint's gas cap, whatever `window` and `maxCalls` say. The beta.1 registry has `findCurrent`.
+  endpoint's gas cap, whatever `window` and `maxCalls` say. Every build from `v1.0.0-beta.1` on has
+  `findCurrent`.
 - A match shows that the bytes are the ones the registry's publisher published. It does not show
   that what they say is true.
 
@@ -161,8 +179,8 @@ later is a peer dependency. `package.json` sets `"private": true`, so `npm publi
 import { checkRegistry, makeClient, readOverview, verifyBytes } from "@6529-collections/provenance-core";
 
 const client = makeClient(11155111, "https://ethereum-sepolia-rpc.publicnode.com");
-const registry = "0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03";
-const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0-beta.1"
+const registry = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
+const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0-beta.3"
 const overview = await readOverview(client, registry, { chainId: 11155111 });
 ```
 
@@ -202,7 +220,7 @@ const { bytes, url } = await fetchContent({ cid, arweaveId }, { accept });
 
 `fetchContent` throws when no location returns bytes that verify, with every attempt and its
 verdict. It takes content up to 32 MiB by default; pass `maxBytes` for up to 174 MiB. The live
-tests run this example against the beta.1 registry.
+tests run this example against the earlier Museum registry, of `v1.0.0-beta.1`.
 
 `verifyBytes(bytes, { algorithm, digest, canonicalizationLiteral, cid })` hashes the bytes as
 fetched, compares the result with the registry's digest, checks that the bytes are in canonical
@@ -217,16 +235,17 @@ that member only. [docs/verifying.md](docs/verifying.md) has the rules.
 Governance calls go from the owner Safe as SafeTxs. `buildGovernanceSafeTxs` builds them,
 `decodeGovernanceSafeTx` decodes them for the signing screen, and `signCheckedSafeTx` and
 `proposeToTxService` sign and post them, each refusing a signature that does not recover to the
-signer. Publishing calls go from a publisher key. `planPublish`
+signer. `safeExecutionGas` gives the gas limit for executing a signed SafeTx, and refuses while a
+contract it calls has no code yet. `profileSubjectId` derives a record's subject ID. Publishing calls go from a publisher key. `planPublish`
 splits a release into transactions, and `sendPlan` sends them through a sender you inject.
 [docs/publishing.md](docs/publishing.md) has the rules and the sender limits.
 
 ## What is tested
 
-- `pnpm test:live` reads the Sepolia Museum registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`
-  and reconciles its release 1 against the manifest pinned on `media.6529.io`: 589 rows, each in
-  the release with its digest. The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68`
-  owns it.
+- `pnpm test:live` reads the earlier Sepolia Museum registry
+  `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of `v1.0.0-beta.1`, and reconciles its release 1
+  against the manifest pinned on `media.6529.io`: 589 rows, each in the release with its digest.
+  The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68` owns it.
 - The live tests also read three earlier test registries the same Safe owns:
   `0x0e289576c7565D29018134517309668946Ffc912`, the catalog registry
   `0xee91c45A1893fbb45ce8EeA170eF05d8d85bb850` and the profile registry
@@ -238,7 +257,11 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
   envelope.
 - The fork tests run on an Anvil fork of Sepolia. The Safe grants a publisher key and batches
   registrations. The key publishes a 40-record release in calls of at most 10 KiB, then resumes a
-  partly filled release and seals it. The Safe deletes a version.
+  partly filled release and seals it. The Safe deletes a version. Another fork test deploys a
+  registry of `v1.0.0-beta.3` on a fresh Anvil chain with chain ID 424242 and no Multicall3. It
+  publishes a record with a 200-byte label and reads it at the finalized and at the latest block.
+  A third batches registrations for a registry not yet deployed: the batch reverts at the estimate
+  made before the deployment plus 30%, and executes at the limit `safeExecutionGas` gives.
 
 Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
 [docs/development.md](docs/development.md) lists every test and check.
@@ -250,14 +273,13 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 | `src/`                                        | The package. `src/index.ts` exports everything but the optional exports                                             |
 | `src/linkedArt/`                              | The Linked Art export, entry point `/linked-art`                                                                    |
 | `src/iiif.ts`, `src/lido.ts`, `src/premis.ts` | The IIIF, LIDO and PREMIS exports, entry points `/iiif`, `/lido` and `/premis`                                      |
-| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.1`, with `pin.json`                                        |
+| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.3`, with `pin.json`                                        |
 | `vectors/`                                    | Shared test vectors, plain JSON                                                                                     |
 | `test/`                                       | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                                        |
 | `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |
 | `docs/standards/`                             | One page per optional export                                                                                        |
 | `scripts/`                                    | The ABI check and sync                                                                                              |
 | `profile/`                                    | The draft provenance profile: specification, schemas, examples, checker                                             |
-| `tools/`                                      | The writing check                                                                                                   |
 | [`REVIEWING.md`](REVIEWING.md)                | A reading order through the package and the profile for a reviewer                                                  |
 
 ## License

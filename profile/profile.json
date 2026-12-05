@@ -5,7 +5,7 @@
   "status": "draft for review; registry not audited; Sepolia test deployments only",
   "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
   "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). Its CID is the raw CIDv1 of the same bytes.",
-  "specPages": "A canonicalization's spec page is hashed as RAW_BYTES_LF; specCid is the raw CIDv1 of its bytes.",
+  "specPages": "A canonicalization's spec page is hashed as RAW_BYTES_LF; specCid is the raw CIDv1 of its bytes. hashAlgorithm is the registry hash algorithm the page names for content under the literal: 1 Keccak-256, 2 SHA-256. The pages are frozen; corrections are in docs/canonicalization-errata.md.",
   "subjectDerivation": {
     "v1": "keccak256(utf8(ns + \".subject.\" + lower(record_type) + \".v1:\" + local_id))",
     "constraints": "ns has no label 'subject' after its first; record_type matches ^[A-Z][A-Z0-9_]*$; lower() maps ASCII A-Z to a-z; local_id is printable ASCII without spaces. Under these a preimage splits one way only."
@@ -19,6 +19,7 @@
       "literal": "RFC8785_JCS",
       "id": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044",
       "spec": "docs/canonicalization/RFC8785_JCS.md",
+      "hashAlgorithm": 1,
       "specSha256": "0x49ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa",
       "specCid": "bafkreicj75uebephjum7hpmaso3p55edtq6zllsl2fo2ic46xhxkj63tvi",
       "specCidHex": "0x0155122049ff684091e74d19f3bd8093b6fef4839c3d95ae4bd15da40b9eb9eea4fb73aa"
@@ -27,6 +28,7 @@
       "literal": "RAW_BYTES_LF",
       "id": "0x35b8aae65c70627f59140ba56e64d4138c15690c75280eb2a84b408b7ef1914d",
       "spec": "docs/canonicalization/RAW_BYTES_LF.md",
+      "hashAlgorithm": 2,
       "specSha256": "0x3fd7e61961456b7ad13f3098e0e4de376b0b9da0a2f0ecc23407ebbfeadee367",
       "specCid": "bafkreib727tbsykfnn5ncpzqtdqojxrxnmfz3ifc6dwmenah5o76vxxdm4",
       "specCidHex": "0x015512203fd7e61961456b7ad13f3098e0e4de376b0b9da0a2f0ecc23407ebbfeadee367"
@@ -35,6 +37,7 @@
       "literal": "RAW_BYTES",
       "id": "0x220c6deb539ee172cf673a6dd0935cb8f841290a9368519d83add4dbedf24d1f",
       "spec": "docs/canonicalization/RAW_BYTES.md",
+      "hashAlgorithm": 2,
       "specSha256": "0xd2e12d61413892064c68f708156fb55f3ac99c1012f0d4d0ee79dd082d33dba6",
       "specCid": "bafkreigs4ewwcqjysidey2hxbakw7nk7hlezyeas6dknb3tz3uec2m63uy",
       "specCidHex": "0x01551220d2e12d61413892064c68f708156fb55f3ac99c1012f0d4d0ee79dd082d33dba6"

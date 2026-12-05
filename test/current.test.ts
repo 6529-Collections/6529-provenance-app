@@ -14,7 +14,7 @@ import {
 import { provenanceRegistryAbi } from "../src/abi/provenanceRegistry.js";
 import { knownBuilds } from "../src/config/builds.js";
 import { readCurrentVersion } from "../src/current.js";
-import { decodeLabel, readVersionLabel } from "../src/labels.js";
+import { decodeLabel, labelHint, readVersionLabel } from "../src/labels.js";
 import { currentModel, modelClient, type SubjectState } from "./current-model.js";
 
 // Code "0x02" counts as test build 2, which has no findCurrent, and "0x04" as v1.0.0-beta.1.
@@ -40,6 +40,8 @@ describe("readCurrentVersion", () => {
       ["test build 2", false],
       ["test build 3", false],
       ["v1.0.0-beta.1", true],
+      ["v1.0.0-beta.2", true],
+      ["v1.0.0-beta.3", true],
     ]);
   });
 
@@ -125,7 +127,7 @@ describe("readCurrentVersion", () => {
 
   it("says so when unknown code reverts findCurrent without a named error", async () => {
     const client = {
-      getBlockNumber: async () => 1n,
+      getBlock: async () => ({ number: 1n }),
       getCode: async () => "0x6001",
       readContract: async () =>
         Promise.reject(
@@ -143,7 +145,7 @@ describe("readCurrentVersion", () => {
 
   it("throws a failure that is not a no-current revert", async () => {
     const client = {
-      getBlockNumber: async () => 1n,
+      getBlock: async () => ({ number: 1n }),
       getCode: async () => "0x04",
       readContract: async () => Promise.reject(new Error("fetch failed")),
     } as unknown as PublicClient;
@@ -220,6 +222,7 @@ describe("labels", () => {
       },
     ]);
     const client = {
+      getBlock: async () => ({ number: 1n }),
       readContract: async (p: { abi: { outputs: { components: { name: string; type: string }[] }[] }[] }) => {
         // The label is read as bytes, so the ABI decoder never turns it into text.
         expect(p.abi[0]!.outputs[0]!.components.at(-1)).toMatchObject({ name: "label", type: "bytes" });
@@ -232,5 +235,16 @@ describe("labels", () => {
       text: "A�B",
       validUtf8: false,
     });
+  });
+});
+
+describe("labelHint", () => {
+  it("gives a valid UTF-8 label in the registry's label language, and nothing else", () => {
+    expect(labelHint(decodeLabel(new TextEncoder().encode("CENTURY #31")), "en")).toEqual({
+      text: "CENTURY #31",
+      lang: "en",
+    });
+    expect(labelHint(decodeLabel("0x41ff42"), "en")).toBeUndefined();
+    expect(labelHint(decodeLabel("0x"), "en")).toBeUndefined();
   });
 });

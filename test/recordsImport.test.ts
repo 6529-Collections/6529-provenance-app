@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { hexToBytes, sha256, type Hex } from "viem";
+import { hexToBytes, keccak256, sha256, toHex, type Hex } from "viem";
 import { literalId } from "../src/actions.js";
 import { ZERO32 } from "../src/cid.js";
 import { assignExpectedVersions, parseRecordRows, recordFromFile } from "../src/recordsImport.js";
@@ -58,7 +58,7 @@ describe("parseRecordRows", () => {
     [{ ...row, cid: undefined }, /CID or an Arweave ID/],
     [{ ...row, subject: undefined }, /give subjectId/],
     [{ ...row, recordType: "HAS SPACE" }, /neither a 32-byte hex ID nor a literal/],
-    [{ ...row, label: "x".repeat(129) }, /over 128 bytes/],
+    [{ ...row, label: "x".repeat(129) }, /the label is 129 bytes, over the 128 the registry.s build takes/],
     [{ ...row, effectiveAt: 0 }, /effectiveAt/],
     [{ ...row, effectiveAt: "not a date" }, /effectiveAt "not a date" is neither Unix seconds/],
     // A date-time without a time zone reads differently in two zones.
@@ -78,8 +78,45 @@ describe("parseRecordRows", () => {
     [{ ...row, cid: `0x01551220${"ab".repeat(16)}` }, /digest length 32/],
     [{ ...row, cid: "0x123" }, /odd number of digits/],
     [{ ...row, arweaveId: "0x12" }, /Arweave ID 0x12 is not 32 bytes/],
+    // Each field has one JSON type: nothing is converted, so "5" never becomes 5, nor 1 a label.
+    [{ ...row, expectedVersion: "5" }, /expectedVersion "5" is not a whole number from 0/],
+    [{ ...row, expectedVersion: true }, /expectedVersion true is not a whole number from 0/],
+    [{ ...row, expectedVersion: "0x10" }, /expectedVersion "0x10" is not a whole number from 0/],
+    [{ ...row, expectedVersion: -1 }, /expectedVersion -1 is not a whole number from 0/],
+    [{ ...row, expectedVersion: 1.5 }, /expectedVersion 1.5 is not a whole number from 0/],
+    [{ ...row, label: 5 }, /label is text, not 5/],
+    [{ ...row, cid: 5 }, /cid is text, not 5/],
+    [{ ...row, cid: true }, /cid is text, not true/],
+    [{ ...row, arweaveId: 7 }, /arweaveId is text, not 7/],
+    [{ ...row, recordType: 16 }, /recordType is text, not 16/],
+    [{ ...row, schema: ["PUBLIC_ENTITY"] }, /schema is text, not \["PUBLIC_ENTITY"\]/],
+    [{ ...row, canonicalization: { literal: "RFC8785_JCS" } }, /canonicalization is text/],
+    [{ ...row, digest: 5 }, /digest is 32 bytes of hex/],
+    // Text that is not well-formed UTF-16 becomes U+FFFD in UTF-8, so two texts would share bytes.
+    // The strict parser refuses it in any string.
+    [{ ...row, subject: `${v.subjectPreimage}\ud800` }, /The records file is not JSON: lone surrogate/],
+    [{ ...row, label: "a\udc00b" }, /The records file is not JSON: lone surrogate/],
   ])("rejects a bad row (%#)", (bad, message) => {
     expect(() => parseRecordRows(JSON.stringify([bad]))).toThrow(message);
+  });
+
+  it("refuses a row that is not an object", () => {
+    for (const bad of [null, 5, "row", [row]])
+      expect(() => parseRecordRows(JSON.stringify([bad]))).toThrow(/Row 1 is not an object/);
+  });
+
+  it("refuses a records file with a member twice, which plain JSON.parse reads as the last one", () => {
+    const text = JSON.stringify([row]).replace('"algorithm":1', '"algorithm":2,"algorithm":1');
+    expect(text).toContain('"algorithm":2,"algorithm":1');
+    expect(() => parseRecordRows(text)).toThrow(
+      /The records file is not JSON: .*duplicate member name "algorithm"/,
+    );
+  });
+
+  it("takes expectedVersion as a whole number", () => {
+    const [r] = parseRecordRows(JSON.stringify([{ ...row, expectedVersion: 5 }]));
+    expect(r!.input.expectedVersion).toBe(5);
+    expect(assignExpectedVersions([r!], new Map()).map((x) => x.expectedVersion)).toEqual([5]);
   });
 
   it("converts a CIDv0 to the CIDv1 the registry takes", () => {
@@ -133,6 +170,35 @@ describe("assignExpectedVersions", () => {
 });
 
 describe("recordFromFile", () => {
+  const options = {
+    recordType: v.recordTypeLiteral,
+    schema: v.schemaLiteral,
+    canonicalization: "RFC8785_JCS",
+    algorithm: 1 as const,
+    effectiveAt: BigInt(v.effectiveAt),
+    label: "name" as const,
+  };
+  const bytes = hexToBytes(v.payloadJcs as Hex);
+
+  it("puts the name into the subject template as it is, $ patterns included", () => {
+    const subject = (name: string) =>
+      recordFromFile(name, bytes, { ...options, subjectTemplate: "W-{name}" }).input.subjectId;
+    // String.replaceAll reads $' and $& in a replacement string as patterns.
+    expect(subject("0001$'")).toBe(keccak256(toHex("W-0001$'")));
+    expect(subject("0001$'")).not.toBe(subject("0001"));
+    expect(subject("a$&b")).toBe(keccak256(toHex("a$&b".replace(/^/, "W-"))));
+    expect(subject("$$")).toBe(keccak256(toHex("W-$$")));
+  });
+
+  it("refuses a name or template that is not well-formed text", () => {
+    expect(() => recordFromFile("a\ud800", bytes, { ...options, subjectTemplate: "W-{name}" })).toThrow(
+      /"a\\ud800": the file name holds a lone surrogate/,
+    );
+    expect(() => recordFromFile("a", bytes, { ...options, subjectTemplate: "W-\udc00{name}" })).toThrow(
+      /the subject template holds a lone surrogate/,
+    );
+  });
+
   it("builds the Museum vector from its canonical bytes", () => {
     const f = recordFromFile("6529NM-W-0029", hexToBytes(v.payloadJcs as Hex), {
       recordType: v.recordTypeLiteral,
@@ -196,5 +262,49 @@ describe("recordFromFile", () => {
     expect(f.input.contentHash.canonicalizationId).toBe(literalId("LF_NORMALIZED"));
     expect(f.canonicalLength).toBe(bytes.length - 3);
     expect(new TextDecoder().decode(f.canonical)).toBe("Intro\n# The Title #\nBody\n");
+  });
+
+  it("cuts a label to the build's limit at a code point", () => {
+    const options = {
+      recordType: "PUBLIC_DOCUMENT",
+      schema: "PUBLIC_DOCUMENT_V1",
+      canonicalization: "RAW_BYTES",
+      algorithm: 2 as const,
+      subjectTemplate: "x:{name}",
+      effectiveAt: 1n,
+      label: "name" as const,
+    };
+    // 99 two-byte characters and an emoji: 202 bytes of UTF-8.
+    const name = `${"\u00e9".repeat(99)}\u{1F600}`;
+    expect(recordFromFile(name, new Uint8Array([1]), options).input.label).toBe("\u00e9".repeat(64));
+    const wide = recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 256 });
+    expect(wide.input.label).toBe(name);
+    expect(recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 0 }).input.label).toBe("");
+    for (const maxLabelBytes of [-1, 1.5, Number.NaN])
+      expect(() => recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes })).toThrow(
+        RangeError,
+      );
+    expect(recordFromFile(name, new Uint8Array([1]), { ...options, maxLabelBytes: 201 }).input.label).toBe(
+      "\u00e9".repeat(99),
+    );
+  });
+});
+
+describe("parseRecordRows and the build's label limit", () => {
+  it("takes a label up to the limit it is given", () => {
+    const row = {
+      subject: "a",
+      recordType: "PUBLIC_ENTITY",
+      schema: "PUBLIC_ENTITY_V1",
+      canonicalization: "RFC8785_JCS",
+      algorithm: 1,
+      digest: `0x${"11".repeat(32)}`,
+      effectiveAt: 1,
+      cid: "bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe",
+      label: "x".repeat(200),
+    };
+    expect(() => parseRecordRows(JSON.stringify([row]))).toThrow(/200 bytes, over the 128/);
+    expect(parseRecordRows(JSON.stringify([row]), { maxLabelBytes: 256 })[0]!.input.label).toHaveLength(200);
+    expect(() => parseRecordRows(JSON.stringify([row]), { maxLabelBytes: -1 })).toThrow(RangeError);
   });
 });

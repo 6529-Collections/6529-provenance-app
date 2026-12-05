@@ -10,6 +10,10 @@ export interface StandardsChecks {
   checkLinkedArt(doc: unknown): string[];
   /** Problems expanding a Linked Art document with the official context in safe mode. */
   expandLinkedArt(doc: unknown): Promise<string[]>;
+  /** Problems with a LIDO document against the LIDO 1.1 XML Schema, as "line N: message"; empty when it passes. */
+  checkLido(xml: string): Promise<string[]>;
+  /** Problems with a PREMIS document against the PREMIS 3.0 XML Schema, as "line N: message"; empty when it passes. */
+  checkPremis(xml: string): Promise<string[]>;
 }
 
 export const PINNED: Record<string, { url: string; sha256: string }>;

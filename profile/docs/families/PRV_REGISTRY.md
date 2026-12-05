@@ -29,6 +29,10 @@ Each registry has one subject, with local ID `declaration`. A new version replac
 | `recognized_signers` | no | External keys the institution accepts for attestations, with the kinds each signs for. Under V1.3, a signer is a CAIP-10 account on any chain, or a `did:web` or `did:key` DID. |
 | `predecessor`, `successor` | no | The registries before and after this one |
 
+A key's role is `owner` or `publisher`. A Safe that owns the registry is its owner key; the Safe's
+signers are its own state, which a `PRV_OBSERVATION` records
+([recording.md](../recording.md#a-safes-signers)).
+
 ## Aliases
 
 An alias tells a generic reader how to read subjects under an institution's own record types. A

@@ -15,13 +15,21 @@ pnpm build
 node examples/export-iiif.mjs --out ./iiif-out
 ```
 
-[`examples/export-iiif.mjs`](../../examples/export-iiif.mjs) reads release 1 of the Sepolia
-registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` and checks every record against its digest,
-canonical form and CID before it maps it. It checks every image against the SHA-256 and size its
-record gives, then reads the image's width and height from its header. On 29 November 2026, at
-Sepolia block 12,237,390, it printed:
+[`examples/export-iiif.mjs`](../../examples/export-iiif.mjs) reads a registry's current catalog:
+each subject's newest version that is not deleted, whatever release published it. A work corrected
+in a later release is then read with its artist and the other records it names from earlier
+releases, and its Manifest shows their names. `RELEASE` reads only the versions one release
+published. It checks every record against its digest, canonical form and CID before it maps it. It
+checks every image against the SHA-256 and size its record gives, then reads the image's width and
+height from its header.
+
+On 29 November 2026, when release 1 of the earlier Museum registry was its default, it printed the
+counts below at Sepolia block 12,237,390. On 4 December 2026 it printed them again, with
+`REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 RELEASE=1 BLOCK=12237390` and Tenderly's public
+Sepolia endpoint as `RPC_URL`:
 
 ```text
+registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12237390, release 1
 records: 589 of 589 match their digest, canonical form and CID
 images: 17 of 17 match their SHA-256 and size, and were measured
 no provider: set IIIF_PROVIDER_ID or --provider-id to name one
@@ -29,10 +37,12 @@ wrote 17 manifests (17 canvases), 4 collections and collection/index.json to ./i
 ```
 
 It also listed 15 containers it left out, each because none of its members has an image (see
-[Collections](#collections)). `RELEASE` picks another release. `IIIF_BASE_URI` sets the address the
-files are served from, by default `http://localhost:8080/`, and `GATEWAY` the IPFS gateway, by
-default `https://media.6529.io/ipfs/`. `--provider-id`, or `IIIF_PROVIDER_ID`, gives the
-institution's http(s) URI for the [provider](#the-provider).
+[Collections](#collections)). `IIIF_BASE_URI` sets the address the files are served from, by
+default `http://localhost:8080/`, and `GATEWAY` the IPFS gateway the Manifests link images through,
+by default `https://media.6529.io/ipfs/`. `IPFS_GATEWAYS` sets the gateways the example fetches
+records and images from ([publishing.md](../publishing.md#pinning-and-serving-files)).
+`--provider-id`, or `IIIF_PROVIDER_ID`, gives the institution's http(s) URI for the
+[provider](#the-provider).
 
 ## Use it in code
 
@@ -135,10 +145,16 @@ ID shortened:
 ```
 
 Only the latest version of each subject counts, and only when it is public, under profile V1.1 or
-V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. A subject
-whose latest version is sealed is left out, whatever an older public version said. A record whose
-payload subject does not derive to the subject ID it was published under does not conform, so it
-counts for no subject, and `skipped` names it. An image whose width or height is not an
+V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. The
+latest version is the newest one given under the registry's subject ID, whatever its payload holds,
+so an older version never stands in for a newer one that cannot be mapped. A subject whose latest
+version is sealed is left out, whatever an older public version said. A record whose payload
+subject does not derive to the subject ID it was published under does not conform, so it counts
+for no subject, and `skipped` names it. A version whose payload lacks the JSON types the exports
+read (`payloadShapeProblem`) is mapped to nothing, and `skipped` names the first field that fails.
+Such a payload holds an object where a language map holds text, say, or a file CID with characters
+other than `b` and lowercase letters and digits. A rights statement or a `documents` relation among
+them still counts against `rights` ([Rights](#rights)). An image whose width or height is not an
 integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the size it was passed.
 
 ## Field mapping
@@ -154,9 +170,9 @@ integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the
 | `metadata`, Identifier                          | Each identifier as `scheme: value`, such as a CAIP-19 token or an accession number                                                                                                                                                          |
 | `metadata`, Classification, Material, Technique | A V1.2 record's `classified_as`, `materials` and `techniques`, each as its vocabulary URI                                                                                                                                                   |
 | `metadata`, Documents                           | The labels of the subjects this entity `documents`, from active `PRV_RELATION` records                                                                                                                                                      |
-| `metadata`, Rights statement                    | One entry for each active `PRV_RIGHTS` record whose primary `about` is this entity ([Rights](#rights))                                                                                                                                      |
+| `metadata`, Rights statement                    | One entry for each active `PRV_RIGHTS` record whose primary `about` is this entity. A Manifest of an entity with none lists those of the one entity it documents ([Rights](#rights)).                                                       |
 | `metadata`, Record and Registry                 | The local ID, version number and the registry's CAIP-10 ID                                                                                                                                                                                  |
-| `rights`                                        | On a Manifest only, the licence URI of the one statement that passes the [rights rule](#rights), as its `http` URI                                                                                                                          |
+| `rights`                                        | On a Manifest only, the licence `uri` of the one statement that passes the [rights rule](#rights), as its `http` URI                                                                                                                        |
 | `requiredStatement`                             | "Published by" and the registry declaration's `name`                                                                                                                                                                                        |
 | `provider`                                      | With `providerId`, an Agent with that `id` and the declaration's `name` as its label ([The provider](#the-provider))                                                                                                                        |
 | `thumbnail`                                     | The first painted image                                                                                                                                                                                                                     |
@@ -167,6 +183,16 @@ integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the
 Field names such as "Creator" are written in `fieldLanguage`, English by default. Values carry the
 record's own language tags, or `none` for codes, dates and identifiers. A rights statement's value
 is written in `fieldLanguage`, since it joins field names to the record's codes.
+
+### Text that starts with < and ends with >
+
+Section 4.5 of the Presentation 3.0 specification has a client read a `summary`, or the `value` of
+a `metadata` entry or of `requiredStatement`, as HTML when it starts with `<` and ends with `>`.
+Every value the build writes there is text from a record, so the build adds a space at the end of
+any such value, as that section recommends for text. A client that follows the section shows the
+characters as written, and a record's text cannot place markup or a script in a viewer. A label is
+never read as HTML, so it keeps its text unchanged. The tests write a description, a date and a
+registry name of `<img src="x" onerror="alert(1)">` and check each of those values.
 
 ## The provider
 
@@ -201,34 +227,72 @@ gives this entry when its record comes with no CID:
 kind licence; scope image_reproduction; status licensed; licence CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/; valid 2026-11-01/2031-10-31; jurisdiction international; record EX-W-0001/image_reproduction version 1
 ```
 
-A Manifest gets `rights` only when all of these hold for the statements about its entity:
+A statement whose payload lacks the JSON types the exports read is listed too, and its body is not
+read. It counts when its primary `about` names the entity in a form the build can read, unless its
+`status` is text other than `active` or its `assertion.mode` is `disputed`. A missing status, or
+one that is not text, does not rule it out. The entry gives the statement's kind, when that is
+text, and copies no other value from it. For a takedown with the local ID `T-1`, version 1, passed
+with no CID, it reads:
 
-1. Exactly one of them has scope `image_reproduction`.
-2. That statement has kind `licence` and status `licensed`.
-3. Its licence `uri` is a Creative Commons licence or public-domain tool, under
+```text
+kind takedown; payload without the profile's types; body not read; record T-1 version 1
+```
+
+A kind that is not text is written `kind not read`.
+
+A Manifest reads the statements about its own entity. When its entity has none and `documents`
+exactly one entity, by an active, undisputed `PRV_RELATION`, the Manifest reads the statements
+about that entity instead: a digital object's images reproduce the work it documents. Its "Rights
+statement" entries are then the work's, so you see which statements `rights` comes from, and its
+"Documents" entry names the work. A `documents` relation to a record that is not a `PRV_ENTITY`
+does not count. A relation from the entity whose payload lacks the JSON types the exports read
+never lets the Manifest read another entity's statements, and it can stop it. When its target does
+not read as that same entity or as a record that is not a `PRV_ENTITY`, the relation can document a
+second entity, and the Manifest reads no statements. Such a relation counts unless a field it gives
+as text rules it out: a kind other than `documents`, a profile other than V1.1 and V1.2, a
+visibility other than `public`, a status other than `active`, or the assertion mode `disputed`. A
+Collection lists only the statements about its own entity.
+
+A Manifest gets `rights` only when all of these hold for the statements it reads:
+
+1. None of them has kind `restriction` or `takedown`, whatever its scope.
+2. Every one of them is readable: none is a sealed stub, a record under a profile other than V1.1
+   and V1.2, or a payload that lacks the JSON types the exports read.
+3. One of them is the candidate. When exactly one has scope `image_reproduction`, it is the
+   candidate. When none has that scope, the candidate is the one statement whose licence `uri` is
+   a Creative Commons or RightsStatements.org URI (condition 5), whatever its scope. Two or more
+   statements with scope `image_reproduction`, or, without one, two or more with such a URI, leave
+   no candidate.
+4. The candidate is a `licence` with status `licensed` or `public_domain`, or a `copyright_status`
+   with any status but `restricted`.
+5. Its licence `uri` is a Creative Commons licence or public-domain tool, under
    `creativecommons.org/licenses/` or `creativecommons.org/publicdomain/`, or a RightsStatements.org
-   statement, under `rightsstatements.org/vocab/`, over http or https.
-4. Its `valid`, when present, is an exact date or interval that contains `asOf`. Each end is a year,
+   statement, under `rightsstatements.org/vocab/`, over http or https. A `copyright_status` needs a
+   RightsStatements.org statement.
+6. Its `valid`, when present, is an exact date or interval that contains `asOf`. Each end is a year,
    a month, a day or a UTC second, or `..` for an open end. These do not count: a date marked
    uncertain, approximate or unspecified (`?`, `~`, `%`, `X`), a season, a day the calendar lacks
    and a year before 0000. Neither does a lone `..`, or an interval that ends before it starts.
-5. Its `jurisdiction` is absent or `international`.
-6. None of them has kind `restriction` or `takedown`, whatever its scope.
-7. Every one of them is readable: none is a sealed stub or a record under a profile other than V1.1
-   and V1.2.
+7. Its `jurisdiction` is absent or `international`.
 
-`rights` is then the statement's URI with `http`, the form IIIF requires for those two vocabularies.
-With `asOf` from 1 November 2026 to the end of 31 October 2031, UTC, the profile's example licence
-sets the `rights` of the Manifest of `EX-W-0001`, given an image to paint, to
-`http://creativecommons.org/licenses/by-nc/4.0/`.
+`rights` is then the candidate's URI with `http`, the form IIIF requires for those two
+vocabularies. With `asOf` from 1 November 2026 to the end of 31 October 2031, UTC, the profile's
+example licence sets the `rights` of the Manifest of `EX-W-0001`, given an image to paint, to
+`http://creativecommons.org/licenses/by-nc/4.0/`. A `copyright_status` with status `in_copyright`,
+any scope and the licence `uri` `http://rightsstatements.org/vocab/InC/1.0/` sets that URI, when
+it is the only statement the Manifest reads.
 
-IIIF reads a Manifest's `rights` as the licence of its content, the images it paints included, so
-only a licence to reproduce the entity's images sets it. The profile names that scope
-`image_reproduction` ([PRV_RIGHTS](../../profile/docs/families/PRV_RIGHTS.md)), and the
-[Spectrum guide](../../profile/docs/spectrum.md) maps Spectrum's Reproduction procedure to it. A
-scope such as `display`, `commercial_use` or an institution's `all_listed_uses` names a use the
-record or the institution defines, and the statement does not say whether that use includes copying
-the images. Such a statement stays in `metadata`, with its scope beside it.
+IIIF reads a Manifest's `rights` as the licence of its content, the images it paints included. The
+profile names the use of copying an entity's images `image_reproduction`
+([PRV_RIGHTS](../../profile/docs/families/PRV_RIGHTS.md)), and the
+[Spectrum guide](../../profile/docs/spectrum.md) maps Spectrum's Reproduction procedure to it, so a
+statement with that scope decides. A scope such as `display`, `commercial_use` or an institution's
+`all_listed_uses` names a use the record or the institution defines. A statement of such a scope
+sets `rights` only by its URI, when no statement has scope `image_reproduction` and it is the one
+statement with a Creative Commons or RightsStatements.org URI. A Creative Commons licence or
+public-domain tool, or a RightsStatements.org statement, says by its own terms which uses it
+covers, copying the images included, so its scope does not decide. A statement of another scope
+without such a URI stays in `metadata`, with its scope beside it.
 
 A Collection never gets `rights`. It paints no image, and IIIF would read its `rights` as the
 licence of every resource it lists.

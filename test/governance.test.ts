@@ -398,5 +398,8 @@ describe("checkSafeTxSignature", () => {
     await expect(check(concat([slice(sig, 0, 64), "0x1f"]))).rejects.toThrow(/v is 31/);
     await expect(check(slice(sig, 0, 64))).rejects.toThrow(/not a 65-byte signature/);
     await expect(check(`0x${"zz".repeat(65)}` as Hex)).rejects.toThrow(/not a 65-byte signature/);
+    // 129 hex digits round up to 65 bytes but are not 65 bytes.
+    await expect(check(sig.slice(0, -1) as Hex)).rejects.toThrow(/not a 65-byte signature/);
+    await expect(check(`${sig}0` as Hex)).rejects.toThrow(/not a 65-byte signature/);
   });
 });

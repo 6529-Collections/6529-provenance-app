@@ -12,7 +12,8 @@ runs only on Sepolia as a test.
 | [core.md](core.md) | The payload fields every family shares, references, times, and how a payload matches its registry version |
 | [subject-ids.md](subject-ids.md) | How a subject ID derives from a namespace, a record type and a local ID |
 | [families/](families) | One page per record type: its kinds, body, subject rule and the meaning of `effective_at` |
-| [canonicalization/](canonicalization) | `RFC8785_JCS`, `RAW_BYTES_LF`, `RAW_BYTES`: the bytes each hashes |
+| [canonicalization/](canonicalization) | `RFC8785_JCS`, `RAW_BYTES_LF`, `RAW_BYTES`: the bytes each hashes and the hash algorithm each names |
+| [canonicalization-errata.md](canonicalization-errata.md) | Why the canonicalization pages are frozen, and the corrections to them |
 | [file-index.md](file-index.md) | The JSON a release's `rootCid` names |
 | [attestations.md](attestations.md) | Third-party statements: the signed message and the schemes |
 | [signature-schemes.md](signature-schemes.md) | The proposed V1.3 schemes for keys on Tezos, Bitcoin, Solana and the 6529 chain and for DIDs: the bytes each signs, its checks and its standard |
@@ -24,6 +25,7 @@ runs only on Sepolia as a test.
 | [vocabularies.md](vocabularies.md) | The Getty, Wikidata, token and accession-number IDs a record carries, and the optional checks against a vocabulary policy |
 | [json-ld.md](json-ld.md) | The optional JSON-LD context that reads a payload as linked data, and what it maps to CIDOC CRM, Linked Art, Dublin Core and schema.org |
 | [spectrum.md](spectrum.md) | Which families record the outcome of each Spectrum 5.1 collections-management procedure |
+| [recording.md](recording.md) | The V1.2 fields for a price paid, a Safe's signers and an essay, with examples |
 
 ## Where each fact lives
 

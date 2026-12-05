@@ -41,15 +41,17 @@ Read the rows below in order. Each one names the page or file that owns a fact.
 | [profile/docs/vocabularies.md](profile/docs/vocabularies.md), [json-ld.md](profile/docs/json-ld.md), [spectrum.md](profile/docs/spectrum.md) | The optional vocabulary checks, the JSON-LD contexts and the Spectrum guide                                                  |
 | [profile/docs/README.md](profile/docs/README.md#open-questions)                                                                              | The open questions                                                                                                           |
 
-One Sepolia test registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of contract
-`v1.0.0-beta.1`, runs the profile and holds the 6529 Network Museum's catalog. Release 1 holds its
-589 records under profile V1.1, and release 2 holds version 2 of each under profile V1.2
+The 6529 Network Museum's registry on Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, runs
+contract `v1.0.0-beta.3` and holds the Museum's catalog under profile V1.2. The earlier Museum
+registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of `v1.0.0-beta.1`, keeps releases 1 to 3
+as history: release 1 holds 589 records under profile V1.1, and release 2 holds version 2 of each
+under profile V1.2
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of
-release 1 from the chain and IPFS, and `RELEASE=2 node examples/verify-release.mjs --files` checks
-release 2 ([README](README.md#check-the-live-release-yourself)). The demo at
-[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads this registry and
-checks each record and image in the browser before showing it. It does so with its own reader and
+release 1 of the Museum's registry from the chain and IPFS. `REGISTRY` and `RELEASE` pick another
+registry and release ([README](README.md#check-the-live-release-yourself)). The demo at
+[6529.io/museum/network-onchain](https://6529.io/museum/network-onchain) reads the earlier registry
+and checks each record and image in the browser before showing it. It does so with its own reader and
 verifier; frontend commit `d91c0af` has no dependency on this package.
 
 ## Run it

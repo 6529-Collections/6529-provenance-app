@@ -17,7 +17,11 @@ export function pinMatchesDigest(pin: string, digest: string, algorithm?: number
   const colon = pin.indexOf(":");
   let bytes = pin;
   if (colon !== -1) {
-    const named = PIN_ALGORITHMS[pin.slice(0, colon).toLowerCase()];
+    const prefix = pin.slice(0, colon).toLowerCase();
+    // An own property only: a prefix such as `constructor` names no algorithm.
+    const named = Object.prototype.hasOwnProperty.call(PIN_ALGORITHMS, prefix)
+      ? PIN_ALGORITHMS[prefix]
+      : undefined;
     if (named === undefined) return false;
     if (algorithm !== undefined && named !== algorithm) return false;
     bytes = pin.slice(colon + 1);

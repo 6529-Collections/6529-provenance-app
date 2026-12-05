@@ -1,6 +1,6 @@
 name: Bug
 description: The package, the profile checker, a vector or a page does not do what the docs say.
-labels: [bug]
+labels: [bug, "needs triage"]
 body:
   - type: markdown
     attributes:
@@ -25,3 +25,14 @@ body:
       description: Steps or a failing test, the commit you used, and the network if a registry is involved.
     validations:
       required: true
+  - type: checkboxes
+    id: reporting-checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have seen this bug happen myself. If an AI tool helped write this report, I checked every step and detail in it.
+          required: true
+        - label: I searched the open and closed issues and found no report of this bug.
+          required: true
+        - label: This report has no keys, tokens, seed phrases, private messages or other people's personal data.
+          required: true

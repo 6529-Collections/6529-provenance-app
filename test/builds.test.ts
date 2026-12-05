@@ -3,25 +3,43 @@ import { describe, expect, it } from "vitest";
 import {
   decodeFunctionResult,
   encodeAbiParameters,
+  encodeErrorResult,
   encodeEventTopics,
   parseEventLogs,
   toEventSelector,
   toFunctionSelector,
   type Hex,
 } from "viem";
-import { legacyReleaseEventsAbi, legacyGetReleaseAbi, legacyIndexEventsAbi } from "../src/abi/legacy.js";
+import {
+  legacyErrorsAbi,
+  legacyReleaseEventsAbi,
+  legacyGetReleaseAbi,
+  legacyIndexEventsAbi,
+} from "../src/abi/legacy.js";
 import { provenanceRegistryAbi as abi } from "../src/abi/provenanceRegistry.js";
-import { buildForCodeHash, knownBuilds } from "../src/config/builds.js";
+import {
+  buildForCodeHash,
+  DEFAULT_MAX_LABEL_BYTES,
+  knownBuilds,
+  maxLabelBytesFor,
+} from "../src/config/builds.js";
 import { releaseHasSealedBy } from "../src/registry.js";
+import { decodeRevert } from "../src/simulate.js";
 
 describe("known builds", () => {
-  it("lists the three test builds and v1.0.0-beta.1, and only test build 3 and beta.1 record sealedBy", () => {
+  it("lists the three test builds and the beta releases, and only test builds 1 and 2 lack sealedBy", () => {
     expect(knownBuilds.map((b) => [b.name, b.sealedBy])).toEqual([
       ["test build 1", false],
       ["test build 2", false],
       ["test build 3", true],
       ["v1.0.0-beta.1", true],
+      ["v1.0.0-beta.2", true],
+      ["v1.0.0-beta.3", true],
     ]);
+    // The pinned snapshot is beta.3's.
+    expect(buildForCodeHash("0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958")?.name).toBe(
+      "v1.0.0-beta.3",
+    );
     const testBuild2 = buildForCodeHash("0xcda6420e706dcdcea09342b20168921b35f50ca3d87413665b700370f9fc50a9");
     const testBuild3 = buildForCodeHash("0x289d0f912d04c9f31bc285e1a8683dd03a4de46e4ab649d906309722aa78e957");
     expect(releaseHasSealedBy(testBuild2)).toBe(false);
@@ -99,5 +117,50 @@ describe("known builds", () => {
     expect(parsed).toHaveLength(1);
     expect(parsed[0]!.eventName).toBe("PublisherSet");
     expect((parsed[0]!.args as { changeIndex: number }).changeIndex).toBe(4);
+  });
+});
+
+describe("label limits", () => {
+  it("gives each known build its own limit: 128 bytes up to beta.1, 256 from beta.2", () => {
+    expect(knownBuilds.map((b) => [b.name, b.maxLabelBytes])).toEqual([
+      ["test build 1", 128],
+      ["test build 2", 128],
+      ["test build 3", 128],
+      ["v1.0.0-beta.1", 128],
+      ["v1.0.0-beta.2", 256],
+      ["v1.0.0-beta.3", 256],
+    ]);
+    // Code that matches no known build gets the smallest limit, which fits every build.
+    expect(DEFAULT_MAX_LABEL_BYTES).toBe(128);
+    expect(maxLabelBytesFor(undefined)).toBe(DEFAULT_MAX_LABEL_BYTES);
+    expect(maxLabelBytesFor(knownBuilds.at(-1))).toBe(256);
+  });
+});
+
+describe("revert decoding across builds", () => {
+  it("names InvalidEffectiveAt as beta.1 and as beta.2 and later revert with it", () => {
+    const beta1 = encodeErrorResult({ abi: legacyErrorsAbi, errorName: "InvalidEffectiveAt" });
+    const beta3 = encodeErrorResult({ abi, errorName: "InvalidEffectiveAt", args: [1n << 40n] });
+    expect(beta1.slice(0, 10)).toBe("0xb9fb57e8");
+    expect(beta3.slice(0, 10)).toBe("0x8fa3c40b");
+    expect(decodeRevert(beta1)).toBe("InvalidEffectiveAt()");
+    expect(decodeRevert(beta3)).toBe("InvalidEffectiveAt(1099511627776)");
+  });
+
+  it("names a Safe's GS code and keeps any other revert reason as it is", () => {
+    const reason = (message: string) =>
+      encodeErrorResult({
+        abi: [{ type: "error", name: "Error", inputs: [{ type: "string", name: "message" }] }],
+        errorName: "Error",
+        args: [message],
+      });
+    expect(decodeRevert(reason("GS013"))).toBe("GS013: a call in the Safe transaction reverted");
+    expect(decodeRevert(reason("GS010"))).toBe("GS010: not enough gas to execute the Safe transaction");
+    expect(decodeRevert(reason("constructor"))).toBe("constructor");
+  });
+
+  it("keeps no legacy error whose selector the pinned ABI also has", () => {
+    const pinned = new Set(abi.filter((x) => x.type === "error").map((x) => toFunctionSelector(x as never)));
+    for (const e of legacyErrorsAbi) expect(pinned.has(toFunctionSelector(e as never))).toBe(false);
   });
 });

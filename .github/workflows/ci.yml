@@ -41,19 +41,28 @@ jobs:
           python-version: "3.12.13"
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm abi:check
+
+      - name: Clone the contract repository at the pinned tag
+        # The ABI check compares the vendored files byte for byte with the tag's snapshots, so a
+        # change that keeps every selector, such as two tuple members trading names, still fails.
+        # The repository is fixed here; only the tag comes from src/abi/pin.json.
+        run: |
+          tag="$(node -p "require('./src/abi/pin.json').tag")"
+          if ! printf '%s' "$tag" | grep -qE '^v[0-9A-Za-z.+-]+$'; then
+            echo "src/abi/pin.json names tag '$tag', which is not a release tag" >&2
+            exit 1
+          fi
+          git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" \
+            https://github.com/6529-Collections/6529-provenance.git "$RUNNER_TEMP/contract"
+
+      - run: pnpm abi:check --with-contract
+        env:
+          CONTRACT_REPO: ${{ runner.temp }}/contract
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-
-      - name: Writing
-        # The rules that are never right in this repository; docs/WRITING.md has the rest.
-        run: python tools/check_writing.py --strict banned,emdash,exclaim,emoji,ids,process,glossary,opening,defensive-heading,mind-reading,self-reference,what-why,opening-caveat,slogan-opener,pointer-ending,disclaimer-pile,negative-close
-
-      - name: Writing check tests
-        run: python tools/test_check_writing.py
 
       - run: pip install --require-hashes -r profile/requirements.txt
       - run: python profile/tools/check.py

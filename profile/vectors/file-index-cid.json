@@ -1,0 +1,25 @@
+{
+  "description": "The cid of a file index entry (docs/file-index.md): lowercase base32 text with the multibase prefix b, at most 130 characters, that decodes to whole bytes with no bits left over and is a CIDv1 the registry would hold. That is version 1, a codec and a multihash whose length is its digest's, 32 bytes for SHA-256 (0x12) and Keccak-256 (0x1b), with every varint minimal, and 34 to 64 bytes in all. Each case is a cid text and whether an entry may carry it. profile/tools/check.py and the TypeScript package's verifyFileIndex both check these cases.",
+  "cases": [
+    {"name": "raw CIDv1 with a SHA-256 multihash", "cid": "bafkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4", "valid": true},
+    {"name": "dag-pb CIDv1 with a SHA-256 multihash", "cid": "bafybeifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4", "valid": true},
+    {"name": "raw CIDv1 with a Keccak-256 multihash", "cid": "bafkrwifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4", "valid": true},
+    {"name": "34 bytes, the shortest CID the registry holds: an identity multihash of 30 bytes", "cid": "bafkqahqaaebagbafaydqqcikbmga2dqpcaireeyuculbogazdinryhi", "valid": true},
+    {"name": "64 bytes, the longest CID the registry holds: an identity multihash of 60 bytes", "cid": "bafkqapaaaebagbafaydqqcikbmga2dqpcaireeyuculbogazdinryhi6d4qccirdeqssmjzifevcwlbnfyxtamjsgm2dknrxha4tuoy", "valid": true},
+    {"name": "65 bytes, over the registry's limit", "cid": "bafkqapiaaebagbafaydqqcikbmga2dqpcaireeyuculbogazdinryhi6d4qccirdeqssmjzifevcwlbnfyxtamjsgm2dknrxha4tuoz4", "valid": false},
+    {"name": "33 bytes, under the registry's limit", "cid": "bafkqahiaaebagbafaydqqcikbmga2dqpcaireeyuculbogazdinry", "valid": false},
+    {"name": "58 base32 characters that decode to no CID", "cid": "baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": false},
+    {"name": "a CIDv0 multihash in base32 text", "cid": "bciqkyksbv5u3qmqneic2o5ra5dwxo3pvjja3obyaijzpakeap5dhyfy", "valid": false},
+    {"name": "version 2", "cid": "bajkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4", "valid": false},
+    {"name": "a SHA-256 digest of 31 bytes", "cid": "bafkreh5mfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4", "valid": false},
+    {"name": "a SHA-256 multihash with one byte more than its length says", "cid": "bafkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4aa", "valid": false},
+    {"name": "a codec varint that is not minimal", "cid": "bahkqaeravqvedl3jxaza2iqfu53cb2hno5w7kssbw4dqaqts6auia72gpqlq", "valid": false},
+    {"name": "upper-case base32", "cid": "BAFKREIFMFJA262NYGIGSEBNHOYQOR3LXNX2UUQNXA4AEE4XQFCAH6RT4C4", "valid": false},
+    {"name": "upper-case B prefix", "cid": "Bafkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4", "valid": false},
+    {"name": "base32 padding", "cid": "bafkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4=", "valid": false},
+    {"name": "text that does not end on a byte boundary", "cid": "bafkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4c4a", "valid": false},
+    {"name": "leftover bits that are not zero", "cid": "bafkreifmfja262nygigsebnhoyqor3lxnx2uuqnxa4aee4xqfcah6rt4cz", "valid": false},
+    {"name": "200 characters", "cid": "baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "valid": false},
+    {"name": "the prefix alone", "cid": "b", "valid": false}
+  ]
+}

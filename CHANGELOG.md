@@ -1,5 +1,295 @@
 # Changelog
 
+## 0.5.5 (2026-12-04)
+
+A fix to the exports' rights rule, from an automated review of this package's copy in
+6529seize-frontend ([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag
+`v0.5.5` is the release. The contract, the ABI pin, the registry pin and the registered profile
+schemas are unchanged.
+
+### Exports
+
+- IIIF counts a rights statement whose payload lacks the JSON types the exports read
+  (`payloadShapeProblem`) as a statement about its entity, one whose body it does not read, so it
+  stops `rights` as a sealed stub does. From 0.5.2 to 0.5.4 the build left such a statement out
+  before the rights rule ran. A takedown or restriction with text where `terms` holds a language
+  map then no longer stopped a licence beside it from setting a Manifest's `rights`. Before 0.5.2
+  the build read the statement as it read any other, and a takedown or restriction stopped
+  `rights`. The statement counts unless its `status` is text other than `active` or its
+  `assertion.mode` is `disputed`. Its metadata entry gives its kind and copies nothing else
+  ([iiif.md](docs/standards/iiif.md#rights)).
+- IIIF counts a `documents` relation whose payload lacks those types when it decides whether a
+  Manifest reads the statements of the one entity its own entity documents. When the relation's
+  target does not read as that entity or as a record that is not an entity, the relation can
+  document a second one, and the Manifest reads none. Such a relation alone never makes a Manifest
+  read them.
+- Linked Art counts a work whose payload lacks those types when it links an object to the one
+  work that names its token, and a person or group record when it resolves a CAIP-10 account to
+  the one record that lists it. Such a record that names the token or the account leaves the object
+  unlinked and the account unresolved ([linked-art.md](docs/standards/linked-art.md#references)).
+  Toolkit 0.5.2 to 0.5.4 left the record out, so an object was linked to the other work that names
+  its token. In 0.5.4, which added the account rule, an account resolved to the other record.
+
+## 0.5.4 (2026-12-04)
+
+Fixes from a community tester's report on toolkit 0.5.3
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.5.4` is the release.
+The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged.
+
+### Governance
+
+- `safeExecutionGas(client, safe, tx, { minBlock, blockNumber, marginPercent })` gives the gas
+  limit for executing a signed SafeTx. It reads at one numbered block and refuses one before
+  `minBlock`. It refuses while a call in the SafeTx goes to an address with no code, as a registry
+  does before its deployment is mined. It estimates the real `execTransaction` from the Safe's first
+  owner with the threshold set to 1, adds 15,000 gas per signature of the real threshold
+  (`SAFE_SIGNATURE_GAS`) and 30%, and checks the limit with `eth_call`, doubling it up to three
+  times. A tester's 1-of-1 Safe batch on Sepolia reverted at 219,807 gas, 30% over an estimate of
+  169,083 made against the block before its registry's deployment; one block later the estimate
+  is 2,830,576. A fork test reproduces the revert.
+- `decodeRevert` names a Safe's `GS` codes, such as
+  `GS013: a call in the Safe transaction reverted`. viem decodes `Error(string)` with any ABI, so
+  the names had never been reached.
+
+### Reading and the examples
+
+- `catalogVersions(versions, { releaseId })` picks each subject's current version, the newest one
+  not deleted, across every release, or with `releaseId` the versions one release published.
+- The IIIF, Linked Art, LIDO and PREMIS examples export the current catalog by default, so a record
+  corrected in a later release is exported with the records it refers to; `RELEASE` exports one
+  release. `examples/read-release.mjs` is now `examples/read-records.mjs`. For the catalog, the
+  PREMIS example describes the files of the newest sealed release that names a file index.
+- `IPFS_GATEWAYS`, a comma-separated list of gateway URLs, replaces the default gateways in every
+  example that fetches. `parseIpfsGateways` reads the list, and `fetchContent` takes
+  `ipfsGateways: undefined` for the defaults.
+- `read-records.mjs` searches for publish and seal events from block 12,271,232, the deployment of
+  the pinned registry, when `REGISTRY` is not set; 0.5.3 kept the earlier registry's block.
+
+### Subject IDs
+
+- The main entry point exports `profileSubjectId`, `profileSubjectPreimage`,
+  `profileSubjectProblem`, which names the subject-ID rule a namespace, record type or local ID
+  breaks, and `subjectDerives`. `profileSubjectId` lowercases the record type in ASCII only, as the
+  profile's checker does: the Kelvin sign no longer lowercases to `k`.
+
+### Linked Art
+
+- A `sale` or `transfer` that cites evidence and names its receiver, of a token or any other thing
+  that is not a `HumanMadeObject`, is an `Activity` classified as acquisition (collections
+  management), AAT 300157782, carried out by the receiver, with the giver as `participant`. The
+  Linked Art API's `Acquisition` takes a `HumanMadeObject` only, which keeps its Provenance Activity.
+- A reference that is a CAIP-10 account resolves to the one person or group whose record lists it
+  as a `caip10` identifier, so a transfer into an institution's Safe reaches the institution.
+
+### Documentation
+
+- The profile README runs `bootstrap.py` without `--skip`, which a new registry needs.
+- [profile/docs/recording.md](profile/docs/recording.md) gives the V1.2 fields for a price paid, a
+  Safe's signers and an essay, with four new example records, and core.md says the exports leave
+  `ext` out by design.
+- [docs/publishing.md](docs/publishing.md) covers the gas to execute a SafeTx, test ETH on Sepolia,
+  and pinning and serving files.
+
+## 0.5.3 (2026-12-04)
+
+The Museum's catalog moves to a new Sepolia registry of contract `v1.0.0-beta.3`. The git tag
+`v0.5.3` is the release. The registered profile schemas are unchanged.
+
+- The ABI pin moves to contract tag `v1.0.0-beta.3`: runtime code hash
+  `0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958`, interface `0xbaf53c64`.
+  Its only ABI change from `v1.0.0-beta.1` is `InvalidEffectiveAt(uint64)`, selector `0x8fa3c40b`,
+  which carries the refused value.
+- `knownBuilds` lists `v1.0.0-beta.2` and `v1.0.0-beta.3`, each with `maxLabelBytes` 256. Code that
+  matches no known build is still held to 128 bytes, the smallest limit.
+- `decodeRevert` names the errors of every known build. `legacyErrorsAbi` in `src/abi/legacy.ts`
+  holds `InvalidEffectiveAt()`, selector `0xb9fb57e8`, which `v1.0.0-beta.1` and the test builds
+  revert with.
+- `registryPins` puts the Sepolia Museum registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`
+  (`v1.0.0-beta.3`) first, so the examples read it by default. The earlier Museum registry
+  `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`v1.0.0-beta.1`) keeps its pin and its releases 1
+  to 3. The same test Safe owns both.
+- The fork test on a chain the package does not list deploys `v1.0.0-beta.3` from
+  `test/fixtures/ProvenanceRegistry.v1.0.0-beta.3.creation.json` and publishes a 200-byte label.
+  The fork test of `readCurrentVersion` still deploys `v1.0.0-beta.1`.
+
+## 0.5.2 (2026-12-04)
+
+Fixes from an outside attack review of package 0.4.2
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.5.2` is the release.
+The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged.
+
+### Exports
+
+- Every export checks the JSON type of each payload field it reads before it maps a payload, with
+  the new `payloadShapeProblem`, and leaves out a payload that fails with the reason: LIDO and
+  PREMIS in `omitted`, IIIF and Linked Art in `skipped`. Such a version still counts as its
+  subject's newest, so an older one does not stand in for it, and PREMIS writes no object for it.
+  A value of a record reaches a document only as text, a number or a structure the export builds,
+  so a payload cannot name an XML element, add a JSON-LD keyword such as `@context`, or give a file
+  CID that names a path. LIDO no longer reads a rights record whose licence is not an object with a
+  name as one with no licence: it leaves the record out.
+- The XML writer behind LIDO and PREMIS refuses an element or attribute name that is not an ASCII
+  XML name, an attribute value that is not a string or a number, and a child that is neither text
+  nor an element `el` made. Elements are frozen.
+- IIIF takes each subject's latest version as the newest one under its registry subject ID before
+  it reads the payload, as the other exports do. A newest version that is not an object, does not
+  derive to its subject ID or lacks the profile's types leaves its subject out; an older version no
+  longer stands in for it.
+- IIIF ends a `summary`, `metadata` or `requiredStatement` value that starts with `<` and ends with
+  `>` with a space, so a client that follows section 4.5 of Presentation 3.0 shows it as text
+  ([iiif.md](docs/standards/iiif.md#text-that-starts-with--and-ends-with-)).
+- A vocabulary scheme, language tag, pin prefix, file extension or revert reason that names a
+  property every object inherits, such as `constructor`, no longer reaches it: `identifierUri`,
+  Linked Art's `language`, `pinMatchesDigest`, `mediaTypeOfPath` and the Safe error names read own
+  entries only, and IIIF's language maps define their keys.
+- Linked Art notes a qualifier value as JSON text, so an object `String` cannot convert no longer
+  stops the export, and it adds to a list in linear time, keeping the JSON text of what it holds.
+- `export-linked-art.mjs` writes each document at a path built from its class, its subject ID and
+  a CID read with `parseCidV1`, never from the id's text, and `export-iiif.mjs` writes only paths of
+  the form the build gives. The export examples refuse a body on its hash with `acceptVerified`,
+  parse payloads with `parseProfileJson` and leave out a payload `payloadShapeProblem` refuses.
+
+### Reading
+
+- `acceptVerified` refuses a body whose digest does not match on its hash, before anything decodes
+  or parses it. `verifyBytes` still canonicalizes such bytes to name their form, as
+  `vectors/verify.json` pins; its comment, `MAX_CONTENT_BYTES`'s and SECURITY.md say what that
+  costs.
+- `parseCid` refuses text over `MAX_CID_TEXT` characters before it decodes it, as `parseCidV1`
+  does, since base58 decoding takes time quadratic in the length. Before the change, the unit test's
+  200,002-character `Qm` text took 22 seconds to refuse, on 4 December 2026 on Windows Server 2025.
+
+### Publishing
+
+- `recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
+  were replacement patterns, so `W-{name}` gave `0001$'` and `0001` one subject ID. It refuses a
+  name or template with a lone surrogate, and `recordProblem` and `releaseHeaderProblem`, and so
+  `planPublish`, `validatePublishPlan` and `sendPlan`, refuse such a label.
+- `parseRecordRows` reads a records file with the strict JSON parser, which refuses a member named
+  twice and a lone surrogate, and checks every field's JSON type: `expectedVersion` `"5"`, `true`
+  or `"0x10"`, or a number as a label, is refused, never converted. `null` counts as left out.
+- `eip1193Sender` refuses an answer to `eth_sendTransaction` that is not 32 bytes of hex, and a
+  receipt whose `transactionHash` is not the hash sent or whose `to` is not the plan's registry.
+  A `removeListener` that throws after the send no longer loses the hash.
+- `exportForScript` validates the plan with `validatePublishPlan` and exports the checked copy.
+- `simulateSequence` refuses an `eth_simulateV1` answer without one block of one call for each
+  call sent.
+- `checkSafeTxSignature`, and so `signCheckedSafeTx` and `proposeToTxService`, takes exactly 130
+  hex digits; 129 had passed `size` as 65 bytes.
+
+### Profile tools
+
+- `fetch_release.py` refuses a redirect urllib cannot follow, such as `http://[::1` or a host or
+  path that is not ASCII, as it refuses one to another origin: the row is skipped, or for the
+  manifest nothing is written. It refuses a manifest nested past Python's recursion limit, and its
+  report escapes what a console cannot show.
+- `check.py` reads a file index entry's `cid` by the package's rule: lowercase base32 text that
+  decodes to a CIDv1 of 34 to 64 bytes. The new shared `profile/vectors/file-index-cid.json` holds
+  20 cases that both check.
+
+### CI and dependencies
+
+- CI clones the contract repository at the tag `src/abi/pin.json` names and runs
+  `pnpm abi:check --with-contract`, which compares the vendored ABI and code snapshot byte for byte
+  with the tag. Without it, two tuple members that trade names kept every selector and passed.
+- The lockfile moves the dev dependency `cross-spawn`, under ESLint, from 7.0.6 to 7.1.2 for
+  GHSA-ghv9-86vm-4v8m and GHSA-m6qr-m48x-3xhh. The package's only dependency is still viem.
+
+### Writing
+
+- 6529 Writer 0.10.0 checks the repository's writing. `.6529-writer.json` gives each page its
+  voice, skips the changelog and the hashed copies, names the glossary and lists the claims that
+  are untrue here. The `Writing` workflow runs it on the lines a pull request changes, and it is not
+  a required check. [development.md](docs/development.md#checks) has the command.
+- `docs/WRITING.md`, the glossary's "Words we do not use" table, `tools/check_writing.py` and its
+  tests are gone, with their two steps in the `checks` job. The `glossary_patterns` in
+  `.6529-writer.json` keep the glossary's retired words.
+
+## 0.5.1 (2026-12-04)
+
+The git tag `v0.5.1` is the release. The contract, the ABI pin, the registry pin and the registered
+profile schemas are unchanged.
+
+- IIIF reads a Manifest's `rights` from the statements about the one entity it `documents` when its
+  own entity has none, and lists them in its metadata. With no statement on `image_reproduction`,
+  the one statement with a Creative Commons or RightsStatements.org URI sets `rights` whatever its
+  scope, and a `public_domain` licence or a `copyright_status` with a RightsStatements.org URI
+  counts ([iiif.md](docs/standards/iiif.md#rights)). A digital object's images reproduce the work
+  it documents, and a Creative Commons licence or RightsStatements.org statement says by its own
+  terms which uses it covers, copying the images included.
+
+## 0.5.0 (2026-12-03)
+
+Fixes from three outside reviews ([docs/review-dispositions.md](docs/review-dispositions.md)). The
+git tag `v0.5.0` is the release. The contract, the ABI pin, the registry pin and the registered
+profile schemas are unchanged.
+
+### Reading
+
+- A read with no block number reads the finalized block, so a verified result cannot be reorged
+  away. `makeClient(chainId, rpcUrl, { blockTag: "latest" })`, or
+  `client.extend(readBlockTag("latest"))` on a caller's own viem client, reads the latest block;
+  `readBlockNumber` gives the block a read would use. Planning, simulating and sending a release,
+  and building a SafeTx, still read the latest block. An endpoint with no finalized block fails the
+  read and says so.
+- `makeClient` reads a registry on any EVM chain from its chain ID and an RPC URL. A chain the
+  package does not list gets a minimal definition; reads batch through Multicall3 when the new
+  `multicall3` option names it, and otherwise make one `eth_call` per call at the same block.
+  `examples/` take `CHAIN_ID` and `RPC_URL`. A fork test deploys the beta.1 registry on a fresh
+  Anvil chain with chain ID 424242 and no Multicall3 and reads it.
+
+### Fetching and verifying
+
+- `fetchContent` checks every body against the version's CID, from Arweave and the fallback URL as
+  well as from IPFS gateways. A dag-pb CID over SHA-256 is checked as `fetchFileIndex` checks a
+  root: bytes that do not rebuild it with 1 MiB raw-leaf chunks are refused, so content added with
+  other import settings is not fetched. The result's new `cidChecked` says whether the CID checked
+  the bytes.
+- `fetchBytes` follows at most 5 redirects (`MAX_REDIRECTS`), each only to the same scheme, port
+  and host or a subdomain of the host (`redirectAllowed`), which keeps arweave.net's and dweb.link's
+  subdomain redirects working.
+- A dag-cbor, dag-json or json CID is a `match` only when the bytes decode under its codec
+  (`blockDecodeProblem`, `BLOCK_MAX_DEPTH`); bytes its multihash names that do not decode give
+  `not-checkable` and verdict `cid-unchecked`. A file index under such a root is `unsupported`.
+  `vectors/verify.json` changes one case to `cid-unchecked` and adds four.
+- `verifyBytes` returns `pairing`: whether the canonicalization's page names the version's hash
+  algorithm (`algorithmPairing`, `CANONICALIZATION_ALGORITHMS`; `PROFILE_CANONICALIZATIONS` entries
+  carry `algorithm`). It does not change the verdict. `vectors/verify.json` gives it for every
+  case. `verify-release.mjs` prints the count.
+- `labelHint` gives the on-chain label as a hint, in the registry's `label_lang`, only when it is
+  valid UTF-8; a reader shows the payload's `body.label`. The glossary no longer calls the label
+  UTF-8.
+
+### Publishing
+
+- Each `KnownBuild` has `maxLabelBytes`, 128 on every known build, and `maxLabelBytesFor` and
+  `DEFAULT_MAX_LABEL_BYTES` read it. `planPublish` reads the build first and refuses a label over
+  its limit, in UTF-8 bytes, before it simulates; the plan carries `maxLabelBytes`, and
+  `validatePublishPlan` and `sendPlan` check every label against it. `recordProblem`,
+  `releaseHeaderProblem`, `parseRecordRows` and `recordFromFile` take `maxLabelBytes`.
+
+### Profile
+
+- `profile.json` gives each canonicalization's `hashAlgorithm`, which `build.py` reads from its
+  page. The checker fails an envelope `contentHash` whose algorithm the page does not name, with
+  the new code `HASH_PAIR`, and now reads `sha256:` there. Its self-test checks the Sepolia
+  snapshot's and the schemas' pairs.
+- The three canonicalization pages are frozen by SHA-256 in `build.py`, as the registered schemas
+  are; `check.py` fails when one changes, and corrections go on the new
+  `profile/docs/canonicalization-errata.md`.
+
+### Tests and docs
+
+- `pnpm test` checks LIDO output against the LIDO 1.1 XML Schema and PREMIS output against the
+  PREMIS 3.0 XML Schema: the expected outputs and every other document the LIDO and PREMIS tests
+  write. `scripts/standards-schemas.mjs` pins the 36 schema files by address and SHA-256, LIDO's
+  GML 3.1.1, XLink, SMIL and XML-namespace imports included, and takes `--lido` and `--premis`. The
+  validator is the new dev dependency `xmllint-wasm` 5.3.0; the package's only dependency is still
+  viem.
+- The LIDO and Linked Art guides say how a relation's `when` is read: a qualifier (`?`, `~`, `%`)
+  is dropped and the end counts, and an end that is not a year, month or day is ignored. The
+  behavior is unchanged, and the tests pin it.
+
 ## 0.4.4 (2026-12-01)
 
 The git tag `v0.4.4` is the release. The contract, the ABI pin, the registry pin and the registered
@@ -164,7 +454,8 @@ schemas are unchanged.
 - CONTRIBUTING.md separates the sign-off rule from what the DCO app checks and gives the full reach
   of the review bypass. `tools/check_writing.py`, as in the contract repository: `negative-close`
   passes a paragraph that ends on a step to take, and the structural rules catch a few more
-  phrasings. WRITING.md records that the check is a heuristic aid.
+  phrasings. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.2/docs/WRITING.md#the-check)
+  records that the check is a heuristic aid.
 
 ## 0.4.1 (2026-11-29)
 
@@ -209,7 +500,7 @@ signatures.
 - The `DCO` check is GitHub's DCO app, as in `6529seize-frontend`. `tools/check_dco.py`, its tests
   and its CI job are gone.
 - `tools/check_writing.py` has five strict structural rules: `opening-caveat`, `slogan-opener`,
-  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](docs/WRITING.md#the-check)
+  `pointer-ending`, `disclaimer-pile` and `negative-close`. [WRITING.md](https://github.com/6529-Collections/6529-provenance-app/blob/v0.4.0/docs/WRITING.md#the-check)
   describes each. An irregular past tense, such as "made", now counts as a verb in an opening.
 
 ### Profile V1.2 (draft)

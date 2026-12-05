@@ -39,7 +39,9 @@ The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and 
 terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The nine `PRV_*_V1.3`
 are a proposal for review, which no registry has registered. They date decisions older than 1970,
 keep dates as their sources wrote them, take signers and tokens on any chain, and add moral rights
-and cultural protocols ([V1.3](docs/README.md#v13-proposed)). The Sepolia Museum
+and cultural protocols ([V1.3](docs/README.md#v13-proposed)). The Museum's registry on
+Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C` of contract `v1.0.0-beta.3`, holds the
+Museum's catalog under V1.2. The earlier Sepolia Museum
 registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered the
 nine `PRV_*_V1.1` and then the nine `PRV_*_V1.2` ([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f)), with the hashes
 and CIDs in [`profile.json`](profile.json). It holds the Museum's catalog as 589 V1.1 records in
@@ -89,6 +91,7 @@ fit is partial.
 | [`examples/sepolia`](examples/sepolia) | A fixed snapshot of records read on 23 November 2026 from an earlier Sepolia test registry, before profile V1.1, with copies of their content |
 | [`vectors/integers.json`](vectors/integers.json) | Number tokens and whether a payload may hold them, shared with the TypeScript package |
 | [`vectors/depth.json`](vectors/depth.json) | Payloads at the nesting limit and past it, shared with the TypeScript package |
+| [`vectors/file-index-cid.json`](vectors/file-index-cid.json) | The `cid` texts a file index entry can carry and those it cannot, shared with the TypeScript package |
 | [`vectors/records.json`](vectors/records.json) | What the checker concludes for every example: subject ID, digests, CID, error codes and the checks it could not run |
 | [`vectors/tokens.json`](vectors/tokens.json) | The tokens each example names, and release manifests whose proposed token maps are right or wrong ([token-index.md](docs/token-index.md)) |
 | [`vectors/vocabulary.json`](vectors/vocabulary.json) | The forms of Getty, Wikidata and CAIP-19 IDs, and the findings of the optional vocabulary checks on small policies |
@@ -109,8 +112,13 @@ PyPI publishes for it. Run the tools from the repository root:
 pip install --require-hashes -r profile/requirements.txt
 python profile/tools/check.py
 python profile/tools/check.py --evidence-dir path/to/content my-record.json
-python profile/tools/bootstrap.py --skip RFC8785_JCS
+python profile/tools/bootstrap.py
 ```
+
+`bootstrap.py` prints all 21 calls a new registry needs: three canonicalizations, nine record types
+and nine schemas. On a registry that already holds a literal, the call that registers it again
+reverts, and the whole Safe transaction with it (rule REG-3). For such a registry, add
+`--skip LITERAL` for each literal it holds ([conformance.md](docs/conformance.md#bootstrap)).
 
 With no files, `check.py` tests this repository. With files, it validates each one as untrusted
 input. It reports what it checked locally, what it compared with the envelope and what only the

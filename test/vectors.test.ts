@@ -16,6 +16,7 @@ import {
   unixfsFileCidV1,
 } from "../src/cid.js";
 import type { RegistryPin } from "../src/config/registries.js";
+import { FILE_INDEX_KIND, verifyFileIndex } from "../src/fileIndex.js";
 import { checkGovernanceSafeTx, safeTxTypedDataJson } from "../src/governance.js";
 import { canonicalizeValue, jcsBytes, parseProfileJson, parseStrictJson } from "../src/jcs.js";
 import { maxRecordsWithin } from "../src/pack.js";
@@ -138,6 +139,25 @@ describe("profile/vectors/depth.json", () => {
   }
 });
 
+// The file index cid rule, shared with profile/tools/check.py. Each cid sits in an entry over 1 MiB,
+// whose cid does not follow from its sha256, in an index in RFC 8785 form under its own raw CID.
+describe("profile/vectors/file-index-cid.json", () => {
+  const f = JSON.parse(
+    readFileSync(join(__dirname, "..", "profile", "vectors", "file-index-cid.json"), "utf8"),
+  );
+  for (const c of f.cases) {
+    it(`${c.name}: ${c.valid ? "valid" : "refused"}`, () => {
+      const index = {
+        kind: FILE_INDEX_KIND,
+        files: { "a.bin": { sha256: "00".repeat(32), bytes: 2 * 1024 * 1024, cid: c.cid } },
+      };
+      const bytes = enc.encode(canonicalizeValue(index));
+      const r = verifyFileIndex(bytes, rawCidV1(bytes));
+      expect(r.status, r.problems.join("; ")).toBe(c.valid ? "verified" : "invalid");
+    });
+  }
+});
+
 describe("vectors/verify.json", () => {
   for (const c of load("verify.json").cases) {
     it(c.name, () => {
@@ -162,6 +182,7 @@ describe("vectors/verify.json", () => {
       }
       expect(r.cid.status).toBe(c.result.cid);
       expect(r.canonicalCid?.status ?? null).toBe(c.result.canonicalCid);
+      expect(r.pairing).toBe(c.result.pairing);
     });
   }
 });
@@ -174,7 +195,7 @@ describe("vectors/current.json", () => {
       const S = `0x${"00".repeat(32)}` as Hex;
       // The registry answers from the case's calls, in order, and checks each call's arguments.
       const client = {
-        getBlockNumber: async () => 1n,
+        getBlock: async () => ({ number: 1n }),
         getCode: async () => "0x6001",
         readContract: async ({ functionName, args }: { functionName: string; args: readonly unknown[] }) => {
           if (functionName === "getVersion") return { version: args[1] };

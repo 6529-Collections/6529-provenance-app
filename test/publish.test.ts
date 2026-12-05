@@ -11,6 +11,7 @@ import {
   eip1193Sender,
   exportForScript,
   readSenderCapability,
+  ReceiptError,
   STANDARD_SENDER,
   type PublishSender,
 } from "../src/senders.js";
@@ -151,7 +152,14 @@ function releaseOpenedLog(id: number, address: Address = REG) {
 }
 
 function mockProvider(
-  opts: { chainId?: number; revert?: boolean; logs?: unknown[]; receiptFails?: boolean } = {},
+  opts: {
+    chainId?: number;
+    revert?: boolean;
+    logs?: unknown[];
+    receiptFails?: boolean;
+    hash?: unknown;
+    receipt?: Record<string, unknown>;
+  } = {},
 ) {
   const calls: { method: string; params?: unknown }[] = [];
   let polls = 0;
@@ -166,10 +174,18 @@ function mockProvider(
           case "eth_estimateGas":
             return "0x2faf080";
           case "eth_sendTransaction":
-            return `0x${"ab".repeat(32)}`;
+            return "hash" in opts ? opts.hash : `0x${"ab".repeat(32)}`;
           case "eth_getTransactionReceipt":
             if (opts.receiptFails) throw new Error("connection reset");
-            return polls++ % 2 === 0 ? null : { status: opts.revert ? "0x0" : "0x1", logs: opts.logs ?? [] };
+            return polls++ % 2 === 0
+              ? null
+              : {
+                  transactionHash: (a.params as unknown[])[0],
+                  to: REG.toLowerCase(),
+                  status: opts.revert ? "0x0" : "0x1",
+                  logs: opts.logs ?? [],
+                  ...opts.receipt,
+                };
           default:
             throw new Error(a.method);
         }
@@ -223,12 +239,81 @@ describe("senders", () => {
     );
   });
 
+  it("refuses a label over the plan's limit, or 128 bytes without one, before any send", async () => {
+    const long = { ...publishOne, records: [{ ...publishOne.records[0]!, label: "x".repeat(200) }] };
+    const p = plan();
+    p.txs[0] = { ...p.txs[0]!, action: long, data: encodeAction(long) };
+    const s = collectingSender();
+    await expect(sendPlan(p, s)).rejects.toThrow(
+      /^Transaction 1, record 1: The label is 200 bytes of UTF-8, over the 128/,
+    );
+    expect(s.collected).toHaveLength(0);
+    await expect(sendPlan({ ...p, maxLabelBytes: 256 }, s)).resolves.toMatchObject({ steps: [{}, {}] });
+    const open = { kind: "openRelease" as const, header: { ...header, label: "x".repeat(129) } };
+    const o = opening();
+    o.txs[0] = { ...o.txs[0]!, action: open, data: encodeAction(open) };
+    expect(() => validatePublishPlan({ ...o, maxLabelBytes: 128 })).toThrow(
+      /^Transaction 1, The label is 129 bytes/,
+    );
+    expect(() => validatePublishPlan({ ...p, maxLabelBytes: -1 })).toThrow(
+      /label limit -1 is not a number of bytes/,
+    );
+  });
+
   it("refuses a transaction whose calldata is not its action's encoding", async () => {
     const p = plan();
     p.txs[1] = { ...p.txs[1]!, data: "0xdeadbeef" };
     const s = collectingSender();
     await expect(sendPlan(p, s)).rejects.toThrow(/not the encoding of its action/);
     expect(s.collected).toHaveLength(0);
+  });
+
+  it("refuses a receipt for another transaction, or to another address, and keeps the hash", async () => {
+    for (const [receipt, message] of [
+      [{ transactionHash: `0x${"cd".repeat(32)}` }, /receipt is for transaction 0xcdcd.*, not 0xabab/],
+      [{ transactionHash: undefined }, /receipt is for transaction undefined, not 0xabab/],
+      [{ to: `0x${"22".repeat(20)}` }, /is for a transaction to 0x2222.*, not to the registry/],
+      [{ to: null }, /is for a transaction to null, not to the registry/],
+    ] as const) {
+      const sender = eip1193Sender(mockProvider({ receipt }).provider, STANDARD_SENDER, 1);
+      const err = (await sender.send(plan().txs[0]!, plan()).catch((e: unknown) => e)) as ReceiptError;
+      expect(err).toBeInstanceOf(ReceiptError);
+      expect(err.message).toMatch(message);
+      expect(err.hash).toBe(`0x${"ab".repeat(32)}`);
+    }
+  });
+
+  it("refuses an answer to eth_sendTransaction that is not a transaction hash", async () => {
+    for (const hash of ["0x1234", `0x${"ab".repeat(31)}zz`, 5, null, { hash: "0xab" }]) {
+      const m = mockProvider({ hash });
+      await expect(sendPlan(plan(), eip1193Sender(m.provider, STANDARD_SENDER, 1))).rejects.toThrow(
+        /answered eth_sendTransaction with .*, which is not a transaction hash/,
+      );
+      // Nothing waits for a receipt of a hash that is not one.
+      expect(m.calls.some((c) => c.method === "eth_getTransactionReceipt")).toBe(false);
+    }
+  });
+
+  it("keeps the hash when the wallet's removeListener throws after the send", async () => {
+    const m = mockProvider();
+    const provider = {
+      ...m.provider,
+      on: () => undefined,
+      removeListener: () => {
+        throw new Error("listener bookkeeping failed");
+      },
+    };
+    const { hashes } = await sendPlan(plan(), eip1193Sender(provider, STANDARD_SENDER, 1));
+    expect(hashes).toEqual([`0x${"ab".repeat(32)}`, `0x${"ab".repeat(32)}`]);
+  });
+
+  it("exports only a plan that validates", () => {
+    const p = plan();
+    p.txs[1] = { ...p.txs[1]!, data: "0xdeadbeef" };
+    expect(() => exportForScript(p)).toThrow(/not the encoding of its action/);
+    const q = plan();
+    q.txs[0] = { ...q.txs[0]!, to: `0x${"22".repeat(20)}` as Address };
+    expect(() => exportForScript(q)).toThrow(/not the plan's registry/);
   });
 
   it("exports calldata and gas per transaction for a script", async () => {

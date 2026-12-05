@@ -12,10 +12,12 @@ and the release's file index.
 
 ## Run it
 
-[`examples/export-premis.mjs`](../../examples/export-premis.mjs) reads a release, checks every
-version against the registry, fetches the file index the release names in `rootCid`, checks the
-index's bytes and form against that CID with `verifyFileIndex`, and writes the PREMIS file. It
-describes the indexed files only when the index verifies, and exits 1 when it does not:
+[`examples/export-premis.mjs`](../../examples/export-premis.mjs) reads a registry's current
+catalog, each subject's newest version that is not deleted, or with `RELEASE` the versions one
+release published, and checks every version against the registry. It fetches the file index of the
+release it read, or for the catalog of the newest sealed release that names one in `rootCid`. It
+checks the index's bytes and form against that CID with `verifyFileIndex`, and writes the PREMIS
+file. It describes the indexed files only when the index verifies, and exits 1 when it does not:
 
 ```bash
 pnpm install --frozen-lockfile
@@ -23,10 +25,12 @@ pnpm build
 node examples/export-premis.mjs museum-premis.xml
 ```
 
-On 29 November 2026, at Sepolia block 12,237,825, it read release 2 of the Museum registry
-`0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` (`RELEASE=2 FROM_BLOCK=12234267`). All 589 versions
-matched their digest, canonical form and CID, and the verified file index listed 702 files. It
-wrote 3,805,014 bytes:
+On 29 November 2026, and again on 4 December 2026, it read release 2 of the earlier Museum
+registry, with
+`REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 RELEASE=2 FROM_BLOCK=12234267 BLOCK=12237825`;
+the second run used Tenderly's public Sepolia endpoint as `RPC_URL`. All 589 versions matched their
+digest, canonical form and CID, and the verified file index listed 702 files. It wrote 3,805,014
+bytes:
 
 | PREMIS element | Count | What they are                                                                  |
 | -------------- | ----: | ------------------------------------------------------------------------------ |
@@ -35,9 +39,11 @@ wrote 3,805,014 bytes:
 | `agent`        |     1 | The 2-of-3 test Safe: the only owner, every version's publisher and the sealer |
 | `rights`       |     8 | The release's 8 licence records                                                |
 
-[`examples/read-release.mjs`](../../examples/read-release.mjs) lists the network settings.
-Transaction hashes come from the publish and seal events, read from `FROM_BLOCK`, which defaults to
-the pinned registry's deployment block.
+[`examples/read-records.mjs`](../../examples/read-records.mjs) lists the network settings, and
+`IPFS_GATEWAYS`, the gateways it fetches from.
+Transaction hashes come from the publish and seal events, read from `FROM_BLOCK`. Without
+`REGISTRY`, `FROM_BLOCK` defaults to the pinned registry's deployment block. With `REGISTRY`, set
+`FROM_BLOCK` too, or the export carries no transaction hashes.
 
 In code:
 
@@ -56,8 +62,10 @@ Each item of `records` holds a version's `subjectId`, `version` and parsed `payl
 facts the export uses when they are present: `contentHash`, `cid`, `size`, `publisher`,
 `publishedAt`, `transactionHash`, `deleted`, `deletedAt` and `deletionTransactionHash`. The result
 carries the document as `xml` and the counts of objects, events, agents and rights statements. It
-also carries `omitted`, each subject whose newest version feeds no mapping, with the reason, and
-`unresolvedPins`, each pinned reference the records do not hold.
+also carries `omitted` and `unresolvedPins`. `omitted` lists each subject whose newest version feeds
+no mapping, with the reason, and every version whose payload lacks the JSON types the exports read
+(`payloadShapeProblem`), which gets no object. `unresolvedPins` lists each pinned reference the
+records do not hold.
 
 `fileIndex` is taken as given, so pass it only after checking its bytes against the release's
 `rootCid`: `verifyFileIndex` and `fetchFileIndex` do that
@@ -73,7 +81,8 @@ given. An `owner` given alone, read at one block, is listed as an agent and auth
 
 Every version given becomes a `premis:object` of type `premis:file`: deleted versions, earlier
 versions, sealed stubs, and withdrawn, superseded or disputed records included. Each keeps its
-identifiers and fixity. Only a public, active, undisputed version's statement feeds the rest of the
+identifiers and fixity. A version whose payload lacks the JSON types the exports read is the one
+exception: the export reads nothing from it, and `omitted` names it. Only a public, active, undisputed version's statement feeds the rest of the
 mapping, such as its media and its rights:
 
 | PREMIS element           | Written from                                                                                                                                                                                                                                           |
@@ -158,12 +167,6 @@ cover. The Museum's 8 licence records have scope `all_listed_uses`, so they link
   SHA3-256: the two pad their input differently. The export names it `Keccak-256`, as the registry
   does, and adds the SHA-256 a raw CID carries, so a tool that knows only SHA-256 can still check a
   record's bytes.
-- The element names, order and cardinality follow the PREMIS 3.0 XML Schema,
-  [premis-v3-0.xsd](https://www.loc.gov/standards/premis/v3/premis-v3-0.xsd). The tests check
-  well-formed XML, the expected output for 15 Museum records, and each mapping above. They do not
-  validate against the schema. On 29 November 2026 the release 2 export above, the tests' expected
-  output, and exports with a restriction, a copyright and a dated licence statement passed the
-  schema under the validator of OpenJDK 21.
 - The event types `ingestion` and `deletion` and the agent roles `implementer` and `authorizer` are
   terms of the PREMIS preservation vocabularies at id.loc.gov. Identifier types such as
   `IPFS CID` and `CAIP-10` are this export's own.
@@ -171,3 +174,37 @@ cover. The Museum's 8 licence records have scope `all_listed_uses`, so they link
   of the record.
 - Characters XML 1.0 cannot carry, such as most control characters, are removed from text in the
   document. The payloads and files the objects describe are not changed.
+
+## Validation
+
+`pnpm test` checks PREMIS output against the PREMIS 3.0 XML Schema,
+[`premis-v3-0.xsd`](https://www.loc.gov/standards/premis/v3/premis-v3-0.xsd) from the Library of
+Congress, which imports no other file.
+[`scripts/standards-schemas.mjs`](../../scripts/standards-schemas.mjs) pins it by its address and
+SHA-256 and fetches it on the first run. The validator is libxml2's xmllint compiled to
+WebAssembly, from the dev dependency `xmllint-wasm`.
+
+[`test/premis.test.ts`](../../test/premis.test.ts) checks well-formed XML, the expected output for
+15 Museum records, and each mapping above. It then checks every distinct document its tests write
+against the schema: the expected output, and exports of the Museum records with invented changes.
+Their rights statements include an image-reproduction and a display licence, a restricted licence,
+a restriction, a copyright, a copyright status and dated rights. The exports also cover owner
+histories, a deletion and a sealed release, a pinned reference, a sealed stub, a withdrawn record,
+and files outside the index or at two paths.
+[`test/standards-schemas.test.ts`](../../test/standards-schemas.test.ts) checks that a file object
+without its characteristics fails.
+
+To check an export, pass `--premis` a file or a folder of `.xml` files. The script prints the first
+errors of each file that fails, with their line numbers, and exits 1 when one fails. On the tests'
+expected output:
+
+```bash
+node scripts/standards-schemas.mjs --premis test/fixtures/standards/premis.xml
+```
+
+```text
+PREMIS 3.0 XML Schema: 1 of 1 documents pass
+```
+
+On 29 November 2026 the release 2 export above passed the PREMIS 3.0 XML Schema under the
+validator of OpenJDK 21.

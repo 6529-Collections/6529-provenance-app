@@ -1,14 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from "node:fs";
 import { keccak256 } from "viem";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
 import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
-import { LIDO_TERMS, toLido } from "../src/lido.js";
+import { LIDO_TERMS, toLido as writeLido } from "../src/lido.js";
 import { type CatalogRecord, RecordCatalog, edtfRange, identifierUri } from "../src/recordCatalog.js";
 import { profileSubjectId } from "../src/subjectId.js";
 import { escapeAttr, escapeText } from "../src/xml.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
+
+// Every document the tests in this file write, with the test that wrote it. The last test checks
+// each one against the LIDO 1.1 XML Schema.
+const written = new Map<string, string>();
+const toLido: typeof writeLido = (...args) => {
+  const out = writeLido(...args);
+  if (!written.has(out.xml)) written.set(out.xml, expect.getState().currentTestName ?? "outside a test");
+  return out;
+};
 
 const GATEWAY = "https://media.6529.io/ipfs/";
 const { records, bytes } = loadRecords();
@@ -299,8 +309,45 @@ describe("toLido", () => {
     }
   });
 
-  it("reads a cited licence that is not an object with a name as no licence", () => {
+  it("writes no element from a value of a record, and leaves out the record, saying why", () => {
+    const work = records.find((r) => r.subjectId === W0001)!;
+    // A label value shaped like the writer's own element, as a hostile payload could carry it.
+    const forged = { name: "lido:evil", attrs: [["onload", "x"]], children: ["injected"] };
+    const r: CatalogRecord = {
+      ...work,
+      payload: { ...work.payload, body: { ...work.payload.body, label: { en: forged } } },
+    };
+    const out = toLido([...records.filter((x) => x !== work), r], { registry: chain.registry });
+    expect(out.xml).not.toContain("lido:evil");
+    expect(out.xml).not.toContain("injected");
+    expect(out.subjects).not.toContain(W0001);
+    expect(out.omitted).toContainEqual({
+      subjectId: W0001,
+      version: work.version,
+      reason: "the payload does not have the profile's shape: body.label.en is not a string",
+    });
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
+  });
+
+  it("lets no older version of a work stand in for a newer one whose payload lacks the types", () => {
+    const work = records.find((r) => r.subjectId === W0001)!;
+    const newer: CatalogRecord = {
+      ...work,
+      version: work.version + 1,
+      payload: { ...work.payload, body: { ...work.payload.body, label: { en: 5 } } },
+    };
+    const out = toLido([...records, newer], { registry: chain.registry });
+    expect(out.subjects).not.toContain(W0001);
+    expect(out.omitted).toContainEqual({
+      subjectId: W0001,
+      version: work.version + 1,
+      reason: "the payload does not have the profile's shape: body.label.en is not a string",
+    });
+  });
+
+  it("leaves out a rights record whose cited licence is not an object with a name, and says why", () => {
     const rightsRecord = records.find((r) => r.payload.record_type === "PRV_RIGHTS")!;
+    const full = toLido(records, { registry: chain.registry });
     for (const licence of [
       null,
       "CC BY-NC 4.0",
@@ -311,9 +358,14 @@ describe("toLido", () => {
         payload: { ...rightsRecord.payload, body: { ...rightsRecord.payload.body, licence } },
       };
       const out = toLido([...records.filter((x) => x !== rightsRecord), r], { registry: chain.registry });
-      // Named by kind and status, as any statement without a licence is.
-      expect(out.xml).toMatch(/<lido:term>licence: [a-z ]+; scope: /);
+      // The document is still written, with every work, and the record is omitted with the reason.
+      expect(out.subjects).toEqual(full.subjects);
       expect(out.xml).not.toContain("creativecommons.org/licenses/by-nc");
+      expect(out.omitted).toContainEqual({
+        subjectId: r.subjectId,
+        version: r.version,
+        reason: expect.stringMatching(/^the payload does not have the profile's shape: body\.licence/),
+      });
     }
   });
 
@@ -439,6 +491,12 @@ describe("identifierUri", () => {
     ["anything", "https://example.org/x", "https://example.org/x"],
     ["ulan", "not-a-number", undefined],
     ["accession_number", "6529NM.2026.001.01", undefined],
+    // Names an object inherits are no vocabulary: before, `toString` gave "[object Object]",
+    // `constructor` a String object and `__proto__` a TypeError.
+    ["toString", "x", undefined],
+    ["constructor", "x", undefined],
+    ["__proto__", "x", undefined],
+    ["hasOwnProperty", "x", undefined],
   ])("%s %s", (scheme, value, uri) => {
     expect(identifierUri(scheme, value)).toBe(uri);
   });
@@ -513,5 +571,24 @@ describe("toLido on profile V1.2 vocabulary terms", () => {
       .slice(1)
       .map((s) => s.split("</lido:roleActor>")[0]!);
     expect(roles.some((t) => t.includes(">http://vocab.getty.edu/aat/300025103<"))).toBe(true);
+  });
+});
+
+// Runs after every test in this file, whichever of them ran, so a filtered run (`-t`) checks the
+// documents its tests wrote and a full run checks them all. A failure here fails the file.
+afterAll(async () => {
+  const checks = await loadStandardsChecks();
+  const failures: { test: string; problems: string[] }[] = [];
+  for (const [xml, test] of written) {
+    const problems = await checks.checkLido(xml);
+    if (problems.length) failures.push({ test, problems: problems.slice(0, 3) });
+  }
+  expect(failures, "documents that leave the LIDO 1.1 XML Schema").toEqual([]);
+}, 120_000);
+
+describe("the LIDO 1.1 XML Schema", () => {
+  it("has the documents of every test in a full run to check", () => {
+    // The module-level export above is always written; a full run adds the other tests' documents.
+    expect(written.size).toBeGreaterThan(0);
   });
 });

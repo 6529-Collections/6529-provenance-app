@@ -13,6 +13,11 @@ export const anvil: Chain & { readonly id: 31337 } = defineChain({
   testnet: true,
 });
 
+/**
+ * The chains the package carries viem definitions, public endpoints and Safe Transaction Service
+ * URLs for. A registry on any other EVM chain is read the same way: `makeClient` takes its chain ID
+ * and an RPC URL.
+ */
 export const supportedChains: readonly [typeof sepolia, typeof mainnet, typeof anvil] = [
   sepolia,
   mainnet,
