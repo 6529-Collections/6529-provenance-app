@@ -700,13 +700,13 @@
       "file": "schemas/PRV_EVENT_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x8b7687379ddecbf20ee1d07e0cecc0c7b86e598e7aef68a474508d2c87f7217f",
+        "digest": "0x545ded0319837961d950882942648c47d3a9f481e2f6afef8806b54ea2321842",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreigu2m7gi4ngk6ese7tdbnrlt2frwm52bxdkf74rofxp5hir2wlhoi",
-      "documentCidHex": "0x01551220d4d33e6471a65789227e630b62b9e8b1b33ba0dc6a2ff91716efe9d11d596772",
-      "documentBytes": 9448
+      "documentCid": "bafkreicnzuvutadhyrfwx2vyjqexje6yz4lkwfn3tqigfbzysi7qiqm6ni",
+      "documentCidHex": "0x015512204dcd2b498067c44b6beab84c097493d8cf16ab15bb9c10628738923f04419e6a",
+      "documentBytes": 9926
     },
     {
       "literal": "PRV_DECISION_V1.3",

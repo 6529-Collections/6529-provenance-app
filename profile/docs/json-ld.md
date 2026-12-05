@@ -56,7 +56,7 @@ processor: it uses `@json` values and contexts scoped to a property.
 | `media_type` | `dcterms:format` | Dublin Core |
 | `licence` | `dcterms:license`, whose node is the licence's `uri`, named by its `name` | Dublin Core |
 | `protocol` (V1.3) | `prv:protocol`, whose node is the protocol's `uri`, named by its `name` | |
-| `date_as_recorded`, `when_as_recorded`, `valid_as_recorded` (V1.3) | profile terms, one value per language | |
+| `date_as_recorded`, `when_as_recorded`, `valid_as_recorded`, `amount_as_recorded` (V1.3) | profile terms, one value per language | |
 | `labels` (V1.3) | `prv:labels`, one value per label | |
 | `identifiers` | `crm:P1_is_identified_by`, each `value` as `crm:P190_has_symbolic_content` | CIDOC CRM, Linked Art's `identified_by` and `content` |
 | `members` | `la:has_member`, one triple to each member; in the earlier contexts, one triple to an ordered list | Linked Art's set membership |
@@ -141,7 +141,7 @@ standard library only:
 - every compact IRI uses a prefix the context defines, and no term shadows a prefix;
 - every field name in the nine V1.1 schemas, 106 in all, has a term in each V1.1 context;
 - every one in the nine V1.2 schemas, 110, has a term in each V1.2 context, and every one in the
-  nine V1.3 schemas, 120, in the V1.3 context;
+  nine V1.3 schemas, 124, in the V1.3 context;
 - the V1.3 context's `prv` and `@vocab` are `https://6529.io/provenance/terms/json-ld.md#`;
 - in the `-r2` contexts and the V1.3 one, `members` has the `@set` container and `member_order`
   the `@list` one;

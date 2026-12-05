@@ -262,6 +262,35 @@
           "evidence"
         ]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "not": {
+              "enum": [
+                "sale",
+                "transfer"
+              ]
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "body"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "not": {
+              "required": [
+                "price"
+              ]
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -787,6 +816,34 @@
         },
         "summary": {
           "$ref": "#/$defs/lang_map"
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,77})(\\.[0-9]{1,18})?$"
+            },
+            "currency": {
+              "type": "string",
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "$ref": "#/$defs/caip19"
+                }
+              ]
+            },
+            "amount_as_recorded": {
+              "$ref": "#/$defs/lang_map"
+            }
+          },
+          "required": [
+            "amount",
+            "currency"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

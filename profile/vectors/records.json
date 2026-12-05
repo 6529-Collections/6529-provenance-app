@@ -450,6 +450,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/event.example-sale-price.v1-3.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": "valid",
+      "subjectId": "0x756745bbbe2846085f5ccbfb5b3ed75f058bf481f0543ac690e2fbc49119e3da",
+      "digest": "keccak256:0x7491c7097a35fcf11144974e0b425a109d30ee1bea0043674781c3eb3cd42de6",
+      "canonicalSha256": "0x8a0180b83bf145faa4190a86b313723e6a607aa45ec3ab169ebac17cc44fe8f1",
+      "bytes": 964,
+      "cid": "bafkreiekagalqo7rix5kigikq2zrg4r6njqhvjc6yovrnhv2yf6mit7i6e",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/event.example-sale-season.v1-2.json",
       "schema": "PRV_EVENT_V1.2",
       "expect": "valid",
@@ -524,6 +535,17 @@
       "canonicalSha256": "0xe9e415c1c06f914953816eeac0f4f20d0b967be3f2bc6f82f8bcd649ec043914",
       "bytes": 883,
       "cid": "bafkreihj4qk4dqdpsfevhalo5lapj4qnbolhxy7sxrxyf6f42ze6ybbzcq",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/event.example-token-purchase-price.v1-3.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": "valid",
+      "subjectId": "0x49a55de27ebd7f1292bfddeb0c393180e5498b6864a6321e786407b3ead7abf5",
+      "digest": "keccak256:0xa6db9cbb1a1c15e776a2a67046e7d942b9a6216678f311c35678b838a1029dec",
+      "canonicalSha256": "0x14dceeb10c25b57c95e4738ad057a14756372af7f9503eded24d6a49a1fe2b4c",
+      "bytes": 1231,
+      "cid": "bafkreiau3txlcdbfwv6jlzdtrlifpikhky3sv57zka7n5usnnje2d7rljq",
       "notChecked": []
     },
     {
@@ -1349,6 +1371,39 @@
       },
       "errorCodes": [
         "OBSERVATION_TIME"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/price-amount-exponent.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/price-currency-not-iso.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/price-on-loan.json",
+      "schema": "PRV_EVENT_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
       ],
       "notChecked": []
     },

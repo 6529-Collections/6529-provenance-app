@@ -21,6 +21,11 @@
       "@id": "prv:aliases",
       "@type": "@json"
     },
+    "amount": "prv:amount",
+    "amount_as_recorded": {
+      "@id": "prv:amount_as_recorded",
+      "@container": "@language"
+    },
     "asserted_by": "prv:asserted_by",
     "assertion": "prv:assertion",
     "at_block": "prv:at_block",
@@ -53,6 +58,7 @@
     },
     "corrects": "prv:corrects",
     "created_by": "prv:created_by",
+    "currency": "prv:currency",
     "date": {
       "@id": "dcterms:date",
       "@type": "edtf:EDTF"
@@ -175,6 +181,7 @@
       "@id": "prv:predecessor",
       "@type": "@id"
     },
+    "price": "prv:price",
     "profile": "prv:profile",
     "profile_version": "prv:profile_version",
     "protocol": {

@@ -1,0 +1,91 @@
+{
+  "$comment": "A price whose amount has an exponent. body.price.amount is a decimal string with no exponent and no sign, so every reader reads one value.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_EVENT",
+    "schema": "PRV_EVENT_V1.3",
+    "subjectId": "0x49a55de27ebd7f1292bfddeb0c393180e5498b6864a6321e786407b3ead7abf5",
+    "version": 1,
+    "effectiveAt": 1796342400
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_EVENT",
+    "kind": "sale",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-EV-2026-0006"
+    },
+    "effective_at": "2026-12-04T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "asserted",
+      "asserted_by": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-T-0005"
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "class": "A",
+        "ref": "https://etherscan.io/tx/0x3333333333333333333333333333333333333333333333333333333333333333",
+        "supports": "payment",
+        "label": "Payment of 0.5 ETH from the institution's Safe to the artist"
+      }
+    ],
+    "body": {
+      "when": "2026-12-03",
+      "objects": [
+        {
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-T-0005"
+        }
+      ],
+      "participants": [
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-A-0005"
+          },
+          "role": "seller"
+        },
+        {
+          "agent": {
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "buyer"
+        }
+      ],
+      "summary": {
+        "en": "Bought from the artist for 0.5 ETH, paid from the institution's Safe eip155:1:0x2222222222222222222222222222222222222222 in transaction 0x3333333333333333333333333333333333333333333333333333333333333333."
+      },
+      "price": {
+        "amount": "5e-1",
+        "currency": "eip155:1/slip44:60"
+      }
+    }
+  },
+  "expect": {
+    "error": "SCHEMA"
+  }
+}

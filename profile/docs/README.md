@@ -71,6 +71,7 @@ its verdict. Every new field is optional:
 | An EDTF date holds the Gregorian form alone | `date_as_recorded`, `when_as_recorded` and `valid_as_recorded` keep each date as its source wrote it, in any calendar and language ([core.md](core.md#dates-as-recorded)) | A register's or an inscription's own date stays in the record, for LIDO's display date and Linked Art's timespan name |
 | A signer is an Ethereum account, and `jws` and `cose` sign bytes the profile does not fix | A signer is a CAIP-10 account on any chain or a `did:web` or `did:key` DID, under the schemes `tezos`, `bip137`, `bip322`, `solana`, `jws`, `cose` and `webauthn` ([signature-schemes.md](signature-schemes.md)) | Artists, estates and holders sign with the keys they already have, Counterparty wallets for the Rare Pepes included |
 | An identifier's value is free text | A `caip19` value is a CAIP-19 ID with an ERC token's address in lower case and its token ID in decimal, and `counterparty` names a Counterparty asset, as does a `counterparty:` reference ([core.md](core.md#tokens-and-accounts)) | One token has one form, which the token index keys on |
+| A price paid is text in a sale's summary and its evidence | `body.price` on a sale or a transfer: an amount as a decimal string, an ISO 4217 code or a CAIP-19 crypto asset as the currency, and the price as recorded ([PRV_EVENT](families/PRV_EVENT.md#price)) | A reader and an export read the amount and the currency without parsing prose |
 | No index from a token to the records about it | A release manifest can map each token to its subjects ([token-index.md](token-index.md)) | A reader finds a token's records from one manifest per release |
 | `jurisdiction` is two capital letters or `international` | ISO 3166-2 subdivisions such as `BR-SP`, and `EU` ([PRV_RIGHTS](families/PRV_RIGHTS.md#jurisdiction)) | Rights law differs between a federation's states, and the European Union legislates for its members |
 | Rights kinds: copyright status, licence, permission, consent, restriction, takedown | Also `moral_rights`, and `cultural_protocol`, which cites a protocol such as a Local Contexts label in `body.protocol` ([PRV_RIGHTS](families/PRV_RIGHTS.md)) | An author's right to be named, and a community's conditions on its heritage, are rights positions a museum records |
@@ -80,9 +81,9 @@ its verdict. Every new field is optional:
 A registry is a `ProvenanceRegistry` contract on an EVM chain, so under V1.3 the fields that name a
 registry or its keys stay Ethereum accounts.
 
-[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 20 examples of
+[`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 22 examples of
 the new fields and rules. Eleven of them are attestations signed under the new schemes, and one
-names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 26 that V1.3
+names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 29 that V1.3
 refuses. The checker accepts and
 refuses each as its `expect` says, and gives every earlier example the verdict it gave before.
 
