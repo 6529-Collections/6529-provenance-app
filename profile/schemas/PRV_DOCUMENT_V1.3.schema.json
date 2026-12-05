@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_DOCUMENT_V1.3",
   "title": "PRV_DOCUMENT_V1.3",
-  "description": "An authored text or media publication. The payload is a JSON record that names the document's bytes by CID and SHA-256; the bytes are hashed under RAW_BYTES_LF for text and RAW_BYTES otherwise. One subject per document, under a minted local ID; a translation is a subject of its own. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "An authored text or media publication. The payload is a JSON record that names the document's bytes by CID and SHA-256; the bytes are hashed under RAW_BYTES_LF for text and RAW_BYTES otherwise. One subject per document, under a minted local ID; a translation is a subject of its own. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

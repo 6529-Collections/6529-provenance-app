@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_DECISION_V1.3",
   "title": "PRV_DECISION_V1.3",
-  "description": "The institution decided something, which makes it so within its authority. body.when, when present, is the date the decision took effect, as an EDTF string, and effective_at is when the institution's statement of it takes effect; without body.when, effective_at is when the decision took effect. One subject per decision. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "The institution decided something, which makes it so within its authority. body.when, when present, is the date the decision took effect, as an EDTF string, and effective_at is when the institution's statement of it takes effect; without body.when, effective_at is when the decision took effect. One subject per decision. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

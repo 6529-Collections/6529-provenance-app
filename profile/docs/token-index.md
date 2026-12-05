@@ -5,7 +5,7 @@ holding a token, such as an NFT's contract and token ID or a Counterparty asset,
 records about it by reading one manifest per release, and fetches those records alone. The release
 header commits to the manifest's bytes, so the map is as fixed as the release.
 
-The map is part of the proposed V1.3 ([V1.3](README.md#v13-proposed)). No release carries one yet,
+The map is part of V1.3 ([V1.3](README.md#v13)). No release carries one yet,
 and the toolkit's `reconcileRelease` reads a manifest that has one as it reads any other.
 
 ## The `tokens` member

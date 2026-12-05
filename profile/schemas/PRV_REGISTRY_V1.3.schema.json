@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_REGISTRY_V1.3",
   "title": "PRV_REGISTRY_V1.3",
-  "description": "The registry declaration: who runs the registry, its subject namespace and derivation rule, the profile version, which keys belong to which agents, aliases from the institution's own record types to profile families, recognized external signers, and the predecessor and successor registries. One subject per registry, local ID declaration. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "The registry declaration: who runs the registry, its subject namespace and derivation rule, the profile version, which keys belong to which agents, aliases from the institution's own record types to profile families, recognized external signers, and the predecessor and successor registries. One subject per registry, local ID declaration. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

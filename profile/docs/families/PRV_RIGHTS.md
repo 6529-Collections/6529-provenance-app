@@ -3,8 +3,8 @@
 A `PRV_RIGHTS` record states the institution's rights position on a thing. The schema is
 `PRV_RIGHTS_V1.2`.
 Records under `PRV_RIGHTS_V1.1` and `PRV_RIGHTS_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
-The proposed `PRV_RIGHTS_V1.3` adds moral rights, cultural protocols and subdivision jurisdictions
-([V1.3](../README.md#v13-proposed)).
+`PRV_RIGHTS_V1.3` adds moral rights, cultural protocols and subdivision jurisdictions
+([V1.3](../README.md#v13)).
 
 The kinds are `copyright_status`, `licence`, `permission`, `consent`, `restriction` and
 `takedown`. V1.3 adds two:
@@ -33,7 +33,7 @@ New versions track changes to the position.
 | `valid` | no | An EDTF interval |
 | `valid_as_recorded` | no, and only with `valid` | The interval as the source wrote it, as a language map ([core.md](../core.md#dates-as-recorded)). From V1.3. |
 | `terms` | no | A language map |
-| `jurisdiction` | no | An ISO 3166 country code, or `international`. V1.3 adds ISO 3166-2 subdivisions and `EU`. |
+| `jurisdiction` | no | An ISO 3166 country code, or `international`. V1.3 adds ISO 3166-2 subdivisions, and documents `EU`, which the V1.2 pattern already took. |
 
 A rights record states a position. It has legal effect as a license only when the document it
 cites is a license. A cultural protocol is the community's: the record says the institution
@@ -50,13 +50,13 @@ Local Contexts label then write it the same way.
 
 ## Jurisdiction
 
-Under V1.2, `jurisdiction` is two capital letters or `international`. The proposed V1.3 pattern
+Under V1.2, `jurisdiction` is two capital letters or `international`. The V1.3 pattern
 is `^([A-Z]{2}(-[A-Z0-9]{1,3})?|international)$`:
 
 - an ISO 3166-1 alpha-2 country code, such as `BR`;
 - an ISO 3166-2 subdivision code, the country code, a hyphen and one to three letters or digits,
   such as `BR-SP` for the state of São Paulo or `GB-ENG` for England;
-- `EU`, the European Union, which ISO 3166-1 reserves for it;
+- `EU`, the European Union, which ISO 3166-1 reserves for it and the V1.2 pattern already takes;
 - `international`.
 
 Run against the V1.3 schema, `BR`, `BR-SP`, `EU`, `GB-ENG`, `US-CA` and `international` are

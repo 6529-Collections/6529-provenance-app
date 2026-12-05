@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_ENTITY_V1.3",
   "title": "PRV_ENTITY_V1.3",
-  "description": "What a thing is: its label, description, identifiers, classification, materials and techniques, creators, media and, for a set, its ordered members. One subject per thing, under a minted local ID; a new version is a revision of the description. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "What a thing is: its label, description, identifiers, classification, materials and techniques, creators, media and, for a set, its ordered members. One subject per thing, under a minted local ID; a new version is a revision of the description. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

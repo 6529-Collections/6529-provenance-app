@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_ATTESTATION_V1.3",
   "title": "PRV_ATTESTATION_V1.3",
-  "description": "A third party's signed statement, held and verified by the institution. The institution reports the statement; endorsing its content is a separate decision. The statement names its format, its claim and each thing it is about absolutely (a registry and subject ID, or a URI), so the signed bytes identify the referent without the enclosing record. statement_digest is Keccak-256 of the RFC 8785 bytes of statement. One subject per statement; a withdrawal is a new version with status withdrawn. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "A third party's signed statement, held and verified by the institution. The institution reports the statement; endorsing its content is a separate decision. The statement names its format, its claim and each thing it is about absolutely (a registry and subject ID, or a URI), so the signed bytes identify the referent without the enclosing record. statement_digest is Keccak-256 of the RFC 8785 bytes of statement. One subject per statement; a withdrawal is a new version with status withdrawn. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

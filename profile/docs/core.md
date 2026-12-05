@@ -31,7 +31,7 @@ names. The exports in this package leave it out and list it with the reason.
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `profile` | yes | `PRV_PROFILE_V1.2`; `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0` under the earlier schemas, `PRV_PROFILE_V1.3` under the proposed ones |
+| `profile` | yes | `PRV_PROFILE_V1.2`; `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0` under the earlier schemas, `PRV_PROFILE_V1.3` under the V1.3 ones |
 | `record_type` | yes | The family literal |
 | `kind` | yes | One value from the family's list. A subject's kind does not change across its versions; the registry cannot enforce this, so readers check it. |
 | `subject` | yes | `{ns, local_id}`, the preimage parts of the subject ID |
@@ -123,7 +123,7 @@ has a chunked CID ([file-index.md](file-index.md)), which only the bytes confirm
 
 ## Tokens and accounts
 
-The proposed V1.3 schemas ([V1.3](README.md#v13-proposed)) take accounts on any chain and two
+The V1.3 schemas ([V1.3](README.md#v13)) take accounts on any chain and two
 token forms, and give each one written form:
 
 | Form | Where | V1.3 rule | Example |
@@ -139,10 +139,18 @@ A registry is a `ProvenanceRegistry` contract on an EVM chain, so the fields tha
 or its keys stay Ethereum accounts. The signer of a statement can hold its key on any chain
 ([signature-schemes.md](signature-schemes.md)).
 
+An `eip155` address is written in lower case, from V1.2 on, so one account has one form. The
+`eip155` CAIP-10 namespace page asks implementers for EIP-55 checksum case, and wallets and CAIP-122
+sign-in write it, so the profile departs from that page on purpose. A reader lower-cases a wallet's
+CAIP-10 account before it compares it with a record. Signers match as exact strings. A
+declaration's `recognized_signers` entry names a signature's `signer` only when the two strings are
+the same, so a Bech32 Bitcoin address is written in lower case there, as the `bip137` and `bip322`
+schemes require.
+
 Counterparty assets are issued on Bitcoin, and the Rare Pepes are among them. An asset's name
 follows the Counterparty protocol ([assets](https://docs.counterparty.io/docs/advanced/protocol/)).
 A named asset is 4 to 12 upper-case Latin letters and does not start with `A`. A numeric asset is
-`A` and an integer from 26^12 + 1 to 256^8. A subasset is its parent's name, a period and more,
+`A` and an integer from 26^12 + 1 to 2^64 - 1. A subasset is its parent's name, a period and more,
 at most 250 characters in all, from letters, digits and `.-_@!`, with no two periods together and
 none at the end. The schema checks that form, and a numeric asset's 17 to 20 digits, and leaves its
 range to the protocol. `counterparty:` is the profile's prefix: it is not a registered URI scheme or
@@ -182,7 +190,7 @@ A date the record describes, such as a 1938 sale, lives in the body as an
 Under V1.2 the month is 01 to 12, `0X`, `1X` or `XX`, and the day 01 to 31, a digit and `X`, or
 `XX`. A season takes the month's place, with no day: `2021-21` is spring 2021, then 22 summer,
 23 autumn and 24 winter. The V1.1 and V1.0 schemas take any two digits or `X` as a month or a day.
-An event and a relation date themselves this way. Under the proposed V1.3, a decision does too, in
+An event and a relation date themselves this way. Under V1.3, a decision does too, in
 `body.when`, so a museum that migrates an older register dates each act, however long ago
 ([PRV_DECISION](families/PRV_DECISION.md)).
 
@@ -210,12 +218,12 @@ calendar and no clock. Run against the V1.2 schema:
 The optional vocabulary checks report each accepted value above that names no date or time as
 `VOCAB_DATE` ([vocabularies.md](vocabularies.md)), and never change a verdict. Making the schema
 refuse them, or accept an empty end, changes the V1.2 schemas, which the beta.1 Sepolia registry
-has registered, and takes a new literal. The proposed V1.3 schemas keep these forms as V1.2 has
+has registered, and takes a new literal. The V1.3 schemas keep these forms as V1.2 has
 them.
 
 ### Sub-year groupings in V1.3
 
-The proposed V1.3 `edtf` pattern takes every sub-year code EDTF defines, 21 to 41
+The V1.3 `edtf` pattern takes every sub-year code EDTF defines, 21 to 41
 ([EDTF](https://www.loc.gov/standards/datetime/), 4 February 2019). Codes 21 to 24 are EDTF level
 1, and V1.3 takes them where V1.2 does. Codes 25 to 41 are level 2, which defines them as a whole
 value only: a year of four digits, a hyphen and the code, as in `2021-33`. It shows no qualified
@@ -246,7 +254,7 @@ turns a code into months uses the hemisphere the code names.
 
 ### Dates as recorded
 
-Under the proposed V1.3, each EDTF date can carry the date as its source wrote it, in a language
+Under V1.3, each EDTF date can carry the date as its source wrote it, in a language
 map beside it. The maps are an entity's `date_as_recorded`, the `when_as_recorded` of an event, a
 relation and a decision, and a rights record's `valid_as_recorded`. EDTF holds Gregorian dates. A
 date as recorded keeps what a register, an inscription or a ledger says, in any calendar and

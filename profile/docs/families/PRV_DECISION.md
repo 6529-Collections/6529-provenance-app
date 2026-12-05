@@ -3,7 +3,7 @@
 A `PRV_DECISION` record states that the institution decided something, which makes it so within the
 institution's authority. The schema is `PRV_DECISION_V1.2`.
 Records under `PRV_DECISION_V1.1` and `PRV_DECISION_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
-The proposed `PRV_DECISION_V1.3` adds the decision's own date ([V1.3](../README.md#v13-proposed)).
+`PRV_DECISION_V1.3` adds the decision's own date ([V1.3](../README.md#v13)).
 
 The kinds are `accession`, `deaccession`, `gift_acceptance`, `governance`, `selection`,
 `attribution`, `approval`, `loan_approval`, `policy_adoption`, `claim_resolution`, `grant_award`,
@@ -18,6 +18,12 @@ of it takes effect, as for an event. The registry stores `effective_at` as a Uni
 1 January 1970, so a decision taken earlier, such as an accession in a migrated paper register, has
 its date in `body.when`. An export dates the decision by `body.when` when the record has one, and by
 `effective_at` otherwise.
+
+With `body.when` present, `effective_at` dates the statement, not the decision, so two versions of
+one decision, a V1.2 one without `when` and a V1.3 one with it, date different things by
+`effective_at`. A reader dates a decision by its newest version alone: by that version's
+`body.when` when it has one, and otherwise by its `effective_at`. It never takes one date from one
+version and the other from another.
 
 `assertion.mode` is `asserted`, because a decision is the institution's own act.
 

@@ -1,12 +1,12 @@
 # Signature schemes
 
-Under the proposed V1.3 schemas, a third party signs an attestation's statement with an Ethereum
+Under the V1.3 schemas, a third party signs an attestation's statement with an Ethereum
 account or with a key on Tezos, Bitcoin or Solana. It can also sign with a key it publishes through
 a DID. Each scheme fixes the bytes its signer signs, the steps that check them
 and the standard they follow, so two readers give one record the same verdict. Rare Pepe holders,
 for example, sign in the format their Counterparty wallets already write.
 
-The V1.3 schemas are a proposal that no registry has registered ([V1.3](README.md#v13-proposed)).
+No registry has registered the V1.3 schemas yet ([V1.3](README.md#v13)).
 The statement and the `eip712`, `eip191` and `erc1271` schemes are those of
 [attestations.md](attestations.md), and V1.3 keeps them, with `c2pa` and `document_scan`.
 
@@ -36,7 +36,9 @@ signs them, wrapped as its standard requires. The statement of the
 
 A CAIP-10 account is `namespace:reference:address` ([CAIP-10](https://standards.chainagnostic.org/CAIPs/caip-10)).
 The schema takes the namespace, reference and address forms CAIP-10 gives, and an `eip155` account
-in lower case. Each scheme's schema rule names the namespace its signer uses. The fields a scheme
+in lower case. The `eip155` CAIP-10 namespace page asks for EIP-55 checksum case, which wallets
+write; the profile keeps one lower-case form per account from V1.2 on, and a reader lower-cases a
+wallet's account before comparing ([core.md](core.md#tokens-and-accounts)). Each scheme's schema rule names the namespace its signer uses. The fields a scheme
 does not use are refused:
 
 - `public_key` outside `tezos` and a `did:web` signer's `jws`, `cose` or `webauthn` signature;

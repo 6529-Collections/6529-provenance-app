@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_RELATION_V1.3",
   "title": "PRV_RELATION_V1.3",
-  "description": "A typed edge between two things that has its own evidence, author, lifecycle or dispute. An edge with none of these is a reference embedded in the describing record. One subject per edge, under a minted local ID. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "A typed edge between two things that has its own evidence, author, lifecycle or dispute. An edge with none of these is a reference embedded in the describing record. One subject per edge, under a minted local ID. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

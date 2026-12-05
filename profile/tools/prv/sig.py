@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The proposed V1.3 signature schemes that can be checked offline with the standard library
+"""The V1.3 signature schemes that can be checked offline with the standard library
 (docs/signature-schemes.md): Ed25519 (RFC 8032), Base58 and Base58Check, Bech32 (BIP 173),
 RIPEMD-160, the minimal CBOR that a COSE_Sign1 needs (RFC 8949), and did:key Ed25519 keys.
 

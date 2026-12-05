@@ -17,7 +17,7 @@ A FILE may be a folder; it stands for the .json files directly inside it.
 
 The self-test checks, in order:
 
-1. The generated files (profile.json, and schemas/PRV_*_V1.3.schema.json, the proposed V1.3) match
+1. The generated files (profile.json, and schemas/PRV_*_V1.3.schema.json, V1.3) match
    their sources, and the registered V1.0, V1.1 and V1.2 schemas still have the hashes their
    registries registered:
    V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry.

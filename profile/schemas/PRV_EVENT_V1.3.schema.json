@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_EVENT_V1.3",
   "title": "PRV_EVENT_V1.3",
-  "description": "Something happened, reported with its sources. The event's own time is an EDTF string in the body; effective_at is when the institution's statement takes effect. One subject per occurrence; a version of it corrects that occurrence only. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "Something happened, reported with its sources. The event's own time is an EDTF string in the body; effective_at is when the institution's statement takes effect. One subject per occurrence; a version of it corrects that occurrence only. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {

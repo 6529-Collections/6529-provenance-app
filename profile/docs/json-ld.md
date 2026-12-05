@@ -4,7 +4,7 @@
 processor read a V1.2 payload, unchanged, as linked data, and
 [`context/prv-v1.1-r3.context.jsonld`](../context/prv-v1.1-r3.context.jsonld) a V1.1 payload.
 [`context/prv-v1.3.context.jsonld`](../context/prv-v1.3.context.jsonld) reads a payload under the
-proposed V1.3 schemas. The three put the profile's terms under one base, so one graph joins
+V1.3 schemas. The three put the profile's terms under one base, so one graph joins
 records of every version under one IRI per term ([Terms](#terms)). A
 label becomes an `rdfs:label` in its language, an identifier a CIDOC CRM identifier, each member
 of a set a Linked Art member of it, a date an EDTF date. A reference given as a Getty or Wikidata

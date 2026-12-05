@@ -30,14 +30,14 @@ registry's records as Linked Art, LIDO, PREMIS or IIIF.
 | --- | --- |
 | Accession numbers, catalogue numbers | The institution mints one as each entity's `local_id` ([subject-ids.md](subject-ids.md)) and can list it in `body.identifiers` |
 | [CAIP-19](https://chainagnostic.org/CAIPs/caip-19) | A token, as `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031`, in `body.identifiers` or in any reference |
-| Counterparty asset names | Under the proposed V1.3, a Counterparty asset such as a Rare Pepe, as `RAREPEPE` in `body.identifiers` or `counterparty:RAREPEPE` in a reference ([core.md](core.md#tokens-and-accounts)) |
+| Counterparty asset names | Under V1.3, a Counterparty asset such as a Rare Pepe, as `RAREPEPE` in `body.identifiers` or `counterparty:RAREPEPE` in a reference ([core.md](core.md#tokens-and-accounts)) |
 | Getty ULAN and TGN | An agent's or place's ID in `body.identifiers`, or its URI wherever a reference is allowed, such as `created_by`, an event's `participants` and `where` |
 | Getty AAT | Under V1.2, an entity's `classified_as`, `materials` and `techniques`, and an agent role's `role_classified_as`, each a list of terms such as `http://vocab.getty.edu/aat/300033618` |
 | Wikidata | The same places as ULAN: a `Q` ID in `body.identifiers`, or the entity URI as a reference |
 | DOI, ISBN | `body.identifiers`, a reference (`doi:10.1000/182`), or a `local_id` where the subject is the published thing |
 | EDTF | Every date the record describes: an entity's `date`, an event's `when`, a relation's `when`, a rights record's `valid` |
 | [BCP 47](https://www.rfc-editor.org/info/bcp47) | `lang`, a document's `content_lang`, and the keys of every language map, such as `label`, `title` and `text` |
-| ISO 3166 | A rights record's `jurisdiction`: a country code, and under the proposed V1.3 an ISO 3166-2 subdivision or `EU` too |
+| ISO 3166 | A rights record's `jurisdiction`: a country code, and under V1.3 an ISO 3166-2 subdivision or `EU` too |
 
 An identifier is `{scheme, value}`, with a lowercase scheme name the institution chooses, such as
 `accession_number`, `caip19`, `ulan` or `wikidata`; the profile does not fix the list. An entity's
@@ -439,7 +439,7 @@ date can also be a season, so spring 2021 is `2021-21`. The V1.2 schemas check t
 month and day, so `2021-13` fails; V1.1 asks only for two digits or `X`. Neither knows month
 lengths, so `2021-02-31` passes. A time's digits are checked for form only, so `T29:59:69Z`
 passes, and so does `..` on its own. EDTF's empty end, which marks an unknown end as in `1984/`,
-fails; the schemas take the open end, `1984/..`. The proposed V1.3 schemas take every sub-year code
+fails; the schemas take the open end, `1984/..`. The V1.3 schemas take every sub-year code
 EDTF defines, 21 to 41, such as `1938-29` for the southern spring and `1938-33` for the first
 quarter. They take 25 to 41 as a whole value only, as EDTF level 2 defines them, so `1938-29~` and
 `1938-29/1939-32` fail ([core.md](core.md#sub-year-groupings-in-v13)). A record can also keep a date as its source wrote it, beside the EDTF form

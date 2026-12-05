@@ -3,8 +3,8 @@
 A `PRV_ENTITY` record says what a thing is: a work, an object, a person, a place, a set. The schema
 is `PRV_ENTITY_V1.2`.
 Records under `PRV_ENTITY_V1.1` and `PRV_ENTITY_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
-The proposed `PRV_ENTITY_V1.3` adds the date as recorded, a Counterparty identifier and a form for
-each token identifier ([V1.3](../README.md#v13-proposed)).
+`PRV_ENTITY_V1.3` adds the date as recorded, a Counterparty identifier and a form for
+each token identifier ([V1.3](../README.md#v13)).
 
 The kinds are `work`, `object`, `edition`, `token`, `agent`, `group`, `place`, `collection`, `set`,
 `program`, `exhibition`, `publication`, `digital_object`, `component`, `environment` and

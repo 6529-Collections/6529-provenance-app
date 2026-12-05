@@ -78,7 +78,7 @@ result. The checker in this repository verifies `eip712` signatures and checks
 `verification.result` against them. It reports the other schemes as not checked, and their `verification.result` with
 them ([gaps.md](gaps.md#attestation-signatures)).
 
-The proposed V1.3 schemas let a signer hold its key on Tezos, Bitcoin or Solana, or publish it
+The V1.3 schemas let a signer hold its key on Tezos, Bitcoin or Solana, or publish it
 through a `did:web` or `did:key` DID. They add the schemes `tezos`, `bip137`, `bip322`, `solana`
 and `webauthn`, and fix the bytes `jws` and `cose` sign.
 [signature-schemes.md](signature-schemes.md) gives each scheme's signed bytes, its checks and its

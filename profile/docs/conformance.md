@@ -3,7 +3,7 @@
 `tools/check.py` tells you whether a record follows the profile, and says which checks it could not
 run. It needs Python 3.10 or later and the `rfc8785` package. Keccak-256, the JSON Schema checks
 and secp256k1 recovery are standard library code under `tools/prv/`, and so are Ed25519,
-RIPEMD-160, Base58, Bech32 and the CBOR a COSE signature needs, for the proposed V1.3 signature
+RIPEMD-160, Base58, Bech32 and the CBOR a COSE signature needs, for the V1.3 signature
 schemes ([signature-schemes.md](signature-schemes.md)). CI runs it on Python 3.10 and
 3.12. Run it from the repository root:
 
@@ -140,7 +140,7 @@ reads on that registry.
 With no files, or with `--self-test`, the checker runs these, and exits with status 1 on any
 failure:
 
-1. **Generated files.** `profile.json` and the nine proposed `schemas/PRV_*_V1.3.schema.json`
+1. **Generated files.** `profile.json` and the nine `schemas/PRV_*_V1.3.schema.json`
    equal what `tools/build.py` makes from `schemas/src/` and the canonicalization pages. Each
    schema's document hash in `profile.json` uses the algorithm its canonicalization page names.
 2. **Frozen schemas.** Each of the nine `schemas/PRV_*_V1.0.schema.json` still hashes to the
@@ -245,7 +245,7 @@ failure:
     - A folder of another manifest, and one with other `.json` files, are refused.
 12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
-   nine families have examples under V1.0, V1.1, V1.2 and the proposed V1.3. Eleven V1.3
+   nine families have examples under V1.0, V1.1, V1.2 and V1.3. Eleven V1.3
    attestation examples carry signatures under `tezos`, `bip137`, `solana`, `jws`, `cose` and
    `webauthn`, made with `@noble/curves` 1.9.1 from published test keys, and the checker verifies
    each.
@@ -343,7 +343,7 @@ nine `registerRecordType` and nine `registerSchema`, each with its literal, ID a
 registers the V1.2 schemas by default. `--schema-version 1.1` gives the V1.1 calls instead, which
 the beta.1 Sepolia registry received, and `--schema-version 1.0` the V1.0 calls, which match byte
 for byte the calls the earlier Sepolia Museum profile registry received. `--schema-version 1.3`
-gives the calls that would register the proposed V1.3 schemas, which no registry has received. A
+gives the calls that register the V1.3 schemas, which no registry has received yet. A
 schema is registered by hash and CID, with no document bytes. `--documents` stores each document
 on-chain too, which takes 74,522 bytes of documents for the nine V1.2 schemas, 70,179 for the V1.1
 ones and 94,026 for the V1.3 ones. `--skip LITERAL` leaves out a literal

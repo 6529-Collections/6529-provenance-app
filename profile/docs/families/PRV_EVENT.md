@@ -3,7 +3,7 @@
 A `PRV_EVENT` record reports that something happened, with its sources. The schema is
 `PRV_EVENT_V1.2`.
 Records under `PRV_EVENT_V1.1` and `PRV_EVENT_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
-The proposed `PRV_EVENT_V1.3` adds the date as recorded, EDTF's sub-year codes 25 to 41 and a price ([V1.3](../README.md#v13-proposed)).
+`PRV_EVENT_V1.3` adds the date as recorded, EDTF's sub-year codes 25 to 41 and a price ([V1.3](../README.md#v13)).
 
 The kinds are `creation`, `mint`, `transfer`, `sale`, `loan`, `exhibition_showing`, `treatment`,
 `loss`, `seizure` and `restitution`.
