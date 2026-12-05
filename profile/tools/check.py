@@ -1188,11 +1188,38 @@ def is_token_id(v) -> bool:
     return isinstance(v, str) and bool(CAIP19_ASSET_ID.fullmatch(v) or is_counterparty_ref(v))
 
 
+# An eip155 ERC token as any profile version may write it: the address in either case, and a token
+# ID in any form CAIP-19 allows. token_key reduces it to the one key the index uses.
+ERC_ANY = re.compile(r"eip155:([^/]*)/(erc20|erc721|erc1155):([^/]*)/(.*)", re.ASCII)
+
+
+def token_key(v) -> str | None:
+    """The one key a token takes in the token index, or None when the value names no token. An
+    eip155 ERC-721 or ERC-1155 token is keyed with its address in lower case, its chain ID and token
+    ID in decimal without leading zeros, and the token ID at most 2^256 - 1; one written otherwise,
+    and an ERC-20 with a token ID, names no token. A counterparty: reference and a token in another
+    CAIP-19 namespace are keyed as written."""
+    if is_counterparty_ref(v):
+        return v
+    if not isinstance(v, str) or not CAIP19_ASSET_ID.fullmatch(v):
+        return None
+    m = ERC_ANY.fullmatch(v)
+    if m is None:
+        return v
+    chain, standard, address, token = m.groups()
+    if (standard == "erc20" or not re.fullmatch(r"[1-9][0-9]{0,31}", chain)
+            or not re.fullmatch(r"0x[0-9a-fA-F]{40}", address) or not re.fullmatch(r"0|[1-9][0-9]{0,77}", token)
+            or int(token) > UINT256_MAX):
+        return None
+    return f"eip155:{chain}/{standard}:{address.lower()}/{token}"
+
+
 def token_ids(p) -> list[str]:
-    """The tokens a payload names, sorted: each value its own schema types as a URI reference that
-    is a token, and each value of an entity identifier of scheme caip19 or counterparty that is
-    one, the second written as counterparty: and the asset name. Values under ext and in objects
-    the schema leaves free are never read. A payload of no profile version names none."""
+    """The tokens a payload names, sorted, each by its key (token_key): each value its own schema
+    types as a URI reference that is a token, and each value of an entity identifier of scheme
+    caip19 or counterparty that is one, the second written as counterparty: and the asset name.
+    Values under ext and in objects the schema leaves free are never read. A payload of no profile
+    version names none."""
     if not isinstance(p, dict) or not isinstance(p.get("record_type"), str) or not isinstance(p.get("profile"), str):
         return []
     lit = f"{p['record_type']}_V{PROFILE_VERSIONS.get(p['profile'])}"
@@ -1200,7 +1227,7 @@ def token_ids(p) -> list[str]:
         return []
     if lit not in _SCHEMA_DOCS:
         _SCHEMA_DOCS[lit] = load(ROOT / SCHEMAS[lit]["file"])
-    found = {v for _, _, v in semantic_nodes(_SCHEMA_DOCS[lit], p, {"uri_ref"}) if is_token_id(v)}
+    found = {token_key(v) for _, _, v in semantic_nodes(_SCHEMA_DOCS[lit], p, {"uri_ref"})}
     body = p.get("body")
     if p["record_type"] == "PRV_ENTITY" and isinstance(body, dict) and isinstance(body.get("identifiers"), list):
         for item in body["identifiers"]:
@@ -1208,9 +1235,9 @@ def token_ids(p) -> list[str]:
                     or not isinstance(item.get("scheme"), str)):
                 continue
             value = {"caip19": item["value"], "counterparty": "counterparty:" + item["value"]}.get(item["scheme"])
-            if is_token_id(value) and (item["scheme"] != "caip19" or CAIP19_ASSET_ID.fullmatch(value)):
-                found.add(value)
-    return sorted(found)
+            if value is not None and (item["scheme"] != "caip19" or CAIP19_ASSET_ID.fullmatch(value)):
+                found.add(token_key(value))
+    return sorted(found - {None})
 
 
 def token_map(rows) -> dict:
@@ -1240,8 +1267,14 @@ def token_map_errors(manifest, rows=None) -> list[str]:
         if isinstance(records, list) else set()
     out = []
     for t, subjects in tokens.items():
+        erc = ERC_TOKEN.fullmatch(t)
         if not is_token_id(t):
             out.append(f"tokens: {show(t)} is not a CAIP-19 asset ID or a counterparty: reference")
+        elif erc and int(erc.group(1)) > UINT256_MAX:
+            out.append(f"tokens: {show(t)} has a token ID above 2^256 - 1, the largest uint256")
+        elif token_key(t) != t:
+            out.append(f"tokens: {show(t)} is not in the one form the index keys a token on: "
+                       f"{token_key(t) or 'it names no token'}")
         if (not isinstance(subjects, list) or not subjects
                 or not all(isinstance(s, str) and HEX32.fullmatch(s) for s in subjects)):
             out.append(f"tokens[{show(t)}]: not a non-empty array of lower-case subject IDs")
@@ -1259,20 +1292,39 @@ def token_map_errors(manifest, rows=None) -> list[str]:
     return out
 
 
+# A V1.2 record may write an ERC token's address in EIP-55 mixed case; the index keys it in lower case.
+LEGACY_TOKEN_SOURCE = "examples/valid/entity.century-31.v1-2.json"
+CHECKSUM_ADDRESS = "0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270"
+
+
+def legacy_token_record() -> dict:
+    """A V1.2 entity whose references write its token's address in EIP-55 mixed case, which V1.2
+    allows: CENTURY #31's V1.2 example under the subject EX-W-0007 of example.org."""
+    ex = json.loads(json.dumps(load(ROOT / LEGACY_TOKEN_SOURCE)))
+    p = ex["payload"]
+    p["subject"] = {"ns": "example.org", "local_id": "EX-W-0007"}
+    for item in p["about"] + p["evidence"]:
+        if isinstance(item.get("ref"), str):
+            item["ref"] = item["ref"].replace(CHECKSUM_ADDRESS.lower(), CHECKSUM_ADDRESS)
+    env = {k: v for k, v in ex["envelope"].items() if k != "subjectId"}
+    return {"envelope": env, "payload": p}
+
+
 def token_vectors() -> dict:
     """The token IDs each valid example names, and manifests whose token maps are right or wrong,
-    built from four of the examples (docs/token-index.md)."""
+    built from four of the examples and one V1.2 record that writes its token in mixed case
+    (docs/token-index.md)."""
     records = []
     for f in sorted((ROOT / "examples/valid").glob("*.json")):
         records.append({"file": f.relative_to(ROOT).as_posix(), "tokens": token_ids(load(f)["payload"])})
     files = ["examples/valid/attestation.example-bip137.v1-3.json", "examples/valid/decision.example-accession-1938.v1-3.json",
              "examples/valid/entity.century-31.v1-3.json", "examples/valid/entity.example-counterparty.v1-3.json"]
+    legacy = legacy_token_record()["payload"]
     rows, pairs = [], []
-    for name in files:
-        ex = load(ROOT / name)
-        sid = subject_id(ex["payload"]["subject"]["ns"], ex["payload"]["record_type"], ex["payload"]["subject"]["local_id"])
-        rows.append({"subject_id": sid, "digest": hex0x(keccak256(rfc8785.dumps(ex["payload"]))), "version": 1})
-        pairs.append((sid, ex["payload"]))
+    for p in [load(ROOT / name)["payload"] for name in files] + [legacy]:
+        sid = subject_id(p["subject"]["ns"], p["record_type"], p["subject"]["local_id"])
+        rows.append({"subject_id": sid, "digest": hex0x(keccak256(rfc8785.dumps(p))), "version": 1})
+        pairs.append((sid, p))
     right = token_map(pairs)
     cp, erc = "counterparty:RAREPEPE", next(t for t in right if t.startswith("eip155:"))
 
@@ -1287,11 +1339,12 @@ def token_vectors() -> dict:
 
     return {
         "description": ("The tokens each valid example names, and the tokens member of release manifests built "
-                        "from four examples, with whether each map is right. A token is a CAIP-19 asset ID or a "
-                        "counterparty: reference (docs/token-index.md). Regenerate with python tools/check.py "
-                        "--write-vectors."),
+                        "from four examples and one V1.2 payload that writes its token's address in mixed case, "
+                        "with whether each map is right. A token is a CAIP-19 asset ID or a counterparty: "
+                        "reference, keyed in one form (docs/token-index.md). Regenerate with python "
+                        "tools/check.py --write-vectors."),
         "records": records,
-        "manifests": {"files": files, "cases": [
+        "manifests": {"files": files, "payloads": [legacy], "cases": [
             case("the map the records give"),
             case("no tokens member", "drop"),
             case("a token no record names", lambda t: t.update({"eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1": [rows[2]["subject_id"]]})),
@@ -1300,6 +1353,10 @@ def token_vectors() -> dict:
             case("a subject that is no row's", lambda t: t.update({erc: sorted(t[erc] + ["0x" + "ab" * 32])})),
             case("an upper-case subject ID", lambda t: t.update({erc: [t[erc][0].upper().replace("0X", "0x")]})),
             case("a contract in place of a token", lambda t: t.update({erc.rsplit("/", 1)[0]: t.pop(erc)})),
+            case("a token keyed as the V1.2 record writes it",
+                 lambda t: t.update({erc.replace(CHECKSUM_ADDRESS.lower(), CHECKSUM_ADDRESS): t.pop(erc)})),
+            case("a token ID above 2^256 - 1",
+                 lambda t: t.update({erc.rsplit("/", 1)[0] + "/" + str(2**256): [rows[2]["subject_id"]]})),
         ]},
     }
 
@@ -1307,9 +1364,15 @@ def token_vectors() -> dict:
 def check_token_vectors() -> list[str]:
     if not TOKEN_VECTORS.exists():
         return ["vectors/tokens.json is missing; run python tools/check.py --write-vectors"]
+    out = []
+    # The V1.2 payload the manifests use is a valid V1.2 record, so its mixed-case address is a form
+    # a registry can hold.
+    legacy = check_record(legacy_token_record(), ROOT / "examples/valid", ROOT)
+    if legacy.errors:
+        out.append(f"the V1.2 token record of vectors/tokens.json is not valid: {legacy.errors[0]}")
     if load(TOKEN_VECTORS) != token_vectors():
-        return ["vectors/tokens.json differs from what the checker concludes; run python tools/check.py --write-vectors"]
-    return []
+        out.append("vectors/tokens.json differs from what the checker concludes; run python tools/check.py --write-vectors")
+    return out
 
 
 # Published vectors for the V1.3 signature code in tools/prv/sig.py: RFC 8032, section 7.1, tests 1

@@ -192,7 +192,7 @@ failure:
    the codes of the checks the checker could not run. The self-test recomputes the file and fails
    if it differs. A second implementation can compare its own results with it.
    [`vectors/tokens.json`](../vectors/tokens.json) holds the tokens each valid example names and
-   eight release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
+   ten release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
    and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
    both files after a deliberate change. The V1.3 signature code is tested against published
    vectors. RFC 8032's three Ed25519 signatures verify, and fail with a changed message, key or R,
