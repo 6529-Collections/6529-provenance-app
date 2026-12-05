@@ -2,7 +2,7 @@
 
 `toLido` writes a registry's works as LIDO 1.1, the XML format that museum aggregators such as
 Europeana harvest. Each work becomes one `lido:lido` record with its title, token, creators,
-accession, rights and images, built from profile V1.1 and V1.2 records and the chain facts of their versions.
+accession, rights and images, built from profile V1.1 to V1.3 records and the chain facts of their versions.
 It is an optional entry point, `@6529-collections/provenance-core/lido`, outside the package's main
 entry point. It reads no chain and fetches nothing: the caller passes records whose payloads already
 match their versions' digests.
@@ -74,9 +74,9 @@ its digest equals the version's `contentHash` digest. The pin writes it as the s
 `keccak256:0x…` or `sha256:0x…`, and the prefix must name the version's hash algorithm. For each
 work, the export also reads:
 
-- the other entities that name the same thing: they share a CAIP-19 token or an accession number.
-  The Museum describes CENTURY #31 both as a work and as the accessioned object
-  `6529NM.2026.001.01`, and the LIDO record joins the two;
+- the other entities that name the same thing: they share a CAIP-19 token, a V1.3 Counterparty
+  asset or an accession number. The Museum describes CENTURY #31 both as a work and as the
+  accessioned object `6529NM.2026.001.01`, and the LIDO record joins the two;
 - the `created_by` relations whose source is one of them;
 - the `documents` relations whose target is one of them, for their sources' files;
 - the `accession` decisions with outcome `accessioned` about one of them;
@@ -100,15 +100,15 @@ LIDO Terminology terms are written as `lido:conceptID` URIs under
 | LIDO element                                                    | Written from                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lidoRecID`, `recordID`                                         | The work's subject ID, of type Local identifier (`lido00100`), with the registry's CAIP-10 ID as `lido:source`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `objectPublishedID`                                             | Each identifier that is a URI or names one (Wikidata, ULAN, VIAF, DOI), of type URI (`lido00099`); a CAIP-19 token, of type Local identifier with source `CAIP-19`                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `objectPublishedID`                                             | Each identifier that is a URI or names one (Wikidata, ULAN, VIAF, DOI), of type URI (`lido00099`); a CAIP-19 token, of type Local identifier with source `CAIP-19`; a V1.3 `counterparty` asset name, of type Local identifier with source `Counterparty`                                                                                                                                                                                                                                                                                                                                                                    |
 | `category`                                                      | Human-made object (`lido00096`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `objectWorkType`                                                | Each Getty AAT identifier, and each `classified_as` term of a V1.2 record, as its URI; otherwise the entity's kind, such as `work`, as a term                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `titleSet`                                                      | `body.label`, one `appellationValue` per language                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `repositorySet`                                                 | Each `workID`, of type Accession number (`lido00189`), is an `accession_number` identifier. Only with a `held_by` relation, the record's dated custody statement, is the set of type Current repository (`lido00475`), with that relation's target as `repositoryName`. An accession decision names who decided when it took effect, not who holds the work now.                                                                                                                                                                                                                                                             |
 | `objectDescriptionSet`                                          | `body.description`, one value per language                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Production event (`lido00007`)                                  | `eventActor`: the agents of `body.created_by` and of the `created_by` relations, one per agent with every role it holds. `eventDate`: `body.date` as `displayDate`, and its EDTF range as `earliestDate` and `latestDate`                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Production event, V1.2 terms                                    | `eventMaterialsTech`: a V1.2 record's `materials` and `techniques`, each a `termMaterialsTech` of type `material` or `technique` with the term's URI as its `conceptID`. A role's `role_classified_as` terms are further `roleActor` concepts of its actor. A season date, such as `2021-21`, gives its year as the earliest and latest date; winter, `24`, runs to February of the next year.                                                                                                                                                                                                                               |
-| Change of legal title event (`lido00001`, labelled Acquisition) | One per accession decision: `eventID` is the decision's subject ID, `eventActor` its `decided_by`, `eventDate` its `effective_at`, and `eventDescriptionSet` its `body.text`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Production event (`lido00007`)                                  | `eventActor`: the agents of `body.created_by` and of the `created_by` relations, one per agent with every role it holds. `eventDate`: `body.date` ([Dates](#dates))                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Production event, V1.2 terms                                    | `eventMaterialsTech`: a V1.2 record's `materials` and `techniques`, each a `termMaterialsTech` of type `material` or `technique` with the term's URI as its `conceptID`. A role's `role_classified_as` terms are further `roleActor` concepts of its actor.                                                                                                                                                                                                                                                                                                                                                                  |
+| Change of legal title event (`lido00001`, labelled Acquisition) | One per accession decision, oldest first: `eventID` is the decision's subject ID, `eventActor` its `decided_by`, `eventDate` its date ([Dates](#dates)), and `eventDescriptionSet` its `body.text`                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `rightsWorkSet`                                                 | One per rights record: one `rightsType`, as LIDO 1.1's Schematron allows untyped, a licence record has the licence URI as `conceptID` and a term that names the licence, then its status when it is not `licensed` or `public_domain`, then the scope, such as `CC BY-NC 4.0; status: restricted; scope: all listed uses`. Any other record, such as a restriction or a takedown that cites a licence, has no `conceptID` and a term that names its kind and status first, such as `restriction: restricted; licence: CC BY-NC 4.0; scope: commercial use`; `rightsDate` is `valid`; each `rightsHolder` is one of `holders` |
 | `recordType`                                                    | Item-level record (`lido00141`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `recordSource`                                                  | The first agent in the work record's `assertion.asserted_by`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -120,10 +120,40 @@ reference's subject ID, with its registry as `lido:source`. An actor's or legal 
 otherwise the URIs its identifiers name (ULAN, Wikidata, VIAF, DOI, or any
 `http` URI), then its subject ID.
 
+### Dates
+
+An event's `eventDate` has a `displayDate` and the date's EDTF range as `earliestDate` and
+`latestDate`. A season of 21 to 24, such as `2021-21`, gives its year as the earliest and latest
+date; winter, `24`, runs to February of the next year. A V1.3 sub-year grouping from 25 to 41 gives
+its first and last month: `1938-29`, the southern spring, gives `1938-09` and `1938-11`
+([Sub-year groupings](linked-art.md#sub-year-groupings)).
+
+The `displayDate` is the EDTF date as written. A V1.3 record that gives the date as its source wrote
+it, in `date_as_recorded` or `when_as_recorded`, has one `displayDate` per language of that map
+instead, with `xml:lang`, as LIDO repeats `displayDate` for language variants only. The 1938 print
+of the profile's examples shows `<lido:displayDate xml:lang="ja">昭和十三年</lido:displayDate>`
+beside an earliest and latest date of `1938`.
+
+An accession decision is dated by its V1.3 `body.when`, when it has one: `effective_at` is then when
+the record of the decision takes effect, and a decision taken before 1970 has its date only there.
+Without `when`, the decision is dated by `effective_at`, with its day as the earliest and latest
+date. A work's accessions are ordered by these dates, oldest first.
+
+### Rights in V1.3
+
+A `moral_rights` record's `rightsType` term names its kind and status, as `moral rights: asserted;
+scope: attribution`. A `cultural_protocol` record's term adds the protocol it cites:
+`cultural protocol: community protocol; protocol: Local Contexts TK Labels
+(https://localcontextshub.org/projects/…/); labels: TK-A; scope: access`. Neither takes a
+`conceptID`: a protocol's address is a page about the protocol, not a rights type. A V1.3
+`valid_as_recorded` is not written, since LIDO's `rightsDate` has no display element.
+
 ## What it does not map
 
 - `PRV_EVENT`, `PRV_OBSERVATION` and `PRV_DOCUMENT` records: exhibitions, condition reports and
-  texts. LIDO's `objectRelationWrap` and `relatedWorksWrap` are not written.
+  texts. LIDO's `objectRelationWrap` and `relatedWorksWrap` are not written. A V1.3 sale's or
+  transfer's `body.price` is therefore not written either: LIDO has no element for a price outside
+  an event, and the export writes no sale or transfer event.
 - `member_of` relations, so collections and sets do not appear.
 - Decisions other than accessions with outcome `accessioned`: gift acceptances, deaccessions,
   attributions.
@@ -169,6 +199,9 @@ sealed and a withdrawn work, profile V1.2 vocabulary terms, and text with markup
 characters.
 [`test/standards-schemas.test.ts`](../../test/standards-schemas.test.ts) checks that a record with
 an element the schema does not define fails.
+[`test/profileV13.test.ts`](../../test/profileV13.test.ts) checks its exports of the profile's V1.3
+examples and invented V1.3 records against the schema: decisions dated by `when`, dates as recorded,
+sub-year groupings, moral rights, a cultural protocol and a Counterparty asset.
 
 To check an export, pass `--lido` a file or a folder of `.xml` files. The script prints the first
 errors of each file that fails, with their line numbers, and exits 1 when one fails. On the tests'

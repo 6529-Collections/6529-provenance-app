@@ -148,14 +148,28 @@ cover. The Museum's 8 licence records have scope `all_listed_uses`, so they link
 
 | Rights record                                                 | `rightsBasis` | Written as                                                                                                                                                 |
 | ------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1.3 kind `moral_rights` or `cultural_protocol`, any status   | `other`       | The kind, `moral rights` or `cultural protocol`, as `otherRightsBasis`, and notes: `terms`, the protocol, the status and jurisdiction                      |
 | A licence, or status `licensed`                               | `license`     | The licence URI as `licenseDocumentationIdentifier`, `terms` as `licenseTerms`, the licence name as `licenseNote`, and `valid` as `licenseApplicableDates` |
 | Status `in_copyright` or `public_domain`, with a jurisdiction | `copyright`   | `copyrighted` or `publicdomain`, the jurisdiction in lower case, `terms` as `copyrightNote`                                                                |
 | Any other status                                              | `other`       | The status as `otherRightsBasis`, `terms` as `otherRightsNote`                                                                                             |
 
+The rows apply in order. An author's moral rights and a community's protocol rest on neither a
+licence nor copyright, so their basis is `other` whatever their status, licence or jurisdiction.
+Their `otherRightsNote` entries are the `terms`, then for a protocol its name, address and label
+codes, such as `Protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/…/);
+labels TK-A.`, then the status and jurisdiction, such as `Status community_protocol; jurisdiction
+AU-NT.`, then the thing the record is about. A V1.3 jurisdiction can be an ISO 3166-2 subdivision
+or `EU`; a copyright statement writes it in lower case as well, as `br-sp` or `eu`. A V1.3
+`valid_as_recorded` is not written. A sub-year grouping in `valid` gives its first and last month
+as the applicable dates ([Sub-year groupings](linked-art.md#sub-year-groupings)).
+
 ## What it does not map
 
 - Record content: titles, creators, decisions and texts stay in the payload, which each object
-  identifies. The [LIDO export](lido.md) describes the works.
+  identifies. The [LIDO export](lido.md) describes the works. A V1.3 event's price and a V1.3 date
+  as recorded are content too.
+- Signatures: an attestation of any V1.3 scheme is an object like any other version, and the
+  export checks no signature.
 - Release membership beyond the seal event, and the release manifest.
 - Rights holders, which are entities of the profile and not accounts.
 - Arweave IDs.
@@ -193,6 +207,9 @@ histories, a deletion and a sealed release, a pinned reference, a sealed stub, a
 and files outside the index or at two paths.
 [`test/standards-schemas.test.ts`](../../test/standards-schemas.test.ts) checks that a file object
 without its characteristics fails.
+[`test/profileV13.test.ts`](../../test/profileV13.test.ts) checks its exports of the profile's V1.3
+examples and invented V1.3 records against the schema, with moral rights, a cultural protocol,
+subdivision and `EU` jurisdictions, and attestations of every V1.3 scheme.
 
 To check an export, pass `--premis` a file or a folder of `.xml` files. The script prints the first
 errors of each file that fails, with their line numbers, and exits 1 when one fails. On the tests'

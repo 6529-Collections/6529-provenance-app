@@ -263,6 +263,30 @@ manifest lists. On 28 November 2026 release 1 of the Sepolia Museum registry
 `bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe`: 589 rows, each matching the chain
 ([test/live/reconcile.live.test.ts](../test/live/reconcile.live.test.ts)).
 
+### The token index
+
+Under the proposed profile V1.3, a manifest can carry a `tokens` member that maps each token its
+records name, a CAIP-19 asset ID or a `counterparty:` asset, to the subjects that name it
+([token-index.md](../profile/docs/token-index.md)). `reconcileRelease` reads a manifest with it as
+it reads any other, and four functions of the main entry point handle the member:
+
+- `profileTokens(payload)` gives the tokens one payload names, in the places its own schema version
+  types as a URI reference, and in a `PRV_ENTITY`'s `caip19` and `counterparty` identifiers.
+- `buildTokenIndex(versions)` gives the member for a release from every version it holds, each as
+  `{subjectId, payload}`.
+- `tokenIndexProblems(manifest, versions?)` checks the member's form, and with every version the
+  release holds, that it is the member those payloads give.
+- `findSubjectsByToken(manifest, token)` gives the subjects the member lists under a token, and none
+  when the member's form is wrong. `tokenLookupProblems(token, subjects, versions)` then checks that
+  each listed subject has a version among those fetched that names the token; a subject with none
+  makes the member wrong, and the reader uses none of it.
+
+Fetch each listed subject's versions by their manifest rows and check their bytes against the rows'
+digests before passing them. A member can still leave out a record that names a token, which only
+reading every record of the release shows: pass all of them to `tokenIndexProblems`.
+[test/tokenIndex.test.ts](../test/tokenIndex.test.ts) compares the functions with the profile
+checker's verdicts in [`profile/vectors/tokens.json`](../profile/vectors/tokens.json).
+
 ## File indexes
 
 A release's `rootCid` can name a file index: every file the release refers to, each with its

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
+import { subYearGrouping } from "../edtfGroups.js";
+import { language, type LinkedArtLanguage } from "./vocab.js";
 
 /**
  * A Linked Art TimeSpan. `begin_of_the_begin` and `end_of_the_end` are the outer bounds as
- * xsd:dateTime strings; the Name keeps the date as the record wrote it.
+ * xsd:dateTime strings; the first Name keeps the date as the record wrote it, and any further Name
+ * keeps a profile V1.3 date as its source wrote it, in that source's language.
  */
 export interface LinkedArtTimeSpan {
   type: "TimeSpan";
-  identified_by?: { type: "Name"; content: string }[];
+  identified_by?: { type: "Name"; content: string; language?: LinkedArtLanguage[] }[];
   begin_of_the_begin?: string;
   end_of_the_end?: string;
 }
@@ -90,14 +93,41 @@ function order(bound: string): number {
 
 /**
  * A Linked Art TimeSpan for an EDTF date or interval as the profile writes them: `1952`, `2026-08`,
- * `2026-08-02`, `19XX`, `1938-11~`, `1890/1899`, `../1999`. The bounds are the outer limits of what
- * the date can mean. A ?, ~ or % qualifier keeps those bounds, and the Name keeps the original
- * string, qualifier included. Returns undefined for a string the profile's pattern does not allow.
+ * `2026-08-02`, `19XX`, `1938-11~`, `1890/1899`, `../1999`, and under V1.3 a sub-year grouping from
+ * 25 to 41 such as `2021-33`. The bounds are the outer limits of what the date can mean. A ?, ~ or %
+ * qualifier keeps those bounds, and the Name keeps the original string, qualifier included. Returns
+ * undefined for a string the profile's pattern does not allow.
+ *
+ * `asRecorded` is a V1.3 date as its source wrote it, a language map such as `date_as_recorded`:
+ * each entry becomes a further Name in its language, in tag order.
  */
-export function edtfToTimeSpan(edtf: string): LinkedArtTimeSpan | undefined {
+export function edtfToTimeSpan(
+  edtf: string,
+  asRecorded?: Readonly<Record<string, unknown>>,
+): LinkedArtTimeSpan | undefined {
+  const span = edtfBounds(edtf);
+  if (span === undefined) return undefined;
+  const names = Object.entries(asRecorded ?? {})
+    .filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== "")
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const [tag, content] of names)
+    span.identified_by!.push({ type: "Name", content, language: [language(tag)] });
+  return span;
+}
+
+function edtfBounds(edtf: string): LinkedArtTimeSpan | undefined {
+  const span: LinkedArtTimeSpan = { type: "TimeSpan", identified_by: [{ type: "Name", content: edtf }] };
+  // A V1.3 sub-year grouping is a whole value: never qualified, unspecified or an interval's end.
+  const group = subYearGrouping(edtf);
+  if (group !== undefined) {
+    const { year: y, months } = group;
+    const endY = months.nextYear ? y + 1 : y;
+    span.begin_of_the_begin = `${year(y)}-${pad(months.first, 2)}-01T00:00:00Z`;
+    span.end_of_the_end = `${year(endY)}-${pad(months.last, 2)}-${pad(daysIn(endY, months.last), 2)}T23:59:59Z`;
+    return span;
+  }
   const parts = edtf.split("/");
   if (parts.length > 2) return undefined;
-  const span: LinkedArtTimeSpan = { type: "TimeSpan", identified_by: [{ type: "Name", content: edtf }] };
   const [from, to] = parts.length === 2 ? [parts[0]!, parts[1]!] : [parts[0]!, parts[0]!];
   if (from !== "..") {
     const b = bounds(from);

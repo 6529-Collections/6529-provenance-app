@@ -1,5 +1,58 @@
 # Changelog
 
+## Unreleased
+
+The exports read records of the proposed profile V1.3 ([profile/docs/README.md](profile/docs/README.md#v13-proposed)),
+and the main entry point builds and checks a release manifest's token index. No registry has
+registered the V1.3 schemas. The contract, the ABI pin, the registry pin and the registered profile
+schemas are unchanged. For every V1.0, V1.1 and V1.2 record, each export writes the same output as
+0.5.5, save one string: the Linked Art reason for skipping a V1.0 record lists V1.3 among the
+versions it maps.
+
+### Profile versions
+
+- `PROFILE_VERSIONS`, `PROFILE_RECORD_TYPES`, `EXPORT_PROFILES`, `profileSchemaLiteral` and
+  `profileSchemaId` give the profile literals the package knows and the schema literal and ID a
+  payload's `profile` and `record_type` name. A test compares them with `profile/profile.json`.
+- IIIF and Linked Art map V1.3 records, as LIDO and PREMIS do. `LINKED_ART_PROFILES` lists V1.3.
+- `payloadShapeProblem` checks the types of the V1.3 fields the exports read:
+  `date_as_recorded`, `when_as_recorded`, `valid_as_recorded`, `protocol` and `price`.
+
+### Dates
+
+- A V1.3 decision's `body.when` dates it in Linked Art and in LIDO's accession event, and orders a
+  work's accessions in LIDO. `effective_at` dates a decision only when it has no `when`.
+- A date as recorded becomes LIDO `displayDate` entries, one per language, and further Names of the
+  Linked Art TimeSpan, each with its language. IIIF lists an entity's `date_as_recorded` as "Date as
+  recorded".
+- EDTF codes 25 to 41, written as V1.3 takes them, give their months in every export: hemisphere
+  seasons as meteorological seasons, quarters, quadrimesters and semesters
+  ([linked-art.md](docs/standards/linked-art.md#sub-year-groupings)).
+
+### Rights
+
+- `moral_rights` and `cultural_protocol` records: in Linked Art a `Right` named and classified by
+  the kind, with the protocol's name, address and label codes as a statement; in LIDO a
+  `rightsType` term that names the kind and the protocol; in PREMIS a statement of basis `other`
+  named by the kind. IIIF lists them and never sets or stops `rights` with them
+  ([iiif.md](docs/standards/iiif.md#moral-rights-and-cultural-protocols)).
+- A V1.3 ISO 3166-2 or `EU` jurisdiction is carried as written, and in lower case in a PREMIS
+  copyright statement.
+
+### Price, accounts and tokens
+
+- A V1.3 `body.price` becomes a Linked Art `Payment` part of the acquisition, with a
+  `MonetaryAmount` when a JSON number states the amount exactly (`exactNumber`), and as text
+  otherwise. LIDO and PREMIS write no price.
+- A V1.3 `counterparty` identifier names a token as a `caip19` one does: it joins an object to its
+  work in Linked Art and LIDO, and LIDO publishes it as `objectPublishedID`.
+- `profileTokens`, `buildTokenIndex`, `tokenIndexProblems`, `findSubjectsByToken` and
+  `tokenLookupProblems` build and check a manifest's `tokens` member as
+  [token-index.md](profile/docs/token-index.md) defines it, tested against
+  `profile/vectors/tokens.json` ([verifying.md](docs/verifying.md#the-token-index)).
+- The exports read attestations of every V1.3 signature scheme without error. The package checks no
+  attestation signature.
+
 ## 0.5.5 (2026-12-04)
 
 A fix to the exports' rights rule, from an automated review of this package's copy in

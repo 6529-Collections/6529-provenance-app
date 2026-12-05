@@ -96,7 +96,7 @@ relation becomes a property of its source, and a file says what it carries or sh
 | Profile record                                                                                             | Linked Art                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PRV_ENTITY` `work`                                                                                        | `VisualItem`: the artwork as visual content, whatever carries it                                                                                                      |
-| `object`, `edition`, `component` with a CAIP-19 token identifier; `token`, `digital_object`, `environment` | `DigitalObject`. An object and a work with the same token are linked by `digitally_shows`.                                                                            |
+| `object`, `edition`, `component` with a token identifier (below); `token`, `digital_object`, `environment` | `DigitalObject`. An object and a work with the same token are linked by `digitally_shows`.                                                                            |
 | `object`, `edition`, `component` without a token; `physical_tag`                                           | `HumanMadeObject`, linked to a work with the same token by `shows`                                                                                                    |
 | `agent`                                                                                                    | `Person`                                                                                                                                                              |
 | `group`                                                                                                    | `Group`                                                                                                                                                               |
@@ -113,17 +113,25 @@ relation becomes a property of its source, and a file says what it carries or sh
 | `PRV_RIGHTS`                                                                                               | On a `VisualItem` or `LinguisticObject`, a `Right` in `subject_to`; on any other class, a licence statement (AAT 300435434). See below.                               |
 | `PRV_OBSERVATION`                                                                                          | Cited in the `subject_of` of the thing observed                                                                                                                       |
 
+A token identifier is a `caip19` identifier, or, in a V1.3 record, a `counterparty` identifier,
+which names a Counterparty asset such as `RAREPEPE`. V1.2 and earlier give the scheme
+`counterparty` no meaning, so in their records it is an identifier like any other.
+
 An object is linked to a work only when one work names its token. A work whose payload lacks the
 JSON types the exports read maps to nothing. It still counts here: when it names the token, the
-object is linked to no work. It counts unless a field it gives as text rules it out: a kind other
-than `work`, a profile other than V1.1 and V1.2, a visibility other than `public`, a status other
-than `active`, or the assertion mode `disputed`. Of its `identifiers`, only entries whose scheme
-and value are text are read.
+object is linked to no work. It counts unless a field it gives as text rules it out. These rule it
+out: a kind other than `work`, a profile other than V1.1, V1.2 and V1.3, a visibility other than
+`public`, a status other than `active`, and the assertion mode `disputed`. Of its `identifiers`,
+only entries whose scheme and value are text are read.
 
 A decision is the institution's act of deciding. It names who decided, not who gave or received
 title, and its outcome can be a refusal, so it is never an `Acquisition`: a declined accession moves
 nothing, and an accepted one does not say who received title. An `accession` or `deaccession`
-decision gets a note saying so. An event states a transfer of ownership when all of these hold:
+decision gets a note saying so. Its time span is its V1.3 `body.when`, an EDTF date, when it has
+one ([PRV_DECISION](../../profile/docs/families/PRV_DECISION.md)). `effective_at` is then when the
+record of the decision takes effect, and a decision taken before 1970 has its date only in `when`.
+A `when` the export cannot read gives no time span and a note. A decision without `when` is dated
+by `effective_at`, an instant. An event states a transfer of ownership when all of these hold:
 
 - its kind is `sale` or `transfer`;
 - a participant gave title (`seller`, `from`, `donor`, `transferor`, `previous_owner`) or received
@@ -145,6 +153,30 @@ A `sale` or `transfer` that cites no evidence, or names no one who gave or recei
 `Activity` with a note giving the reason. Its named parties are in `participant`, and the things it
 names are listed as the next paragraph says. So is one that names only who gave a token.
 
+A V1.3 `sale` or `transfer` can give the price paid in `body.price`. It holds a decimal `amount`,
+a `currency` that is an ISO 4217 code or a CAIP-19 asset ID, and `amount_as_recorded`, the amount
+as its source wrote it. The price becomes a `Payment` part of the acquisition, paid from the receivers
+to the givers, as the Linked Art model records a purchase
+([Acquisitions](https://linked.art/model/provenance/acquisition/)):
+
+- Its `paid_amount` is a `MonetaryAmount` whose `value` is the amount as a JSON number, when one
+  states the same decimal value. JSON writes a number in the shortest form that reads back as the
+  same 64-bit float, so `1500.00` becomes `1500` and `0.1` stays `0.1`. An amount such as
+  `0.123456789012345678` ETH would be written `0.12345678901234568`, another amount, so the
+  Payment then has no `paid_amount`, which needs a `value`. It keeps the amount and currency as
+  text in a statement classified by the profile's term for a price, and `notes` says why.
+- The `currency` is a `Currency` with the code or the ID as its label. A CAIP-19 ID, such as
+  `eip155:1/slip44:60` for ether, is its URI. An ISO 4217 code becomes the profile's term for it,
+  `families/PRV_EVENT.md#currency-USD` under the term base: the Linked Art API's currency reference
+  takes an id, a type and a label only.
+- Each language of `amount_as_recorded` is a Name of the `MonetaryAmount`, in that language, or a
+  statement of the `Payment` when there is no `MonetaryAmount`.
+
+A transfer of title of a `HumanMadeObject` then has two parts, its `Acquisition` and its `Payment`.
+A token's acquisition with a price is also classified as a Provenance Activity, since only that class
+of the API takes a `Payment` part. Its schema has no `participant`, so the givers appear as the
+Payment's `paid_to`. An event that states no acquisition keeps its price as statements, with a note.
+
 An activity lists what it concerns in `used_specific_object` when that is a `HumanMadeObject` or a
 `Set`, the two classes the API allows there, and in `influenced_by` otherwise. In CIDOC CRM, "used
 specific object" is a narrower form of "was influenced by".
@@ -153,9 +185,20 @@ A rights record keeps the use, time and place it covers. A `Right` carries the l
 status and the scope as Types, and the holders in `possessed_by`. In `referred_to_by` it has a
 statement such as `licence: scope image reproduction; status licensed; valid 2020/..; jurisdiction
 international`, then the terms. The API's `Right` has no time span or place, so validity and
-jurisdiction stay in that statement. A class whose API schema has no `subject_to`, such as a
+jurisdiction stay in that statement, whatever their form: a V1.3 jurisdiction can be an ISO 3166-2
+subdivision such as `BR-SP`, or `EU`. A class whose API schema has no `subject_to`, such as a
 `DigitalObject`, gets one licence statement with the licence name and URI, the same qualifiers and
 the holders' names, then the terms.
+
+The V1.3 kinds `moral_rights` and `cultural_protocol` add their kind to the `Right`'s Types, first,
+and the `Right` is named by the kind, or by the protocol it cites. Their status, such as `asserted`,
+does not say what they are. A `cultural_protocol` record's `body.protocol` becomes a statement
+classified by the profile's term for a protocol, after the qualifiers. It gives the protocol's name,
+its address and the codes of the labels applied:
+`Local Contexts TK Labels (https://localcontextshub.org/projects/…/); labels TK-A`. The API's
+`Right` refers to a text only by an embedded statement, so the address is in that statement's text.
+A V1.3 `valid_as_recorded` adds a statement per language, classified by the profile's term for a
+date as recorded. On a class without `subject_to`, the licence statement starts with the kind.
 
 | Relation kind  | Linked Art                                                                                                                                                                                                                                                                                            |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -180,13 +223,17 @@ Every document also has:
   primary subtag. The API's language reference takes an id, a type and a label only, so a longer
   tag stays in the label: `en-GB` is "English (en-GB)".
 - Identifiers in `identified_by`: an accession number classified as AAT 300312355, a CAIP-19 token
-  or any other scheme classified by the profile's term for it. A ULAN, AAT, TGN or Wikidata ID
-  becomes an `equivalent` URI.
-- EDTF dates as a TimeSpan in the creation, the event or the right. `begin_of_the_begin` and
+  or any other scheme classified by the profile's term for it. Such a scheme can be a `caip10`
+  account on any chain or a V1.3 `counterparty` asset. A ULAN, AAT, TGN or Wikidata ID becomes an `equivalent` URI.
+- EDTF dates as a TimeSpan in the creation, the event or the decision. `begin_of_the_begin` and
   `end_of_the_end` are the outer limits of what the date can mean, and the TimeSpan's Name keeps the
-  date as written, qualifier included: `1938-11~` spans 1 to 30 November 1938. A season fixes no
-  months, since they depend on the hemisphere: `2021-21`, spring 2021, spans the year 2021, and a
-  winter, `24`, runs on to the end of the next February.
+  date as written, qualifier included: `1938-11~` spans 1 to 30 November 1938. A season of 21 to 24
+  fixes no months, since they depend on the hemisphere: `2021-21`, spring 2021, spans the year
+  2021, and a winter, `24`, runs on to the end of the next February. V1.3's codes 25 to 41 name
+  their months ([Sub-year groupings](#sub-year-groupings)).
+- A V1.3 date as recorded, `date_as_recorded` or `when_as_recorded`, as a further Name of the
+  TimeSpan per language, in tag order, with the language as above. The 1938 print's TimeSpan is
+  named `1938` and, in Japanese, `昭和十三年`.
 - A V1.2 record's vocabulary terms. `classified_as` joins the kind's Type in `classified_as`.
   `materials` becomes `made_of` on a `HumanMadeObject`, one `Material` per term. `techniques`
   becomes the creation's `technique`. A role's `role_classified_as` classifies that agent's part of
@@ -213,12 +260,33 @@ endpoints: `visual`, `digital`, `object`, `person`, `group`, `place`, `set`, `te
 `event`. A file document's ID is `<baseUri>digital/<subject ID>/<CID>`, under the subject it belongs
 to.
 
+## Sub-year groupings
+
+Profile V1.3 adds EDTF's sub-year codes 25 to 41 as whole values, such as `2021-33`
+([core.md](../../profile/docs/core.md#sub-year-groupings-in-v13)). Every export reads each one as
+the months below, in its year. A season with a hemisphere is a meteorological season, whole months,
+as the exports already read a winter of code 24. A form V1.3 refuses, such as `2021-41~` or
+`2021-29/2022-32`, gives no TimeSpan in Linked Art.
+
+| Codes          | Meaning                               | Months                                                                             |
+| -------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| 25, 26, 27, 28 | Spring, summer, autumn, winter, north | March to May, June to August, September to November, December to the next February |
+| 29, 30, 31, 32 | Spring, summer, autumn, winter, south | September to November, December to the next February, March to May, June to August |
+| 33 to 36       | Quarters                              | January to March, and so on                                                        |
+| 37, 38, 39     | Quadrimesters                         | January to April, May to August, September to December                             |
+| 40, 41         | Semesters                             | January to June, July to December                                                  |
+
+`1938-29`, the southern spring of 1938, spans 1 September to 30 November 1938 in Linked Art, and
+`1938-09` to `1938-11` in LIDO and PREMIS.
+
 ## References
 
 A subject reference, or a record reference without a version, names the subject's current version:
 its document. A reference that is a CAIP-10 account, such as
 `eip155:1:0x2222222222222222222222222222222222222222`, names the one `Person` or `Group` whose
-record lists that account in `identifiers` with the scheme `caip10`. A transfer recorded with the
+record lists that account in `identifiers` with the scheme `caip10`. The account can be on any
+CAIP-2 chain, such as `tezos:NetXdQprcVkpaWU:tz1gSWiJFwBFap91L6cXVfVvSS5rUcRmuQKs`. An `eip155`
+address is compared in lower case, and any other address as written. A transfer recorded with the
 institution's Safe as the receiver then reaches the institution
 ([recording.md](../../profile/docs/recording.md#a-safes-signers)). An account that no such record
 lists, or that two records list, is left out, and `notes` says which. A record whose payload lacks
@@ -237,6 +305,8 @@ digest differs, the version was given no digest, or the pin lacks one of the two
 
 - Profile V1.0 records, sealed records, withdrawn and superseded records, records the institution
   marks as disputed, attestations and the registry declaration. `skipped` lists each with its reason.
+  An attestation of any V1.3 signature scheme is skipped as any other is; the export checks no
+  signature.
 - A version whose payload lacks the JSON types the exports read (`payloadShapeProblem`), such as
   an object where a language map holds text. Every value the export copies into a document is then
   text, a number or a structure the export builds, so a payload cannot add a JSON-LD keyword such
@@ -297,6 +367,10 @@ golden export of 29 Museum records, 17 documents. They run them on invented reco
 and shapes the Museum's release does not, such as a `HumanMadeObject`, a `Place`, an exhibition, a
 transfer of title, a text's file and a work's files. They also compare the golden export with a
 reviewed copy and check that every link between documents resolves.
+[`test/profileV13.test.ts`](../../test/profileV13.test.ts) runs both checks on every document it
+writes from the profile's V1.3 examples and invented V1.3 records. Those include a decision dated by
+`when`, dates as recorded, moral rights, a cultural protocol, payments with and without a
+`MonetaryAmount`, and a Counterparty asset.
 
 To check an export, run `node scripts/standards-schemas.mjs --linked-art linked-art-out`. On 29
 November 2026 the exports of both Museum releases, at Sepolia blocks 12,237,615 (release 2) and
