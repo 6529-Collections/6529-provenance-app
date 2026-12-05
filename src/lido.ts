@@ -22,7 +22,7 @@ import {
   langEntries,
 } from "./recordCatalog.js";
 import { type XmlElement, type XmlNode, el, textEl, xmlDocument } from "./xml.js";
-import { entityTokens } from "./profileVersions.js";
+import { entityTokens, isProfileV13 } from "./profileVersions.js";
 
 /** The LIDO namespace, the same for LIDO 1.0 and 1.1. */
 export const LIDO_NAMESPACE = "http://www.lido-schema.org";
@@ -282,7 +282,7 @@ function creators(things: CatalogRecord[], ctx: Ctx): Actor[] {
 function whenKey(d: CatalogRecord): string | undefined {
   const when = bodyOf(d)["when"];
   if (typeof when !== "string") return undefined;
-  const { earliest, latest } = edtfRange(when);
+  const { earliest, latest } = edtfRange(when, isProfileV13(d.payload));
   return earliest ?? latest;
 }
 
@@ -344,7 +344,11 @@ function eventWrap(
           undefined,
           concept("eventType", LIDO_TERMS.production, "Production", "en"),
           made.map((a) => eventActor(a, ctx, lang)),
-          date !== undefined && dateSet(displays(date, bodyOf(work)["date_as_recorded"]), edtfRange(date)),
+          date !== undefined &&
+            dateSet(
+              displays(date, bodyOf(work)["date_as_recorded"]),
+              edtfRange(date, isProfileV13(work.payload)),
+            ),
           madeOf,
         ),
       ),
@@ -357,7 +361,7 @@ function eventWrap(
     const when = bodyOf(d)["when"];
     const date =
       typeof when === "string"
-        ? dateSet(displays(when, bodyOf(d)["when_as_recorded"]), edtfRange(when))
+        ? dateSet(displays(when, bodyOf(d)["when_as_recorded"]), edtfRange(when, isProfileV13(d.payload)))
         : dateSet([{ text: d.payload.effective_at }], { earliest: day, latest: day });
     sets.push(
       el(
@@ -458,7 +462,7 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
           ? { name: cited.name, uri: typeof cited.uri === "string" ? cited.uri : undefined }
           : undefined;
       const valid = b["valid"] as string | undefined;
-      const range = valid === undefined ? undefined : edtfRange(valid);
+      const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
       const words = (s: string): string => s.replace(/_/g, " ");
       const kind = String(r.payload.kind);
       const status = String(b["status"]);

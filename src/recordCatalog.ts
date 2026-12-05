@@ -492,11 +492,13 @@ const signedYear = (y: number): string => `${y < 0 ? "-" : ""}${String(Math.abs(
 /**
  * The earliest and latest dates an EDTF date or interval allows, as ISO 8601 dates at the precision
  * the EDTF gives. Unspecified digits (`X`) widen the range, qualifiers (`?`, `~`, `%`) are dropped,
- * and an open end (`..`) is left `undefined`. A V1.3 sub-year grouping from 25 to 41, a whole value
- * such as `2021-33`, gives its first and last month (src/edtfGroups.ts).
+ * and an open end (`..`) is left `undefined`. With `groupings`, the default, a V1.3 sub-year
+ * grouping from 25 to 41, a whole value such as `2021-33`, gives its first and last month
+ * (src/edtfGroups.ts). An export reading a record of an earlier version passes false, so the record
+ * reads as it did before V1.3.
  */
-export function edtfRange(edtf: string): { earliest?: string; latest?: string } {
-  const group = subYearGrouping(edtf);
+export function edtfRange(edtf: string, groupings = true): { earliest?: string; latest?: string } {
+  const group = groupings ? subYearGrouping(edtf) : undefined;
   if (group !== undefined) {
     const { year, months } = group;
     const month = (m: number): string => String(m).padStart(2, "0");

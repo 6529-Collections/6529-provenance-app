@@ -25,8 +25,8 @@ versions it maps.
 - A date as recorded becomes LIDO `displayDate` entries, one per language, and further Names of the
   Linked Art TimeSpan, each with its language. IIIF lists an entity's `date_as_recorded` as "Date as
   recorded".
-- EDTF codes 25 to 41, written as V1.3 takes them, give their months in every export: hemisphere
-  seasons as meteorological seasons, quarters, quadrimesters and semesters
+- EDTF codes 25 to 41, written as V1.3 takes them, give their months in every export of a V1.3
+  record: hemisphere seasons as meteorological seasons, quarters, quadrimesters and semesters
   ([linked-art.md](docs/standards/linked-art.md#sub-year-groupings)).
 
 ### Rights

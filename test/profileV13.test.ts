@@ -164,7 +164,7 @@ describe("EDTF sub-year groupings 25 to 41", () => {
   });
 
   it("adds a date as recorded as a Name per language, in tag order", () => {
-    expect(edtfToTimeSpan("1938", { ja: "昭和十三年", en: "1938" })?.identified_by).toEqual([
+    expect(edtfToTimeSpan("1938", { asRecorded: { ja: "昭和十三年", en: "1938" } })?.identified_by).toEqual([
       { type: "Name", content: "1938" },
       { type: "Name", content: "1938", language: [english] },
       {
@@ -173,6 +173,26 @@ describe("EDTF sub-year groupings 25 to 41", () => {
         language: [{ id: "http://id.loc.gov/vocabulary/iso639-1/ja", type: "Language", _label: "ja" }],
       },
     ]);
+  });
+
+  it("reads the codes in a V1.3 record only, so an earlier record reads as it did before V1.3", () => {
+    const work = (profile: string) =>
+      v13Record(
+        "PRV_ENTITY",
+        "EX-W-0102",
+        "object",
+        { label: { en: "A quarter" }, date: "2021-33" },
+        { profile },
+      );
+    const v13 = linkedArt([work("PRV_PROFILE_V1.3")]).documents[0]!;
+    expect((v13["produced_by"] as LinkedArtNode)["timespan"]).toMatchObject({
+      begin_of_the_begin: "2021-01-01T00:00:00Z",
+    });
+    // The V1.1 schema takes any two digits as a month, so `2021-33` is a valid V1.1 date.
+    const v11 = linkedArt([work("PRV_PROFILE_V1.1")]);
+    expect(v11.documents[0]!["produced_by"]).toBeUndefined();
+    expect(v11.notes.map((n) => n.note)).toContain("date 2021-33 is not an EDTF date the export reads");
+    expect(edtfRange("2021-33", false)).toEqual({ earliest: "2021-12", latest: "2021-12" });
   });
 
   it("holds a relation dated by a grouping at any time, as a single date does", () => {

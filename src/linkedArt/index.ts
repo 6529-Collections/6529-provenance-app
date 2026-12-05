@@ -17,7 +17,7 @@ import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape.j
 import { profileSubjectId, subjectDerives } from "../subjectId.js";
 import { pinMatchesDigest } from "../pin.js";
 import { edgeHoldsAt } from "../recordCatalog.js";
-import { EXPORT_PROFILES, PROFILE_V1_3, entityTokens } from "../profileVersions.js";
+import { EXPORT_PROFILES, PROFILE_V1_3, entityTokens, isProfileV13 } from "../profileVersions.js";
 import { edtfToTimeSpan, instantTimeSpan } from "./edtf.js";
 import type {
   AgentRole,
@@ -542,7 +542,10 @@ class Exporter {
       else this.note(v, `techniques: a ${e.cls} has no creation in Linked Art`);
     }
     if (typeof b["date"] === "string") {
-      const span = edtfToTimeSpan(b["date"], asLangMap(b["date_as_recorded"]));
+      const span = edtfToTimeSpan(b["date"], {
+        asRecorded: asLangMap(b["date_as_recorded"]),
+        groupings: isProfileV13(p),
+      });
       const c = this.creation(e);
       if (!span) this.note(v, `date ${b["date"]} is not an EDTF date the export reads`);
       else if (!c) this.note(v, `date ${b["date"]}: a ${e.cls} has no creation in Linked Art`);
@@ -689,7 +692,10 @@ class Exporter {
     // V1.3: `when` dates the decision itself, and `effective_at` is then when the record of it
     // takes effect. Without `when`, `effective_at` is when the decision took effect.
     if (typeof b["when"] === "string") {
-      const span = edtfToTimeSpan(b["when"], asLangMap(b["when_as_recorded"]));
+      const span = edtfToTimeSpan(b["when"], {
+        asRecorded: asLangMap(b["when_as_recorded"]),
+        groupings: isProfileV13(p),
+      });
       if (span) doc["timespan"] = span;
       else this.note(v, `when ${b["when"]} is not an EDTF date the export reads`);
     } else doc["timespan"] = instantTimeSpan(p.effective_at);
@@ -736,7 +742,10 @@ class Exporter {
     const summary = this.statements(asLangMap(b["summary"]), AAT.description);
     if (summary.length) doc["referred_to_by"] = summary;
     if (typeof b["when"] === "string") {
-      const span = edtfToTimeSpan(b["when"], asLangMap(b["when_as_recorded"]));
+      const span = edtfToTimeSpan(b["when"], {
+        asRecorded: asLangMap(b["when_as_recorded"]),
+        groupings: isProfileV13(p),
+      });
       if (span) doc["timespan"] = span;
       else this.note(v, `when ${b["when"]} is not an EDTF date the export reads`);
     }

@@ -18,6 +18,7 @@ import {
   pickText,
 } from "./recordCatalog.js";
 import { type XmlElement, el, textEl, xmlDocument } from "./xml.js";
+import { isProfileV13 } from "./profileVersions.js";
 
 /** The PREMIS 3 namespace. */
 export const PREMIS_NAMESPACE = "http://www.loc.gov/premis/v3";
@@ -506,7 +507,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     const jurisdiction = b["jurisdiction"] as string | undefined;
     const terms = pickText(b["terms"], r.payload.lang ?? lang);
     const valid = b["valid"] as string | undefined;
-    const range = valid === undefined ? undefined : edtfRange(valid);
+    const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
     // PREMIS needs a start date; an interval open at its start gets none.
     const dates =
       range?.earliest === undefined

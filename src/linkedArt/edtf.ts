@@ -99,13 +99,16 @@ function order(bound: string): number {
  * undefined for a string the profile's pattern does not allow.
  *
  * `asRecorded` is a V1.3 date as its source wrote it, a language map such as `date_as_recorded`:
- * each entry becomes a further Name in its language, in tag order.
+ * each entry becomes a further Name in its language, in tag order. `groupings`, true by default,
+ * reads the codes 25 to 41; the export passes false for a record of an earlier version, which
+ * then reads as it did before V1.3.
  */
 export function edtfToTimeSpan(
   edtf: string,
-  asRecorded?: Readonly<Record<string, unknown>>,
+  options: { asRecorded?: Readonly<Record<string, unknown>> | undefined; groupings?: boolean } = {},
 ): LinkedArtTimeSpan | undefined {
-  const span = edtfBounds(edtf);
+  const { asRecorded, groupings = true } = options;
+  const span = edtfBounds(edtf, groupings);
   if (span === undefined) return undefined;
   const names = Object.entries(asRecorded ?? {})
     .filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== "")
@@ -115,10 +118,10 @@ export function edtfToTimeSpan(
   return span;
 }
 
-function edtfBounds(edtf: string): LinkedArtTimeSpan | undefined {
+function edtfBounds(edtf: string, groupings: boolean): LinkedArtTimeSpan | undefined {
   const span: LinkedArtTimeSpan = { type: "TimeSpan", identified_by: [{ type: "Name", content: edtf }] };
   // A V1.3 sub-year grouping is a whole value: never qualified, unspecified or an interval's end.
-  const group = subYearGrouping(edtf);
+  const group = groupings ? subYearGrouping(edtf) : undefined;
   if (group !== undefined) {
     const { year: y, months } = group;
     const endY = months.nextYear ? y + 1 : y;

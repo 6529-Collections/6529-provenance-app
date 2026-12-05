@@ -266,8 +266,10 @@ to.
 ## Sub-year groupings
 
 Profile V1.3 adds EDTF's sub-year codes 25 to 41 as whole values, such as `2021-33`
-([core.md](../../profile/docs/core.md#sub-year-groupings-in-v13)). Every export reads each one as
-the months below, in its year. A season with a hemisphere is a meteorological season, whole months,
+([core.md](../../profile/docs/core.md#sub-year-groupings-in-v13)). Every export reads each one in a
+V1.3 record as the months below, in its year. The V1.1 and V1.0 schemas take any two digits as a
+month. An export reads such a date in a record of those versions as it did before V1.3, and Linked
+Art gives it no TimeSpan. A season with a hemisphere is a meteorological season, whole months,
 as the exports already read a winter of code 24. A form V1.3 refuses, such as `2021-41~` or
 `2021-29/2022-32`, gives no TimeSpan in Linked Art.
 
