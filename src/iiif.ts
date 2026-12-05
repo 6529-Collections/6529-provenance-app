@@ -787,7 +787,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       const named = [licence ? str(licence["name"]) : undefined, licence ? str(licence["uri"]) : undefined];
       parts.push(`scope ${str(b["scope"]) ?? "not given"}`, `status ${str(b["status"]) ?? "not given"}`);
       if (named.some((s) => s !== undefined)) parts.push(`licence ${named.filter((s) => s).join(", ")}`);
-      // V1.3: the cultural protocol the statement cites, with the codes of the labels applied.
+      // V1.3: the cultural protocol the statement cites, with the labels applied.
       const protocol = isRec(b["protocol"]) ? b["protocol"] : undefined;
       if (protocol) {
         const cited = [str(protocol["name"]), str(protocol["uri"])].filter((s) => s !== undefined);

@@ -15,6 +15,7 @@ import {
   isProfileToken,
   profileTokens,
   tokenIndexProblems,
+  tokenKey,
   tokenLookupProblems,
   uriReferencePaths,
   type TokenIndexVersion,
@@ -27,6 +28,7 @@ interface Vectors {
   records: { file: string; tokens: string[] }[];
   manifests: {
     files: string[];
+    payloads?: Record<string, unknown>[];
     cases: {
       name: string;
       manifest: { records: { subject_id: string }[]; tokens?: unknown };
@@ -76,6 +78,29 @@ describe("profileTokens", () => {
     ["eip155:1:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270", false],
   ])("isProfileToken(%s) is %s", (value, expected) => {
     expect(isProfileToken(value)).toBe(expected);
+  });
+
+  const MAX = (2n ** 256n - 1n).toString();
+  it.each([
+    [
+      "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031",
+    ],
+    [
+      `eip155:1/erc1155:0x2222222222222222222222222222222222222222/${MAX}`,
+      `eip155:1/erc1155:0x2222222222222222222222222222222222222222/${MAX}`,
+    ],
+    [`eip155:1/erc1155:0x2222222222222222222222222222222222222222/${(2n ** 256n).toString()}`, undefined],
+    ["eip155:1/erc20:0x2222222222222222222222222222222222222222/1", undefined],
+    ["eip155:1/erc721:0x2222222222222222222222222222222222222222/01", undefined],
+    ["eip155:01/erc721:0x2222222222222222222222222222222222222222/1", undefined],
+    ["hedera:mainnet/nft:0.0.55492/12", "hedera:mainnet/nft:0.0.55492/12"],
+    ["counterparty:RAREPEPE", "counterparty:RAREPEPE"],
+    [`counterparty:RAREPEPE.${"a".repeat(241)}`, `counterparty:RAREPEPE.${"a".repeat(241)}`],
+    [`counterparty:RAREPEPE.${"a".repeat(242)}`, undefined],
+    ["eip155:1/erc721:0x2222222222222222222222222222222222222222", undefined],
+  ])("tokenKey(%s) is %s", (value, key) => {
+    expect(tokenKey(value)).toBe(key);
   });
 });
 
@@ -132,7 +157,19 @@ describe("the places a token can be named", () => {
 });
 
 describe("the tokens member of a release manifest", () => {
-  const versions = vectors.manifests.files.map(versionOf);
+  // The rows of each manifest: the files, then the payloads the vectors hold inline, such as a V1.2
+  // record that writes its token's address in mixed case.
+  const subjectOf = (p: Record<string, unknown>): TokenIndexVersion => {
+    const subject = p["subject"] as { ns: string; local_id: string };
+    return {
+      subjectId: profileSubjectId(subject.ns, String(p["record_type"]), subject.local_id),
+      payload: p,
+    };
+  };
+  const versions = [
+    ...vectors.manifests.files.map(versionOf),
+    ...(vectors.manifests.payloads ?? []).map(subjectOf),
+  ];
   const right = vectors.manifests.cases[0]!.manifest;
 
   it("is built as the checker builds it", () => {
@@ -182,7 +219,13 @@ describe("the tokens member of a release manifest", () => {
   });
 
   it("is part of the main entry point", () => {
-    for (const name of ["buildTokenIndex", "findSubjectsByToken", "profileTokens", "tokenIndexProblems"])
+    for (const name of [
+      "buildTokenIndex",
+      "findSubjectsByToken",
+      "profileTokens",
+      "tokenIndexProblems",
+      "tokenKey",
+    ])
       expect(core).toHaveProperty(name);
   });
 });

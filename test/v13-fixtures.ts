@@ -144,7 +144,7 @@ export function v13Supporting(): V13Version[] {
     entity("EX-P-0001", "place", { label: { en: "Sao Paulo", "pt-BR": "São Paulo" } }),
     v13Record(
       "PRV_EVENT",
-      "EX-EV-1938-0003",
+      "EX-EV-1938-0013",
       "transfer",
       {
         when: "1938-35",
@@ -159,7 +159,7 @@ export function v13Supporting(): V13Version[] {
     ),
     v13Record(
       "PRV_EVENT",
-      "EX-EV-1938-0004",
+      "EX-EV-1938-0014",
       "sale",
       {
         when: "1938-12-01",
@@ -174,7 +174,7 @@ export function v13Supporting(): V13Version[] {
     ),
     v13Record(
       "PRV_EVENT",
-      "EX-EV-2026-0006",
+      "EX-EV-2026-0016",
       "transfer",
       {
         when: "2026-12-04",

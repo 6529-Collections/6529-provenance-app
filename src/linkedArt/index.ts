@@ -138,8 +138,8 @@ const SINGLE_WHOLE = new Set<LinkedArtClass>(["HumanMadeObject", "DigitalObject"
 const RIGHTS_HOLDERS = new Set<LinkedArtClass>(["VisualItem", "LinguisticObject"]);
 // V1.3 rights kinds a Right is named and classified by.
 const KINDS_NAMED = new Set(["moral_rights", "cultural_protocol"]);
-// Where the profile defines a date as recorded, the term of each statement that keeps one.
-const AS_RECORDED = "core.md#dates-as-recorded";
+// The profile terms the JSON-LD page defines, at their own anchors (profile/docs/json-ld.md#terms).
+const JSON_LD = "json-ld.md#";
 // The classes whose API schema has `representation`.
 const REPRESENTED = new Set<LinkedArtClass>([
   "HumanMadeObject",
@@ -1031,7 +1031,10 @@ class Exporter {
     if (protocol) cited.push(protocol.statement);
     if (typeof b["valid"] === "string")
       cited.push(
-        ...this.statements(asLangMap(b["valid_as_recorded"]), this.term(AS_RECORDED, "date as recorded")),
+        ...this.statements(
+          asLangMap(b["valid_as_recorded"]),
+          this.term(`${JSON_LD}valid_as_recorded`, "valid as recorded"),
+        ),
       );
     if (RIGHTS_HOLDERS.has(target.cls)) {
       const types: LinkedArtType[] = [];
@@ -1081,10 +1084,13 @@ class Exporter {
     }
     const label = `${raw["amount"]} ${raw["currency"]}`;
     const recorded = asLangMap(raw["amount_as_recorded"]);
-    const type = this.term("families/PRV_EVENT.md#price", "price");
     const statements: LinkedArtNode[] = [
-      { type: "LinguisticObject", classified_as: [statementType(type)], content: label },
-      ...this.statements(recorded, type),
+      {
+        type: "LinguisticObject",
+        classified_as: [statementType(this.term(`${JSON_LD}price`, "price"))],
+        content: label,
+      },
+      ...this.statements(recorded, this.term(`${JSON_LD}amount_as_recorded`, "amount as recorded")),
     ];
     const value = exactNumber(raw["amount"]);
     if (value === undefined) {
@@ -1112,7 +1118,7 @@ class Exporter {
 
   /**
    * The cultural protocol a V1.3 rights record cites, `{name, uri, labels}`, as a statement that
-   * names it, gives its address and lists the codes of the labels applied, such as `TK-A`.
+   * names it, gives its address and lists the labels applied, such as `TK A`.
    */
   private protocol(v: ProfileVersion, raw: unknown): { name: string; statement: LinkedArtNode } | undefined {
     if (raw === undefined) return undefined;
@@ -1130,7 +1136,7 @@ class Exporter {
       statement: {
         type: "LinguisticObject",
         _label: raw["name"],
-        classified_as: [statementType(this.term("families/PRV_RIGHTS.md#protocol", "cultural protocol"))],
+        classified_as: [statementType(this.term(`${JSON_LD}protocol`, "protocol"))],
         content: content.join("; "),
       },
     };

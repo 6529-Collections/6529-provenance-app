@@ -217,8 +217,8 @@ statement sets no rights. The entry goes in that entity's `metadata`, in local I
 record's kind, scope, status, licence name and URI, `valid` interval and jurisdiction as the record
 writes them, then the record's local ID, version and payload URL on the gateway. The record's
 `terms` and `holders` are in that payload; they are not copied. A V1.3 `cultural_protocol` entry
-also gives the protocol's name and address and the codes of its labels, after the licence:
-`protocol Local Contexts TK Labels, https://localcontextshub.org/projects/…/; labels TK-A`. A
+also gives the protocol's name and address and its labels, after the licence:
+`protocol Local Contexts TK Labels, https://localcontextshub.org/projects/…/; labels TK A`. A
 sealed stub that publishes its `about`, or a record under a profile other than V1.1, V1.2 and V1.3,
 is listed by its kind, visibility and profile, since its body is not read. A sealed stub that keeps
 its `about` sealed names no entity: it is not listed, and it cannot stop `rights`.

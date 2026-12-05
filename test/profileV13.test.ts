@@ -302,7 +302,7 @@ describe("Linked Art on V1.3 records", () => {
     ]);
     const recorded = (right["referred_to_by"] as LinkedArtNode[])[1]!;
     expect(recorded["classified_as"]).toEqual([
-      expect.objectContaining({ id: "https://6529.io/provenance/terms/core.md#dates-as-recorded" }),
+      expect.objectContaining({ id: "https://6529.io/provenance/terms/json-ld.md#valid_as_recorded" }),
     ]);
     expect(recorded["language"]).toEqual([
       { id: "http://id.loc.gov/vocabulary/iso639-1/fr", type: "Language", _label: "fr" },
@@ -335,14 +335,14 @@ describe("Linked Art on V1.3 records", () => {
       _label: "Local Contexts TK Labels",
       classified_as: [
         {
-          id: "https://6529.io/provenance/terms/families/PRV_RIGHTS.md#protocol",
+          id: "https://6529.io/provenance/terms/json-ld.md#protocol",
           type: "Type",
-          _label: "cultural protocol",
+          _label: "protocol",
           classified_as: [{ id: "http://vocab.getty.edu/aat/300418049", type: "Type", _label: "Brief Text" }],
         },
       ],
       content:
-        "Local Contexts TK Labels (https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/); labels TK-A",
+        "Local Contexts TK Labels (https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/); labels TK A",
     });
   });
 
@@ -397,7 +397,7 @@ describe("Linked Art on V1.3 records", () => {
   });
 
   it("resolves an account on any CAIP-2 chain to the group that lists it", () => {
-    const transfer = byId(documents, "PRV_EVENT", "EX-EV-1938-0003");
+    const transfer = byId(documents, "PRV_EVENT", "EX-EV-1938-0013");
     expect(transfer["part"]).toEqual([
       expect.objectContaining({
         type: "Acquisition",
@@ -413,7 +413,7 @@ describe("Linked Art on V1.3 records", () => {
   });
 
   it("pays a price as a Payment beside the Acquisition, from the buyer to the seller", () => {
-    const sale = byId(documents, "PRV_EVENT", "EX-EV-1938-0004");
+    const sale = byId(documents, "PRV_EVENT", "EX-EV-1938-0014");
     expect((sale["part"] as LinkedArtNode[]).map((p) => p["type"])).toEqual(["Acquisition", "Payment"]);
     expect((sale["part"] as LinkedArtNode[])[1]).toEqual({
       type: "Payment",
@@ -440,7 +440,7 @@ describe("Linked Art on V1.3 records", () => {
   });
 
   it("keeps an amount no JSON number holds exactly as text, and names a crypto asset by its CAIP-19 ID", () => {
-    const transfer = byId(documents, "PRV_EVENT", "EX-EV-2026-0006");
+    const transfer = byId(documents, "PRV_EVENT", "EX-EV-2026-0016");
     // A token's acquisition with a price is also a Provenance Activity, whose parts take a Payment.
     expect((transfer["classified_as"] as LinkedArtNode[]).map((t) => t["_label"])).toEqual([
       "Provenance Activity",
@@ -460,22 +460,42 @@ describe("Linked Art on V1.3 records", () => {
     expect(notes.map((n) => n.note)).toContain(
       "price 0.123456789012345678 eip155:1/slip44:60: no JSON number keeps the amount exactly, so it is a statement",
     );
-    const exact = v13Record(
-      "PRV_EVENT",
-      "EX-EV-2026-0007",
+  });
+
+  it("pays the profile's token purchase in ether, from the institution to the artist", () => {
+    const purchase = byId(documents, "PRV_EVENT", "EX-EV-2026-0006");
+    expect((purchase["classified_as"] as LinkedArtNode[]).map((t) => t["_label"])).toEqual([
+      "Provenance Activity",
+      "acquisition (collections management)",
       "sale",
+    ]);
+    expect(purchase["carried_out_by"]).toEqual([expect.objectContaining({ _label: "An institution" })]);
+    expect(purchase["influenced_by"]).toEqual([
+      expect.objectContaining({ type: "DigitalObject", _label: "Token 5" }),
+    ]);
+    expect(purchase["part"]).toEqual([
       {
-        ...(catalog.find((v) => v.file === "invented EX-EV-2026-0006")!.payload["body"] as object),
-        price: { amount: "0.5", currency: "eip155:1/slip44:60" },
+        type: "Payment",
+        _label: "0.5 eip155:1/slip44:60",
+        paid_amount: {
+          type: "MonetaryAmount",
+          value: 0.5,
+          currency: { id: "eip155:1/slip44:60", type: "Currency", _label: "eip155:1/slip44:60" },
+        },
+        paid_from: [expect.objectContaining({ type: "Group", _label: "An institution" })],
+        paid_to: [expect.objectContaining({ type: "Person", _label: "An artist" })],
       },
-      { evidence: [{ class: "A", ref: "https://example.org/tx/2" }] },
+    ]);
+  });
+
+  it("keeps the profile's 1938 auction price as statements, since the sale names no buyer", () => {
+    const sale = byId(documents, "PRV_EVENT", "EX-EV-1938-0003");
+    expect(sale["part"]).toBeUndefined();
+    const price = (sale["referred_to_by"] as LinkedArtNode[]).slice(-2);
+    expect(price.map((s) => s["content"])).toEqual(["1200 GBP", "£1,200"]);
+    expect((price[1]!["classified_as"] as LinkedArtNode[])[0]!["id"]).toBe(
+      "https://6529.io/provenance/terms/json-ld.md#amount_as_recorded",
     );
-    const paid = byId(linkedArt([...catalog, exact]).documents, "PRV_EVENT", "EX-EV-2026-0007");
-    expect((paid["part"] as LinkedArtNode[])[0]!["paid_amount"]).toEqual({
-      type: "MonetaryAmount",
-      value: 0.5,
-      currency: { id: "eip155:1/slip44:60", type: "Currency", _label: "eip155:1/slip44:60" },
-    });
   });
 
   it("states a price as text on an event that states no acquisition", () => {
@@ -589,7 +609,7 @@ describe("LIDO on V1.3 records", () => {
       "<lido:rightsType><lido:term>moral rights: asserted; scope: attribution</lido:term></lido:rightsType><lido:rightsDate><lido:earliestDate>1938</lido:earliestDate></lido:rightsDate>",
     );
     expect(recordOf("EX-W-0004")).toContain(
-      "<lido:term>cultural protocol: community protocol; protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/); labels: TK-A; scope: access</lido:term>",
+      "<lido:term>cultural protocol: community protocol; protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/); labels: TK A; scope: access</lido:term>",
     );
   });
 
@@ -617,7 +637,7 @@ describe("PREMIS on V1.3 records", () => {
       "<premis:rightsBasis>other</premis:rightsBasis><premis:otherRightsInformation><premis:otherRightsBasis>moral rights</premis:otherRightsBasis><premis:otherRightsApplicableDates><premis:startDate>1938</premis:startDate></premis:otherRightsApplicableDates><premis:otherRightsNote>The author's right to be named with the work. French law makes it perpetual and inalienable.</premis:otherRightsNote><premis:otherRightsNote>Status asserted; jurisdiction FR.</premis:otherRightsNote>",
     );
     expect(out.xml).toContain(
-      "<premis:otherRightsBasis>cultural protocol</premis:otherRightsBasis><premis:otherRightsNote>The community asks that anyone who shows or reuses the work names it as the source.</premis:otherRightsNote><premis:otherRightsNote>Protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/); labels TK-A.</premis:otherRightsNote><premis:otherRightsNote>Status community_protocol; jurisdiction AU-NT.</premis:otherRightsNote>",
+      "<premis:otherRightsBasis>cultural protocol</premis:otherRightsBasis><premis:otherRightsNote>The community asks that anyone who shows or reuses the work names it as the source.</premis:otherRightsNote><premis:otherRightsNote>Protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/00000000-0000-0000-0000-000000000000/); labels TK A.</premis:otherRightsNote><premis:otherRightsNote>Status community_protocol; jurisdiction AU-NT.</premis:otherRightsNote>",
     );
   });
 
@@ -671,7 +691,7 @@ describe("IIIF on V1.3 records", () => {
   it("lists a cultural protocol with its address and labels, and sets no rights from it", () => {
     expect(manifestOf("EX-W-0004").rights).toBeUndefined();
     expect(md("EX-W-0004", "Rights statement")[0]!["en"]![0]).toMatch(
-      /^kind cultural_protocol; scope access; status community_protocol; protocol Local Contexts TK Labels, https:\/\/localcontextshub\.org\/projects\/0{8}-0{4}-0{4}-0{4}-0{12}\/; labels TK-A; jurisdiction AU-NT;/,
+      /^kind cultural_protocol; scope access; status community_protocol; protocol Local Contexts TK Labels, https:\/\/localcontextshub\.org\/projects\/0{8}-0{4}-0{4}-0{4}-0{12}\/; labels TK A; jurisdiction AU-NT;/,
     );
   });
 

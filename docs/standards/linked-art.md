@@ -164,13 +164,14 @@ to the givers, as the Linked Art model records a purchase
   same 64-bit float, so `1500.00` becomes `1500` and `0.1` stays `0.1`. An amount such as
   `0.123456789012345678` ETH would be written `0.12345678901234568`, another amount, so the
   Payment then has no `paid_amount`, which needs a `value`. It keeps the amount and currency as
-  text in a statement classified by the profile's term for a price, and `notes` says why.
+  text in a statement classified by the profile's term `json-ld.md#price`, and `notes` says why.
 - The `currency` is a `Currency` with the code or the ID as its label. A CAIP-19 ID, such as
   `eip155:1/slip44:60` for ether, is its URI. An ISO 4217 code becomes the profile's term for it,
   `families/PRV_EVENT.md#currency-USD` under the term base: the Linked Art API's currency reference
   takes an id, a type and a label only.
 - Each language of `amount_as_recorded` is a Name of the `MonetaryAmount`, in that language, or a
-  statement of the `Payment` when there is no `MonetaryAmount`.
+  statement of the `Payment`, classified by `json-ld.md#amount_as_recorded`, when there is no
+  `MonetaryAmount`.
 
 A transfer of title of a `HumanMadeObject` then has two parts, its `Acquisition` and its `Payment`.
 A token's acquisition with a price is also classified as a Provenance Activity, since only that class
@@ -193,12 +194,14 @@ the holders' names, then the terms.
 The V1.3 kinds `moral_rights` and `cultural_protocol` add their kind to the `Right`'s Types, first,
 and the `Right` is named by the kind, or by the protocol it cites. Their status, such as `asserted`,
 does not say what they are. A `cultural_protocol` record's `body.protocol` becomes a statement
-classified by the profile's term for a protocol, after the qualifiers. It gives the protocol's name,
-its address and the codes of the labels applied:
-`Local Contexts TK Labels (https://localcontextshub.org/projects/…/); labels TK-A`. The API's
+classified by the profile's term `json-ld.md#protocol`, after the qualifiers. It gives the
+protocol's name, its address and the labels applied:
+`Local Contexts TK Labels (https://localcontextshub.org/projects/…/); labels TK A`. The API's
 `Right` refers to a text only by an embedded statement, so the address is in that statement's text.
-A V1.3 `valid_as_recorded` adds a statement per language, classified by the profile's term for a
-date as recorded. On a class without `subject_to`, the licence statement starts with the kind.
+A V1.3 `valid_as_recorded` adds a statement per language, classified by
+`json-ld.md#valid_as_recorded`. These terms are the anchors that the profile's JSON-LD page gives
+each field ([json-ld.md](../../profile/docs/json-ld.md#terms)), under the term base. On a class
+without `subject_to`, the licence statement starts with the kind.
 
 | Relation kind  | Linked Art                                                                                                                                                                                                                                                                                            |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

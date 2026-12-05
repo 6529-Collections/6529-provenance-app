@@ -468,7 +468,7 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       // so it never reads as the licence.
       const isLicence = kind === "licence" && licence !== undefined;
       const granted = status === "licensed" || status === "public_domain";
-      // V1.3: the cultural protocol a record cites, with its address and the codes of its labels.
+      // V1.3: the cultural protocol a record cites, with its address and its labels.
       const followed = b["protocol"] as
         { name?: unknown; uri?: unknown; labels?: unknown } | null | undefined;
       const labels = Array.isArray(followed?.labels)

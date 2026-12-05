@@ -144,7 +144,7 @@ date. A work's accessions are ordered by these dates, oldest first.
 A `moral_rights` record's `rightsType` term names its kind and status, as `moral rights: asserted;
 scope: attribution`. A `cultural_protocol` record's term adds the protocol it cites:
 `cultural protocol: community protocol; protocol: Local Contexts TK Labels
-(https://localcontextshub.org/projects/…/); labels: TK-A; scope: access`. Neither takes a
+(https://localcontextshub.org/projects/…/); labels: TK A; scope: access`. Neither takes a
 `conceptID`: a protocol's address is a page about the protocol, not a rights type. A V1.3
 `valid_as_recorded` is not written, since LIDO's `rightsDate` has no display element.
 

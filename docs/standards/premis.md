@@ -155,9 +155,9 @@ cover. The Museum's 8 licence records have scope `all_listed_uses`, so they link
 
 The rows apply in order. An author's moral rights and a community's protocol rest on neither a
 licence nor copyright, so their basis is `other` whatever their status, licence or jurisdiction.
-Their `otherRightsNote` entries are the `terms`, then for a protocol its name, address and label
-codes, such as `Protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/…/);
-labels TK-A.`, then the status and jurisdiction, such as `Status community_protocol; jurisdiction
+Their `otherRightsNote` entries are the `terms`, then for a protocol its name, address and labels,
+such as `Protocol: Local Contexts TK Labels (https://localcontextshub.org/projects/…/);
+labels TK A.`, then the status and jurisdiction, such as `Status community_protocol; jurisdiction
 AU-NT.`, then the thing the record is about. A V1.3 jurisdiction can be an ISO 3166-2 subdivision
 or `EU`; a copyright statement writes it in lower case as well, as `br-sp` or `eu`. A V1.3
 `valid_as_recorded` is not written. A sub-year grouping in `valid` gives its first and last month

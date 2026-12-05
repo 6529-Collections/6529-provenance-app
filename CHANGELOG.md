@@ -32,7 +32,7 @@ versions it maps.
 ### Rights
 
 - `moral_rights` and `cultural_protocol` records: in Linked Art a `Right` named and classified by
-  the kind, with the protocol's name, address and label codes as a statement; in LIDO a
+  the kind, with the protocol's name, address and labels as a statement; in LIDO a
   `rightsType` term that names the kind and the protocol; in PREMIS a statement of basis `other`
   named by the kind. IIIF lists them and never sets or stops `rights` with them
   ([iiif.md](docs/standards/iiif.md#moral-rights-and-cultural-protocols)).
