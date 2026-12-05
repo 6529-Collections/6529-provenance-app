@@ -124,8 +124,7 @@ verifies the schemes [signature-schemes.md](signature-schemes.md) lists as check
 and `erc1271` it reports the signature and `verification.result` as not checked; for those schemes
 the result is the institution's word. Checking an `erc1271` signature needs a call to the signer
 contract at `at_block`, and the checker reads no chain. It does not check `c2pa` signatures, the
-V1.3 `bip322` and `6529chain` schemes, or a key that a `did:web` document publishes, which only the
-network gives.
+V1.3 `bip322` scheme, or a key that a `did:web` document publishes, which only the network gives.
 
 ## No index of what a subject is about
 

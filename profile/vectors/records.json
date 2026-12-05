@@ -1391,17 +1391,6 @@
       "notChecked": []
     },
     {
-      "file": "examples/invalid/signature-6529chain-without-grant.json",
-      "schema": "PRV_ATTESTATION_V1.3",
-      "expect": {
-        "error": "SCHEMA"
-      },
-      "errorCodes": [
-        "SCHEMA"
-      ],
-      "notChecked": []
-    },
-    {
       "file": "examples/invalid/signature-bip137-other-statement.json",
       "schema": "PRV_ATTESTATION_V1.3",
       "expect": {

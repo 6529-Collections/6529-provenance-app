@@ -16,7 +16,7 @@ runs only on Sepolia as a test.
 | [canonicalization-errata.md](canonicalization-errata.md) | Why the canonicalization pages are frozen, and the corrections to them |
 | [file-index.md](file-index.md) | The JSON a release's `rootCid` names |
 | [attestations.md](attestations.md) | Third-party statements: the signed message and the schemes |
-| [signature-schemes.md](signature-schemes.md) | The proposed V1.3 schemes for keys on Tezos, Bitcoin, Solana and the 6529 chain and for DIDs: the bytes each signs, its checks and its standard |
+| [signature-schemes.md](signature-schemes.md) | The proposed V1.3 schemes for keys on Tezos, Bitcoin and Solana and for DIDs: the bytes each signs, its checks and its standard |
 | [token-index.md](token-index.md) | The proposed map from each token to its subjects in a release manifest, and how a reader checks it |
 | [public-document.md](public-document.md) | The Sepolia test's `PUBLIC_DOCUMENT` draft and how `PRV_DOCUMENT` replaces it |
 | [gaps.md](gaps.md) | Salts, sealed records and what neither the registry nor the profile solves |
@@ -69,7 +69,7 @@ its verdict. Every new field is optional:
 | A decision's only date is `effective_at`, a Unix time after 1970 | A decision can carry its date as EDTF in `body.when`, and an export dates the act by it ([PRV_DECISION](families/PRV_DECISION.md)) | A museum that migrates an older register dates each act, from any year |
 | EDTF seasons 21 to 24 | Every EDTF sub-year code, 21 to 41: hemisphere seasons, quarters, quadrimesters and semesters ([core.md](core.md#sub-year-groupings-in-v13)) | A source that says "the southern spring" or "the first quarter" is recorded as it says |
 | An EDTF date holds the Gregorian form alone | `date_as_recorded`, `when_as_recorded` and `valid_as_recorded` keep each date as its source wrote it, in any calendar and language ([core.md](core.md#dates-as-recorded)) | A register's or an inscription's own date stays in the record, for LIDO's display date and Linked Art's timespan name |
-| A signer is an Ethereum account, and `jws` and `cose` sign bytes the profile does not fix | A signer is a CAIP-10 account on any chain or a `did:web` or `did:key` DID, under the schemes `tezos`, `bip137`, `bip322`, `solana`, `6529chain`, `jws`, `cose` and `webauthn` ([signature-schemes.md](signature-schemes.md)) | Artists, estates and holders sign with the keys they already have, Counterparty wallets for the Rare Pepes included |
+| A signer is an Ethereum account, and `jws` and `cose` sign bytes the profile does not fix | A signer is a CAIP-10 account on any chain or a `did:web` or `did:key` DID, under the schemes `tezos`, `bip137`, `bip322`, `solana`, `jws`, `cose` and `webauthn` ([signature-schemes.md](signature-schemes.md)) | Artists, estates and holders sign with the keys they already have, Counterparty wallets for the Rare Pepes included |
 | An identifier's value is free text | A `caip19` value is a CAIP-19 ID with an ERC token's address in lower case and its token ID in decimal, and `counterparty` names a Counterparty asset, as does a `counterparty:` reference ([core.md](core.md#tokens-and-accounts)) | One token has one form, which the token index keys on |
 | No index from a token to the records about it | A release manifest can map each token to its subjects ([token-index.md](token-index.md)) | A reader finds a token's records from one manifest per release |
 | `jurisdiction` is two capital letters or `international` | ISO 3166-2 subdivisions such as `BR-SP`, and `EU` ([PRV_RIGHTS](families/PRV_RIGHTS.md#jurisdiction)) | Rights law differs between a federation's states, and the European Union legislates for its members |
@@ -82,7 +82,7 @@ registry or its keys stay Ethereum accounts.
 
 [`examples/valid`](../examples/valid) holds a V1.3 copy of every V1.2 example, and 16 examples of
 the new fields and rules. Eight of them are attestations signed under the new schemes, and one
-names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 20 that V1.3
+names a token whose ID is 2^256 - 1. [`examples/invalid`](../examples/invalid) holds 19 that V1.3
 refuses. The checker accepts and
 refuses each as its `expect` says, and gives every earlier example the verdict it gave before.
 

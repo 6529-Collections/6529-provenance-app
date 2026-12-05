@@ -71,7 +71,7 @@ processor: it uses `@json` values and contexts scoped to a property.
 | `when`, `valid` | profile terms, typed as EDTF dates | |
 | `effective_at`, `observed_from`, `observed_to`, `observed_at`, `issued_at` | profile terms, typed `xsd:dateTime` | |
 | `agent`, `ref`, `source`, `target`, `objects`, `registry`, `predecessor`, `successor`, `signer`, `key`, `authority`, `key_id` | profile terms whose URI values become IRIs | |
-| `ext`, `result`, `qualifier`, `environment`, `aliases`, `canonicalization_aliases`, `typed_data` | profile terms holding the JSON as written, as `@json` | |
+| `ext`, `result`, `qualifier`, `environment`, `aliases`, `canonicalization_aliases` | profile terms holding the JSON as written, as `@json` | |
 | every other field | `prv:` and the field's name | |
 
 In the V1.3 context, `prv:` stands for `https://6529.io/provenance/terms/json-ld.md#`, so a profile
@@ -141,7 +141,7 @@ standard library only:
 - every compact IRI uses a prefix the context defines, and no term shadows a prefix;
 - every field name in the nine V1.1 schemas, 106 in all, has a term in each V1.1 context;
 - every one in the nine V1.2 schemas, 110, has a term in each V1.2 context, and every one in the
-  nine V1.3 schemas, 122, in the V1.3 context;
+  nine V1.3 schemas, 119, in the V1.3 context;
 - the V1.3 context's `prv` and `@vocab` are `https://6529.io/provenance/terms/json-ld.md#`;
 - in the `-r2` contexts and the V1.3 one, `members` has the `@set` container and `member_order`
   the `@list` one;

@@ -1,5 +1,5 @@
 {
-  "$comment": "A Solana signature that carries public_key. A Solana address is its Ed25519 key, so the V1.3 schema allows public_key only for tezos and 6529chain.",
+  "$comment": "A Solana signature that carries public_key. A Solana address is its Ed25519 key, so the V1.3 schema allows public_key only for tezos.",
   "envelope": {
     "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
     "recordType": "PRV_ATTESTATION",

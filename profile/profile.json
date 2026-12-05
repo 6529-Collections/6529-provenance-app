@@ -785,13 +785,13 @@
       "file": "schemas/PRV_ATTESTATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
-        "digest": "0x4292bb6d4e157765e651d36837ab67a56c646c9f789896488b7742694264bde7",
+        "digest": "0x97b1b5eb3f65cca4028f9b437aa8fec5bad67ecd058984e53ed4de06f06edae4",
         "canonicalization": "RFC8785_JCS",
         "canonicalizationId": "0x886c7c89c308c459ca8a626e0ef36a5ea9f4c7a7b56aaf86c71a2ddf3b4f9044"
       },
-      "documentCid": "bafkreie62ixevs5mb5czwfixiybheohyhgtkzhoteev6thmkrtkcg3u4c4",
-      "documentCidHex": "0x015512209ed22e4acbac0f459b151746027238f839a6ac9dd3212be99d8a8cd4236e9c17",
-      "documentBytes": 15017
+      "documentCid": "bafkreiht7hehctq23ptfq7eunysgg5ehov5poziyf3cegkazsbpmuxupgu",
+      "documentCidHex": "0x01551220f3f9c8714e1adbe6587c946e24637487757af765182ec4432819905eca5e8f35",
+      "documentBytes": 13723
     }
   ]
 }

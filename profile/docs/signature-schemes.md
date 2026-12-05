@@ -1,8 +1,8 @@
 # Signature schemes
 
 Under the proposed V1.3 schemas, a third party signs an attestation's statement with an Ethereum
-account or with a key on Tezos, Bitcoin, Solana or the 6529 chain. It can also sign with a key it
-publishes through a DID. Each scheme fixes the bytes its signer signs, the steps that check them
+account or with a key on Tezos, Bitcoin or Solana. It can also sign with a key it publishes through
+a DID. Each scheme fixes the bytes its signer signs, the steps that check them
 and the standard they follow, so two readers give one record the same verdict. Rare Pepe holders,
 for example, sign in the format their Counterparty wallets already write.
 
@@ -15,8 +15,7 @@ The statement and the `eip712`, `eip191` and `erc1271` schemes are those of
 The statement bytes are the RFC 8785 serialization of `body.statement`, in UTF-8: the bytes
 `statement_digest` hashes. They hold the statement's format, claim, text, referents and issue time,
 so a wallet that shows a message as text shows the signer the whole statement. Every scheme below
-signs them, wrapped as its standard requires, except `6529chain`, which signs the statement's
-32-byte EIP-712 hash, the one the `eip712` scheme signs. The statement of the
+signs them, wrapped as its standard requires. The statement of the
 [Solana example](../examples/valid/attestation.example-solana.v1-3.json) is 368 bytes:
 
 ```text
@@ -31,7 +30,6 @@ signs them, wrapped as its standard requires, except `6529chain`, which signs th
 | `bip137` | A Bitcoin CAIP-10 account | Double SHA-256 of the Bitcoin signed message | [BIP 137](https://github.com/bitcoin/bips/blob/master/bip-0137.mediawiki) |
 | `bip322` | A Bitcoin CAIP-10 account | The `to_sign` transaction over the statement bytes | [BIP 322](https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki) |
 | `solana` | A Solana CAIP-10 account | The statement bytes | [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) Ed25519 |
-| `6529chain` | The Ethereum account whose grant authorized the key | The statement's EIP-712 hash | SEC 1 ECDSA, Ed25519 under ZIP-215, or BLS12-381, with an [EIP-712](https://eips.ethereum.org/EIPS/eip-712) grant |
 | `jws` | A `did:web` or `did:key` DID | The JWS signing input over the statement bytes | [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515) |
 | `cose` | A `did:web` or `did:key` DID | The COSE `Sig_structure` over the statement bytes | [RFC 9052](https://www.rfc-editor.org/rfc/rfc9052) |
 | `webauthn` | A `did:web` or `did:key` DID | Authenticator data and the hash of client data whose challenge is `statement_digest` | [Web Authentication](https://www.w3.org/TR/webauthn-2/) |
@@ -39,9 +37,8 @@ signs them, wrapped as its standard requires, except `6529chain`, which signs th
 A CAIP-10 account is `namespace:reference:address` ([CAIP-10](https://standards.chainagnostic.org/CAIPs/caip-10)).
 The schema takes the namespace, reference and address forms CAIP-10 gives, and an `eip155` account
 in lower case. Each scheme's schema rule names the namespace its signer uses. The fields a scheme
-does not use are refused: `public_key` outside `tezos` and `6529chain`, `key_type` and `grant`
-outside `6529chain`, `key_id` outside `jws`, `cose` and `webauthn`, and `authenticator_data` and
-`client_data_json` outside `webauthn`.
+does not use are refused: `public_key` outside `tezos`, `key_id` outside `jws`, `cose` and
+`webauthn`, and `authenticator_data` and `client_data_json` outside `webauthn`.
 
 V1.3 defines no scheme for keys on other chains, such as Cardano, Flow, Aptos, Sui, NEAR or the
 Cosmos chains. A declaration can name such an account as a recognized signer, and no attestation
@@ -151,35 +148,9 @@ checker verifies it.
 
 ## The 6529 chain
 
-A 6529 chain key signs on behalf of the Ethereum wallet whose EIP-712 grant authorized it. The
-signer is that wallet, and the record carries the key and the grant.
-
-| Field | Value |
-| --- | --- |
-| `signer` | The wallet, as an `eip155` CAIP-10 account |
-| `key_type` | `secp256k1` or `ed25519` for a user key, `bls12_381` for a validator key |
-| `public_key` | The key as `0x` and hex: 33 bytes compressed for secp256k1, 32 bytes for Ed25519, 48 bytes compressed G1 for BLS12-381 |
-| `value` | The signature as `0x` and hex: 64 bytes `r \|\| s` with low `s` for secp256k1, 64 bytes `R \|\| S` for Ed25519, 96 bytes compressed G2 for BLS12-381 |
-| `grant.typed_data` | The EIP-712 typed data the wallet signed to grant the key: `types`, `primaryType`, `domain` and `message`, in the form `eth_signTypedData_v4` takes |
-| `grant.value` | The wallet's 65-byte signature over the grant, as `0x` and hex |
-| `grant.at_block` | For a contract wallet, the block at which its ERC-1271 check holds |
-
-The key signs the statement's EIP-712 hash, the 32 bytes the `eip712` scheme signs. To check a
-signature:
-
-1. Hash `grant.typed_data` under EIP-712, and check that `grant.value` is the wallet's signature of
-   that hash: by recovery for an account with a key, by ERC-1271's `isValidSignature` at
-   `grant.at_block` for a contract wallet.
-2. Check that the grant's message names `public_key` and `key_type`.
-3. Verify `value` over the statement's EIP-712 hash with `public_key`, by the key's type:
-   - `secp256k1`: ECDSA ([SEC 1](https://www.secg.org/sec1-v2.pdf)), with low `s`;
-   - `ed25519`: Ed25519 under the [ZIP 215](https://zips.z.cash/zip-0215) validation rules;
-   - `bls12_381`: BLS with the ciphersuite `BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_` of the
-     [IETF BLS signature draft](https://datatracker.ietf.org/doc/draft-irtf-cfrg-bls-signature/).
-
-The 6529 chain's grant type is not published, so the member of the grant's message that holds the
-key is an open question, and step 2 is not yet defined to the byte. The checker reports
-`6529chain` as not checked.
+V1.3 has no scheme for the 6529 chain. A later profile version can add one once the chain
+publishes its signing and grant format: the bytes a chain key signs, and how a wallet authorizes
+that key. Until then a record carries no 6529 chain signature.
 
 ## DIDs: JWS, COSE and WebAuthn
 

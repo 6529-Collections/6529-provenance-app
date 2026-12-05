@@ -83,7 +83,6 @@
     "family": "prv:family",
     "for": "prv:for",
     "format": "prv:format",
-    "grant": "prv:grant",
     "holders": "prv:holders",
     "identifiers": {
       "@id": "crm:P1_is_identified_by",
@@ -104,7 +103,6 @@
       "@id": "prv:key_id",
       "@type": "@id"
     },
-    "key_type": "prv:key_type",
     "keys": "prv:keys",
     "kind": "prv:kind",
     "kinds": "prv:kinds",
@@ -270,10 +268,6 @@
       "@container": "@language"
     },
     "translation_of": "prv:translation_of",
-    "typed_data": {
-      "@id": "prv:typed_data",
-      "@type": "@json"
-    },
     "uri": "prv:uri",
     "valid": {
       "@id": "prv:valid",

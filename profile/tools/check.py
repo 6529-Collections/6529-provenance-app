@@ -782,7 +782,6 @@ UNCHECKED_SCHEMES = {
     "eip191": "the checker verifies eip712 alone among the Ethereum message schemes",
     "erc1271": "an erc1271 signature needs a call to the signer contract, and the checker reads no chain",
     "bip322": "a BIP-322 signature needs a Bitcoin script interpreter",
-    "6529chain": "the 6529 chain's grant type is not published, so the grant cannot be read",
     "c2pa": "the checker does not read C2PA manifests",
     "document_scan": "a scan of a wet-ink signature has nothing a machine can verify",
 }
