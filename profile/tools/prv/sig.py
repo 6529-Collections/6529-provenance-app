@@ -5,8 +5,8 @@ RIPEMD-160, the minimal CBOR that a COSE_Sign1 needs (RFC 8949), and did:key Ed2
 
 Each `verify_*` function returns (verdict, message). The verdict is True when the signature
 verifies, False when it does not or when the record's own fields disagree with each other, and
-None when the record uses a form this module does not check, such as a P-256 key or a did:web
-signer, whose key only the network gives. The message says which."""
+None when the record uses a form this module does not check, such as a P-256 key. A did:web
+signature is checked against the key the record carries in public_key. The message says which."""
 
 from __future__ import annotations
 
@@ -490,40 +490,55 @@ def json_object(raw: bytes | None):
 # The algorithms the V1.3 schemes allow (docs/signature-schemes.md), with RFC 9864's fully specified
 # Ed25519 (JOSE Ed25519, COSE -19) and ESP256 (COSE -9) beside the identifiers it deprecates. -7
 # means ES256 over P-256 here, as WebAuthn uses it. The checker verifies the Ed25519 ones; a
-# signature under another allowed algorithm is not checked, unless the key is an Ed25519 did:key,
-# which no other algorithm can verify with. Any other algorithm makes the signature invalid.
+# signature under another allowed algorithm is not checked, unless the signer's key is Ed25519, which
+# no other algorithm can verify with. Any other algorithm makes the signature invalid.
 JWS_ALGORITHMS = {"EdDSA", "Ed25519", "ES256", "ES256K"}
 JWS_ED25519 = {"EdDSA", "Ed25519"}
 COSE_ALGORITHMS = {-8: "EdDSA", -19: "Ed25519", -7: "ES256", -9: "ESP256", -47: "ES256K"}
 COSE_ED25519 = {-8, -19}
 
 
-def did_key_ed25519(did: str) -> bytes | None:
-    """The Ed25519 public key a did:key names (multicodec 0xed, varint 0xed 0x01), or None."""
-    if not did.startswith("did:key:z"):
+def multibase_ed25519(value: str) -> bytes | None:
+    """The Ed25519 public key a multibase base58btc value names, `z` and the Base58 of the
+    multicodec prefix 0xed 0x01 and 32 bytes, as a did:key's identifier and a did:web signature's
+    public_key write it; or None."""
+    if not value.startswith("z"):
         return None
-    raw = b58decode(did[len("did:key:z"):])
+    raw = b58decode(value[1:])
     return raw[2:] if raw is not None and len(raw) == 34 and raw[:2] == b"\xed\x01" else None
 
 
-def did_key(signer: str, key_id: str):
-    """(public key, None) for a did:key Ed25519 signer whose key_id is its own key, or
-    (None, (verdict, message)) to return."""
+def did_key_ed25519(did: str) -> bytes | None:
+    """The Ed25519 public key a did:key names (multicodec 0xed, varint 0xed 0x01), or None."""
+    return multibase_ed25519(did[len("did:key:"):]) if did.startswith("did:key:z") else None
+
+
+def did_key(signer: str, key_id: str, public_key: str | None = None):
+    """(public key, None) for a signer whose Ed25519 key the record gives, or (None, (verdict,
+    message)) to return. A did:key holds its key in the identifier, and key_id is its own
+    verification method. A did:web signature carries the key the institution resolved from the DID
+    document in public_key, so the verdict does not depend on what the domain serves later."""
     if not key_id.startswith(signer + "#"):
         return None, (False, f"key_id {key_id} is not a key of {signer}")
+    if signer.startswith("did:web:"):
+        if public_key is None:
+            return None, (False, "a did:web signature carries the key the institution resolved, in public_key")
+        pk = multibase_ed25519(public_key)
+        if pk is None:
+            return None, (None, "public_key is not an Ed25519 key; this checker verifies Ed25519 keys only")
+        return pk, None
     if not signer.startswith("did:key:"):
-        return None, (None, f"{signer.split(':', 2)[1]} signers publish their key on the network, which this checker "
-                            f"does not read")
+        return None, (False, f"{signer} is neither a did:key nor a did:web DID")
     pk = did_key_ed25519(signer)
     if pk is None:
-        return None, (None, "the did:key is not an Ed25519 key; this checker verifies Ed25519 did:key signatures only")
+        return None, (None, "the did:key is not an Ed25519 key; this checker verifies Ed25519 keys only")
     if key_id != signer + "#" + signer[len("did:key:"):]:
         return None, (False, f"key_id {key_id} is not the verification method of {signer}")
     return pk, None
 
 
-def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str):
-    pk, stop = did_key(signer, key_id)
+def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str, public_key: str | None = None):
+    pk, stop = did_key(signer, key_id, public_key)
     if stop and stop[0] is False:
         return stop
     head_b64, _, sig_b64 = value.partition("..")
@@ -538,7 +553,7 @@ def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str):
     if not isinstance(alg, str) or alg not in JWS_ALGORITHMS:
         return False, f"alg {show_value(alg)} is not one of {sorted(JWS_ALGORITHMS)}"
     if pk is not None and alg not in JWS_ED25519:
-        return False, f"alg {alg} cannot verify with the Ed25519 key of {signer}"
+        return False, f"alg {alg} cannot verify with the Ed25519 key of {signer}" + (" in public_key" if public_key else "")
     if stop:
         return stop
     if alg not in JWS_ED25519:
@@ -547,8 +562,8 @@ def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str):
     return ok, f"{alg} JWS over the statement bytes" + ("" if ok else " does not verify")
 
 
-def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
-    pk, stop = did_key(signer, key_id)
+def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str, public_key: str | None = None):
+    pk, stop = did_key(signer, key_id, public_key)
     if stop and stop[0] is False:
         return stop
     raw = b64url_decode(value)
@@ -576,7 +591,8 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
     if not isinstance(alg, int) or isinstance(alg, bool) or alg not in COSE_ALGORITHMS:
         return False, f"the protected COSE alg {show_value(alg)} is not one of {sorted(COSE_ALGORITHMS)}"
     if pk is not None and alg not in COSE_ED25519:
-        return False, f"COSE alg {alg} ({COSE_ALGORITHMS[alg]}) cannot verify with the Ed25519 key of {signer}"
+        return False, (f"COSE alg {alg} ({COSE_ALGORITHMS[alg]}) cannot verify with the Ed25519 key of {signer}"
+                       + (" in public_key" if public_key else ""))
     if stop:
         return stop
     if alg not in COSE_ED25519:
@@ -586,8 +602,8 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
 
 
 def verify_webauthn(statement_digest: bytes, signer: str, key_id: str, value: str, authenticator_data: str,
-                    client_data_json: str):
-    pk, stop = did_key(signer, key_id)
+                    client_data_json: str, public_key: str | None = None):
+    pk, stop = did_key(signer, key_id, public_key)
     if stop and stop[0] is False:
         return stop
     auth, client, sig = b64url_decode(authenticator_data), b64url_decode(client_data_json), b64url_decode(value)

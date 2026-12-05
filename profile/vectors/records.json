@@ -142,6 +142,17 @@
       ]
     },
     {
+      "file": "examples/valid/attestation.example-jws-did-web.v1-3.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": "valid",
+      "subjectId": "0x532f72b9cc7e2246da2cf044ab1482f118e8966850627dbfa29f4cbf4ed9d016",
+      "digest": "keccak256:0xa203c5dc11c1826ffc2eaf0a772ce221a75eb0c7a331b853c913a7ae4f822028",
+      "canonicalSha256": "0x9d0f4949c9cdb3fcef3a1f9374de30b4a763cfafe06ec50102c0d3c41e7845da",
+      "bytes": 1441,
+      "cid": "bafkreie5b5eutsonwp6o6oq7sn2n4mfuu5r47l7an3cqcawa2pcb46cf3i",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/attestation.example-jws.v1-3.json",
       "schema": "PRV_ATTESTATION_V1.3",
       "expect": "valid",
@@ -1475,6 +1486,28 @@
       },
       "errorCodes": [
         "SIGNATURE"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/signature-did-web-without-public-key.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/signature-did-web-without-resolved-at.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
       ],
       "notChecked": []
     },

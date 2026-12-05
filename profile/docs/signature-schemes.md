@@ -37,18 +37,23 @@ signs them, wrapped as its standard requires. The statement of the
 A CAIP-10 account is `namespace:reference:address` ([CAIP-10](https://standards.chainagnostic.org/CAIPs/caip-10)).
 The schema takes the namespace, reference and address forms CAIP-10 gives, and an `eip155` account
 in lower case. Each scheme's schema rule names the namespace its signer uses. The fields a scheme
-does not use are refused: `public_key` outside `tezos`, `key_id` outside `jws`, `cose` and
-`webauthn`, and `authenticator_data` and `client_data_json` outside `webauthn`.
+does not use are refused:
+
+- `public_key` outside `tezos` and a `did:web` signer's `jws`, `cose` or `webauthn` signature;
+- `key_id` outside `jws`, `cose` and `webauthn`;
+- `authenticator_data` and `client_data_json` outside `webauthn`;
+- `verification.resolved_at` outside a `did:web` signature.
 
 V1.3 defines no scheme for keys on other chains, such as Cardano, Flow, Aptos, Sui, NEAR or the
 Cosmos chains. A declaration can name such an account as a recognized signer, and no attestation
 can carry its signature until a later version adds the chain's scheme.
 
 `verification.result` is `valid` when the institution's check passed. The checker verifies `tezos`
-with a `tz1` key, `bip137`, `solana`, and `jws`, `cose` and `webauthn` with an Ed25519 `did:key`,
-and compares `verification.result` with its own verdict. It reports the other schemes and forms as
-not checked, under `SIGNATURE_SCHEME` with the reason ([conformance.md](conformance.md#not-checked-codes)).
-Ten V1.3 examples sign under these schemes, with published test keys, through
+with a `tz1` key, `bip137`, `solana`, and `jws`, `cose` and `webauthn` with an Ed25519 key, a
+`did:key` or a `did:web` key the record carries, and compares `verification.result` with its own
+verdict. It reports the other schemes and forms as not checked, under `SIGNATURE_SCHEME` with the
+reason ([conformance.md](conformance.md#not-checked-codes)).
+Eleven V1.3 examples sign under these schemes, with published test keys, through
 `@noble/curves` 1.9.1, a second implementation. The checker verifies each one.
 
 ## Ed25519
@@ -208,9 +213,15 @@ These schemes check a signature against a key the signer publishes. `signer` is 
   For an Ed25519 key, the identifier is `z` and the Base58 of the bytes `0xed 0x01` and the
   32-byte key, and `key_id` is the DID, `#` and the same identifier.
 - A `did:web` names a domain whose web server publishes the DID document
-  ([did:web](https://w3c-ccg.github.io/did-method-web/)). The reader fetches it and takes the
-  verification method `key_id` names. The domain can change the document later, so a reader states
-  when it resolved the key.
+  ([did:web](https://w3c-ccg.github.io/did-method-web/)). The domain can change the document after
+  a signature, and a reader that resolves it later can find another key. The institution resolves
+  it once and takes the verification method `key_id` names, one of the document's
+  `assertionMethod` keys. It writes that key in `public_key`, in did:key's multibase form: `z` and
+  the Base58 of the multicodec prefix and the key, `0xed 0x01` for Ed25519. It writes the time
+  it resolved the document, a UTC time, in `verification.resolved_at`. Both are required for a
+  `did:web` signer and refused for a `did:key` one. A reader verifies the signature against
+  `public_key`, so the verdict does not change when the document does. That the document named the
+  key at `resolved_at` is the institution's word, as an `erc1271` result is at its block.
 
 ### JWS
 
@@ -281,8 +292,8 @@ defines. To check a signature:
    attested-credential flag clear, and the extension flag is set when extension data follows the
    first 37 bytes, and only then.
 3. For a `did:web` signer, the origin's host is the DID's domain.
-4. Verify `value` over the signed bytes with the key `key_id` names.
+4. Verify `value` over the signed bytes with the key `key_id` names: the `did:key`'s own key, or a
+   `did:web` signer's `public_key`.
 
-The checker runs every step for a `did:key` Ed25519 key. For a `did:web` signer it checks the
-fields, the client data and the origin, and reports the signature as not checked, because the key
-is on the network.
+The checker runs every step for an Ed25519 key, from a `did:key` or a `did:web` signer's
+`public_key`.

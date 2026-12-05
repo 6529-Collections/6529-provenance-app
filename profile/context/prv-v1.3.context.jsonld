@@ -201,6 +201,10 @@
       "@id": "prv:registry",
       "@type": "@id"
     },
+    "resolved_at": {
+      "@id": "prv:resolved_at",
+      "@type": "xsd:dateTime"
+    },
     "result": {
       "@id": "prv:result",
       "@type": "@json"

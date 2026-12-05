@@ -83,7 +83,8 @@ through a `did:web` or `did:key` DID. They add the schemes `tezos`, `bip137`, `b
 and `webauthn`, and fix the bytes `jws` and `cose` sign.
 [signature-schemes.md](signature-schemes.md) gives each scheme's signed bytes, its checks and its
 standard. For V1.3 records, the checker also verifies `tezos` with a `tz1` key, `bip137`, `solana`,
-and `jws`, `cose` and `webauthn` with an Ed25519 `did:key`.
+and `jws`, `cose` and `webauthn` with an Ed25519 key, from a `did:key` or from the `public_key` a
+`did:web` signature carries.
 
 The registry declaration lists the external keys the institution recognizes, and for which kinds
 ([PRV_REGISTRY](families/PRV_REGISTRY.md)). That list counts only in a declaration the registry's

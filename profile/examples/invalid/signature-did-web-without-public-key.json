@@ -1,0 +1,81 @@
+{
+  "$comment": "A did:web signature without public_key. A reader that resolved the DID later could find another key, so V1.3 requires the key the institution checked the signature with.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0x532f72b9cc7e2246da2cf044ab1482f118e8966850627dbfa29f4cbf4ed9d016",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "authentication",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0111"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "authentication",
+        "text": {
+          "en": "A test statement that shows the jws attestation format with a did:web signer. It makes no claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0x980dcdde9900eb9e298d9dced7302bb52a594a904e529bbc7d9daefbc31df794",
+      "signature": {
+        "scheme": "jws",
+        "signer": "did:web:example.org",
+        "key_id": "did:web:example.org#key-1",
+        "value": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiZGlkOndlYjpleGFtcGxlLm9yZyNrZXktMSJ9..v8lhGVYhsymqD_BMgUe7_dmQwxe9PhzM4ElFqGcOwjQ9l41vF5WsRTsb3CAx0Z_wlEMtcXBfZlyexYc2RWA6CQ"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ed25519",
+        "resolved_at": "2026-12-05T00:00:00Z"
+      }
+    }
+  },
+  "expect": {
+    "error": "SCHEMA"
+  }
+}

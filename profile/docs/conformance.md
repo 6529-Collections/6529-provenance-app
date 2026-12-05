@@ -244,7 +244,7 @@ failure:
     - A folder of another manifest, and one with other `.json` files, are refused.
 12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
-   nine families have examples under V1.0, V1.1, V1.2 and the proposed V1.3. Ten V1.3
+   nine families have examples under V1.0, V1.1, V1.2 and the proposed V1.3. Eleven V1.3
    attestation examples carry signatures under `tezos`, `bip137`, `solana`, `jws`, `cose` and
    `webauthn`, made with `@noble/curves` 1.9.1 from published test keys, and the checker verifies
    each.

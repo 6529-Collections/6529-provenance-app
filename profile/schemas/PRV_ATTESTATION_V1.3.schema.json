@@ -1112,13 +1112,77 @@
               "if": {
                 "properties": {
                   "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:web:"
+                  }
+                },
+                "required": [
+                  "scheme",
+                  "signer"
+                ]
+              },
+              "then": {
+                "required": [
+                  "public_key"
+                ],
+                "properties": {
+                  "public_key": {
+                    "pattern": "^z[1-9A-HJ-NP-Za-km-z]{32,128}$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "scheme": {
                     "not": {
-                      "const": "tezos"
+                      "enum": [
+                        "tezos",
+                        "jws",
+                        "cose",
+                        "webauthn"
+                      ]
                     }
                   }
                 },
                 "required": [
                   "scheme"
+                ]
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "public_key"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:key:"
+                  }
+                },
+                "required": [
+                  "scheme",
+                  "signer"
                 ]
               },
               "then": {
@@ -1205,6 +1269,9 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "resolved_at": {
+              "$ref": "#/$defs/time"
             }
           },
           "required": [
@@ -1246,6 +1313,76 @@
                 "properties": {
                   "result": {
                     "const": "not_verifiable"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "signature": {
+                "properties": {
+                  "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:web:"
+                  }
+                },
+                "required": [
+                  "scheme",
+                  "signer"
+                ]
+              }
+            },
+            "required": [
+              "signature"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verification": {
+                "required": [
+                  "resolved_at"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "required": [
+                  "resolved_at"
+                ]
+              }
+            },
+            "required": [
+              "verification"
+            ]
+          },
+          "then": {
+            "properties": {
+              "signature": {
+                "properties": {
+                  "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:web:"
                   }
                 }
               }

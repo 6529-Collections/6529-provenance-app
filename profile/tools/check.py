@@ -752,6 +752,12 @@ def attestation_checks(p: dict, body: dict, r: Result):
     elif (body["verification"]["result"] == "valid") != ok:
         r.error("SIGNATURE", "verification.result disagrees with the signature check")
     r.did(f"{sig['scheme']} signature")
+    if str(sig["signer"]).startswith("did:web:"):
+        # The checker verified against the key the record carries; that the DID document named it is
+        # the institution's word, as of the time it resolved the document.
+        r.unestablished(f"that the DID document of {sig['signer']} gave public_key as {sig['key_id']}, an "
+                        f"assertionMethod key, when the institution resolved it at "
+                        f"{body['verification'].get('resolved_at')}; the signature was checked against public_key")
 
 
 def v13_signature(st: dict, body: dict):
@@ -768,12 +774,12 @@ def v13_signature(st: dict, body: dict):
     if scheme == "bip137":
         return sigs.verify_bip137(s_bytes, signer, sig["value"])
     if scheme == "jws":
-        return sigs.verify_jws(s_bytes, signer, sig["key_id"], sig["value"])
+        return sigs.verify_jws(s_bytes, signer, sig["key_id"], sig["value"], sig.get("public_key"))
     if scheme == "cose":
-        return sigs.verify_cose(s_bytes, signer, sig["key_id"], sig["value"])
+        return sigs.verify_cose(s_bytes, signer, sig["key_id"], sig["value"], sig.get("public_key"))
     if scheme == "webauthn":
         return sigs.verify_webauthn(keccak256(s_bytes), signer, sig["key_id"], sig["value"],
-                                    sig["authenticator_data"], sig["client_data_json"])
+                                    sig["authenticator_data"], sig["client_data_json"], sig.get("public_key"))
     return None, UNCHECKED_SCHEMES.get(scheme, "the checker has no rule for this scheme")
 
 
