@@ -25,6 +25,7 @@ import { encodeMultiSendTransactions, safeTxHash, type SafeTx } from "../src/saf
 import { readCurrentVersion } from "../src/current.js";
 import { normalizeLf, verifyBytes } from "../src/verify.js";
 import { revertError, type Revert } from "./current-model.js";
+import { exportVectors, tokenVectors } from "./v13-vectors.js";
 
 const load = (name: string) => JSON.parse(readFileSync(join(__dirname, "..", "vectors", name), "utf8"));
 const enc = new TextEncoder();
@@ -290,4 +291,19 @@ describe("vectors/publish-limits.json", () => {
       ]);
     });
   }
+});
+
+// Profile V1.3: every output recomputed from the inputs the file holds.
+describe("vectors/exports-v13.json", () => {
+  const f = load("exports-v13.json");
+  it("gives the outputs the file holds for its inputs", () => {
+    expect(JSON.parse(JSON.stringify(exportVectors(f.input)))).toEqual(f);
+  });
+});
+
+describe("vectors/token-index.json", () => {
+  const f = load("token-index.json");
+  it("gives the keys, tokens, member, verdicts and lookups the file holds", () => {
+    expect(JSON.parse(JSON.stringify(tokenVectors(f.input)))).toEqual(f);
+  });
 });

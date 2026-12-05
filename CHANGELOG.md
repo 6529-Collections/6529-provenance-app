@@ -1,5 +1,100 @@
 # Changelog
 
+## 0.6.0 (2026-12-05)
+
+Profile V1.3, and exports that read it. The git tag `v0.6.0` is the release. The contract, the ABI
+pin and the registry pin are unchanged, and the V1.0, V1.1 and V1.2 schema files keep their bytes
+and verdicts. For every V1.0, V1.1 and V1.2 record, each export writes the same output as 0.5.5,
+save one string: the Linked Art reason for skipping a V1.0 record lists V1.3 among the versions it
+maps.
+
+The Museum's Sepolia registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, of contract
+`v1.0.0-beta.3`, registered the nine `PRV_*_V1.3` schemas on 5 December 2026 at 17:14:36 UTC. Its
+owner Safe sent them in transaction
+`0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313`, block 12,277,164. Each was
+read back with the literal, document hash and CID `profile/profile.json` gives. `profile.json` lists V1.3 as
+"next draft; frozen: registered on the beta.3 Sepolia registry", names it `nextProfile` in place of
+`proposedProfile`, and `tools/build.py` pins the V1.3 hashes and bytes as it pins V1.2's.
+
+### Profile V1.3
+
+The nine `PRV_*_V1.3` schemas, built from `profile/schemas/src/`, with their pages, examples, vectors
+and checker support ([profile/docs/README.md](profile/docs/README.md#v13)). Every new field is
+optional.
+
+- Dates: a decision's own EDTF date, `body.when`, so an act from before 1970 keeps its date, and an
+  observation that ended before 1970 can be published. `date_as_recorded`, `when_as_recorded` and
+  `valid_as_recorded` keep a date as its source wrote it, in any calendar and language. The EDTF
+  sub-year codes 25 to 41 are taken as a whole `YYYY-NN` value. V1.3 refuses `..` alone, `../..`
+  and times past 23:59:59.
+- Signers: a CAIP-10 account on any chain, or a `did:web` or `did:key` DID, under the schemes
+  `tezos`, `bip137`, `bip322`, `solana`, `jws`, `cose` and `webauthn`
+  ([signature-schemes.md](profile/docs/signature-schemes.md)). A `did:web` signature carries the key
+  it was checked with and when the DID document was resolved. The checker verifies the schemes it
+  can and reports the others as not checked.
+- Tokens: Counterparty assets as identifiers and as `counterparty:` references, and a `caip19`
+  value with an ERC token's address in lower case and its token ID in decimal, at most 2^256 - 1.
+- Rights: `moral_rights`, and `cultural_protocol`, which cites a protocol such as a Local Contexts
+  label in `body.protocol`. A jurisdiction can be an ISO 3166-2 subdivision, such as `BR-SP`.
+- Price: `body.price` on any event, an amount as a decimal string with an ISO 4217, CAIP-19 or
+  `counterparty:` currency, and the price as recorded.
+- Token index: a release manifest can carry a `tokens` member that maps each token its records name
+  to their subjects, one key per token ([token-index.md](profile/docs/token-index.md)).
+- Contexts: a JSON-LD context for V1.3 on the `https://6529.io/provenance/terms/` base, each term at
+  its own anchor, and `-r3` editions of the V1.1 and V1.2 contexts.
+- Decisions: the proposal's open questions became a Decisions section
+  ([profile/docs/README.md](profile/docs/README.md#decisions)). V1.3 has no `6529chain` scheme; a
+  later version can add it once the 6529 chain publishes its signing and grant format.
+
+### Exports: profile versions
+
+- `PROFILE_VERSIONS`, `PROFILE_RECORD_TYPES`, `EXPORT_PROFILES`, `profileSchemaLiteral` and
+  `profileSchemaId` give the profile literals the package knows and the schema literal and ID a
+  payload's `profile` and `record_type` name. A test compares them with `profile/profile.json`.
+- IIIF and Linked Art map V1.3 records, as LIDO and PREMIS do. `LINKED_ART_PROFILES` lists V1.3.
+- `payloadShapeProblem` checks the types of the V1.3 fields the exports read:
+  `date_as_recorded`, `when_as_recorded`, `valid_as_recorded`, `protocol` and `price`.
+
+### Exports: dates
+
+- A V1.3 decision's `body.when` dates it in Linked Art and in LIDO's accession event, and orders a
+  work's accessions in LIDO. `effective_at` dates a decision only when it has no `when`.
+- A date as recorded becomes LIDO `displayDate` entries, one per language, and further Names of the
+  Linked Art TimeSpan, each with its language. IIIF lists an entity's `date_as_recorded` as "Date as
+  recorded".
+- EDTF codes 25 to 41, written as V1.3 takes them, give their months in the Linked Art, LIDO and
+  PREMIS exports of a V1.3 record: hemisphere seasons as meteorological seasons, quarters,
+  quadrimesters and semesters ([linked-art.md](docs/standards/linked-art.md#sub-year-groupings)).
+  IIIF lists the date as written.
+
+### Exports: rights
+
+- `moral_rights` and `cultural_protocol` records: in Linked Art a `Right` named and classified by
+  the kind, with the protocol's name, address and labels as a statement; in LIDO a
+  `rightsType` term that names the kind and the protocol; in PREMIS a statement of basis `other`
+  named by the kind. IIIF lists them and never sets or stops `rights` with them
+  ([iiif.md](docs/standards/iiif.md#moral-rights-and-cultural-protocols)).
+- A V1.3 ISO 3166-2 or `EU` jurisdiction is carried as written, and in lower case in a PREMIS
+  copyright statement.
+
+### Exports: price, accounts and tokens
+
+- A V1.3 `body.price` becomes a Linked Art `Payment` part of the acquisition, with a
+  `MonetaryAmount` when a JSON number states the amount exactly (`exactNumber`), and as text
+  otherwise. A Counterparty currency is named by its `counterparty:` reference. An event that states
+  no acquisition keeps its price as text. LIDO and PREMIS write no price.
+- A V1.3 `counterparty` identifier names a token as a `caip19` one does: it joins an object to its
+  work in Linked Art and LIDO, and LIDO publishes it as `objectPublishedID`.
+- `profileTokens`, `tokenKey`, `buildTokenIndex`, `tokenIndexProblems`, `findSubjectsByToken` and
+  `tokenLookupProblems` build and check a manifest's `tokens` member as
+  [token-index.md](profile/docs/token-index.md) defines it, tested against
+  `profile/vectors/tokens.json` ([verifying.md](docs/verifying.md#the-token-index)).
+- The exports read attestations of every V1.3 signature scheme without error. The package checks no
+  attestation signature.
+- `vectors/exports-v13.json` holds V1.3 records with what each export writes for them, and
+  `vectors/token-index.json` token keys, the tokens payloads name, a release's tokens member and
+  lookups, for a second implementation to compare with.
+
 ## 0.5.5 (2026-12-04)
 
 A fix to the exports' rights rule, from an automated review of this package's copy in

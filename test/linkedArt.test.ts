@@ -1138,7 +1138,7 @@ describe("which versions it skips", () => {
   it.each([
     [
       { profile: "PRV_PROFILE_V1.0" },
-      "profile PRV_PROFILE_V1.0 is not mapped; only PRV_PROFILE_V1.1 and PRV_PROFILE_V1.2 are",
+      "profile PRV_PROFILE_V1.0 is not mapped; only PRV_PROFILE_V1.1, PRV_PROFILE_V1.2 and PRV_PROFILE_V1.3 are",
     ],
     [{ visibility: "sealed", body: undefined }, "a sealed record has no public body to map"],
     [{ status: "withdrawn" }, "status withdrawn: the institution no longer states it as current"],

@@ -37,7 +37,8 @@ runs only on Sepolia as a test ([deployments](https://github.com/6529-Collection
 
 The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and other vocabulary
 terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The nine `PRV_*_V1.3`
-are the next version, which no registry has registered yet. They date decisions and observations
+are the next version, which the Museum's `v1.0.0-beta.3` registry registered on 5 December 2026
+([`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), block 12,277,164). They date decisions and observations
 older than 1970, keep dates as their sources wrote them, take signers and tokens on any chain, give
 a sale its price, and add moral rights and cultural protocols ([V1.3](docs/README.md#v13)). The
 Museum's registry on

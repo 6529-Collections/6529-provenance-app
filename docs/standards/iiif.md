@@ -1,6 +1,6 @@
 # IIIF manifests
 
-`@6529-collections/provenance-core/iiif` turns a registry's profile V1.1 and V1.2 records into IIIF
+`@6529-collections/provenance-core/iiif` turns a registry's profile V1.1 to V1.3 records into IIIF
 Presentation API 3.0 Manifests and Collections: the JSON documents that IIIF viewers and
 aggregators read. Each image a record names is painted on a Canvas of its own, from its IPFS CID
 through a gateway, with the record's label, creators, identifiers and rights statements beside it.
@@ -144,9 +144,9 @@ ID shortened:
 }
 ```
 
-Only the latest version of each subject counts, and only when it is public, under profile V1.1 or
-V1.2, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports. The
-latest version is the newest one given under the registry's subject ID, whatever its payload holds,
+Only the latest version of each subject counts, and only when it is public, under profile V1.1,
+V1.2 or V1.3, with status `active`, and not `disputed` (`assertion.mode`), as in the other exports.
+The latest version is the newest one given under the registry's subject ID, whatever its payload holds,
 so an older version never stands in for a newer one that cannot be mapped. A subject whose latest
 version is sealed is left out, whatever an older public version said. A record whose payload
 subject does not derive to the subject ID it was published under does not conform, so it counts
@@ -167,8 +167,9 @@ integer from 1 to `Number.MAX_SAFE_INTEGER` is left out, and `skipped` gives the
 | `metadata`, Kind                                | The entity's `kind`                                                                                                                                                                                                                         |
 | `metadata`, Creator                             | Each `created_by` agent's label, from that agent's own record, with the role in brackets                                                                                                                                                    |
 | `metadata`, Date                                | `body.date`, the EDTF string as written                                                                                                                                                                                                     |
+| `metadata`, Date as recorded                    | A V1.3 record's `body.date_as_recorded`, the date as its source wrote it, with the record's language tags: `{"en": ["First quarter of 1938"], "fr": ["premier trimestre 1938"]}`                                                            |
 | `metadata`, Identifier                          | Each identifier as `scheme: value`, such as a CAIP-19 token or an accession number                                                                                                                                                          |
-| `metadata`, Classification, Material, Technique | A V1.2 record's `classified_as`, `materials` and `techniques`, each as its vocabulary URI                                                                                                                                                   |
+| `metadata`, Classification, Material, Technique | A V1.2 or V1.3 record's `classified_as`, `materials` and `techniques`, each as its vocabulary URI                                                                                                                                           |
 | `metadata`, Documents                           | The labels of the subjects this entity `documents`, from active `PRV_RELATION` records                                                                                                                                                      |
 | `metadata`, Rights statement                    | One entry for each active `PRV_RIGHTS` record whose primary `about` is this entity. A Manifest of an entity with none lists those of the one entity it documents ([Rights](#rights)).                                                       |
 | `metadata`, Record and Registry                 | The local ID, version number and the registry's CAIP-10 ID                                                                                                                                                                                  |
@@ -215,10 +216,12 @@ caller passes with each record. A pin writes its digest as the schema does, `kec
 statement sets no rights. The entry goes in that entity's `metadata`, in local ID order. The entry gives the
 record's kind, scope, status, licence name and URI, `valid` interval and jurisdiction as the record
 writes them, then the record's local ID, version and payload URL on the gateway. The record's
-`terms` and `holders` are in that payload; they are not copied. A sealed stub that publishes its
-`about`, or a record under a profile other than V1.1 and V1.2, is listed by its kind, visibility
-and profile, since its body is not read. A sealed stub that keeps its `about` sealed names no
-entity: it is not listed, and it cannot stop `rights`.
+`terms` and `holders` are in that payload; they are not copied. A V1.3 `cultural_protocol` entry
+also gives the protocol's name and address and its labels, after the licence:
+`protocol Local Contexts TK Labels, https://localcontextshub.org/projects/…/; labels TK A`. A
+sealed stub that publishes its `about`, or a record under a profile other than V1.1, V1.2 and V1.3,
+is listed by its kind, visibility and profile, since its body is not read. A sealed stub that keeps
+its `about` sealed names no entity: it is not listed, and it cannot stop `rights`.
 The profile's example licence,
 [`rights.example-licence.v1-2.json`](../../profile/examples/valid/rights.example-licence.v1-2.json),
 gives this entry when its record comes with no CID:
@@ -249,15 +252,16 @@ does not count. A relation from the entity whose payload lacks the JSON types th
 never lets the Manifest read another entity's statements, and it can stop it. When its target does
 not read as that same entity or as a record that is not a `PRV_ENTITY`, the relation can document a
 second entity, and the Manifest reads no statements. Such a relation counts unless a field it gives
-as text rules it out: a kind other than `documents`, a profile other than V1.1 and V1.2, a
-visibility other than `public`, a status other than `active`, or the assertion mode `disputed`. A
-Collection lists only the statements about its own entity.
+as text rules it out. These rule it out: a kind other than `documents`, a profile other than V1.1,
+V1.2 and V1.3, a visibility other than `public`, a status other than `active`, and the assertion
+mode `disputed`. A Collection lists only the statements about its own entity.
 
-A Manifest gets `rights` only when all of these hold for the statements it reads:
+A Manifest gets `rights` only when all of these hold for the statements it reads, leaving out the
+V1.3 kinds `moral_rights` and `cultural_protocol` ([Moral rights and cultural protocols](#moral-rights-and-cultural-protocols)):
 
 1. None of them has kind `restriction` or `takedown`, whatever its scope.
-2. Every one of them is readable: none is a sealed stub, a record under a profile other than V1.1
-   and V1.2, or a payload that lacks the JSON types the exports read.
+2. Every one of them is readable: none is a sealed stub, a record under a profile other than V1.1,
+   V1.2 and V1.3, or a payload that lacks the JSON types the exports read.
 3. One of them is the candidate. When exactly one has scope `image_reproduction`, it is the
    candidate. When none has that scope, the candidate is the one statement whose licence `uri` is
    a Creative Commons or RightsStatements.org URI (condition 5), whatever its scope. Two or more
@@ -271,9 +275,11 @@ A Manifest gets `rights` only when all of these hold for the statements it reads
    RightsStatements.org statement.
 6. Its `valid`, when present, is an exact date or interval that contains `asOf`. Each end is a year,
    a month, a day or a UTC second, or `..` for an open end. These do not count: a date marked
-   uncertain, approximate or unspecified (`?`, `~`, `%`, `X`), a season, a day the calendar lacks
-   and a year before 0000. Neither does a lone `..`, or an interval that ends before it starts.
-7. Its `jurisdiction` is absent or `international`.
+   uncertain, approximate or unspecified (`?`, `~`, `%`, `X`), a season or other sub-year grouping
+   (codes 21 to 41), a day the calendar lacks and a year before 0000. Neither does a lone `..`, or
+   an interval that ends before it starts.
+7. Its `jurisdiction` is absent or `international`. A country, a V1.3 ISO 3166-2 subdivision such as
+   `BR-SP`, or `EU` limits it to one place, and IIIF's `rights` has none.
 
 `rights` is then the candidate's URI with `http`, the form IIIF requires for those two
 vocabularies. With `asOf` from 1 November 2026 to the end of 31 October 2031, UTC, the profile's
@@ -296,6 +302,21 @@ without such a URI stays in `metadata`, with its scope beside it.
 
 A Collection never gets `rights`. It paints no image, and IIIF would read its `rights` as the
 licence of every resource it lists.
+
+### Moral rights and cultural protocols
+
+The V1.3 kinds `moral_rights` and `cultural_protocol` never set a Manifest's `rights` and never stop
+it. The rule above leaves them out, read or not, whatever their scope, status, licence or
+jurisdiction, and each is still listed in `metadata`. IIIF's `rights` names the licence of the
+content, and neither kind is a licence. The profile does not say that either kind limits a use
+([PRV_RIGHTS](../../profile/docs/families/PRV_RIGHTS.md)). A moral right is the author's right to
+be named with the work and to object to its distortion. A cultural protocol is the community's
+condition: the record says the institution follows it, and the protocol's own page says what it
+asks. So a licence beside them sets `rights` as it would alone. A use that a protocol withholds stops `rights` only when the institution also
+records it as a `restriction` or a `takedown`. This holds for a sealed stub of either kind too,
+whose kind the stub publishes. It holds only for a record that names V1.3, the version that defines
+the two kinds. A record of either kind under a profile the build does not read, such as
+`PRV_PROFILE_V2.0`, counts as any statement whose body is not read, and stops `rights`.
 
 ## Collections
 
@@ -359,6 +380,9 @@ schema of the IIIF presentation validator: `schema/iiif_3_0.json` at commit
 and SHA-256 and fetches it from GitHub on the first run. The unit tests also check the Museum
 output with a `providerId`, a Manifest under each case of the rights rule, and Collections cut by
 each walk limit against the schema.
+[`test/profileV13.test.ts`](../../test/profileV13.test.ts) checks its builds of the profile's V1.3
+examples and invented V1.3 records against the schema, with a date as recorded, vocabulary terms,
+and moral rights and a cultural protocol beside a licence.
 
 To check a folder of exporter output, run:
 

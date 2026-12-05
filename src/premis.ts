@@ -18,6 +18,7 @@ import {
   pickText,
 } from "./recordCatalog.js";
 import { type XmlElement, el, textEl, xmlDocument } from "./xml.js";
+import { isProfileV13 } from "./profileVersions.js";
 
 /** The PREMIS 3 namespace. */
 export const PREMIS_NAMESPACE = "http://www.loc.gov/premis/v3";
@@ -88,6 +89,9 @@ export interface PremisExport {
  * them. A documentation file, such as a photograph of an installation, has rights of its own.
  */
 const OWN_MEDIA_ROLES: ReadonlySet<string> = new Set(["component", "manifestation", "derivative"]);
+
+/** V1.3 rights kinds whose rights statement has basis `other`, named by the kind. */
+const OWN_BASIS_KINDS: ReadonlySet<string> = new Set(["moral_rights", "cultural_protocol"]);
 
 const premis = (name: string): string => `premis:${name}`;
 
@@ -503,7 +507,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     const jurisdiction = b["jurisdiction"] as string | undefined;
     const terms = pickText(b["terms"], r.payload.lang ?? lang);
     const valid = b["valid"] as string | undefined;
-    const range = valid === undefined ? undefined : edtfRange(valid);
+    const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
     // PREMIS needs a start date; an interval open at its start gets none.
     const dates =
       range?.earliest === undefined
@@ -511,7 +515,37 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         : [el(premis("startDate"), undefined, range.earliest), textEl(premis("endDate"), range.latest)];
     let basis: string;
     let info: XmlElement;
-    if (licence !== undefined || status === "licensed") {
+    // V1.3: an author's moral rights and a community's protocol rest on neither a licence nor
+    // copyright, whatever their status, so their basis is `other`, named by the kind.
+    const ownBasis = OWN_BASIS_KINDS.has(r.payload.kind);
+    if (ownBasis) {
+      const cited = b["protocol"] as { name?: unknown; uri?: unknown; labels?: unknown } | undefined;
+      const labels = Array.isArray(cited?.labels)
+        ? cited.labels.filter((l): l is string => typeof l === "string")
+        : [];
+      const protocol =
+        typeof cited?.name === "string"
+          ? [
+              `Protocol: ${cited.name}${typeof cited.uri === "string" ? ` (${cited.uri})` : ""}`,
+              ...(labels.length > 0 ? [`labels ${labels.join(", ")}`] : []),
+            ].join("; ") + "."
+          : undefined;
+      basis = "other";
+      info = el(
+        premis("otherRightsInformation"),
+        undefined,
+        el(premis("otherRightsBasis"), undefined, r.payload.kind.replace(/_/g, " ")),
+        dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
+        textEl(premis("otherRightsNote"), terms),
+        textEl(premis("otherRightsNote"), protocol),
+        el(
+          premis("otherRightsNote"),
+          undefined,
+          `Status ${status}${jurisdiction === undefined ? "" : `; jurisdiction ${jurisdiction}`}.`,
+        ),
+        el(premis("otherRightsNote"), undefined, about),
+      );
+    } else if (licence !== undefined || status === "licensed") {
       basis = "license";
       info = el(
         premis("licenseInformation"),

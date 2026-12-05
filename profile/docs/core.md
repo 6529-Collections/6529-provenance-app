@@ -17,7 +17,7 @@ repeats the parts a reader checks against the registry:
 | --- | --- | --- |
 | `subjectId` | `subject.ns`, `subject.local_id`, `record_type` | The subject ID derives from them ([subject-ids.md](subject-ids.md)) |
 | `recordType` | `record_type` | Equal literals |
-| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.2`, or the V1.1 or V1.0 schema for a payload whose `profile` is `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0`, or the proposed V1.3 schema for `PRV_PROFILE_V1.3`; [`profile.json`](../profile.json) lists all four |
+| `schemaId` | `record_type`, `profile` | The schema is `<record_type>_V1.2`, or the V1.1 or V1.0 schema for a payload whose `profile` is `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0`, or the V1.3 schema for `PRV_PROFILE_V1.3`; [`profile.json`](../profile.json) lists all four |
 | `effectiveAt` | `effective_at` | The RFC 3339 time equals the Unix time |
 | `version` | `revision.reason` | Version 1 has reason `initial` or `migration`; no later version has `initial` |
 
@@ -263,8 +263,9 @@ schemas:
 | `2021-20`, `2021-42`, `2021-25-05` | refused | refused |
 
 A season of 21 to 24 names no hemisphere, and the Northern and Southern codes do. A reader that
-turns a code into months uses the hemisphere the code names. The toolkit's exports read a season
-with a hemisphere, 25 to 32, as a meteorological season of whole months. The northern spring is
+turns a code into months uses the hemisphere the code names. The toolkit's Linked Art, LIDO and
+PREMIS exports read a season with a hemisphere, 25 to 32, as a meteorological season of whole
+months, and IIIF lists the date as written. The northern spring is
 March to May, the southern spring September to November, and each winter runs to the end of the
 next February ([linked-art.md](../../docs/standards/linked-art.md)). The exports read the codes 25
 to 41 in V1.3 records only.

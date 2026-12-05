@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The record model the LIDO and PREMIS exports read: profile V1.1 and V1.2 payloads, each with the chain facts
+// The record model the LIDO and PREMIS exports read: profile V1.1 to V1.3 payloads, each with the chain facts
 // of the version it came from, and an index that resolves the references between them. The package
 // never imports the profile, so the payload types here hold only the fields the exports use.
 import type { Address, Hex } from "viem";
@@ -8,6 +8,8 @@ import { lookupText } from "./lang.js";
 import { payloadShapeProblem } from "./payloadShape.js";
 import { subjectDerives } from "./subjectId.js";
 import { pinMatchesDigest } from "./pin.js";
+import { subYearGrouping } from "./edtfGroups.js";
+import { entityTokens } from "./profileVersions.js";
 
 /** A language map: an IETF language tag to text. */
 export type LangMap = Readonly<Record<string, string>>;
@@ -47,7 +49,7 @@ export interface ContentRef {
   canonicalization: string;
 }
 
-/** The fields of a profile V1.1 or V1.2 payload the exports read. Other fields are carried and ignored. */
+/** The fields of a profile V1.1 to V1.3 payload the exports read. Other fields are carried and ignored. */
 export interface ProfileRecord {
   profile: string;
   record_type: string;
@@ -376,20 +378,21 @@ export class RecordCatalog {
   }
 
   /**
-   * The entity itself and the other current entities that name the same thing: they share a
-   * CAIP-19 token or an accession number in `body.identifiers`. A work and the object an accession
-   * lists are often two subjects for one token.
+   * The entity itself and the other current entities that name the same thing: they share a token
+   * or an accession number in `body.identifiers`. A token is a CAIP-19 identifier, or under V1.3 a
+   * Counterparty asset (`entityTokens`). A work and the object an accession lists are often two
+   * subjects for one token.
    */
   sameThing(entity: CatalogRecord): CatalogRecord[] {
-    const keys = new Set(
-      identifiers(entity)
-        .filter((i) => i.scheme === "caip19" || i.scheme === "accession_number")
-        .map((i) => `${i.scheme}${SEP}${i.value}`),
-    );
+    const keysOf = (r: CatalogRecord): string[] => [
+      ...entityTokens(r.payload).map((t) => `token${SEP}${t}`),
+      ...identifiers(r)
+        .filter((i) => i.scheme === "accession_number")
+        .map((i) => `accession_number${SEP}${i.value}`),
+    ];
+    const keys = new Set(keysOf(entity));
     if (keys.size === 0) return [entity];
-    return this.ofType("PRV_ENTITY").filter(
-      (r) => r === entity || identifiers(r).some((i) => keys.has(`${i.scheme}${SEP}${i.value}`)),
-    );
+    return this.ofType("PRV_ENTITY").filter((r) => r === entity || keysOf(r).some((k) => keys.has(k)));
   }
 }
 
@@ -484,12 +487,26 @@ function edtfBound(text: string, side: "low" | "high"): string | undefined {
   return `${year}-${month}-${day}`;
 }
 
+const signedYear = (y: number): string => `${y < 0 ? "-" : ""}${String(Math.abs(y)).padStart(4, "0")}`;
+
 /**
  * The earliest and latest dates an EDTF date or interval allows, as ISO 8601 dates at the precision
  * the EDTF gives. Unspecified digits (`X`) widen the range, qualifiers (`?`, `~`, `%`) are dropped,
- * and an open end (`..`) is left `undefined`.
+ * and an open end (`..`) is left `undefined`. With `groupings`, the default, a V1.3 sub-year
+ * grouping from 25 to 41, a whole value such as `2021-33`, gives its first and last month
+ * (src/edtfGroups.ts). An export reading a record of an earlier version passes false, so the record
+ * reads as it did before V1.3.
  */
-export function edtfRange(edtf: string): { earliest?: string; latest?: string } {
+export function edtfRange(edtf: string, groupings = true): { earliest?: string; latest?: string } {
+  const group = groupings ? subYearGrouping(edtf) : undefined;
+  if (group !== undefined) {
+    const { year, months } = group;
+    const month = (m: number): string => String(m).padStart(2, "0");
+    return {
+      earliest: `${signedYear(year)}-${month(months.first)}`,
+      latest: `${signedYear(months.nextYear ? year + 1 : year)}-${month(months.last)}`,
+    };
+  }
   const [a, b] = edtf.includes("/") ? (edtf.split("/", 2) as [string, string]) : [edtf, edtf];
   const earliest = a === ".." || a === "" ? undefined : edtfBound(a, "low");
   const latest = b === ".." || b === "" ? undefined : edtfBound(b, "high");

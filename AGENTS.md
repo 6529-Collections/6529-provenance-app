@@ -43,8 +43,9 @@ contributor, and the rules below as well.
   `profile/schemas/PRV_*_V1.2.schema.json` and `profile/docs/canonicalization/*.md` are frozen:
   Sepolia registries registered their hashes, and a registration cannot change. `build.py` pins
   their hashes and bytes, and `check.py` fails if one changes. A change to a registered schema gets
-  a new literal, such as `_V1.4`. No registry has registered the V1.3 schemas yet, so they change
-  with `schemas/src/` until one does. `build.py` pins each canonicalization page's SHA-256 too; a
+  a new literal, such as `_V1.4`. The beta.3 Sepolia registry registered the V1.3 schemas at block
+  12,277,164. `build.py` still builds them from `schemas/src/` and pins their hashes and bytes as
+  well, so a source change that alters one fails `check.py`. `build.py` pins each canonicalization page's SHA-256 too; a
   correction to one goes on `profile/docs/canonicalization-errata.md`, and a change of meaning is a
   new literal.
 - A change to a schema or spec page reruns `build.py` and `check.py` in the same change.

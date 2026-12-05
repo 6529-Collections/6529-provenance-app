@@ -18,10 +18,10 @@ A FILE may be a folder; it stands for the .json files directly inside it.
 The self-test checks, in order:
 
 1. The generated files (profile.json, and schemas/PRV_*_V1.3.schema.json, V1.3) match
-   their sources, and the registered V1.0, V1.1 and V1.2 schemas still have the hashes their
+   their sources, and the registered V1.0 to V1.3 schemas still have the hashes their
    registries registered:
-   V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry.
-   Each canonicalization page still has the SHA-256 its spec CID carries, and each schema document
+   V1.0 the earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry,
+   V1.3 the beta.3 Sepolia registry. Each canonicalization page still has the SHA-256 its spec CID carries, and each schema document
    hash in profile.json uses the algorithm its canonicalization page names.
 2. Every schema uses only the JSON Schema keywords this checker enforces.
 3. The Sepolia snapshot in examples/sepolia: each subject ID from its preimage, and each preimage
@@ -1000,7 +1000,7 @@ def check_generated() -> list[str]:
         bad = check_keywords(load(f))
         if bad:
             out.append(f"{f.name} uses keywords this checker does not enforce: {bad}")
-    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{build.PROPOSED}.schema.json")):
+    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{build.NEXT}.schema.json")):
         for p in build.lookaround_patterns(load(f)):
             out.append(f"{f.name}: a pattern uses lookahead or lookbehind, which RE2-based validators cannot compile: {p}")
     if not build.lookaround_patterns({"pattern": "^a(?=b)"}) or build.lookaround_patterns({"pattern": "^(?:ab)$"}):
@@ -2499,7 +2499,7 @@ def vocabulary_only(paths: list[pathlib.Path], policy: dict) -> int:
 
 def self_test() -> int:
     problems = check_generated()
-    print(f"generated files, registered V1.0, V1.1 and V1.2 schemas, frozen canonicalization pages, schema keywords "
+    print(f"generated files, registered V1.0 to V1.3 schemas, frozen canonicalization pages, schema keywords "
           f"and family pages: {'ok' if not problems else 'FAIL'}")
     sepolia = [f"sepolia: {m}" for m in check_sepolia()]
     n_records = len(ONCHAIN["records"])

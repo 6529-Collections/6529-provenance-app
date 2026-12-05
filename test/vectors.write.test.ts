@@ -28,6 +28,10 @@ import { encodeMultiSend, safeTxFor, safeTxHash, type SafeTx } from "../src/safe
 import { readCurrentVersion } from "../src/current.js";
 import { normalizeLf, verifyBytes } from "../src/verify.js";
 import { findCurrentModel, modelClient } from "./current-model.js";
+import { profileSubjectId } from "../src/subjectId.js";
+import { buildTokenIndex } from "../src/tokenIndex.js";
+import { IMAGE, V13_REGISTRY, v13Catalog, v13Examples } from "./v13-fixtures.js";
+import { exportVectors, tokenVectors } from "./v13-vectors.js";
 import museum from "./fixtures/museum-vectors.json" with { type: "json" };
 import rfc from "./fixtures/rfc8785.json" with { type: "json" };
 import sepoliaSafe from "./fixtures/sepolia-safe-tx.json" with { type: "json" };
@@ -1003,4 +1007,143 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
       ],
     },
   });
+});
+
+// Profile V1.3: the exports and the token index ----------------------------------------------
+it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the profile V1.3 vectors", () => {
+  const catalog = v13Catalog();
+  write(
+    "exports-v13.json",
+    exportVectors({
+      registry: V13_REGISTRY,
+      asOf: "2027-01-01T00:00:00Z",
+      linkedArtBaseUri: "https://example.org/linked-art/",
+      iiifBaseUri: "https://example.org/iiif/",
+      imageSizes: { [IMAGE.cid]: { width: 640, height: 480 } },
+      versions: catalog.map((v) => ({
+        subjectId: v.subjectId,
+        version: v.version,
+        digest: v.digest,
+        payload: v.payload,
+      })),
+      edtf: [
+        ...Array.from({ length: 17 }, (_, i) => ({ edtf: `2021-${25 + i}`, groupings: true })),
+        { edtf: "2023-28", groupings: true },
+        { edtf: "-0500-40", groupings: true },
+        { edtf: "2021-21", groupings: true },
+        { edtf: "2021-33", groupings: false },
+        { edtf: "2021-41~", groupings: true },
+        { edtf: "2021-29/2022-32", groupings: true },
+        { edtf: "XXXX-33", groupings: true },
+      ],
+      amounts: [
+        "1500.00",
+        "0.5",
+        "0.1",
+        "0",
+        "1200",
+        "0.000000000000000001",
+        "0.123456789012345678",
+        "9007199254740993",
+      ],
+    }),
+  );
+
+  const example = (file: string) =>
+    v13Examples().find((e) => e.file === file)!.payload as Record<string, unknown>;
+  const mixedCase = {
+    ...example("entity.century-31.v1-3.json"),
+    profile: "PRV_PROFILE_V1.2",
+    subject: { ns: "example.org", local_id: "EX-W-0007" },
+    about: [{ role: "primary", ref: "eip155:1/erc721:0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031" }],
+  };
+  const caip19Counterparty = {
+    ...example("entity.example-counterparty.v1-3.json"),
+    profile: "PRV_PROFILE_V1.2",
+    subject: { ns: "example.org", local_id: "EX-W-0098" },
+    about: [],
+    evidence: [],
+    body: {
+      label: { en: "A caip19 value that is a counterparty: reference" },
+      identifiers: [{ scheme: "caip19", value: "counterparty:RAREPEPE" }],
+    },
+  };
+  const release = [
+    "attestation.example-bip137.v1-3.json",
+    "entity.century-31.v1-3.json",
+    "entity.example-counterparty.v1-3.json",
+    "entity.example-erc1155-max-token-id.v1-3.json",
+  ].map((file) => {
+    const p = example(file);
+    const s = p["subject"] as { ns: string; local_id: string };
+    return { subjectId: profileSubjectId(s.ns, String(p["record_type"]), s.local_id), payload: p };
+  });
+  const withMixed = [
+    ...release,
+    { subjectId: profileSubjectId("example.org", "PRV_ENTITY", "EX-W-0007"), payload: mixedCase },
+  ];
+  const rows = withMixed.map((r) => ({ subject_id: r.subjectId }));
+  const map = buildTokenIndex(withMixed);
+  const erc = "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031";
+  write(
+    "token-index.json",
+    tokenVectors({
+      keys: [
+        erc,
+        "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+        `eip155:1/erc1155:0x2222222222222222222222222222222222222222/${(2n ** 256n - 1n).toString()}`,
+        `eip155:1/erc1155:0x2222222222222222222222222222222222222222/${(2n ** 256n).toString()}`,
+        "eip155:1/erc20:0x2222222222222222222222222222222222222222/1",
+        "eip155:1/erc721:0x2222222222222222222222222222222222222222/01",
+        "eip155:1/erc721:0x2222222222222222222222222222222222222222",
+        "hedera:mainnet/nft:0.0.55492/12",
+        "counterparty:RAREPEPE",
+        "counterparty:RAREPEPE.card_1",
+        "counterparty:APEPE",
+      ],
+      payloads: [
+        ...release.map((r, i) => ({
+          name: ["bip137 attestation", "CENTURY #31", "RAREPEPE", "ERC-1155 token ID 2^256 - 1"][i]!,
+          payload: r.payload,
+        })),
+        { name: "V1.2 record with a mixed-case ERC address", payload: mixedCase },
+        {
+          name: "V1.2 caip19 identifier whose value is a counterparty: reference",
+          payload: caip19Counterparty,
+        },
+      ],
+      release: withMixed,
+      manifests: [
+        {
+          name: "the map the records give",
+          manifest: { kind: "6529-provenance release manifest v1", records: rows, tokens: map },
+        },
+        {
+          name: "rows in upper-case hex",
+          manifest: {
+            kind: "6529-provenance release manifest v1",
+            records: rows.map((r) => ({ subject_id: `0x${r.subject_id.slice(2).toUpperCase()}` })),
+            tokens: map,
+          },
+        },
+        {
+          name: "a token keyed as the V1.2 record writes it",
+          manifest: {
+            kind: "6529-provenance release manifest v1",
+            records: rows,
+            tokens: {
+              ...map,
+              "eip155:1/erc721:0xa7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031": map[erc],
+            },
+          },
+        },
+      ],
+      lookups: [
+        erc,
+        "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031",
+        "counterparty:RAREPEPE",
+        "counterparty:PEPECASH",
+      ],
+    }),
+  );
 });

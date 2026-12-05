@@ -60,9 +60,13 @@ departs from the proposal at nine points:
 
 V1.3 is the next version. Its nine schemas, `PRV_*_V1.3`, are built from
 [`schemas/src/`](../schemas/src), and [`profile.json`](../profile.json) lists them with the status
-"draft: not registered on any registry". No registry has registered them yet
-([Decisions](#decisions), 1). The V1.0, V1.1 and V1.2 schema files stay byte for byte as registered,
-and every earlier record keeps its schema and its verdict. Every new field is optional:
+"next draft; frozen: registered on the beta.3 Sepolia registry". The Museum's Sepolia registry
+`0xD21b24aE64D82685B0752db11Fe6af473999A55C`, of contract `v1.0.0-beta.3`, registered the nine on
+5 December 2026 in one Safe transaction, [`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), at block 12,277,164
+([Decisions](#decisions), 1). `tools/build.py` pins their hashes and bytes as it pins V1.2's, so a
+change to V1.3 gets the literal `_V1.4`. The V1.0, V1.1 and V1.2 schema files stay byte for byte
+as registered, and every earlier record keeps its schema and its verdict. Every new field is
+optional:
 
 | V1.2 | V1.3 | Why |
 | --- | --- | --- |
@@ -117,11 +121,11 @@ An ERC token ID of 78 digits above 2^256 - 1 passes the V1.3 schema and fails th
 
 ### Decisions
 
-1. **Registration.** V1.3 is registered first on a Sepolia test registry, after its last schema
-   change, since a registration cannot change (rule REG-3). That registry is the Museum's
-   `v1.0.0-beta.3` registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, or a community-test
-   registry deployed from the final contract tag. It registers V1.2 and V1.3 together, so testers can
-   publish under either. The Museum's catalog moves to V1.3 only with exports that read V1.3,
+1. **Registration.** V1.3 was registered after its last schema change, since a registration
+   cannot change (rule REG-3). The Museum's `v1.0.0-beta.3` registry
+   `0xD21b24aE64D82685B0752db11Fe6af473999A55C` registered the nine V1.3 schemas on 5 December 2026,
+   in one Safe transaction, [`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), at block 12,277,164. It holds the V1.2 schemas too, so
+   testers can publish under either. The Museum's catalog moves to V1.3 only with exports that read V1.3,
    which the toolkit has from the release that carries V1.3 (12). Without them, moved records would
    lose `when` and the dates as recorded in every export.
 2. **The 6529 chain.** V1.3 has no `6529chain` scheme. A later profile version can add it once the
@@ -164,8 +168,9 @@ An ERC token ID of 78 digits above 2^256 - 1 passes the V1.3 schema and fails th
     present, lists every token the release's records name, and a publisher includes one in every
     release whose records name a token ([token-index.md](token-index.md)).
 12. **Exports.** The toolkit's four exports read V1.1 to V1.3 records, from the release that
-    carries V1.3. Each reads a hemisphere season, 25 to 32, as a meteorological season of whole
-    months, and the codes 25 to 41 in V1.3 records only ([core.md](core.md#sub-year-groupings-in-v13)):
+    carries V1.3. The Linked Art, LIDO and PREMIS exports read a hemisphere season, 25 to 32, as a
+    meteorological season of whole months. They read the codes 25 to 41 in V1.3 records only
+    ([core.md](core.md#sub-year-groupings-in-v13)), and IIIF lists such a date as written:
     - Linked Art dates a decision by `body.when`, names each timespan as recorded, maps the codes
       25 to 41 to month ranges, reads Counterparty identifiers and writes `body.price` as a
       Payment ([linked-art.md](../../docs/standards/linked-art.md));
