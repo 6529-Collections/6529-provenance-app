@@ -9,9 +9,10 @@ save one string: the Linked Art reason for skipping a V1.0 record lists V1.3 amo
 maps.
 
 The Museum's Sepolia registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, of contract
-`v1.0.0-beta.3`, registered the nine `PRV_*_V1.3` schemas on 5 December 2026 at 17:14:36 UTC, by its
-owner Safe in transaction 0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313, block 12,277,164. Each was read back
-with the literal, document hash and CID `profile/profile.json` gives. `profile.json` lists V1.3 as
+`v1.0.0-beta.3`, registered the nine `PRV_*_V1.3` schemas on 5 December 2026 at 17:14:36 UTC. Its
+owner Safe sent them in transaction
+`0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313`, block 12,277,164. Each was
+read back with the literal, document hash and CID `profile/profile.json` gives. `profile.json` lists V1.3 as
 "next draft; frozen: registered on the beta.3 Sepolia registry", names it `nextProfile` in place of
 `proposedProfile`, and `tools/build.py` pins the V1.3 hashes and bytes as it pins V1.2's.
 
