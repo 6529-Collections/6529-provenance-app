@@ -42,7 +42,16 @@ Safe's transaction.
 The Linked Art export carries the summary as the sale's description, and maps a sale whose buyer is
 an agent in the export as that buyer's acquisition
 ([linked-art.md](../../docs/standards/linked-art.md#what-each-record-becomes)). V1.2 has no field
-for an amount with its currency, so no export reads the price as a number. A
+for an amount with its currency, so no export reads the price as a number. V1.3 adds
+`body.price`, an amount as a decimal string and a currency, on a sale or a transfer
+([PRV_EVENT](families/PRV_EVENT.md#price)):
+
+```json
+"price": { "amount": "0.5", "currency": "eip155:1/slip44:60" }
+```
+
+[`event.example-token-purchase-price.v1-3.json`](../examples/valid/event.example-token-purchase-price.v1-3.json)
+is the purchase above with it. No export reads V1.3 records yet. A
 [`PRV_OBSERVATION`](families/PRV_OBSERVATION.md) of kind `chain_state` can record the payment as
 read from the chain, with the amount in its `result`. The exports cite an observation and do not
 map its result.

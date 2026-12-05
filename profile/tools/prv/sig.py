@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The proposed V1.3 signature schemes that can be checked offline with the standard library
+"""The V1.3 signature schemes that can be checked offline with the standard library
 (docs/signature-schemes.md): Ed25519 (RFC 8032), Base58 and Base58Check, Bech32 (BIP 173),
 RIPEMD-160, the minimal CBOR that a COSE_Sign1 needs (RFC 8949), and did:key Ed25519 keys.
 
 Each `verify_*` function returns (verdict, message). The verdict is True when the signature
 verifies, False when it does not or when the record's own fields disagree with each other, and
-None when the record uses a form this module does not check, such as a P-256 key or a did:web
-signer, whose key only the network gives. The message says which."""
+None when the record uses a form this module does not check, such as a P-256 key. A did:web
+signature is checked against the key the record carries in public_key. The message says which."""
 
 from __future__ import annotations
 
@@ -78,10 +78,18 @@ _ED_IDENTITY = (0, 1, 1, 0)
 
 
 def ed25519_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
-    """RFC 8032 Ed25519 verification, with the cofactored equation [8][S]B = [8]R + [8][k]A of
-    section 5.1.7. A key or R that is not a canonical encoding, and an S of L or more, fail. So does
-    a key of small order: eight times it is the identity, so the equation would hold for S = 0 and
-    R the identity whatever the message, and no secret key stands behind it."""
+    """Ed25519 verification under the profile's rule (docs/signature-schemes.md, Ed25519):
+
+    1. A and R decode canonically: y below p, and x = 0 only with the sign bit 0.
+    2. S is below the group order L.
+    3. A is not of small order: eight times it is not the identity. Such a key satisfies the
+       cofactored equation for S = 0 and R the identity whatever the message, and no secret key
+       stands behind it. R may be of small order.
+    4. The cofactored equation [8][S]B = [8]R + [8][k]A of RFC 8032, section 5.1.7, holds, with
+       k = SHA-512(R || A || message) mod L.
+
+    On the twelve cases of ed25519-speccheck it accepts cases 2 to 5 and refuses 0, 1 and 6 to 11.
+    It differs from ZIP 215, which accepts non-canonical encodings."""
     if len(public_key) != 32 or len(signature) != 64:
         return False
     a, r = _ed_point(public_key), _ed_point(signature[:32])
@@ -374,12 +382,29 @@ def verify_tezos(statement_bytes: bytes, signer: str, public_key: str, value: st
     return ok, "Ed25519 signature over the BLAKE2b-256 of the packed message" + ("" if ok else " does not verify")
 
 
+# The signing domain of a Solana off-chain message (Anza, off-chain message signing proposal).
+SOLANA_OFFCHAIN_DOMAIN = b"\xffsolana offchain"
+
+
+def solana_offchain_v1(public_key: bytes, content: bytes) -> bytes:
+    """A version 1 Solana off-chain message with one signer: the 16-byte signing domain, version 1,
+    a signer count of 1, the signer's 32-byte key and the content, which fills the rest."""
+    return SOLANA_OFFCHAIN_DOMAIN + b"\x01\x01" + public_key + content
+
+
 def verify_solana(statement_bytes: bytes, signer: str, value: str):
+    """The statement bytes as they are, which a wallet's signMessage signs, or a version 1
+    off-chain message whose one signer is the signer and whose content is the statement bytes. The
+    two cannot be the same bytes: the message starts with 0xff, a statement with {."""
     pk, sig = b58decode(signer.rsplit(":", 1)[1]), b58decode(value)
     if pk is None or len(pk) != 32 or sig is None or len(sig) != 64:
         return False, "the address is not a 32-byte key or the value not a 64-byte signature, in Base58"
-    ok = ed25519_verify(pk, statement_bytes, sig)
-    return ok, "Ed25519 signature over the statement bytes" + ("" if ok else " does not verify")
+    if ed25519_verify(pk, statement_bytes, sig):
+        return True, "Ed25519 signature over the statement bytes"
+    if ed25519_verify(pk, solana_offchain_v1(pk, statement_bytes), sig):
+        return True, "Ed25519 signature over a version 1 off-chain message of the statement bytes"
+    return False, ("Ed25519 signature over neither the statement bytes nor a version 1 off-chain message of them "
+                   "verifies")
 
 
 # The Bitcoin networks whose addresses the checker reads: P2PKH and P2SH version bytes and the
@@ -427,7 +452,15 @@ def verify_bip137(statement_bytes: bytes, signer: str, value: str):
     if header <= 30:
         want = ("p2pkh", hash160(uncompressed_point(q)))
     elif header <= 34:
-        want = ("p2pkh", hash160(compress_point(q)))
+        # Electrum, and wallets that write its format, sign for a P2WPKH or P2SH-P2WPKH address with
+        # the compressed P2PKH headers. The recovered key is the same, so the signer's own form of
+        # its address is built from it, and a signature for another key still fails.
+        if address.startswith(hrp + "1"):
+            want = ("p2wpkh", hash160(compress_point(q)))
+        elif b58check_decode(address, bytes([p2sh])) is not None:
+            want = ("p2sh", hash160(b"\x00\x14" + hash160(compress_point(q))))
+        else:
+            want = ("p2pkh", hash160(compress_point(q)))
     elif header <= 38:
         want = ("p2sh", hash160(b"\x00\x14" + hash160(compress_point(q))))
     else:
@@ -454,59 +487,83 @@ def json_object(raw: bytes | None):
     return v if isinstance(v, dict) else None
 
 
-# The algorithms the V1.3 schemes allow (docs/signature-schemes.md). The checker verifies EdDSA;
-# a signature under another allowed algorithm is reported as not checked, any other is invalid.
-JWS_ALGORITHMS = {"EdDSA", "ES256", "ES256K"}
-COSE_ALGORITHMS = {-8: "EdDSA", -7: "ES256", -47: "ES256K"}
+# The algorithms the V1.3 schemes allow (docs/signature-schemes.md), with RFC 9864's fully specified
+# Ed25519 (JOSE Ed25519, COSE -19) and ESP256 (COSE -9) beside the identifiers it deprecates. -7
+# means ES256 over P-256 here, as WebAuthn uses it. The checker verifies the Ed25519 ones; a
+# signature under another allowed algorithm is not checked, unless the signer's key is Ed25519, which
+# no other algorithm can verify with. Any other algorithm makes the signature invalid.
+JWS_ALGORITHMS = {"EdDSA", "Ed25519", "ES256", "ES256K"}
+JWS_ED25519 = {"EdDSA", "Ed25519"}
+COSE_ALGORITHMS = {-8: "EdDSA", -19: "Ed25519", -7: "ES256", -9: "ESP256", -47: "ES256K"}
+COSE_ED25519 = {-8, -19}
+
+
+def multibase_ed25519(value: str) -> bytes | None:
+    """The Ed25519 public key a multibase base58btc value names, `z` and the Base58 of the
+    multicodec prefix 0xed 0x01 and 32 bytes, as a did:key's identifier and a did:web signature's
+    public_key write it; or None."""
+    if not value.startswith("z"):
+        return None
+    raw = b58decode(value[1:])
+    return raw[2:] if raw is not None and len(raw) == 34 and raw[:2] == b"\xed\x01" else None
 
 
 def did_key_ed25519(did: str) -> bytes | None:
     """The Ed25519 public key a did:key names (multicodec 0xed, varint 0xed 0x01), or None."""
-    if not did.startswith("did:key:z"):
-        return None
-    raw = b58decode(did[len("did:key:z"):])
-    return raw[2:] if raw is not None and len(raw) == 34 and raw[:2] == b"\xed\x01" else None
+    return multibase_ed25519(did[len("did:key:"):]) if did.startswith("did:key:z") else None
 
 
-def did_key(signer: str, key_id: str):
-    """(public key, None) for a did:key Ed25519 signer whose key_id is its own key, or
-    (None, (verdict, message)) to return."""
+def did_key(signer: str, key_id: str, public_key: str | None = None):
+    """(public key, None) for a signer whose Ed25519 key the record gives, or (None, (verdict,
+    message)) to return. A did:key holds its key in the identifier, and key_id is its own
+    verification method. A did:web signature carries the key the institution resolved from the DID
+    document in public_key, so the verdict does not depend on what the domain serves later."""
     if not key_id.startswith(signer + "#"):
         return None, (False, f"key_id {key_id} is not a key of {signer}")
+    if signer.startswith("did:web:"):
+        if public_key is None:
+            return None, (False, "a did:web signature carries the key the institution resolved, in public_key")
+        pk = multibase_ed25519(public_key)
+        if pk is None:
+            return None, (None, "public_key is not an Ed25519 key; this checker verifies Ed25519 keys only")
+        return pk, None
     if not signer.startswith("did:key:"):
-        return None, (None, f"{signer.split(':', 2)[1]} signers publish their key on the network, which this checker "
-                            f"does not read")
+        return None, (False, f"{signer} is neither a did:key nor a did:web DID")
     pk = did_key_ed25519(signer)
     if pk is None:
-        return None, (None, "the did:key is not an Ed25519 key; this checker verifies Ed25519 did:key signatures only")
+        return None, (None, "the did:key is not an Ed25519 key; this checker verifies Ed25519 keys only")
     if key_id != signer + "#" + signer[len("did:key:"):]:
         return None, (False, f"key_id {key_id} is not the verification method of {signer}")
     return pk, None
 
 
-def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str):
-    pk, stop = did_key(signer, key_id)
+def verify_jws(statement_bytes: bytes, signer: str, key_id: str, value: str, public_key: str | None = None):
+    pk, stop = did_key(signer, key_id, public_key)
     if stop and stop[0] is False:
         return stop
     head_b64, _, sig_b64 = value.partition("..")
     header, sig = json_object(b64url_decode(head_b64)), b64url_decode(sig_b64)
     if header is None or sig is None:
         return False, "the value is not a JWS with a detached payload and a UTF-8 JSON header, header..signature"
-    if header.get("kid") != key_id or header.get("b64", True) is not True or "crit" in header:
-        return False, "the protected header names another kid than key_id, or sets b64 or crit"
+    # RFC 7797 requires crit to list b64 wherever b64 appears, and the scheme defines no critical
+    # parameter, so a header with b64, whatever its value, is refused.
+    if header.get("kid") != key_id or "b64" in header or "crit" in header:
+        return False, "the protected header names another kid than key_id, or has b64 or crit"
     alg = header.get("alg")
     if not isinstance(alg, str) or alg not in JWS_ALGORITHMS:
         return False, f"alg {show_value(alg)} is not one of {sorted(JWS_ALGORITHMS)}"
+    if pk is not None and alg not in JWS_ED25519:
+        return False, f"alg {alg} cannot verify with the Ed25519 key of {signer}" + (" in public_key" if public_key else "")
     if stop:
         return stop
-    if alg != "EdDSA":
-        return None, f"alg {alg}: this checker verifies EdDSA only"
+    if alg not in JWS_ED25519:
+        return None, f"alg {alg}: this checker verifies Ed25519 (EdDSA, Ed25519) only"
     ok = ed25519_verify(pk, (head_b64 + "." + b64url_encode(statement_bytes)).encode("ascii"), sig)
-    return ok, "EdDSA JWS over the statement bytes" + ("" if ok else " does not verify")
+    return ok, f"{alg} JWS over the statement bytes" + ("" if ok else " does not verify")
 
 
-def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
-    pk, stop = did_key(signer, key_id)
+def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str, public_key: str | None = None):
+    pk, stop = did_key(signer, key_id, public_key)
     if stop and stop[0] is False:
         return stop
     raw = b64url_decode(value)
@@ -521,6 +578,10 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
         ok_shape, protected = False, {}
     if not ok_shape or not isinstance(protected, dict):
         return False, "the value is not a COSE_Sign1 with a detached payload"
+    both = sorted(set(protected) & set(msg[1]), key=repr)
+    if both:
+        # RFC 9052, section 3: a label must not appear in both the protected and the unprotected bucket.
+        return False, f"the COSE header label {show_value(both[0])} is in both the protected and the unprotected header"
     kid = protected.get(4, msg[1].get(4))
     if kid != key_id.encode("utf-8"):
         return False, "the COSE kid header is not key_id"
@@ -529,17 +590,20 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str):
     alg = protected.get(1)
     if not isinstance(alg, int) or isinstance(alg, bool) or alg not in COSE_ALGORITHMS:
         return False, f"the protected COSE alg {show_value(alg)} is not one of {sorted(COSE_ALGORITHMS)}"
+    if pk is not None and alg not in COSE_ED25519:
+        return False, (f"COSE alg {alg} ({COSE_ALGORITHMS[alg]}) cannot verify with the Ed25519 key of {signer}"
+                       + (" in public_key" if public_key else ""))
     if stop:
         return stop
-    if alg != -8:
-        return None, f"COSE alg {alg} ({COSE_ALGORITHMS[alg]}): this checker verifies EdDSA (-8) only"
+    if alg not in COSE_ED25519:
+        return None, f"COSE alg {alg} ({COSE_ALGORITHMS[alg]}): this checker verifies Ed25519 (-8, -19) only"
     ok = ed25519_verify(pk, cbor_sig_structure(msg[0], statement_bytes), msg[3])
-    return ok, "EdDSA COSE_Sign1 over the statement bytes" + ("" if ok else " does not verify")
+    return ok, f"{COSE_ALGORITHMS[alg]} COSE_Sign1 over the statement bytes" + ("" if ok else " does not verify")
 
 
 def verify_webauthn(statement_digest: bytes, signer: str, key_id: str, value: str, authenticator_data: str,
-                    client_data_json: str):
-    pk, stop = did_key(signer, key_id)
+                    client_data_json: str, public_key: str | None = None):
+    pk, stop = did_key(signer, key_id, public_key)
     if stop and stop[0] is False:
         return stop
     auth, client, sig = b64url_decode(authenticator_data), b64url_decode(client_data_json), b64url_decode(value)
@@ -548,6 +612,10 @@ def verify_webauthn(statement_digest: bytes, signer: str, key_id: str, value: st
         return False, "authenticator_data, client_data_json or the value is not well-formed"
     if cd.get("type") != "webauthn.get" or cd.get("challenge") != b64url_encode(statement_digest):
         return False, "clientDataJSON is not a webauthn.get whose challenge is the statement digest"
+    # Web Authentication level 3, section 7.2: an assertion requested from a frame under another
+    # top-level site sets crossOrigin and topOrigin. The origin then does not say whose page asked.
+    if cd.get("crossOrigin", False) is not False or "topOrigin" in cd:
+        return False, "clientDataJSON comes from a cross-origin frame (crossOrigin or topOrigin)"
     origin = cd.get("origin")
     m = re.fullmatch(r"https://([a-z0-9.-]+)(:[0-9]{1,5})?", origin) if isinstance(origin, str) else None
     if m is None:
@@ -558,6 +626,8 @@ def verify_webauthn(statement_digest: bytes, signer: str, key_id: str, value: st
         return False, "the rpIdHash in authenticator_data is not that of the origin's host or a parent domain of it"
     if not auth[32] & 1:
         return False, "authenticator_data does not have the user-present flag"
+    if not auth[32] & 4:
+        return False, "authenticator_data does not have the user-verified flag"
     if auth[32] & 0x40:
         return False, "authenticator_data sets the attested-credential flag, which an assertion does not"
     if bool(auth[32] & 0x80) != (len(auth) > 37):

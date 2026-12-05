@@ -31,7 +31,7 @@ names. The exports in this package leave it out and list it with the reason.
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `profile` | yes | `PRV_PROFILE_V1.2`; `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0` under the earlier schemas, `PRV_PROFILE_V1.3` under the proposed ones |
+| `profile` | yes | `PRV_PROFILE_V1.2`; `PRV_PROFILE_V1.1` or `PRV_PROFILE_V1.0` under the earlier schemas, `PRV_PROFILE_V1.3` under the V1.3 ones |
 | `record_type` | yes | The family literal |
 | `kind` | yes | One value from the family's list. A subject's kind does not change across its versions; the registry cannot enforce this, so readers check it. |
 | `subject` | yes | `{ns, local_id}`, the preimage parts of the subject ID |
@@ -123,15 +123,15 @@ has a chunked CID ([file-index.md](file-index.md)), which only the bytes confirm
 
 ## Tokens and accounts
 
-The proposed V1.3 schemas ([V1.3](README.md#v13-proposed)) take accounts on any chain and two
+The V1.3 schemas ([V1.3](README.md#v13)) take accounts on any chain and two
 token forms, and give each one written form:
 
 | Form | Where | V1.3 rule | Example |
 | --- | --- | --- | --- |
 | CAIP-10 account | A declaration's `recognized_signers`, an attestation's `signer` | `namespace:reference:address` as [CAIP-10](https://standards.chainagnostic.org/CAIPs/caip-10) gives it; an `eip155` address in lower case | `tezos:NetXdQprcVkpaWU:tz1MJx9vhaNRSimcuXPK2rW4fLccQnDAnVKJ` |
 | Ethereum account | A declaration's `registry`, `keys`, `predecessor` and `successor`; a record reference's `registry` | `eip155:`, a chain ID and a lower-case address | `eip155:1:0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266` |
-| DID | `recognized_signers`; the `signer` of the `jws`, `cose` and `webauthn` schemes | `did:web:` and a domain, or `did:key:z` and Base58 | `did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME` |
-| CAIP-19 token | A reference; an identifier of scheme `caip19` | [CAIP-19](https://standards.chainagnostic.org/CAIPs/caip-19); an ERC-20, ERC-721 or ERC-1155 address in lower case, a token ID in decimal | `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031` |
+| DID | `recognized_signers`; the `signer` of the `jws`, `cose` and `webauthn` schemes | `did:web:` and a domain, with a port written `%3A` and the number, or `did:key:z` and Base58 | `did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME` |
+| CAIP-19 token | A reference; an identifier of scheme `caip19` | [CAIP-19](https://standards.chainagnostic.org/CAIPs/caip-19); an ERC-20, ERC-721 or ERC-1155 address in lower case, with a decimal token ID for an ERC-721 or ERC-1155 and none for an ERC-20 | `eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031` |
 | Counterparty asset | A reference | `counterparty:` and the asset's name | `counterparty:RAREPEPE` |
 | Counterparty asset | An identifier of scheme `counterparty` | The asset's name | `RAREPEPE` |
 
@@ -139,10 +139,18 @@ A registry is a `ProvenanceRegistry` contract on an EVM chain, so the fields tha
 or its keys stay Ethereum accounts. The signer of a statement can hold its key on any chain
 ([signature-schemes.md](signature-schemes.md)).
 
+An `eip155` address is written in lower case, from V1.2 on, so one account has one form. The
+`eip155` CAIP-10 namespace page asks implementers for EIP-55 checksum case, and wallets and CAIP-122
+sign-in write it, so the profile departs from that page on purpose. A reader lower-cases a wallet's
+CAIP-10 account before it compares it with a record. Signers match as exact strings. A
+declaration's `recognized_signers` entry names a signature's `signer` only when the two strings are
+the same, so a Bech32 Bitcoin address is written in lower case there, as the `bip137` and `bip322`
+schemes require.
+
 Counterparty assets are issued on Bitcoin, and the Rare Pepes are among them. An asset's name
 follows the Counterparty protocol ([assets](https://docs.counterparty.io/docs/advanced/protocol/)).
 A named asset is 4 to 12 upper-case Latin letters and does not start with `A`. A numeric asset is
-`A` and an integer from 26^12 + 1 to 256^8. A subasset is its parent's name, a period and more,
+`A` and an integer from 26^12 + 1 to 2^64 - 1. A subasset is its parent's name, a period and more,
 at most 250 characters in all, from letters, digits and `.-_@!`, with no two periods together and
 none at the end. The schema checks that form, and a numeric asset's 17 to 20 digits, and leaves its
 range to the protocol. `counterparty:` is the profile's prefix: it is not a registered URI scheme or
@@ -182,13 +190,13 @@ A date the record describes, such as a 1938 sale, lives in the body as an
 Under V1.2 the month is 01 to 12, `0X`, `1X` or `XX`, and the day 01 to 31, a digit and `X`, or
 `XX`. A season takes the month's place, with no day: `2021-21` is spring 2021, then 22 summer,
 23 autumn and 24 winter. The V1.1 and V1.0 schemas take any two digits or `X` as a month or a day.
-An event and a relation date themselves this way. Under the proposed V1.3, a decision does too, in
+An event and a relation date themselves this way. Under V1.3, a decision does too, in
 `body.when`, so a museum that migrates an older register dates each act, however long ago
 ([PRV_DECISION](families/PRV_DECISION.md)).
 
 ### The EDTF forms V1.2 accepts
 
-The V1.2 `edtf` pattern accepts a subset of EDTF levels 0 and 1. A date is a year of four digits
+The V1.2 `edtf` pattern accepts a subset of EDTF levels 0 to 2. A date is a year of four digits
 or `X`, with an optional leading `-`. After the year come a month and a day, a month alone, a
 season or nothing. A full date can add a time, `THH:MM:SSZ`. One qualifier, `?`, `~` or `%`, can
 end a date. An interval is two dates joined by `/`, and `..` stands for either end. The pattern
@@ -210,14 +218,17 @@ calendar and no clock. Run against the V1.2 schema:
 The optional vocabulary checks report each accepted value above that names no date or time as
 `VOCAB_DATE` ([vocabularies.md](vocabularies.md)), and never change a verdict. Making the schema
 refuse them, or accept an empty end, changes the V1.2 schemas, which the beta.1 Sepolia registry
-has registered, and takes a new literal. The proposed V1.3 schemas keep these forms as V1.2 has
+has registered, and takes a new literal. The V1.3 schemas keep these forms as V1.2 has
 them.
 
 ### Sub-year groupings in V1.3
 
-The proposed V1.3 `edtf` pattern takes every sub-year code EDTF defines, 21 to 41, in the month's
-place, with no day after it ([EDTF](https://www.loc.gov/standards/datetime/), 4 February 2019).
-Codes 21 to 24 are EDTF level 1, and 25 to 41 level 2:
+The V1.3 `edtf` pattern takes every sub-year code EDTF defines, 21 to 41
+([EDTF](https://www.loc.gov/standards/datetime/), 4 February 2019). Codes 21 to 24 are EDTF level
+1, and V1.3 takes them where V1.2 does. Codes 25 to 41 are level 2, which defines them as a whole
+value only: a year of four digits, a hyphen and the code, as in `2021-33`. It shows no qualified
+form of them and no interval. V1.3 takes them in that form alone, with no qualifier, no `X` in the
+year and not as the end of an interval.
 
 | Code | Meaning |
 | --- | --- |
@@ -228,13 +239,14 @@ Codes 21 to 24 are EDTF level 1, and 25 to 41 level 2:
 | 37, 38, 39 | Quadrimesters 1 to 3, of four months each |
 | 40, 41 | Semesters 1 and 2, of six months each |
 
-The rest of the pattern is V1.2's. Run against the V1.2 and V1.3 schemas:
+The rest of the pattern is V1.2's, so V1.3 accepts every value V1.2 accepts. Run against the V1.2
+and V1.3 schemas:
 
 | Value | V1.2 | V1.3 |
 | --- | --- | --- |
-| `2021-21`, `2021-24` | accepted | accepted |
-| `2021-25`, `2021-29`, `2021-33`, `2021-37`, `2021-40`, `2021-41`, `2021-41~` | refused | accepted |
-| `2021-29/2022-32` | refused | accepted |
+| `2021-21`, `2021-24`, `2021-21~` | accepted | accepted |
+| `2021-25`, `2021-29`, `2021-33`, `2021-37`, `2021-40`, `2021-41`, `-0500-40` | refused | accepted |
+| `2021-41~`, `2021-29/2022-32`, `../2021-41`, `XXXX-33`, `1X2X-25` | refused | refused |
 | `2021-20`, `2021-42`, `2021-25-05` | refused | refused |
 
 A season of 21 to 24 names no hemisphere, and the Northern and Southern codes do. A reader that
@@ -242,7 +254,7 @@ turns a code into months uses the hemisphere the code names.
 
 ### Dates as recorded
 
-Under the proposed V1.3, each EDTF date can carry the date as its source wrote it, in a language
+Under V1.3, each EDTF date can carry the date as its source wrote it, in a language
 map beside it. The maps are an entity's `date_as_recorded`, the `when_as_recorded` of an event, a
 relation and a decision, and a rights record's `valid_as_recorded`. EDTF holds Gregorian dates. A
 date as recorded keeps what a register, an inscription or a ledger says, in any calendar and

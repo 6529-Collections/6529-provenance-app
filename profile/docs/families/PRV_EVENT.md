@@ -3,7 +3,7 @@
 A `PRV_EVENT` record reports that something happened, with its sources. The schema is
 `PRV_EVENT_V1.2`.
 Records under `PRV_EVENT_V1.1` and `PRV_EVENT_V1.0` follow the earlier schemas ([V1.2](../README.md#v12), [V1.1](../README.md#v11)).
-The proposed `PRV_EVENT_V1.3` adds the date as recorded and EDTF's sub-year codes 25 to 41 ([V1.3](../README.md#v13-proposed)).
+`PRV_EVENT_V1.3` adds the date as recorded, EDTF's sub-year codes 25 to 41 and a price ([V1.3](../README.md#v13)).
 
 The kinds are `creation`, `mint`, `transfer`, `sale`, `loan`, `exhibition_showing`, `treatment`,
 `loss`, `seizure` and `restitution`.
@@ -24,9 +24,27 @@ occurrence.
 | `participants` | no | Agents with roles: seller, buyer, lender, conservator |
 | `where` | no | A place reference |
 | `summary` | no | A language map |
+| `price` | no, and only for a `sale` or a `transfer` | `{amount, currency, amount_as_recorded}`: what was paid ([Price](#price)). From V1.3. |
 
-V1.2 has no field for a price. A sale gives the price paid in `summary` and in the label of the
-payment's evidence ([recording.md](../recording.md#a-price-paid)).
+## Price
+
+V1.2 has no field for a price. A V1.2 sale gives the price paid in `summary` and in the label of the
+payment's evidence ([recording.md](../recording.md#a-price-paid)), and no export reads it as a
+number.
+
+V1.3 adds `body.price`, optional, on an event of kind `sale` or `transfer`:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `amount` | yes | A decimal string: up to 78 digits before an optional `.` and up to 18 after it, no leading zero before a digit, no sign and no exponent, such as `0.5` or `1200` |
+| `currency` | yes | An ISO 4217 code in capitals, such as `GBP`, or the CAIP-19 ID of a crypto asset, such as `eip155:1/slip44:60` for ether on Ethereum mainnet ([core.md](../core.md#tokens-and-accounts)) |
+| `amount_as_recorded` | no | The price as the source wrote it, as a language map, such as `{"en": "£1,200"}` |
+
+The amount is a string, so a price of any size or precision keeps its digits: a number in a payload
+is an integer within plus or minus 2^53 - 1 ([Numbers](../core.md#numbers)). 18 fraction digits hold
+an amount in wei written in ether. The summary and the payment's evidence can still state the
+price in words. The token index does not read `currency`: a currency is what was paid, not what the
+record is about ([token-index.md](../token-index.md)).
 
 Public events carry `evidence`. An event is a claim about the world and can be wrong, so
 `assertion.mode` is usually `reported`, or `asserted` with a `certainty`. An act that is true
@@ -38,3 +56,7 @@ because the institution did it is a [PRV_DECISION](PRV_DECISION.md).
 a summary in two languages.
 [`event.example-sale-southern-spring.v1-3.json`](../../examples/valid/event.example-sale-southern-spring.v1-3.json)
 is a sale in the southern spring of 1938, its date as the ledger wrote it in Portuguese.
+[`event.example-token-purchase-price.v1-3.json`](../../examples/valid/event.example-token-purchase-price.v1-3.json)
+is a token bought for 0.5 ETH, with `body.price`, and
+[`event.example-sale-price.v1-3.json`](../../examples/valid/event.example-sale-price.v1-3.json) a
+1938 sale for 1200 GBP with the price as the catalogue printed it.

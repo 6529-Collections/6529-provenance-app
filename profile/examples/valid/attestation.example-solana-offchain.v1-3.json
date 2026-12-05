@@ -1,0 +1,76 @@
+{
+  "$comment": "An invented example of the solana scheme, signed as a version 1 Solana off-chain message: the signing domain, version 1, one signer, the signer's key and the statement bytes. Signed with the Ed25519 key of RFC 8032, section 7.1, test 1; the key is published, so never trust it for anything. The registry address and every ID are placeholders.",
+  "envelope": {
+    "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+    "recordType": "PRV_ATTESTATION",
+    "schema": "PRV_ATTESTATION_V1.3",
+    "subjectId": "0xd4ab06c592dbee844b80370bc6493f4ea31bb7aa85ff6f89bf025a9c1ba49e03",
+    "version": 1,
+    "effectiveAt": 1796256000
+  },
+  "payload": {
+    "profile": "PRV_PROFILE_V1.3",
+    "record_type": "PRV_ATTESTATION",
+    "kind": "artist_statement",
+    "subject": {
+      "ns": "example.org",
+      "local_id": "EX-ATT-0110"
+    },
+    "effective_at": "2026-12-03T00:00:00Z",
+    "revision": {
+      "reason": "initial"
+    },
+    "status": "active",
+    "assertion": {
+      "mode": "reported",
+      "asserted_by": [
+        {
+          "agent": {
+            "ns": "example.org",
+            "record_type": "PRV_ENTITY",
+            "local_id": "EX-I-0001"
+          },
+          "role": "registrar"
+        }
+      ]
+    },
+    "lang": "en",
+    "visibility": "public",
+    "about": [
+      {
+        "role": "primary",
+        "ref": {
+          "ns": "example.org",
+          "record_type": "PRV_ENTITY",
+          "local_id": "EX-W-0001"
+        }
+      }
+    ],
+    "body": {
+      "statement": {
+        "format": "PRV_STATEMENT_V2",
+        "claim": "artist_statement",
+        "text": {
+          "en": "A test statement that shows the solana attestation format, signed as a version 1 off-chain message. It makes no claim about any real work."
+        },
+        "about": [
+          {
+            "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
+            "subject": "0x7ae15422ffa3c300e7b0e208a88afc51c5b3e72e23bd6ffb502f9574b2345e09"
+          }
+        ],
+        "issued_at": "2026-12-03T00:00:00Z"
+      },
+      "statement_digest": "keccak256:0xabd65857268e094146509ab0d753338698b7bd574ca7ace08aed2c15a0f0a8fb",
+      "signature": {
+        "scheme": "solana",
+        "signer": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z",
+        "value": "5fX4Ym83rnDgrcj2EcgAMipGdydB8r6gNbyK8pZVEGWYetLXMN7atYN5MhByENdMkNe3UgSsHw7fwE143xzVLkDr"
+      },
+      "verification": {
+        "result": "valid",
+        "method": "ed25519"
+      }
+    }
+  }
+}

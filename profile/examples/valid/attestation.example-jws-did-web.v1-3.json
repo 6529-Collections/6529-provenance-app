@@ -1,10 +1,10 @@
 {
-  "$comment": "A 6529 chain signature with no grant. A chain key signs for a wallet only under the wallet's EIP-712 grant, so the V1.3 schema requires grant.",
+  "$comment": "An invented example of the jws scheme with a did:web signer. The institution resolved did:web:example.org on 5 December 2026, took the key of its assertionMethod key-1, and records it in public_key and the time in verification.resolved_at, so the checker verifies the signature against that key whatever the domain serves later. Signed with the Ed25519 key of RFC 8032, section 7.1, test 2, under alg Ed25519 (RFC 9864); the key is published, so never trust it for anything. The domain, the registry address and every ID are placeholders.",
   "envelope": {
     "registry": "eip155:11155111:0x1111111111111111111111111111111111111111",
     "recordType": "PRV_ATTESTATION",
     "schema": "PRV_ATTESTATION_V1.3",
-    "subjectId": "0xe05cd7ede6e4824f305d1484fdc52105c43eb4ff52a9b555da13b441330b4a0c",
+    "subjectId": "0x532f72b9cc7e2246da2cf044ab1482f118e8966850627dbfa29f4cbf4ed9d016",
     "version": 1,
     "effectiveAt": 1796256000
   },
@@ -14,7 +14,7 @@
     "kind": "authentication",
     "subject": {
       "ns": "example.org",
-      "local_id": "EX-ATT-0104"
+      "local_id": "EX-ATT-0111"
     },
     "effective_at": "2026-12-03T00:00:00Z",
     "revision": {
@@ -51,7 +51,7 @@
         "format": "PRV_STATEMENT_V2",
         "claim": "authentication",
         "text": {
-          "en": "A test statement that shows the jws attestation format. It makes no claim about any real work."
+          "en": "A test statement that shows the jws attestation format with a did:web signer. It makes no claim about any real work."
         },
         "about": [
           {
@@ -61,21 +61,19 @@
         ],
         "issued_at": "2026-12-03T00:00:00Z"
       },
-      "statement_digest": "keccak256:0x2ac4509dae973f3b4e88aeebc180f4b97b0d9599458e6739b97ab8fa67d1ce43",
+      "statement_digest": "keccak256:0x980dcdde9900eb9e298d9dced7302bb52a594a904e529bbc7d9daefbc31df794",
       "signature": {
-        "scheme": "6529chain",
-        "signer": "eip155:1:0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-        "key_type": "ed25519",
-        "public_key": "0x1111111111111111111111111111111111111111111111111111111111111111",
-        "value": "0x22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+        "scheme": "jws",
+        "signer": "did:web:example.org",
+        "key_id": "did:web:example.org#key-1",
+        "value": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiZGlkOndlYjpleGFtcGxlLm9yZyNrZXktMSJ9..v8lhGVYhsymqD_BMgUe7_dmQwxe9PhzM4ElFqGcOwjQ9l41vF5WsRTsb3CAx0Z_wlEMtcXBfZlyexYc2RWA6CQ",
+        "public_key": "z6MkiaMbhXHNA4eJVCCj8dbzKzTgYDKf6crKgHVHid1F1WCT"
       },
       "verification": {
         "result": "valid",
-        "method": "zip215"
+        "method": "ed25519",
+        "resolved_at": "2026-12-05T00:00:00Z"
       }
     }
-  },
-  "expect": {
-    "error": "SCHEMA"
   }
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_REGISTRY_V1.3",
   "title": "PRV_REGISTRY_V1.3",
-  "description": "The registry declaration: who runs the registry, its subject namespace and derivation rule, the profile version, which keys belong to which agents, aliases from the institution's own record types to profile families, recognized external signers, and the predecessor and successor registries. One subject per registry, local ID declaration. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "The registry declaration: who runs the registry, its subject namespace and derivation rule, the profile version, which keys belong to which agents, aliases from the institution's own record types to profile families, recognized external signers, and the predecessor and successor registries. One subject per registry, local ID declaration. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {
@@ -303,12 +303,12 @@
     "did": {
       "type": "string",
       "maxLength": 512,
-      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})$"
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3A[0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})$"
     },
     "did_url": {
       "type": "string",
       "maxLength": 640,
-      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3A[0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"
     },
     "signer_id": {
       "anyOf": [
@@ -331,7 +331,7 @@
           }
         },
         {
-          "pattern": "^eip155:[1-9][0-9]{0,31}/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"
+          "pattern": "^eip155:[1-9][0-9]{0,31}/(erc20:0x[0-9a-f]{40}|erc(721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?)$"
         }
       ]
     },
@@ -350,7 +350,7 @@
     },
     "edtf": {
       "type": "string",
-      "pattern": "^((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.))?$"
+      "pattern": "^(-?[0-9]{4}-(2[5-9]|3[0-9]|4[01])|((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-4]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-4]))?[?~%]?)|\\.\\.))?)$"
     },
     "lang_tag": {
       "type": "string",
@@ -380,7 +380,7 @@
               }
             },
             {
-              "pattern": "^eip155:[1-9][0-9]{0,31}/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"
+              "pattern": "^eip155:[1-9][0-9]{0,31}/(erc20:0x[0-9a-f]{40}|erc(721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?)$"
             }
           ]
         },
@@ -392,7 +392,8 @@
               }
             },
             {
-              "pattern": "^counterparty:(?=[!-~]{1,250}$)([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"
+              "maxLength": 263,
+              "pattern": "^counterparty:([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"
             }
           ]
         }

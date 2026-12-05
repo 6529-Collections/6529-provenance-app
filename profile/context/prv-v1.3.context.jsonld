@@ -21,6 +21,11 @@
       "@id": "prv:aliases",
       "@type": "@json"
     },
+    "amount": "prv:amount",
+    "amount_as_recorded": {
+      "@id": "prv:amount_as_recorded",
+      "@container": "@language"
+    },
     "asserted_by": "prv:asserted_by",
     "assertion": "prv:assertion",
     "at_block": "prv:at_block",
@@ -53,6 +58,7 @@
     },
     "corrects": "prv:corrects",
     "created_by": "prv:created_by",
+    "currency": "prv:currency",
     "date": {
       "@id": "dcterms:date",
       "@type": "edtf:EDTF"
@@ -83,7 +89,6 @@
     "family": "prv:family",
     "for": "prv:for",
     "format": "prv:format",
-    "grant": "prv:grant",
     "holders": "prv:holders",
     "identifiers": {
       "@id": "crm:P1_is_identified_by",
@@ -104,7 +109,6 @@
       "@id": "prv:key_id",
       "@type": "@id"
     },
-    "key_type": "prv:key_type",
     "keys": "prv:keys",
     "kind": "prv:kind",
     "kinds": "prv:kinds",
@@ -177,6 +181,7 @@
       "@id": "prv:predecessor",
       "@type": "@id"
     },
+    "price": "prv:price",
     "profile": "prv:profile",
     "profile_version": "prv:profile_version",
     "protocol": {
@@ -202,6 +207,10 @@
     "registry": {
       "@id": "prv:registry",
       "@type": "@id"
+    },
+    "resolved_at": {
+      "@id": "prv:resolved_at",
+      "@type": "xsd:dateTime"
     },
     "result": {
       "@id": "prv:result",
@@ -270,10 +279,6 @@
       "@container": "@language"
     },
     "translation_of": "prv:translation_of",
-    "typed_data": {
-      "@id": "prv:typed_data",
-      "@type": "@json"
-    },
     "uri": "prv:uri",
     "valid": {
       "@id": "prv:valid",

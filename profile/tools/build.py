@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Builds the profile's generated files from their sources:
 
-- schemas/PRV_*_V1.3.schema.json, the proposed V1.3 drafts, from schemas/src/core.json and
+- schemas/PRV_*_V1.3.schema.json, the V1.3 drafts, from schemas/src/core.json and
   schemas/src/families.json;
 - profile.json, every literal with its ID, every schema with its document hash and CID, and every
   canonicalization with the hash algorithm its spec page names and the hash and CID of the page.
@@ -11,8 +11,8 @@ registry registered each V1.0 schema by its hash, and the beta.1 Sepolia registr
 V1.1 and V1.2 schema, the V1.2 ones in transaction
 0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f; a registration cannot change
 (rule REG-3). Every registered file must keep the hashes in REGISTERED; `tools/check.py` fails if
-one changes. A change to a schema gets a new literal instead: the sources build the proposed V1.3
-schemas, which no registry has registered.
+one changes. A change to a schema gets a new literal instead: the sources build the V1.3 schemas,
+which no registry has registered yet.
 
 The canonicalization pages are frozen as well. A registry registers a literal with the raw CIDv1
 of its page as the spec CID, and the literal with that CID is what the canonicalization means; an
@@ -40,7 +40,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROFILE = "PRV_PROFILE_V1.2"
 PREVIOUS_PROFILE = "PRV_PROFILE_V1.1"
 CURRENT = "1.2"
-# The proposed next version, built from schemas/src/. CURRENT stays the newest registered version.
+# The next version, built from schemas/src/. CURRENT stays the newest registered version.
 PROPOSED_PROFILE = "PRV_PROFILE_V1.3"
 PROPOSED = "1.3"
 # The Keccak-256 of each V1.0 schema document's RFC 8785 bytes, as the Sepolia Museum profile
@@ -165,8 +165,8 @@ def build_schemas() -> dict[str, dict]:
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "$id": f"urn:6529-provenance-profile:schema:{lit}",
             "title": lit,
-            "description": f["description"] + f" Proposed draft of the 6529 provenance profile v{PROPOSED}; "
-                                              f"no registry has registered it, and it is not a ratified standard.",
+            # A registered schema keeps these bytes, so its description does not say whether a registry holds it.
+            "description": f["description"] + f" Draft of the 6529 provenance profile v{PROPOSED}; not a ratified standard.",
             "type": "object",
             "properties": props,
             "required": core["required"],
@@ -227,7 +227,7 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         schema_rows.append({
             "literal": lit, "id": hex0x(keccak256(lit.encode())), "recordType": doc["properties"]["record_type"]["const"],
             "profile": FROZEN_PROFILE[lit] if frozen else PROPOSED_PROFILE,
-            "status": FROZEN_STATUS[lit] if frozen else "proposal: not registered on any registry",
+            "status": FROZEN_STATUS[lit] if frozen else "draft: not registered on any registry",
             "file": f"schemas/{lit}.schema.json",
             "documentHash": {"algorithm": 1, "digest": hex0x(keccak256(b)), "canonicalization": "RFC8785_JCS",
                              "canonicalizationId": hex0x(jcs_id)},
@@ -261,6 +261,30 @@ def dump(obj) -> str:
     return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
 
 
+# Lookahead and lookbehind. JSON Schema's regular-expression subset lists lookahead, but validators
+# built on RE2, Go's among them, compile neither, and such a reader could not load the schema.
+LOOKAROUND = ("(?=", "(?!", "(?<=", "(?<!")
+
+
+def lookaround_patterns(doc) -> list[str]:
+    """Each pattern in a schema document that uses lookahead or lookbehind."""
+    out: list[str] = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            p = o.get("pattern")
+            if isinstance(p, str) and any(x in p for x in LOOKAROUND):
+                out.append(p)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(doc)
+    return out
+
+
 def generated() -> dict[str, str]:
     """Every generated file's path and expected text."""
     schemas = build_schemas()
@@ -270,6 +294,11 @@ def generated() -> dict[str, str]:
 
 
 def main() -> int:
+    for lit, doc in build_schemas().items():
+        bad = lookaround_patterns(doc)
+        if bad:
+            raise SystemExit(f"{lit}: a pattern uses lookahead or lookbehind, which RE2-based validators cannot "
+                             f"compile: {bad[0]}")
     for rel, text in generated().items():
         (ROOT / rel).write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {rel}")

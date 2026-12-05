@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:6529-provenance-profile:schema:PRV_ATTESTATION_V1.3",
   "title": "PRV_ATTESTATION_V1.3",
-  "description": "A third party's signed statement, held and verified by the institution. The institution reports the statement; endorsing its content is a separate decision. The statement names its format, its claim and each thing it is about absolutely (a registry and subject ID, or a URI), so the signed bytes identify the referent without the enclosing record. statement_digest is Keccak-256 of the RFC 8785 bytes of statement. One subject per statement; a withdrawal is a new version with status withdrawn. Proposed draft of the 6529 provenance profile v1.3; no registry has registered it, and it is not a ratified standard.",
+  "description": "A third party's signed statement, held and verified by the institution. The institution reports the statement; endorsing its content is a separate decision. The statement names its format, its claim and each thing it is about absolutely (a registry and subject ID, or a URI), so the signed bytes identify the referent without the enclosing record. statement_digest is Keccak-256 of the RFC 8785 bytes of statement. One subject per statement; a withdrawal is a new version with status withdrawn. Draft of the 6529 provenance profile v1.3; not a ratified standard.",
   "type": "object",
   "properties": {
     "profile": {
@@ -308,12 +308,12 @@
     "did": {
       "type": "string",
       "maxLength": 512,
-      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})$"
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3A[0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})$"
     },
     "did_url": {
       "type": "string",
       "maxLength": 640,
-      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3[Aa][0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"
+      "pattern": "^did:(web:[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(%3A[0-9]{1,5})?(:[A-Za-z0-9._~-]+)*|key:z[1-9A-HJ-NP-Za-km-z]{32,128})#[A-Za-z0-9._~-]{1,128}$"
     },
     "signer_id": {
       "anyOf": [
@@ -336,7 +336,7 @@
           }
         },
         {
-          "pattern": "^eip155:[1-9][0-9]{0,31}/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"
+          "pattern": "^eip155:[1-9][0-9]{0,31}/(erc20:0x[0-9a-f]{40}|erc(721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?)$"
         }
       ]
     },
@@ -355,7 +355,7 @@
     },
     "edtf": {
       "type": "string",
-      "pattern": "^((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-9]|3[0-9]|4[01]))?[?~%]?)|\\.\\.))?$"
+      "pattern": "^(-?[0-9]{4}-(2[5-9]|3[0-9]|4[01])|((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-4]))?[?~%]?)|\\.\\.)(/((-?[0-9X]{4}(-((0[1-9]|1[0-2]|0X|1X|XX)(-(0[1-9]|[12][0-9]|3[01]|[0-3]X|XX)(T[0-2][0-9]:[0-5][0-9]:[0-6][0-9]Z)?)?|2[1-4]))?[?~%]?)|\\.\\.))?)$"
     },
     "lang_tag": {
       "type": "string",
@@ -385,7 +385,7 @@
               }
             },
             {
-              "pattern": "^eip155:[1-9][0-9]{0,31}/erc(20|721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?$"
+              "pattern": "^eip155:[1-9][0-9]{0,31}/(erc20:0x[0-9a-f]{40}|erc(721|1155):0x[0-9a-f]{40}(/(0|[1-9][0-9]{0,77}))?)$"
             }
           ]
         },
@@ -397,7 +397,8 @@
               }
             },
             {
-              "pattern": "^counterparty:(?=[!-~]{1,250}$)([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"
+              "maxLength": 263,
+              "pattern": "^counterparty:([B-Z][A-Z]{3,11}|A[1-9][0-9]{16,19})(\\.[a-zA-Z0-9_@!-]+)*$"
             }
           ]
         }
@@ -813,7 +814,6 @@
                 "bip322",
                 "bip137",
                 "solana",
-                "6529chain",
                 "jws",
                 "cose",
                 "webauthn",
@@ -839,38 +839,8 @@
               "minLength": 1,
               "maxLength": 256
             },
-            "key_type": {
-              "enum": [
-                "secp256k1",
-                "ed25519",
-                "bls12_381"
-              ]
-            },
             "key_id": {
               "$ref": "#/$defs/did_url"
-            },
-            "grant": {
-              "type": "object",
-              "properties": {
-                "typed_data": {
-                  "type": "object",
-                  "minProperties": 1
-                },
-                "value": {
-                  "type": "string",
-                  "pattern": "^0x[0-9a-f]{130}$"
-                },
-                "at_block": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                }
-              },
-              "required": [
-                "typed_data",
-                "value"
-              ],
-              "additionalProperties": false
             },
             "authenticator_data": {
               "type": "string",
@@ -1057,98 +1027,6 @@
               "if": {
                 "properties": {
                   "scheme": {
-                    "const": "6529chain"
-                  }
-                },
-                "required": [
-                  "scheme"
-                ]
-              },
-              "then": {
-                "required": [
-                  "public_key",
-                  "key_type",
-                  "grant"
-                ],
-                "properties": {
-                  "signer": {
-                    "$ref": "#/$defs/evm_account"
-                  }
-                },
-                "allOf": [
-                  {
-                    "if": {
-                      "properties": {
-                        "key_type": {
-                          "const": "secp256k1"
-                        }
-                      },
-                      "required": [
-                        "key_type"
-                      ]
-                    },
-                    "then": {
-                      "properties": {
-                        "public_key": {
-                          "pattern": "^0x0[23][0-9a-f]{64}$"
-                        },
-                        "value": {
-                          "pattern": "^0x[0-9a-f]{128}$"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "if": {
-                      "properties": {
-                        "key_type": {
-                          "const": "ed25519"
-                        }
-                      },
-                      "required": [
-                        "key_type"
-                      ]
-                    },
-                    "then": {
-                      "properties": {
-                        "public_key": {
-                          "pattern": "^0x[0-9a-f]{64}$"
-                        },
-                        "value": {
-                          "pattern": "^0x[0-9a-f]{128}$"
-                        }
-                      }
-                    }
-                  },
-                  {
-                    "if": {
-                      "properties": {
-                        "key_type": {
-                          "const": "bls12_381"
-                        }
-                      },
-                      "required": [
-                        "key_type"
-                      ]
-                    },
-                    "then": {
-                      "properties": {
-                        "public_key": {
-                          "pattern": "^0x[0-9a-f]{96}$"
-                        },
-                        "value": {
-                          "pattern": "^0x[0-9a-f]{192}$"
-                        }
-                      }
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "if": {
-                "properties": {
-                  "scheme": {
                     "enum": [
                       "jws",
                       "cose",
@@ -1234,10 +1112,43 @@
               "if": {
                 "properties": {
                   "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:web:"
+                  }
+                },
+                "required": [
+                  "scheme",
+                  "signer"
+                ]
+              },
+              "then": {
+                "required": [
+                  "public_key"
+                ],
+                "properties": {
+                  "public_key": {
+                    "pattern": "^z[1-9A-HJ-NP-Za-km-z]{32,128}$"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "scheme": {
                     "not": {
                       "enum": [
                         "tezos",
-                        "6529chain"
+                        "jws",
+                        "cose",
+                        "webauthn"
                       ]
                     }
                   }
@@ -1258,32 +1169,28 @@
               "if": {
                 "properties": {
                   "scheme": {
-                    "not": {
-                      "const": "6529chain"
-                    }
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:key:"
                   }
                 },
                 "required": [
-                  "scheme"
+                  "scheme",
+                  "signer"
                 ]
               },
               "then": {
-                "allOf": [
-                  {
-                    "not": {
-                      "required": [
-                        "key_type"
-                      ]
-                    }
-                  },
-                  {
-                    "not": {
-                      "required": [
-                        "grant"
-                      ]
-                    }
-                  }
-                ]
+                "not": {
+                  "required": [
+                    "public_key"
+                  ]
+                }
               }
             },
             {
@@ -1362,6 +1269,9 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "resolved_at": {
+              "$ref": "#/$defs/time"
             }
           },
           "required": [
@@ -1403,6 +1313,76 @@
                 "properties": {
                   "result": {
                     "const": "not_verifiable"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "signature": {
+                "properties": {
+                  "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:web:"
+                  }
+                },
+                "required": [
+                  "scheme",
+                  "signer"
+                ]
+              }
+            },
+            "required": [
+              "signature"
+            ]
+          },
+          "then": {
+            "properties": {
+              "verification": {
+                "required": [
+                  "resolved_at"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "required": [
+                  "resolved_at"
+                ]
+              }
+            },
+            "required": [
+              "verification"
+            ]
+          },
+          "then": {
+            "properties": {
+              "signature": {
+                "properties": {
+                  "scheme": {
+                    "enum": [
+                      "jws",
+                      "cose",
+                      "webauthn"
+                    ]
+                  },
+                  "signer": {
+                    "type": "string",
+                    "pattern": "^did:web:"
                   }
                 }
               }
