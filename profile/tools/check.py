@@ -1107,20 +1107,43 @@ CONTEXTS = {
     "prv-v1.2.context.jsonld": ("1.2", "0xcf13b44f3585d030c93081dcf8e5bdf1b1ca013a4cbf530e9d42dfae627f20dc", None),
     "prv-v1.1-r2.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
     "prv-v1.2-r2.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.1-r3.context.jsonld": ("1.1", None, {"members": "@set", "member_order": "@list"}),
+    "prv-v1.2-r3.context.jsonld": ("1.2", None, {"members": "@set", "member_order": "@list"}),
     "prv-v1.3.context.jsonld": ("1.3", None, {"members": "@set", "member_order": "@list"}),
 }
-# Where the profile's own terms resolve from V1.3 on: 6529.io serves the pages of profile/docs/
-# under this base, so prv:effective_at is the JSON-LD page's anchor there (docs/json-ld.md). The
-# V1.1 and V1.2 contexts keep the GitHub base they were published with.
+# Where the profile's own terms resolve in the V1.3 context and the r3 editions of the V1.1 and V1.2
+# ones: 6529.io serves the pages of profile/docs/ under this base, so prv:effective_at is the
+# JSON-LD page's anchor effective_at there (docs/json-ld.md). The earlier V1.1 and V1.2 contexts
+# keep the GitHub base they were published with.
 TERM_BASE = "https://6529.io/provenance/terms/"
+TERM_PAGE = ROOT / "docs/json-ld.md"
+
+
+def term_base_contexts() -> list[str]:
+    return [n for n, (version, _, _) in CONTEXTS.items() if version == "1.3" or "-r3." in n]
+
+
+def prv_terms(doc) -> set:
+    """The local names of the prv: IRIs a context's terms map to: each term's own name under
+    @vocab, or the name after prv: in its @id."""
+    out = set()
+    for term, v in doc.get("@context", {}).items():
+        if term.startswith("@") or term == "prv":
+            continue
+        iri = v if isinstance(v, str) else v.get("@id") if isinstance(v, dict) else None
+        if isinstance(iri, str) and iri.startswith("prv:"):
+            out.add(iri[len("prv:"):])
+    return out
 
 
 def check_jsonld_context() -> list[str]:
     """The files in CONTEXTS are well-formed JSON-LD 1.1 contexts, each with a term for every
-    field of its version's schemas. The earlier two keep their bytes; the r2 ones and the V1.3 one
-    map a set's members one triple each, and the V1.3 one puts the profile's terms under
-    TERM_BASE (docs/json-ld.md)."""
+    field of its version's schemas. The earlier two keep their bytes; the r2, r3 and V1.3 ones map
+    a set's members one triple each, and the r3 and V1.3 ones put the profile's terms under
+    TERM_BASE, where docs/json-ld.md has an anchor for each term and each record type."""
     out = []
+    page = TERM_PAGE.read_text(encoding="utf-8")
+    anchors = set(re.findall(r'<a id="([A-Za-z0-9_]+)"></a>', page))
     for name, (version, sha, containers) in CONTEXTS.items():
         f = ROOT / "context" / name
         doc = load(f)
@@ -1130,8 +1153,12 @@ def check_jsonld_context() -> list[str]:
         if containers is not None:
             out += [f"JSON-LD context {name}: {m}" for m in jsonld.container_problems(doc, containers)]
         ctx = doc.get("@context", {})
-        if version == "1.3" and not (ctx.get("@vocab") == ctx.get("prv") == TERM_BASE + "json-ld.md#"):
-            out.append(f"JSON-LD context {name}: prv and @vocab are not {TERM_BASE}json-ld.md#")
+        if name in term_base_contexts():
+            if not (ctx.get("@vocab") == ctx.get("prv") == TERM_BASE + "json-ld.md#"):
+                out.append(f"JSON-LD context {name}: prv and @vocab are not {TERM_BASE}json-ld.md#")
+            missing = sorted((prv_terms(doc) | {t["literal"] for t in PROFILE["recordTypes"]}) - anchors)
+            if missing:
+                out.append(f"JSON-LD context {name}: docs/json-ld.md has no anchor for {missing}")
     return out
 
 

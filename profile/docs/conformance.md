@@ -218,10 +218,11 @@ failure:
    each URI, term, date and language tag there gives the findings it lists, and so does each
    policy. The policies it marks as bad are refused, and the example policies under
    `vocabularies/` load ([vocabularies.md](vocabularies.md)).
-10. **JSON-LD contexts.** The five files under `context/` are JSON-LD 1.1 syntax, and each has a
-    term for every field of its version's schemas. The `-r2` contexts and the V1.3 one map a set's
-    `members` one triple each, the V1.3 one under the `https://6529.io/provenance/terms/` base, and
-    the earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+10. **JSON-LD contexts.** The seven files under `context/` are JSON-LD 1.1 syntax, and each has a
+    term for every field of its version's schemas. The `-r2` and `-r3` contexts and the V1.3 one map
+    a set's `members` one triple each. The `-r3` ones and the V1.3 one put the profile's terms under
+    the `https://6529.io/provenance/terms/` base, and `docs/json-ld.md` has an anchor for each of
+    those terms. The earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
     self-test starts on 127.0.0.1:
     - It refuses a redirect to the other gateway unless `--allow-origin` names it, and follows one
