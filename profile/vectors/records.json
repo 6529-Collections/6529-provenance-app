@@ -59,6 +59,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/attestation.example-bip137-p2wpkh-electrum.v1-3.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": "valid",
+      "subjectId": "0xd632169c3a7b6a920e7e33198174bde789ecd3e24aa0d7b73875d3923bb1fdad",
+      "digest": "keccak256:0x0ee254b6d6664b1fa65ce20b0290fa20b7cd7fd75744d659d8dde6205d44fd37",
+      "canonicalSha256": "0xe4690c26ec757d34b1290aee9cf866d63b85d9fd26d6bd093849d6ffc15f9f49",
+      "bytes": 1114,
+      "cid": "bafkreihenegcn3dvpu2lckik52opqzwwhoc5t7jg226qsocj2374cx47je",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/attestation.example-bip137-p2wpkh.v1-3.json",
       "schema": "PRV_ATTESTATION_V1.3",
       "expect": "valid",
@@ -139,6 +150,17 @@
       "canonicalSha256": "0x7ae3a59f2bc856262b5991da578766b8351485996f5613f4871ea33ed8904493",
       "bytes": 1539,
       "cid": "bafkreid24osz6k6ikytcwwmr3jlyozvygukilglpkyj7jby6um7nrecesm",
+      "notChecked": []
+    },
+    {
+      "file": "examples/valid/attestation.example-solana-offchain.v1-3.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": "valid",
+      "subjectId": "0xd4ab06c592dbee844b80370bc6493f4ea31bb7aa85ff6f89bf025a9c1ba49e03",
+      "digest": "keccak256:0x2503a8dc21acc4bd6e4c605d095fd8ab1f9dd0990599b5cee035ba7bd3bdc443",
+      "canonicalSha256": "0x2fa6f68e11d8641a42721e94fd185ea0d726df3c729aa8e199d8141f8905c20b",
+      "bytes": 1329,
+      "cid": "bafkreibpu33i4eoymqnee4q6st6rqxva24tn6pdstkuodgoycqpysbocbm",
       "notChecked": []
     },
     {
@@ -1447,6 +1469,17 @@
     },
     {
       "file": "examples/invalid/signature-cose-other-statement.json",
+      "schema": "PRV_ATTESTATION_V1.3",
+      "expect": {
+        "error": "SIGNATURE"
+      },
+      "errorCodes": [
+        "SIGNATURE"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/signature-jws-alg-not-the-key.json",
       "schema": "PRV_ATTESTATION_V1.3",
       "expect": {
         "error": "SIGNATURE"

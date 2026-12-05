@@ -196,13 +196,19 @@ failure:
    and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
    both files after a deliberate change. The V1.3 signature code is tested against published
    vectors. RFC 8032's three Ed25519 signatures verify, and fail with a changed message, key or R,
-   or with S raised by the group order. RIPEMD-160 gives its authors' values. A BIP 173 address
-   decodes and fails with a changed checksum, as a Base58Check string does with a changed
-   character. An Ed25519 key of small order is refused. So is a JWS header with no `alg`, with
-   `alg` `none`, in UTF-16 or nested 100,000 deep. A COSE header with `crit`, with no `alg` or with
-   text that is not UTF-8 is refused too. So is WebAuthn authenticator data with the
-   attested-credential flag, or with extension data and no extension flag. Where a signature over the refused form is valid,
-   made with `@noble/curves` 1.9.1, only the rule refuses it, and no verifier raises. A
+   or with S raised by the group order. The twelve
+   [ed25519-speccheck](https://github.com/novifinancial/ed25519-speccheck) cases get the verdicts
+   the [Ed25519 rule](signature-schemes.md#ed25519) gives: 2 to 5 pass, the rest fail. RIPEMD-160
+   gives its authors' values. A BIP 173 address decodes and fails with a changed checksum, as a
+   Base58Check string does with a changed character. An Ed25519 key of small order is refused. A
+   JWS with `alg` `Ed25519` and a COSE_Sign1 with `alg` -19 verify. A JWS header with no `alg`,
+   with `alg` `none`, with `b64`, in UTF-16 or nested 100,000 deep is refused, and so is `alg`
+   `ES256` from an Ed25519 `did:key`. A COSE header with `crit`, with no `alg`, with `kid` in both
+   headers, with `alg` -7 from an Ed25519 `did:key` or with text that is not UTF-8 is refused too.
+   So is WebAuthn authenticator data with the attested-credential flag, without the user-verified
+   flag, or with extension data and no extension flag, and client data from a cross-origin frame.
+   Where a signature over the refused form is valid, made with `@noble/curves` 1.9.1, only the
+   rule refuses it, and no verifier raises. A
    `counterparty:` reference with a 250-character name passes the V1.3 schema and the token
    index's check, and one of 251 fails both, as does an `eip155` chain ID of 33 digits. An ERC-20
    with a token ID fails as a reference and as a `caip19` identifier, and a `did:web` port written
@@ -238,7 +244,7 @@ failure:
     - A folder of another manifest, and one with other `.json` files, are refused.
 12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
-   nine families have examples under V1.0, V1.1, V1.2 and the proposed V1.3. Eight V1.3
+   nine families have examples under V1.0, V1.1, V1.2 and the proposed V1.3. Ten V1.3
    attestation examples carry signatures under `tezos`, `bip137`, `solana`, `jws`, `cose` and
    `webauthn`, made with `@noble/curves` 1.9.1 from published test keys, and the checker verifies
    each.
@@ -306,7 +312,7 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `OBSERVATION_TIME` | `effective_at` is not `observed_to`, or the interval runs backwards |
 | `STATEMENT_DIGEST` | An attestation's digest is not that of its statement |
 | `ATTESTATION_CLAIM` | A `PRV_STATEMENT_V2` statement's signed `claim` differs from the record's `kind` |
-| `SIGNATURE` | An `eip712` signature does not recover to the signer, a V1.3 signature the checker verifies does not verify or its key does not belong to the signer, or `verification.result` disagrees |
+| `SIGNATURE` | An `eip712` signature does not recover to the signer, a V1.3 signature the checker verifies does not verify, its key does not belong to the signer or its algorithm cannot verify with that key, or `verification.result` disagrees |
 | `CONTENT` | A content reference of at most 1 MiB names a CID other than the raw CID of its SHA-256. Or its hash or size differs from the local copy. Or `RAW_BYTES_LF` text has CR, a byte-order mark or bytes that are not UTF-8. |
 | `CONTENT_PATH` | A `files` entry is not a file inside the evidence directory, or passes the [content limits](#limits) |
 | `REF_DIGEST` | A pinned reference to a Sepolia version names a digest the registry does not hold |

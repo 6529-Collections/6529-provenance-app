@@ -29,7 +29,7 @@ signs them, wrapped as its standard requires. The statement of the
 | `tezos` | A Tezos CAIP-10 account, `tz1`, `tz2` or `tz3` | BLAKE2b-256 of the statement as a packed Micheline string | The Micheline signing payload of Tezos wallets |
 | `bip137` | A Bitcoin CAIP-10 account | Double SHA-256 of the Bitcoin signed message | [BIP 137](https://github.com/bitcoin/bips/blob/master/bip-0137.mediawiki) |
 | `bip322` | A Bitcoin CAIP-10 account | The `to_sign` transaction over the statement bytes | [BIP 322](https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki) |
-| `solana` | A Solana CAIP-10 account | The statement bytes | [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) Ed25519 |
+| `solana` | A Solana CAIP-10 account | The statement bytes, or a version 1 off-chain message of them | [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) Ed25519 |
 | `jws` | A `did:web` or `did:key` DID | The JWS signing input over the statement bytes | [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515) |
 | `cose` | A `did:web` or `did:key` DID | The COSE `Sig_structure` over the statement bytes | [RFC 9052](https://www.rfc-editor.org/rfc/rfc9052) |
 | `webauthn` | A `did:web` or `did:key` DID | Authenticator data and the hash of client data whose challenge is `statement_digest` | [Web Authentication](https://www.w3.org/TR/webauthn-2/) |
@@ -48,13 +48,30 @@ can carry its signature until a later version adds the chain's scheme.
 with a `tz1` key, `bip137`, `solana`, and `jws`, `cose` and `webauthn` with an Ed25519 `did:key`,
 and compares `verification.result` with its own verdict. It reports the other schemes and forms as
 not checked, under `SIGNATURE_SCHEME` with the reason ([conformance.md](conformance.md#not-checked-codes)).
-Eight V1.3 examples sign under these schemes, with published test keys, through
+Ten V1.3 examples sign under these schemes, with published test keys, through
 `@noble/curves` 1.9.1, a second implementation. The checker verifies each one.
 
-Ed25519 here is RFC 8032's verification, with one more rule: a public key of small order, whose
-multiple by 8 is the identity, is refused. No secret key stands behind such a key, and the
-cofactored equation of RFC 8032 accepts a signature of it over any message. The rule applies to
-the `solana`, `tezos`, `jws`, `cose` and `webauthn` schemes.
+## Ed25519
+
+RFC 8032 lets a verifier use the cofactored or the cofactorless equation, and implementations
+differ on encodings and points of small order. Two readers that follow RFC 8032 alone can give one
+crafted signature different verdicts. The `solana`, `tezos`, `jws`, `cose` and `webauthn`
+schemes verify Ed25519 under one rule. A signature `R || S` by the key `A` over a message `m`
+verifies when:
+
+1. `A` and `R` are canonical encodings: `y` below `p = 2^255 - 19`, and `x = 0` only with the sign
+   bit 0.
+2. `S` is below the group order `L = 2^252 + 27742317777372353535851937790883648493`.
+3. `A` is not of small order: `[8]A` is not the identity. No secret key stands behind such a key,
+   and the equation below holds for a signature of it with `S = 0` over any message. An `R` of small
+   order passes.
+4. The cofactored equation of RFC 8032, section 5.1.7, holds: `[8][S]B = [8]R + [8][k]A`, with
+   `k = SHA-512(R || A || m)` read little-endian, modulo `L`.
+
+The rule differs from [ZIP 215](https://zips.z.cash/zip-0215), which accepts non-canonical
+encodings of `A` and `R`. On the twelve cases of
+[ed25519-speccheck](https://github.com/novifinancial/ed25519-speccheck) it accepts cases 2 to 5
+and refuses 0, 1 and 6 to 11, and the checker's self-test holds it to that table.
 
 ## Tezos
 
@@ -75,9 +92,12 @@ T = "Tezos Signed Message: " || the statement bytes, with each character above U
 A Michelson string holds printable ASCII only, so the escapes write each character above U+007E as
 `\u` and four lowercase hex digits, and a character outside the Basic Multilingual Plane as its
 UTF-16 surrogate pair. `T` still parses to the statement. `M` is the `MICHELINE` payload of the
-Tezos wallet connection's [signing guide](https://octez-connect.tezos.com/guides/sign-payload), and
-the `"Tezos Signed Message: "` prefix is the convention [Taquito](https://taquito.io/docs/25.2.0/signing)
-gives. No TZIP standardizes off-chain messages yet: TZIP-31 and TZIP-32 are drafts.
+Tezos wallet connection's [signing guide](https://octez-connect.tezos.com/guides/sign-payload).
+Only the `"Tezos Signed Message: "` prefix comes from [Taquito](https://taquito.io/docs/25.2.0/signing).
+Taquito's recipe also adds the dApp's URL and an ISO 8601 time, and keeps the input's own UTF-8
+bytes. The profile adds no URL and no time, and the `\u` escapes are the profile's. No TZIP
+standardizes off-chain messages yet: TZIP-31 and TZIP-32 are drafts. A TZIP-32 message starts with
+TZIP-31's magic byte `0x80`, so a later version can accept it beside `M`.
 
 To check a signature:
 
@@ -91,11 +111,16 @@ The [Tezos example](../examples/valid/attestation.example-tezos.v1-3.json) state
 and Japanese, with one character outside the Basic Multilingual Plane. The checker verifies `tz1`
 signatures. For `tz2` and `tz3` it runs steps 1 and 2, and reports the signature as not checked.
 
+V1.3 takes no `tz4` account. A `tz4` address holds a BLS12-381 key, whose `BLpk` key and `BLsig`
+signature the patterns above do not take, so a `tz4` account cannot sign under V1.3. A later version
+can add it.
+
 ## Bitcoin: BIP 137
 
-`bip137` is the signed-message format of Bitcoin Core's `signmessage`, which Counterparty wallets
-write for their addresses. It is the scheme for the holders of Counterparty assets such as the Rare
-Pepes.
+`bip137` is BIP 137's signed-message format. BIP 137 extends the format of Bitcoin Core's
+`signmessage`, which writes the headers 27 to 34 for P2PKH addresses, with headers for segwit
+addresses. Counterparty wallets write it for their addresses. It is the scheme for the holders of
+Counterparty assets such as the Rare Pepes.
 
 | Field | Value |
 | --- | --- |
@@ -115,10 +140,19 @@ header minus 27, modulo 4. To check a signature:
 
 1. Recover the public key from `r`, `s` and the recovery ID over `digest`.
 2. Build the address the header names from that key, on the network the chain reference names.
+   Electrum, and wallets such as Sparrow that offer its format, sign for a P2SH-P2WPKH or P2WPKH
+   address with the compressed-key headers 31 to 34. With one of those headers and a signer whose
+   address is P2SH or version 0 Bech32, build that P2SH-P2WPKH or P2WPKH address from the
+   compressed key. The key is the one recovered, so this admits no other signer.
 3. Compare it with the signer's address.
 
-The checker verifies `bip137` on mainnet and testnet3. Three examples sign from the same key with
-a P2PKH, a P2SH-P2WPKH and a P2WPKH address.
+The checker verifies `bip137` on mainnet and testnet3. Four examples sign from the same key: with
+a P2PKH, a P2SH-P2WPKH and a P2WPKH address, and with Electrum's header for the P2WPKH address.
+
+The signer can be a P2PKH address. The `bip122` CAIP-10 namespace page, a draft, leaves legacy
+addresses out because they do not derive from extended keys. CAIP-10 itself, which is final, gives
+a P2PKH address as its Bitcoin example, and Counterparty assets, the Rare Pepes among them, sit
+mostly at P2PKH addresses.
 
 ## Bitcoin: BIP 322
 
@@ -141,10 +175,23 @@ format, and a record uses `bip137` for it. The checker has no Bitcoin script int
 | `signer` | `solana:` and the genesis hash's first 32 characters, `5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` on mainnet, then the address ([Solana CAIP-10](https://namespaces.chainagnostic.org/solana/caip10)) |
 | `value` | The 64-byte Ed25519 signature, in Base58 |
 
-A Solana address is the Base58 of a 32-byte Ed25519 public key. The signer signs the statement
-bytes as they are, which is what a wallet's message signing does with the bytes it receives. A
-reader verifies `value` over the statement bytes with the address as the key, under RFC 8032. The
-checker verifies it.
+A Solana address is the Base58 of a 32-byte Ed25519 public key. The signer signs one of two byte
+strings, and a reader accepts either:
+
+- the statement bytes as they are, which a wallet's `signMessage` signs;
+- a version 1 off-chain message ([Anza, off-chain message signing](https://docs.anza.xyz/proposals/off-chain-message-signing)),
+  which wallets with `solana:signOffchainMessage` sign:
+
+```text
+O = 0xff || "solana offchain" || 0x01 || 0x01 || the signer's 32-byte key || the statement bytes
+```
+
+`O` is the 16-byte signing domain, version 1, a signer count of 1, the one signer and the content,
+which fills the rest. The two strings cannot be the same bytes: `O` starts with `0xff`, a statement
+with `{`. A reader verifies `value` over each with the address as the key, under the
+[Ed25519 rule](#ed25519), and the signature verifies when either holds. Version 0 of the off-chain
+format, with an application domain and a length, is not accepted. The checker verifies both forms,
+and an [example](../examples/valid/attestation.example-solana-offchain.v1-3.json) signs `O`.
 
 ## The 6529 chain
 
@@ -169,26 +216,50 @@ These schemes check a signature against a key the signer publishes. `signer` is 
 
 `value` is a JWS with a detached payload, `BASE64URL(header)..BASE64URL(signature)`, as
 [RFC 7515, appendix F](https://www.rfc-editor.org/rfc/rfc7515#appendix-F) sets out. The payload is
-the statement bytes. The protected header names `alg` and `kid`, which equals `key_id`, and sets
-neither `b64` to false nor `crit`. `alg` is `EdDSA` ([RFC 8037](https://www.rfc-editor.org/rfc/rfc8037))
-or `ES256` ([RFC 7518](https://www.rfc-editor.org/rfc/rfc7518)). It can also be `ES256K`
-([RFC 8812](https://www.rfc-editor.org/rfc/rfc8812)). A header with another `alg`, or none, makes
-the signature invalid. The signed bytes are the
+the statement bytes. The protected header names `alg` and `kid`, which equals `key_id`, and has
+neither `b64` nor `crit`: [RFC 7797](https://www.rfc-editor.org/rfc/rfc7797) requires `crit` to
+list `b64` wherever `b64` appears, and the scheme defines no critical parameter. `alg` is one of:
+
+- `Ed25519`, the fully specified Ed25519 of [RFC 9864](https://www.rfc-editor.org/rfc/rfc9864),
+  or `EdDSA` ([RFC 8037](https://www.rfc-editor.org/rfc/rfc8037)), which RFC 9864 deprecates and
+  which libraries still write. Both verify under the [Ed25519 rule](#ed25519).
+- `ES256` ([RFC 7518](https://www.rfc-editor.org/rfc/rfc7518)) or `ES256K`
+  ([RFC 8812](https://www.rfc-editor.org/rfc/rfc8812)).
+
+A header with another `alg`, or none, makes the signature invalid. So does an `alg` that cannot
+verify with the signer's key, such as `ES256` from an Ed25519 `did:key`. The signed bytes are the
 ASCII of `BASE64URL(header) || "." || BASE64URL(statement bytes)`.
 
 ### COSE
 
 `value` is the unpadded Base64url of a CBOR `COSE_Sign1`, tagged 18 or untagged, whose payload is
 `nil` ([RFC 9052, section 4.2](https://www.rfc-editor.org/rfc/rfc9052#section-4.2)). The protected
-header holds `alg` (label 1): -8 for EdDSA, -7 for ES256 or -47 for ES256K. `kid` (label 4) is the
-UTF-8 bytes of `key_id`, in the protected or the unprotected header. The scheme defines no
-critical parameters, so a header with `crit` (label 2) makes the signature invalid, as does a
-missing protected `alg` or another value. The signed bytes are the CBOR encoding of the
-`Sig_structure` `["Signature1", protected, h'', statement bytes]`.
+header holds `alg` (label 1), one of:
+
+| `alg` | Algorithm |
+| --- | --- |
+| -19 | Ed25519, fully specified by RFC 9864 |
+| -8 | EdDSA, which RFC 9864 deprecates; read as Ed25519 |
+| -9 | ESP256, ECDSA over P-256 with SHA-256, fully specified by RFC 9864 |
+| -7 | ES256, read here as ECDSA over P-256 with SHA-256, as Web Authentication uses it |
+| -47 | ES256K, ECDSA over secp256k1 with SHA-256 |
+
+`kid` (label 4) is the UTF-8 bytes of `key_id`, in the protected or the unprotected header. A label
+in both headers makes the signature invalid, as RFC 9052, section 3, forbids it. The scheme defines
+no critical parameters, so a header with `crit` (label 2) makes the signature invalid, as does a
+missing protected `alg`, another value, or an `alg` that cannot verify with the signer's key. The
+signed bytes are the CBOR encoding of the `Sig_structure` `["Signature1", protected, h'', statement
+bytes]`.
 
 ### WebAuthn
 
 A passkey signs an assertion whose challenge is the 32 bytes of `statement_digest`.
+
+A passkey prompt shows the site, never the challenge, so the signer does not see the statement as a
+wallet that shows text does. A WebAuthn signature shows that the authenticator, after it verified
+its user, signed the statement's digest at the origin the client data names. It does not show that
+the holder read the statement. The institution relies on the page at that origin to have shown it,
+and for a `did:key` signer the origin binds no one.
 
 | Field | Value |
 | --- | --- |
@@ -201,11 +272,14 @@ The signed bytes are `authenticatorData || SHA-256(clientDataJSON)`, as
 defines. To check a signature:
 
 1. Parse the client data. `type` is `webauthn.get`, `challenge` is the unpadded Base64url of
-   `statement_digest`'s 32 bytes, and `origin` is an `https` origin.
+   `statement_digest`'s 32 bytes, and `origin` is an `https` origin. `crossOrigin`, when present,
+   is `false`, and `topOrigin` is absent: an assertion from a frame under another top-level site
+   ([Web Authentication level 3, section 7.2](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion))
+   is refused.
 2. The first 32 bytes of the authenticator data, the RP ID hash, are the SHA-256 of the origin's
-   host or of a parent domain of it. The user-present flag is set and the attested-credential flag
-   clear, and the extension flag is set when extension data follows the first 37 bytes, and only
-   then.
+   host or of a parent domain of it. The user-present and user-verified flags are set and the
+   attested-credential flag clear, and the extension flag is set when extension data follows the
+   first 37 bytes, and only then.
 3. For a `did:web` signer, the origin's host is the DID's domain.
 4. Verify `value` over the signed bytes with the key `key_id` names.
 

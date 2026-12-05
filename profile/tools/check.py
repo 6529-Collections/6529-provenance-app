@@ -1324,12 +1324,45 @@ RIPEMD160_VECTORS = {
     b"abcdefghijklmnopqrstuvwxyz": "f71c27109c692c1b56bbdceb5b9d2865b3708dbc",
 }
 BECH32_VECTOR = ("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "751e76e8199196d454941c45d1b3a323f1433bd6")
+# The twelve cases of ed25519-speccheck (cases.json of github.com/novifinancial/ed25519-speccheck, from
+# "Taming the many EdDSAs"): message, public key, signature, and the verdict the profile's Ed25519
+# rule gives (docs/signature-schemes.md, Ed25519). Cases 2 to 5 pass: R of small or mixed order, and
+# a signature that only the cofactored equation accepts. Cases 0 and 1 fail on a key of small order,
+# 6 and 7 on S of L or more, 8 to 11 on a non-canonical R or key.
+ED25519_SPECCHECK = (
+    ("8c93255d71dcab10e8f379c26200f3c7bd5f09d9bc3068d3ef4edeb4853022b6", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+     "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a0000000000000000000000000000000000000000000000000000000000000000", False),
+    ("9bd9f44f4dcc75bd531b56b2cd280b0bb38fc1cd6d1230e14861d861de092e79", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+     "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43a5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04", False),
+    ("aebf3f2601a0c8c5d39cc7d8911642f740b78168218da8471772b35f9d35b9ab", "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+     "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa8c4bd45aecaca5b24fb97bc10ac27ac8751a7dfe1baff8b953ec9f5833ca260e", True),
+    ("9bd9f44f4dcc75bd531b56b2cd280b0bb38fc1cd6d1230e14861d861de092e79", "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+     "9046a64750444938de19f227bb80485e92b83fdb4b6506c160484c016cc1852f87909e14428a7a1d62e9f22f3d3ad7802db02eb2e688b6c52fcd6648a98bd009", True),
+    ("e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec4011eaccd55b53f56c", "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+     "160a1cb0dc9c0258cd0a7d23e94d8fa878bcb1925f2c64246b2dee1796bed5125ec6bc982a269b723e0668e540911a9a6a58921d6925e434ab10aa7940551a09", True),
+    ("e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec4011eaccd55b53f56c", "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+     "21122a84e0b5fca4052f5b1235c80a537878b38f3142356b2c2384ebad4668b7e40bc836dac0f71076f9abe3a53f9c03c1ceeeddb658d0030494ace586687405", True),
+    ("85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40", "442aad9f089ad9e14647b1ef9099a1ff4798d78589e66f28eca69c11f582a623",
+     "e96f66be976d82e60150baecff9906684aebb1ef181f67a7189ac78ea23b6c0e547f7690a0e2ddcd04d87dbc3490dc19b3b3052f7ff0538cb68afb369ba3a514", False),
+    ("85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40", "442aad9f089ad9e14647b1ef9099a1ff4798d78589e66f28eca69c11f582a623",
+     "8ce5b96c8f26d0ab6c47958c9e68b937104cd36e13c33566acd2fe8d38aa19427e71f98a473474f2f13f06f97c20d58cc3f54b8bd0d272f42b695dd7e89a8c22", False),
+    ("9bedc267423725d473888631ebf45988bad3db83851ee85c85e241a07d148b41", "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+     "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff03be9678ac102edcd92b0210bb34d7428d12ffc5df5f37e359941266a4e35f0f", False),
+    ("9bedc267423725d473888631ebf45988bad3db83851ee85c85e241a07d148b41", "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+     "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffca8c5b64cd208982aa38d4936621a4775aa233aa0505711d8fdcfdaa943d4908", False),
+    ("e96b7021eb39c1a163b6da4e3093dcd3f21387da4cc4572be588fafae23c155b", "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "a9d55260f765261eb9b84e106f665e00b867287a761990d7135963ee0a7d59dca5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04", False),
+    ("39a591f5321bbe07fd5a23dc2f39d025d74526615746727ceefd6e82ae65c06f", "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "a9d55260f765261eb9b84e106f665e00b867287a761990d7135963ee0a7d59dca5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04", False),
+)
 
 
 def check_signature_primitives() -> list[str]:
     """The V1.3 signature code against published vectors, and the forms it must refuse: each RFC
     8032 signature verifies, and fails with one bit of the message, the key or R flipped, or with S
-    raised by the group order L; RIPEMD-160 gives its published values; a BIP 173 address decodes
+    raised by the group order L; the twelve ed25519-speccheck cases get the verdicts the profile's
+    Ed25519 rule gives; JWS and COSE signatures under RFC 9864's Ed25519 verify;
+    RIPEMD-160 gives its published values; a BIP 173 address decodes
     to its program, and fails with one character of its checksum changed; a Base58Check string
     fails with one character changed; the did:key of RFC 8032's third key decodes to that key. The
     V1.3 schema's counterparty: form, bounded by maxLength, and the checker's take a 250-character
@@ -1370,7 +1403,10 @@ def check_signature_primitives() -> list[str]:
     identity = b"\x01" + b"\x00" * 31
     if sigs.ed25519_verify(identity, b"any statement", identity + b"\x00" * 32):
         out.append("Ed25519: a key of small order verifies")
-    out += malformed_signature_problems()
+    for i, (msg_hex, pk_hex, sig_hex, ok) in enumerate(ED25519_SPECCHECK):
+        if sigs.ed25519_verify(bytes.fromhex(pk_hex), bytes.fromhex(msg_hex), bytes.fromhex(sig_hex)) != ok:
+            out.append(f"Ed25519: ed25519-speccheck case {i} is {'refused' if ok else 'accepted'}")
+    out += malformed_signature_problems() + rfc9864_problems()
     schema = load(ROOT / SCHEMAS["PRV_ENTITY_V1.3"]["file"])
     v, defs = Validator(schema), schema["$defs"]
     for name, ok in (("RAREPEPE." + "a" * 241, True), ("RAREPEPE." + "a" * 242, False)):
@@ -1398,43 +1434,92 @@ def check_signature_primitives() -> list[str]:
 
 
 # Signatures by RFC 8032's third key over the statement bytes {}, made with @noble/curves 1.9.1, of
-# inputs the V1.3 rules refuse: a JWS whose header is UTF-16, a COSE_Sign1 with crit, and WebAuthn
-# assertions with the attested-credential flag and with extension data but no extension flag. Each
-# signature is valid, so only the rule refuses it.
+# inputs the V1.3 rules refuse: a JWS whose header is UTF-16, a JWS header with b64, a COSE_Sign1
+# with crit, one with kid in both headers, and WebAuthn assertions with the attested-credential
+# flag, with extension data but no extension flag, from a cross-origin frame, and without the
+# user-verified flag. Each signature is valid, so only the rule refuses it.
 MALFORMED_SIGNED = {
     "jws_utf16": "edf536c9e89ba65bcf516421ea0fdf2f11d76aa3ddc6b5e186437c282d8e393442de59b4d0100c077940c663f7ae0dc582d52b0ed092602cee76615cbdb7cb0b",
+    "jws_b64": "c84f522a0b24d443f8b37ab2457e592bbca75d99f1475bf50b9ae3fc730b5f6e666d8a9baae062cb2700173d0cb78f67b772f68c5a8cb6deeabdc2c70532de05",
     "cose_crit": "3fb7afad9576aaa3e3cb39729b879d7f611d38873f6e3832eb9392d3068da8db8c9fca905b32382e9119c1463cff10e798061162fa4a6e4768b28af473897e06",
+    "cose_both_kid": "4b1faa46ff4a4a518355df965bde906016acece4ee7427348843c591d9f124e91a0fc2f27e13d62b2629489d0703b283a676fa508a9b829bfe261f5fabd8e30c",
     "webauthn_at": "0c7b4288a669e778cdc00830c9a54bc9abae3dd4a725b1ca0cab84c41461120ff3b62b262b52227818f226f44f26165cc71c13f5f84e92f3104b00644303240c",
     "webauthn_ed": "a7ebee03e8baafb5fc17024b529ff87879d299594f6c25ffad4c8b14c0ffde89bbe8f160c17f0360a94b06a43dab6c113a6f737d26c8149eeaa162a3564a6b05",
+    "webauthn_cross_origin": "4cfe3f6832d0827446c3bddb4d92fd30ab1f5cf82f120f910b9a0996e5a2afb3ba376fc8363e36560cfcaf28017d98dcc7e0c7afd795ffdb6c688ecf25773e0c",
+    "webauthn_top_origin": "af6d2ae74f9101c95405271ad2109e10469caae57e406e80e2bc35534f45fce273064186a384ed1c203a36833fcb3f3935876f3007e830a48cb706a0896a9f03",
+    "webauthn_no_uv": "2f7c1a0b26820eda4ad7cbaf48c05b6f8d45498bf782492fbc90e471748d13f304cf8400ec8b03177f58b6c6a72c32b1976e977ade04fd17c4cde6b08216e30a",
 }
+# Signatures by the same key, made the same way, under RFC 9864's fully specified Ed25519: a JWS
+# with alg Ed25519 and a COSE_Sign1 with alg -19. Each verifies.
+RFC9864_SIGNED = {
+    "jws_ed25519": "a83065bfcea2b318d3f27ce20303afa4603ee840e5fe1831054fe510e26b27223ac9406f2f8b57f2e8f71689a02a0278208345b740715612e31cbd45cce88008",
+    "cose_ed25519": "9f35493b1bca0d371363899b157a9fbee8c976870d8889f53a53670c50d791df1ade974944f403f59e3484d95f64785c4ebc05a241673abc909ba4eb23046c06",
+}
+SELF_TEST_DID = "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME"
+SELF_TEST_KID = SELF_TEST_DID + "#" + SELF_TEST_DID[len("did:key:"):]
+SELF_TEST_KID_CBOR = b"\x04\x58" + bytes([len(SELF_TEST_KID)]) + SELF_TEST_KID.encode()
+
+
+def self_test_jws(header, sig: bytes = b"\x00" * 64) -> str:
+    raw = header if isinstance(header, bytes) else json.dumps(header).encode()
+    return sigs.b64url_encode(raw) + ".." + sigs.b64url_encode(sig)
+
+
+def self_test_cose(protected: bytes, unprotected: bytes = b"\xa0", sig: bytes = b"\x00" * 64) -> str:
+    head = bytes([0x40 + len(protected)]) if len(protected) < 24 else bytes([0x58, len(protected)])
+    return sigs.b64url_encode(b"\x84" + head + protected + unprotected + b"\xf6\x58\x40" + sig)
+
+
+def rfc9864_problems() -> list[str]:
+    """A JWS with alg Ed25519 and a COSE_Sign1 with alg -19, signed by the did:key of RFC 8032's
+    third key over the statement bytes {}, each verify."""
+    signed = {k: bytes.fromhex(v) for k, v in RFC9864_SIGNED.items()}
+    did, kid = SELF_TEST_DID, SELF_TEST_KID
+    out = []
+    for what, verdict in (
+            ("a JWS with alg Ed25519", sigs.verify_jws(b"{}", did, kid, self_test_jws(
+                {"alg": "Ed25519", "kid": kid}, signed["jws_ed25519"]))),
+            ("a COSE_Sign1 with alg -19", sigs.verify_cose(b"{}", did, kid, self_test_cose(
+                b"\xa2\x01\x32" + SELF_TEST_KID_CBOR, sig=signed["cose_ed25519"])))):
+        if verdict[0] is not True:
+            out.append(f"{what}: the verifier returned {verdict}, not True")
+    return out
 
 
 def malformed_signature_problems() -> list[str]:
     """JWS, COSE and WebAuthn signatures of the did:key of RFC 8032's third key, over the statement
     bytes {}, that the V1.3 rules refuse: each verifier returns False, and none raises."""
-    did = "did:key:z6MkwSD8dBdqcXQzKJZQFPy2hh2izzxskndKCjdmC2dBpfME"
-    kid = did + "#" + did[len("did:key:"):]
-    zero = b"\x00" * 64
+    did, kid = SELF_TEST_DID, SELF_TEST_KID
     signed = {k: bytes.fromhex(v) for k, v in MALFORMED_SIGNED.items()}
-
-    def jws(header, sig: bytes = zero) -> str:
-        raw = header if isinstance(header, bytes) else json.dumps(header).encode()
-        return sigs.b64url_encode(raw) + ".." + sigs.b64url_encode(sig)
-
-    def cose(protected: bytes, unprotected: bytes = b"\xa0", sig: bytes = zero) -> str:
-        head = bytes([0x40 + len(protected)]) if len(protected) < 24 else bytes([0x58, len(protected)])
-        return sigs.b64url_encode(b"\x84" + head + protected + unprotected + b"\xf6\x58\x40" + sig)
-
-    kid_bytes = kid.encode()
-    kid_cbor = b"\x04\x58" + bytes([len(kid_bytes)]) + kid_bytes
+    jws, cose, kid_cbor = self_test_jws, self_test_cose, SELF_TEST_KID_CBOR
     digest = b"\x11" * 32
-    client = json.dumps({"type": "webauthn.get", "challenge": sigs.b64url_encode(digest),
-                         "origin": "https://example.org"}).encode()
+
+    def client_data(**extra) -> str:
+        return sigs.b64url_encode(json.dumps({"type": "webauthn.get", "challenge": sigs.b64url_encode(digest),
+                                              "origin": "https://example.org", **extra}).encode())
+
+    client = sigs.b64url_decode(client_data())
 
     def auth(flags: int, extra: bytes = b"") -> str:
         return sigs.b64url_encode(sha256(b"example.org") + bytes([flags]) + b"\x00\x00\x00\x01" + extra)
 
     cases = {
+        "a JWS header with b64": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws({"alg": "EdDSA", "kid": kid, "b64": True}, signed["jws_b64"])),
+        "a JWS with alg ES256 and an Ed25519 did:key": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws({"alg": "ES256", "kid": kid})),
+        "a COSE kid in both the protected and the unprotected header": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\x01\x27" + kid_cbor, b"\xa1" + kid_cbor, signed["cose_both_kid"])),
+        "a COSE_Sign1 with alg -7 and an Ed25519 did:key": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\x01\x26" + kid_cbor)),
+        "a WebAuthn assertion from a cross-origin frame": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_cross_origin"]), auth(0x05),
+            client_data(crossOrigin=True)),
+        "a WebAuthn assertion with a topOrigin": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_top_origin"]), auth(0x05),
+            client_data(topOrigin="https://other.example")),
+        "a WebAuthn assertion without the user-verified flag": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_no_uv"]), auth(0x01), client_data()),
         "a JWS with no alg": lambda: sigs.verify_jws(b"{}", did, kid, jws({"kid": kid})),
         "a JWS with alg none": lambda: sigs.verify_jws(b"{}", did, kid, jws({"alg": "none", "kid": kid})),
         "a JWS header in UTF-16": lambda: sigs.verify_jws(
