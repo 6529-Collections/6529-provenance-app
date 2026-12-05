@@ -35,7 +35,7 @@ registry's records as Linked Art, LIDO, PREMIS or IIIF.
 | Getty AAT | Under V1.2, an entity's `classified_as`, `materials` and `techniques`, and an agent role's `role_classified_as`, each a list of terms such as `http://vocab.getty.edu/aat/300033618` |
 | Wikidata | The same places as ULAN: a `Q` ID in `body.identifiers`, or the entity URI as a reference |
 | DOI, ISBN | `body.identifiers`, a reference (`doi:10.1000/182`), or a `local_id` where the subject is the published thing |
-| EDTF | Every date the record describes: an entity's `date`, an event's `when`, a relation's `when`, a rights record's `valid` |
+| EDTF | Every date the record describes: an entity's `date`, the `when` of an event and a relation, a rights record's `valid`, and under V1.3 a decision's `when`, each with its V1.3 `*_as_recorded` companion |
 | [BCP 47](https://www.rfc-editor.org/info/bcp47) | `lang`, a document's `content_lang`, and the keys of every language map, such as `label`, `title` and `text` |
 | ISO 3166 | A rights record's `jurisdiction`: a country code, and under V1.3 an ISO 3166-2 subdivision or `EU` too |
 

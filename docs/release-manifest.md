@@ -30,7 +30,8 @@ at the release's `firstSequence` plus `i`.
 
 `tokens` is optional. A manifest that has it follows the profile's
 [token index](../profile/docs/token-index.md), and a producer gives no other member that name.
-`reconcileRelease` does not read it.
+`reconcileRelease` does not read it. Its subject IDs are in lower case, and each matches a row
+after the row's `subject_id` is lower-cased, since a row can write its hex in either case.
 
 Other members are allowed, and a reader of this version ignores them. The manifest of the Sepolia
 Museum registry's release 1 adds `catalog`, `museum_commit`, `profile`, `registry` and

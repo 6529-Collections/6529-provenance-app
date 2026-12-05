@@ -27,7 +27,8 @@ triple, the order is `member_order`, and the terms are under the 6529.io base.
 
 A reader that joins the graph with Linked Art data, or asks which sets hold a work, uses the
 `-r3` files. The earlier ones keep their bytes, so a graph made with them can be made again. The
-self-test fails if either of the first two changes. A new edition of a context gets a new file.
+self-test fails if any of the first two or the `-r2` ones changes. A new edition of a context gets
+a new file.
 
 The `-r2` and `-r3` contexts carry a set's order in its own term, `member_order`, as `prv:member_order`, an RDF
 list. No payload field has that name. A context maps each field to one property, so `members`
@@ -279,7 +280,7 @@ standard library only:
   record type, 116 in all;
 - in the `-r2` and `-r3` contexts and the V1.3 one, `members` has the `@set` container and
   `member_order` the `@list` one;
-- the earlier two files keep the SHA-256 of their bytes.
+- the first two files and the `-r2` ones keep the SHA-256 of their bytes.
 
 It does not expand a payload with a JSON-LD processor, or check the RDF one would produce. No
 processor is among the repository's dependencies, and adding one, such as pyld, would be a new

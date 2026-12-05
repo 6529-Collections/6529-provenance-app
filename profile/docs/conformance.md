@@ -197,7 +197,7 @@ failure:
    the codes of the checks the checker could not run. The self-test recomputes the file and fails
    if it differs. A second implementation can compare its own results with it.
    [`vectors/tokens.json`](../vectors/tokens.json) holds the tokens each valid example names and
-   ten release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
+   eleven release manifests whose token maps are right or wrong ([token-index.md](token-index.md)),
    and the self-test recomputes it too. `python profile/tools/check.py --write-vectors` rewrites
    both files after a deliberate change. The V1.3 signature code is tested against published
    vectors. RFC 8032's three Ed25519 signatures verify, and fail with a changed message, key or R,
@@ -227,7 +227,8 @@ failure:
     term for every field of its version's schemas. The `-r2` and `-r3` contexts and the V1.3 one map
     a set's `members` one triple each. The `-r3` ones and the V1.3 one put the profile's terms under
     the `https://6529.io/provenance/terms/` base, and `docs/json-ld.md` has an anchor for each of
-    those terms. The earlier two keep their bytes ([json-ld.md](json-ld.md#what-the-self-test-checks)).
+    those terms. The first two files and the `-r2` ones keep the SHA-256 of their bytes
+    ([json-ld.md](json-ld.md#what-the-self-test-checks)).
 11. **The release downloader.** `tools/fetch_release.py` runs against two gateways the
     self-test starts on 127.0.0.1:
     - It refuses a redirect to the other gateway unless `--allow-origin` names it, and follows one
