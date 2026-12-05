@@ -64,8 +64,18 @@ export function isProfileV13(payload: unknown): boolean {
 }
 
 /**
- * The tokens an entity names in `body.identifiers`, as the exports join records by them: each
- * `caip19` value as written, and under V1.3 each `counterparty` asset as `counterparty:` and its
+ * The key the exports join records by for a token identifier: its scheme, a space and its value, so
+ * two schemes never share a key. A `caip19` identifier whose value is `counterparty:RAREPEPE` names
+ * no Counterparty asset: the token index reads a `caip19` value only when it is a CAIP-19 ID
+ * (profile/docs/token-index.md).
+ */
+export function tokenMatchKey(scheme: "caip19" | "counterparty", value: string): string {
+  return `${scheme} ${value}`;
+}
+
+/**
+ * The tokens an entity names in `body.identifiers`, as the exports join records by them
+ * (`tokenMatchKey`): each `caip19` value as written, and under V1.3 each `counterparty` asset's
  * name. A V1.2 or earlier record gives `counterparty` no meaning, so its value names no token here.
  */
 export function entityTokens(payload: unknown): string[] {
@@ -80,8 +90,8 @@ export function entityTokens(payload: unknown): string[] {
     if (id === null || typeof id !== "object") continue;
     const { scheme, value } = id as { scheme?: unknown; value?: unknown };
     if (typeof value !== "string") continue;
-    if (scheme === "caip19") out.push(value);
-    else if (scheme === "counterparty" && v13) out.push(`counterparty:${value}`);
+    if (scheme === "caip19") out.push(tokenMatchKey("caip19", value));
+    else if (scheme === "counterparty" && v13) out.push(tokenMatchKey("counterparty", value));
   }
   return out;
 }

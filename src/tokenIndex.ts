@@ -68,7 +68,8 @@ function valuesAt(value: unknown, path: string): unknown[] {
       if (!isObject(v) || !has(v, name)) continue;
       const member = v[name];
       if (!items) next.push(member);
-      else if (Array.isArray(member)) next.push(...(member as unknown[]));
+      // One push per item: spreading a long array into arguments overflows the call stack.
+      else if (Array.isArray(member)) for (const item of member as unknown[]) next.push(item);
     }
     current = next;
   }
@@ -260,7 +261,8 @@ export function tokenIndexProblems(manifest: unknown, versions?: readonly TokenI
  * (`tokenIndexProblems` without versions). When the form is wrong, the reader uses none of the
  * member: `subjects` is empty and `problems` says why. A token the member does not list gives no
  * subjects and no problem; a manifest without the member gives `indexed: false`, and the reader then
- * reads the release's records. Each subject listed is checked next (`tokenLookupProblems`).
+ * reads the release's records. Each subject listed is checked next (`tokenLookupProblems`). The
+ * token is looked up by its key (`tokenKey`), so an ERC address in mixed case finds its subjects.
  */
 export function findSubjectsByToken(
   manifest: unknown,
@@ -270,7 +272,9 @@ export function findSubjectsByToken(
   const problems = tokenIndexProblems(manifest);
   if (!indexed || problems.length > 0) return { indexed, subjects: [], problems };
   const tokens = (manifest as Json)["tokens"] as Json;
-  const listed = has(tokens, token) ? (tokens[token] as Hex[]) : [];
+  // The member keys each token on one form (`tokenKey`), so the query takes that form too.
+  const key = tokenKey(token) ?? token;
+  const listed = has(tokens, key) ? (tokens[key] as Hex[]) : [];
   return { indexed, subjects: [...listed], problems: [] };
 }
 
@@ -286,8 +290,9 @@ export function tokenLookupProblems(
   subjects: readonly string[],
   versions: readonly TokenIndexVersion[],
 ): string[] {
+  const key = tokenKey(token) ?? token;
   const naming = new Set(
-    versions.filter((v) => profileTokens(v.payload).includes(token)).map((v) => v.subjectId.toLowerCase()),
+    versions.filter((v) => profileTokens(v.payload).includes(key)).map((v) => v.subjectId.toLowerCase()),
   );
   return subjects
     .filter((s) => !naming.has(s.toLowerCase()))

@@ -12,6 +12,7 @@ import {
   isProfileV13,
   profileSchemaId,
   profileSchemaLiteral,
+  tokenMatchKey,
 } from "../src/profileVersions.js";
 
 const profile = JSON.parse(
@@ -60,12 +61,26 @@ describe("profile versions", () => {
     });
     expect(isProfileV13(entity("PRV_PROFILE_V1.3"))).toBe(true);
     expect(entityTokens(entity("PRV_PROFILE_V1.3"))).toEqual([
-      "counterparty:RAREPEPE",
-      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
+      "counterparty RAREPEPE",
+      "caip19 eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
     ]);
     expect(entityTokens(entity("PRV_PROFILE_V1.2"))).toEqual([
-      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
+      "caip19 eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
     ]);
     expect(entityTokens(null)).toEqual([]);
+  });
+
+  it("keep a token's scheme in its key, so a caip19 value never matches a Counterparty asset", () => {
+    const v12 = {
+      profile: "PRV_PROFILE_V1.2",
+      body: { identifiers: [{ scheme: "caip19", value: "counterparty:RAREPEPE" }] },
+    };
+    const v13 = {
+      profile: "PRV_PROFILE_V1.3",
+      body: { identifiers: [{ scheme: "counterparty", value: "RAREPEPE" }] },
+    };
+    expect(entityTokens(v12)).toEqual(["caip19 counterparty:RAREPEPE"]);
+    expect(entityTokens(v13)).toEqual(["counterparty RAREPEPE"]);
+    expect(tokenMatchKey("caip19", "x")).not.toBe(tokenMatchKey("counterparty", "x"));
   });
 });

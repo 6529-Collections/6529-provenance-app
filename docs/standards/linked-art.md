@@ -115,7 +115,11 @@ relation becomes a property of its source, and a file says what it carries or sh
 
 A token identifier is a `caip19` identifier, or, in a V1.3 record, a `counterparty` identifier,
 which names a Counterparty asset such as `RAREPEPE`. V1.2 and earlier give the scheme
-`counterparty` no meaning, so in their records it is an identifier like any other.
+`counterparty` no meaning, so in their records it is an identifier like any other. Two records name
+the same token only within one scheme. A `caip19` identifier whose value is
+`counterparty:RAREPEPE` does not match a `counterparty` identifier `RAREPEPE`: the token index reads
+a `caip19` value only when it is a CAIP-19 ID ([token-index.md](../../profile/docs/token-index.md)).
+The LIDO export joins records by the same rule.
 
 An object is linked to a work only when one work names its token. A work whose payload lacks the
 JSON types the exports read maps to nothing. It still counts here: when it names the token, the
@@ -270,8 +274,9 @@ to.
 ## Sub-year groupings
 
 Profile V1.3 adds EDTF's sub-year codes 25 to 41 as whole values, such as `2021-33`
-([core.md](../../profile/docs/core.md#sub-year-groupings-in-v13)). Every export reads each one in a
-V1.3 record as the months below, in its year. The V1.1 and V1.0 schemas take any two digits as a
+([core.md](../../profile/docs/core.md#sub-year-groupings-in-v13)). The Linked Art, LIDO and PREMIS
+exports read each one in a V1.3 record as the months below, in its year. IIIF lists the date as
+written, such as `1938-33`, and gives it no months. The V1.1 and V1.0 schemas take any two digits as a
 month. An export reads such a date in a record of those versions as it did before V1.3, and Linked
 Art gives it no TimeSpan. A season with a hemisphere is a meteorological season, whole months,
 as the exports already read a winter of code 24. A form V1.3 refuses, such as `2021-41~` or

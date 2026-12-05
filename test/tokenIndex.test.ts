@@ -63,6 +63,13 @@ describe("profileTokens", () => {
     expect(profileTokens(null)).toEqual([]);
   });
 
+  it("reads a set of 200,000 members without overflowing the call stack", () => {
+    const set = payloadOf("examples/valid/entity.example-counterparty.v1-3.json");
+    const members = Array.from({ length: 200_000 }, () => "counterparty:RAREPEPE");
+    const big = { ...set, kind: "set", body: { label: { en: "A big set" }, members } };
+    expect(profileTokens(big)).toEqual(["counterparty:RAREPEPE"]);
+  });
+
   it("reads a protocol's address only where the V1.3 schema types it", () => {
     const rights = payloadOf("examples/valid/rights.example-cultural-protocol.v1-3.json");
     const body = { ...(rights["body"] as object), protocol: { name: "x", uri: "counterparty:RAREPEPE" } };
@@ -212,6 +219,13 @@ describe("the tokens member of a release manifest", () => {
     // A listed subject none of whose versions names the token makes the member wrong.
     const accession = versions[1]!;
     expect(tokenLookupProblems(token, [...found.subjects, accession.subjectId], versions)).toHaveLength(1);
+    // A token written with its ERC address in mixed case is looked up by its key.
+    const erc = "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031";
+    const mixed = "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/100000031";
+    const byKey = findSubjectsByToken(right, erc);
+    expect(byKey.subjects.length).toBeGreaterThan(0);
+    expect(findSubjectsByToken(right, mixed)).toEqual(byKey);
+    expect(tokenLookupProblems(mixed, byKey.subjects, versions)).toEqual([]);
     // Rows may write their subject IDs in upper-case hex; the map's lower-case values still match.
     const upperRows = vectors.manifests.cases.find((c) => c.name.startsWith("rows in upper-case hex"))!;
     expect(findSubjectsByToken(upperRows.manifest, token)).toEqual(found);

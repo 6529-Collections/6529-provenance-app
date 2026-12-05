@@ -168,8 +168,9 @@ An ERC token ID of 78 digits above 2^256 - 1 passes the V1.3 schema and fails th
     present, lists every token the release's records name, and a publisher includes one in every
     release whose records name a token ([token-index.md](token-index.md)).
 12. **Exports.** The toolkit's four exports read V1.1 to V1.3 records, from the release that
-    carries V1.3. Each reads a hemisphere season, 25 to 32, as a meteorological season of whole
-    months, and the codes 25 to 41 in V1.3 records only ([core.md](core.md#sub-year-groupings-in-v13)):
+    carries V1.3. The Linked Art, LIDO and PREMIS exports read a hemisphere season, 25 to 32, as a
+    meteorological season of whole months. They read the codes 25 to 41 in V1.3 records only
+    ([core.md](core.md#sub-year-groupings-in-v13)), and IIIF lists such a date as written:
     - Linked Art dates a decision by `body.when`, names each timespan as recorded, maps the codes
       25 to 41 to month ranges, reads Counterparty identifiers and writes `body.price` as a
       Payment ([linked-art.md](../../docs/standards/linked-art.md));

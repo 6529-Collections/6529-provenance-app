@@ -621,7 +621,16 @@ describe("LIDO on V1.3 records", () => {
 
   it("writes well-formed XML, one record per work and object", () => {
     expect(wellFormedProblem(written.xml)).toBeUndefined();
-    expect(subjects).toContain(sid("PRV_ENTITY", "EX-W-0002"));
+    const expected = catalog
+      .filter(
+        (v) =>
+          v.payload["record_type"] === "PRV_ENTITY" && ["work", "object"].includes(String(v.payload["kind"])),
+      )
+      .map((v) => v.subjectId);
+    expect(expected).toContain(sid("PRV_ENTITY", "EX-W-0002"));
+    expect(expected).toContain(sid("PRV_ENTITY", "EX-W-0003"));
+    expect(subjects).toEqual(expected);
+    for (const id of expected) expect(xml, id).toContain(`>${id}</lido:lidoRecID>`);
   });
 
   it("dates an accession by the decision's when, displayed as the register wrote it", () => {
@@ -662,6 +671,32 @@ describe("LIDO on V1.3 records", () => {
     expect(r.indexOf("5th November 1938")).toBeLessThan(r.indexOf(">1950<"));
   });
 
+  it("orders a decision dated to the second against another's effective_at on the same day", () => {
+    const decision = (localId: string, top: Record<string, unknown>, when?: string) =>
+      v13Record(
+        "PRV_DECISION",
+        localId,
+        "accession",
+        {
+          decided_by: [{ agent: { record_type: "PRV_ENTITY", local_id: "EX-G-0001" }, role: "committee" }],
+          text: { en: `Accession ${localId}.` },
+          outcome: "accessioned",
+          ...(when === undefined ? {} : { when }),
+        },
+        { about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "EX-W-0004" } }], ...top },
+      );
+    const evening = decision(
+      "EX-ACC-2026-0018",
+      { effective_at: "2026-02-01T00:00:00Z" },
+      "2026-01-01T18:00:00Z",
+    );
+    const morning = decision("EX-ACC-2026-0009", { effective_at: "2026-01-01T09:00:00Z" });
+    const r = lido([...catalog, evening, morning]).xml;
+    const at = (d: V13Version) => r.indexOf(`>${d.subjectId}</lido:eventID>`);
+    expect(at(morning)).toBeGreaterThan(0);
+    expect(at(morning)).toBeLessThan(at(evening));
+  });
+
   it("names moral rights and a cultural protocol by kind, with the protocol's address and labels", () => {
     expect(recordOf("EX-W-0001")).toContain(
       "<lido:rightsType><lido:term>moral rights: asserted; scope: attribution</lido:term></lido:rightsType><lido:rightsDate><lido:earliestDate>1938</lido:earliestDate></lido:rightsDate>",
@@ -678,6 +713,23 @@ describe("LIDO on V1.3 records", () => {
     );
     expect(r).toContain(">EX.2026.0099</lido:workID>");
   });
+
+  it("joins no record whose caip19 value is a counterparty: reference to the Counterparty asset", () => {
+    const v12 = v13Record(
+      "PRV_ENTITY",
+      "EX-OBJ-0300",
+      "object",
+      { label: { en: "Another card" }, identifiers: [{ scheme: "caip19", value: "counterparty:RAREPEPE" }] },
+      { profile: "PRV_PROFILE_V1.2" },
+    );
+    const x = flat(lido([...catalog, v12]).xml);
+    const start = x.indexOf(`>${sid("PRV_ENTITY", "EX-W-0099")}</lido:lidoRecID>`);
+    const r = x.slice(x.lastIndexOf("<lido:lido>", start), x.indexOf("</lido:lido>", start));
+    expect(r).not.toContain("counterparty:RAREPEPE");
+    const la = linkedArt([...catalog, v12]);
+    const card = byId(la.documents, "PRV_ENTITY", "EX-OBJ-0300");
+    expect(card["digitally_shows"] ?? card["shows"]).toBeUndefined();
+  });
 });
 
 describe("PREMIS on V1.3 records", () => {
@@ -686,8 +738,13 @@ describe("PREMIS on V1.3 records", () => {
 
   it("describes every version, attestations of every scheme included", () => {
     expect(wellFormedProblem(written.xml)).toBeUndefined();
-    expect(out.objects).toBeGreaterThanOrEqual(catalog.length);
     expect(out.omitted.filter((o) => o.reason.includes("shape"))).toEqual([]);
+    // Each version given is an object identified by its registry, subject ID and version.
+    expect(catalog.some((v) => v.payload["record_type"] === "PRV_ATTESTATION")).toBe(true);
+    for (const v of catalog)
+      expect(out.xml, v.file).toContain(
+        `<premis:objectIdentifierType>ProvenanceRegistry version</premis:objectIdentifierType><premis:objectIdentifierValue>${V13_REGISTRY.toLowerCase()}/${v.subjectId}/${v.version}</premis:objectIdentifierValue>`,
+      );
   });
 
   it("gives moral rights and a cultural protocol basis other, named by the kind, with their notes", () => {
@@ -802,7 +859,22 @@ describe("IIIF on V1.3 records", () => {
     );
   });
 
-  it("still stops rights at a takedown beside them", () => {
+  it("still stops rights at a takedown beside a cultural protocol on the same work", () => {
+    const protocol = v13Record(
+      "PRV_RIGHTS",
+      "EX-W-0001/access",
+      "cultural_protocol",
+      {
+        scope: "access",
+        status: "community_protocol",
+        protocol: { name: "A protocol", uri: "https://example.org/p" },
+      },
+      { about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "EX-W-0001" } }] },
+    );
+    const withProtocol = [...catalog, protocol];
+    expect(iiif(withProtocol).manifests.find((f) => f.localId === "EX-W-0001")!.json.rights).toBe(
+      "http://creativecommons.org/licenses/by-nc/4.0/",
+    );
     const takedown = v13Record(
       "PRV_RIGHTS",
       "EX-W-0001/takedown",
@@ -813,8 +885,32 @@ describe("IIIF on V1.3 records", () => {
       },
     );
     expect(
-      iiif([...catalog, takedown]).manifests.find((f) => f.localId === "EX-W-0001")!.json.rights,
+      iiif([...withProtocol, takedown]).manifests.find((f) => f.localId === "EX-W-0001")!.json.rights,
     ).toBeUndefined();
+  });
+
+  it("stops rights at a cultural protocol under a profile it does not read, beside a V1.2 licence", () => {
+    const licence = catalog.find((v) => v.file === "rights.example-licence.v2.v1-3.json")!;
+    const v12 = { ...licence, payload: { ...licence.payload, profile: "PRV_PROFILE_V1.2" } };
+    const rest = catalog.filter((v) => v !== licence);
+    const rightsOf = (records: V13Version[]) =>
+      iiif(records).manifests.find((f) => f.localId === "EX-W-0001")!.json.rights;
+    expect(rightsOf([...rest, v12])).toBe("http://creativecommons.org/licenses/by-nc/4.0/");
+    const v20 = v13Record(
+      "PRV_RIGHTS",
+      "EX-W-0001/access",
+      "cultural_protocol",
+      {
+        scope: "access",
+        status: "community_protocol",
+        protocol: { name: "A protocol", uri: "https://example.org/p" },
+      },
+      {
+        profile: "PRV_PROFILE_V2.0",
+        about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "EX-W-0001" } }],
+      },
+    );
+    expect(rightsOf([...rest, v12, v20])).toBeUndefined();
   });
 });
 

@@ -314,7 +314,9 @@ be named with the work and to object to its distortion. A cultural protocol is t
 condition: the record says the institution follows it, and the protocol's own page says what it
 asks. So a licence beside them sets `rights` as it would alone. A use that a protocol withholds stops `rights` only when the institution also
 records it as a `restriction` or a `takedown`. This holds for a sealed stub of either kind too,
-whose kind the stub publishes.
+whose kind the stub publishes. It holds only for a record that names V1.3, the version that defines
+the two kinds. A record of either kind under a profile the build does not read, such as
+`PRV_PROFILE_V2.0`, counts as any statement whose body is not read, and stops `rights`.
 
 ## Collections
 

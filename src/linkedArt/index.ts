@@ -17,7 +17,13 @@ import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape.j
 import { profileSubjectId, subjectDerives } from "../subjectId.js";
 import { pinMatchesDigest } from "../pin.js";
 import { edgeHoldsAt } from "../recordCatalog.js";
-import { EXPORT_PROFILES, PROFILE_V1_3, entityTokens, isProfileV13 } from "../profileVersions.js";
+import {
+  EXPORT_PROFILES,
+  PROFILE_V1_3,
+  entityTokens,
+  isProfileV13,
+  tokenMatchKey,
+} from "../profileVersions.js";
 import { edtfToTimeSpan, instantTimeSpan } from "./edtf.js";
 import type {
   AgentRole,
@@ -300,9 +306,9 @@ class Exporter {
     const v13 = p["profile"] === PROFILE_V1_3 || typeof p["profile"] !== "string";
     for (const id of asArray<unknown>((p["body"] as Record<string, unknown>)["identifiers"])) {
       if (!isObject(id) || typeof id["value"] !== "string") continue;
-      if (id["scheme"] === "caip19" && work) this.unreadTokens.add(id["value"]);
+      if (id["scheme"] === "caip19" && work) this.unreadTokens.add(tokenMatchKey("caip19", id["value"]));
       if (id["scheme"] === "counterparty" && work && v13)
-        this.unreadTokens.add(`counterparty:${id["value"]}`);
+        this.unreadTokens.add(tokenMatchKey("counterparty", id["value"]));
       if (id["scheme"] === "caip10" && agent && CAIP10.test(id["value"]))
         this.unreadAccounts.add(accountKey(id["value"]));
     }

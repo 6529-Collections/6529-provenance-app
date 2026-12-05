@@ -8,7 +8,7 @@ import { pinMatchesDigest } from "./pin.js";
 import { edgeHoldsAt } from "./recordCatalog.js";
 import { subjectDerives } from "./subjectId.js";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "./payloadShape.js";
-import { EXPORT_PROFILES } from "./profileVersions.js";
+import { EXPORT_PROFILES, isProfileV13 } from "./profileVersions.js";
 
 export { imageSize, type ImageSize } from "./imageSize.js";
 
@@ -220,8 +220,10 @@ const REPRODUCTION_SCOPE = "image_reproduction";
 const BLOCKING_KINDS = new Set(["restriction", "takedown"]);
 // V1.3 kinds the profile does not say limit a use: an author's moral rights, and a community's
 // protocol, which the record says the institution follows and whose own page says what it asks
-// (profile/docs/families/PRV_RIGHTS.md). They are listed in `metadata`, and neither set nor stop
-// `rights`, whatever their status, scope or licence; docs/standards/iiif.md says why.
+// (profile/docs/families/PRV_RIGHTS.md). In a payload that names V1.3 they are listed in `metadata`,
+// and neither set nor stop `rights`, whatever their status, scope or licence; docs/standards/iiif.md
+// says why. Under any other profile the kind means nothing the build knows, so the record counts as
+// any statement does: one under a profile the build does not read stops `rights`.
 const NEUTRAL_KINDS = new Set(["moral_rights", "cultural_protocol"]);
 // The statuses under which a licence's URI can set `rights`.
 const GRANTING_STATUSES = new Set(["licensed", "public_domain"]);
@@ -822,8 +824,10 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
    */
   const rightsOf = (all: readonly IiifSourceRecord[]): string | undefined => {
     // A V1.3 moral rights or cultural protocol statement takes no part in the rule, read or not:
-    // its kind alone says it neither grants nor withholds a use of the images.
-    const statements = all.filter((r) => !NEUTRAL_KINDS.has(r.payload.kind));
+    // its kind alone says it neither grants nor withholds a use of the images. Only a payload that
+    // names V1.3 gets this; under an unknown profile the kind is unread and the record still stops
+    // `rights` below.
+    const statements = all.filter((r) => !(isProfileV13(r.payload) && NEUTRAL_KINDS.has(r.payload.kind)));
     // A statement whose body is not read could conflict, and so could a restriction or a takedown.
     if (statements.some((r) => !bodyRead(r) || BLOCKING_KINDS.has(r.payload.kind))) return undefined;
     // The one statement on image reproduction is the candidate. Without one, the one statement with

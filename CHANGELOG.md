@@ -62,9 +62,10 @@ optional.
 - A date as recorded becomes LIDO `displayDate` entries, one per language, and further Names of the
   Linked Art TimeSpan, each with its language. IIIF lists an entity's `date_as_recorded` as "Date as
   recorded".
-- EDTF codes 25 to 41, written as V1.3 takes them, give their months in every export of a V1.3
-  record: hemisphere seasons as meteorological seasons, quarters, quadrimesters and semesters
-  ([linked-art.md](docs/standards/linked-art.md#sub-year-groupings)).
+- EDTF codes 25 to 41, written as V1.3 takes them, give their months in the Linked Art, LIDO and
+  PREMIS exports of a V1.3 record: hemisphere seasons as meteorological seasons, quarters,
+  quadrimesters and semesters ([linked-art.md](docs/standards/linked-art.md#sub-year-groupings)).
+  IIIF lists the date as written.
 
 ### Exports: rights
 
@@ -90,6 +91,9 @@ optional.
   `profile/vectors/tokens.json` ([verifying.md](docs/verifying.md#the-token-index)).
 - The exports read attestations of every V1.3 signature scheme without error. The package checks no
   attestation signature.
+- `vectors/exports-v13.json` holds V1.3 records with what each export writes for them, and
+  `vectors/token-index.json` token keys, the tokens payloads name, a release's tokens member and
+  lookups, for a second implementation to compare with.
 
 ## 0.5.5 (2026-12-04)
 

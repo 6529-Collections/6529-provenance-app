@@ -277,7 +277,8 @@ it reads any other, and four functions of the main entry point handle the member
 - `tokenIndexProblems(manifest, versions?)` checks the member's form, and with every version the
   release holds, that it is the member those payloads give.
 - `findSubjectsByToken(manifest, token)` gives the subjects the member lists under a token, and none
-  when the member's form is wrong. `tokenLookupProblems(token, subjects, versions)` then checks that
+  when the member's form is wrong. It looks the token up by its key (`tokenKey`), so an ERC
+  address written in mixed case finds the same subjects as in lower case. `tokenLookupProblems(token, subjects, versions)` then checks that
   each listed subject has a version among those fetched that names the token; a subject with none
   makes the member wrong, and the reader uses none of it.
 

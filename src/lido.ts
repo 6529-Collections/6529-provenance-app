@@ -282,6 +282,8 @@ function creators(things: CatalogRecord[], ctx: Ctx): Actor[] {
 function whenKey(d: CatalogRecord): string | undefined {
   const when = bodyOf(d)["when"];
   if (typeof when !== "string") return undefined;
+  // A UTC time keeps its time, to order against an `effective_at` on the same day.
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(when)) return when;
   const { earliest, latest } = edtfRange(when, isProfileV13(d.payload));
   return earliest ?? latest;
 }
@@ -576,8 +578,8 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
   const counterparty = new Set(
     things.flatMap((t) =>
       entityTokens(t.payload)
-        .filter((k) => k.startsWith("counterparty:"))
-        .map((k) => k.slice("counterparty:".length)),
+        .filter((k) => k.startsWith("counterparty "))
+        .map((k) => k.slice("counterparty ".length)),
     ),
   );
   const published: XmlElement[] = [];
