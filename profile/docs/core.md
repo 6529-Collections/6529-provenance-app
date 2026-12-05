@@ -165,9 +165,9 @@ ERC token's CAIP-19 ID in the form above, and a `counterparty:` reference with a
 CAIP-10 account in a reference, such as an agent, keeps the looser V1.2 form.
 
 An `eip155` chain ID has at most 32 digits, as CAIP-2 bounds a chain reference, and an ERC token
-ID at most 78, as CAIP-19 bounds a token ID. ERC-721 and ERC-1155 give a token ID the type
-`uint256`, and the pattern does not check that range: a 78-digit ID above 2^256 - 1 passes it and
-names no token.
+ID at most 78, with no leading zero, as CAIP-19 bounds a token ID. ERC-721 and ERC-1155 give a
+token ID the type `uint256`, whose largest value, 2^256 - 1, also has 78 digits. The pattern checks
+the form, and in a V1.3 record the checker reports a larger ID, such as 2^256, as `TOKEN_ID`.
 
 ## Times
 

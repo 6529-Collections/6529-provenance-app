@@ -362,6 +362,17 @@
       "notChecked": []
     },
     {
+      "file": "examples/valid/entity.example-erc1155-max-token-id.v1-3.json",
+      "schema": "PRV_ENTITY_V1.3",
+      "expect": "valid",
+      "subjectId": "0xd905cf9de158d606a6ffc6679a916f46f6b865b890cd655ce6d0456450ca3923",
+      "digest": "keccak256:0x63655c6778745e046bb66e0190c7323e5a3d5f5e3028ffed273c94655a45135f",
+      "canonicalSha256": "0x724f8945c5e0ec649962f092ee74785d847889c43c974f75b61eb383d66c95a7",
+      "bytes": 1095,
+      "cid": "bafkreidsj6eulrpa5rsjsyxqslxhi6c5qr4itrb4s5hxlnq6wob5m3evu4",
+      "notChecked": []
+    },
+    {
       "file": "examples/valid/entity.example-essay-link.v1-2.json",
       "schema": "PRV_ENTITY_V1.2",
       "expect": "valid",
@@ -1543,6 +1554,50 @@
     {
       "file": "examples/invalid/text-as-raw-bytes.json",
       "schema": "PRV_DOCUMENT_V1.0",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/token-id-2-256-identifier.json",
+      "schema": "PRV_ENTITY_V1.3",
+      "expect": {
+        "error": "TOKEN_ID"
+      },
+      "errorCodes": [
+        "TOKEN_ID"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/token-id-2-256-reference.json",
+      "schema": "PRV_ENTITY_V1.3",
+      "expect": {
+        "error": "TOKEN_ID"
+      },
+      "errorCodes": [
+        "TOKEN_ID"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/token-id-79-digits.json",
+      "schema": "PRV_ENTITY_V1.3",
+      "expect": {
+        "error": "SCHEMA"
+      },
+      "errorCodes": [
+        "SCHEMA"
+      ],
+      "notChecked": []
+    },
+    {
+      "file": "examples/invalid/token-id-leading-zero.json",
+      "schema": "PRV_ENTITY_V1.3",
       "expect": {
         "error": "SCHEMA"
       },

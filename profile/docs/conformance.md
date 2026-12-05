@@ -294,6 +294,7 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `SEALED_DIGEST` | The `disclosed` full payload does not hash to `sealed.digest`, lacks a salt or a body, or differs from the stub in a field the stub carries. Values compare as JSON, so `true` and `1` differ at any depth, extensions included. |
 | `EFFECTIVE_AT` | `effective_at` differs from the envelope's `effectiveAt` |
 | `TIME` | A value the schema types as a time names no real UTC time, such as `2026-02-30T10:00:00Z` |
+| `TOKEN_ID` | Under V1.3, a CAIP-19 ID or a reference names an `eip155` ERC token whose ID is above 2^256 - 1, the largest `uint256` |
 | `REVISION` | Version 1 with a reason other than `initial` or `migration`, a later version with `initial`, or a `corrects` that is not an earlier version of this subject |
 | `PAYLOAD_DIGEST` | The payload's Keccak-256, or for a `sha256:` hash its SHA-256, differs from the envelope's `contentHash` |
 | `HASH_PAIR` | The envelope's `contentHash` uses a hash algorithm the payload's canonicalization page does not name: every payload is `RFC8785_JCS`, whose page names Keccak-256, so a `sha256:` hash fails |

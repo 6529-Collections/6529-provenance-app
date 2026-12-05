@@ -456,6 +456,25 @@ def time_errors(nodes) -> list[tuple[str, str]]:
     return errs
 
 
+# The V1.3 schema's eip155 rule gives an ERC token ID 1 to 78 decimal digits with no leading zero,
+# CAIP-19's bound. ERC-721 and ERC-1155 type a token ID as uint256, and 78 digits reach past
+# 2^256 - 1, so the checker bounds the value, as it does a time's calendar.
+ERC_TOKEN = re.compile(r"eip155:[1-9][0-9]{0,31}/erc(?:20|721|1155):0x[0-9a-f]{40}/(0|[1-9][0-9]{0,77})")
+UINT256_MAX = 2**256 - 1
+
+
+def token_id_errors(schema: dict, p) -> list[tuple[str, str]]:
+    """Every value the schema types as a CAIP-19 ID or a reference that is an eip155 ERC token in
+    the schema's form with a token ID above 2^256 - 1. A value of another form is left to the
+    schema."""
+    errs = []
+    for _, path, v in semantic_nodes(schema, p, {"caip19", "uri_ref"}):
+        m = ERC_TOKEN.fullmatch(v) if isinstance(v, str) else None
+        if m and int(m.group(1)) > UINT256_MAX:
+            errs.append(("TOKEN_ID", f"{path}: token ID {m.group(1)} is above 2^256 - 1, the largest uint256"))
+    return errs
+
+
 def envelope_errors(env) -> list[tuple[str, str]]:
     """The envelope a record is checked against: the registry's view of the version. Each field
     must have the type and range the registry stores, or the comparisons that use it mean nothing."""
@@ -836,6 +855,11 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
     for e in time_errors(nodes) + number_errors(p):
         r.error(*e)
     r.did("nesting depth, numbers, times and subject-ID rules")
+    # V1.2 and earlier are registered, and their schemas leave the token ID's range open.
+    if SCHEMAS[lit]["profile"] == "PRV_PROFILE_V1.3":
+        for e in token_id_errors(schema, p):
+            r.error(*e)
+        r.did("ERC token IDs within uint256")
     files = ex.get("files", {})
     if not isinstance(files, dict):
         r.error("CONTENT_PATH", "files is not an object")
