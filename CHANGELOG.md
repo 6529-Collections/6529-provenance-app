@@ -2,7 +2,7 @@
 
 ## 0.7.1 (2026-12-06)
 
-Fixes from an AI-assisted review of toolkit 0.7.0
+Fixes from the review of 6 December 2026, of toolkit 0.7.0
 ([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.7.1` is the release.
 No exported type changes, and the new options are optional with the old defaults' results, so it is
 a patch release. The contract, the ABI pin, the registry pin and the registered profile schemas are

@@ -4,9 +4,9 @@ Every finding an external review makes about this repository is fixed, or has a 
 it stays and who can change it. The contract repository keeps its own record in
 [docs/security/review-dispositions.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/security/review-dispositions.md).
 
-## AI-assisted review of toolkit 0.7.0
+## The review of 6 December 2026
 
-An AI-assisted review of 6 December 2026 read toolkit 0.7.0 at commit `a26e996`, with the
+The review of 6 December 2026 read toolkit 0.7.0 at commit `a26e996`, with the
 contract, the Museum's repository and the Museum page. The rows below are its points about this
 repository. Version 0.7.1 carries the fixes. The contract, the ABI pin and the registered profile
 schemas are unchanged.
