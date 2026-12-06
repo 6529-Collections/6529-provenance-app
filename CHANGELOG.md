@@ -23,8 +23,9 @@ contract, the ABI pin, the registry pin and the registered profile schemas are u
 
 ### Docs
 
-- [SECURITY.md](SECURITY.md) says that the contract checks only that a successor holds code, so
-  `checkBeforeSigning` is the guard, and that any contract can return a Safe version string.
+- [SECURITY.md](SECURITY.md) says that the contract checks only that a successor holds code and is
+  not the registry itself, so `checkBeforeSigning` is the guard, and that any contract can return a
+  Safe version string.
 
 ## 0.7.1 (2026-12-06)
 

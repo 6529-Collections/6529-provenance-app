@@ -80,11 +80,12 @@ each registry call. A signer's screen shows those calls, never the hex data.
    At the same block it reads the address a call points to:
 
    - For `declareSuccessor`, the successor's code, `owner()` and `frozen()`, returned in
-     `successor`. The registry checks only that a successor holds code (rule AUT-5), and a
-     successor is declared once. `checkBeforeSigning` lists a problem when the successor has no
-     code, when its code hash matches no build in `knownBuilds`, when its `owner()` cannot be read,
-     and when `frozen()` is true or cannot be read. The decoded call's description ends with the
-     successor's owner, such as "Declare successor 0x… and freeze; the successor's owner is 0x…".
+     `successor`. The registry checks only that a successor holds code and is not the registry
+     itself (rule AUT-5), and a successor is declared once. `checkBeforeSigning` lists a problem
+     when the successor has no code, when its code hash matches no build in `knownBuilds`, when its
+     `owner()` cannot be read, and when `frozen()` is true or cannot be read. The decoded call's
+     description ends with the successor's owner, such as "Declare successor 0x… and freeze; the
+     successor's owner is 0x…".
    - For `transferOwnership` to an address other than zero, the new owner's code and `VERSION()`,
      returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner has no code,
      when its code is an EIP-7702 delegation, and when its `VERSION()` is below 1.3.0 or cannot be

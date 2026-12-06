@@ -464,7 +464,8 @@ export function safeVersionAtLeast130(version: string | undefined): boolean {
  * EIP-712 domain is {chainId, verifyingContract}, the domain the typed data uses.
  *
  * It reads the address a call points to as well. declareSuccessor names a successor once, and the
- * registry checks only that it holds code (rule AUT-5), so `problems` lists a successor with no
+ * registry checks only that it holds code and is not the registry itself (rule AUT-5), so
+ * `problems` lists a successor with no
  * code, code that matches no known build, an owner() that cannot be read, and a frozen() that is
  * true or cannot be read. The decoded call's description names the successor's owner. For
  * transferOwnership to a non-zero address, `problems` lists a new owner with no code, or one whose

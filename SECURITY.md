@@ -151,7 +151,7 @@ package's are these:
   or calls `signSafeTx` without the checks, can still mislead a signer. The package cannot prevent
   that.
 - `declareSuccessor` names a successor once, and the contract checks only that the address holds
-  code (rule AUT-5). The guard against a wrong successor is `checkBeforeSigning`, which lists a
+  code and is not the registry itself (rule AUT-5). The guard against a wrong successor is `checkBeforeSigning`, which lists a
   successor whose code hash matches no known build, whose `owner()` cannot be read, or that is
   frozen, and names its owner. A signer who signs through another tool, or without the checks,
   has no such guard. For `transferOwnership`, `checkBeforeSigning` reads the new owner's
