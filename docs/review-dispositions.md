@@ -4,6 +4,19 @@ Every finding an external review makes about this repository is fixed, or has a 
 it stays and who can change it. The contract repository keeps its own record in
 [docs/security/review-dispositions.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/security/review-dispositions.md).
 
+## Community report on toolkit 0.7.1
+
+A community report in the
+[6529 Network Museum wave](https://6529.io/waves/5f207393-5418-4a75-8738-e40edb44a94d), 6 December
+2026, found that
+`checkBeforeSigning` read nothing at the address a `declareSuccessor` or `transferOwnership` call
+names. Version 0.7.2 carries the fix. The contract, the ABI pin and the registered profile schemas
+are unchanged.
+
+| Finding                                                                                                                                   | Disposition                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkBeforeSigning` marks `declareSuccessor` and `transferOwnership` high risk, and checks only that a successor is not the zero address | Fixed in 0.7.2. It reads the successor's code, owner and frozen state, and the new owner's code and Safe version, and lists each problem ([publishing.md](publishing.md#sign-and-propose)). |
+
 ## The review of 6 December 2026
 
 The review of 6 December 2026 read toolkit 0.7.0 at commit `a26e996`, with the

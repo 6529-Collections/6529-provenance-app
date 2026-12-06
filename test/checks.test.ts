@@ -162,7 +162,7 @@ describe("checkBeforeSigning", () => {
     });
     expect(check.knownBuild).toBe(false);
     expect(check.problems.join("\n")).toMatch(/matches no known ProvenanceRegistry build/);
-    expect(check.problems.join("\n")).toMatch(/version is 1.2.0/);
+    expect(check.problems.join("\n")).toMatch(/version is "1.2.0"/);
     expect(check.problems.join("\n")).toMatch(/is not the hash of this SafeTx/);
     const unreadable = await checkBeforeSigning(signingClient({ version: revert() }), pin, SIGNER, g!);
     expect(unreadable.problems.join("\n")).toMatch(/version is unreadable/);
