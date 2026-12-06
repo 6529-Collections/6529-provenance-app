@@ -19,7 +19,12 @@ A literal already registered on the target registry makes its call revert, and t
 transaction with it (rule REG-3), so pass `--skip` for each literal the registry holds. Read the
 registry's lists with `canonicalizationAt`, `recordTypeAt` and `schemaAt` first. Every schema
 document and canonicalization spec must be retrievable at its CID before the calls are signed;
-this script does not pin anything. Standard library and rfc8785 only."""
+this script does not pin anything. Standard library and rfc8785 only.
+
+The hashes and CIDs come from profile.json, and each is recomputed from the file's bytes first: a
+schema document's Keccak-256 and raw CID from its RFC 8785 bytes, and a spec page's CID from its
+bytes. A registered schema's hash must also be the one tools/build.py pins in REGISTERED. Any
+difference stops the script before it prints a call, since a registration cannot change (REG-3)."""
 
 from __future__ import annotations
 
@@ -32,8 +37,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import rfc8785  # noqa: E402
 
+import build  # noqa: E402
 from prv.abi import encode_call  # noqa: E402
-from prv.crypto import hex0x  # noqa: E402
+from prv.crypto import hex0x, keccak256, raw_cid_bytes  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SIG_CANON = "registerCanonicalization(string,bytes)"
@@ -41,10 +47,17 @@ SIG_TYPE = "registerRecordType(string)"
 SIG_SCHEMA = "registerSchema(string,(uint16,bytes32,bytes32),bytes,bytes)"
 
 
+def mismatch(what: str, field: str, recorded: str, computed: str) -> None:
+    if recorded != computed:
+        raise SystemExit(f"{what}: profile.json gives {field} {recorded}, but the file gives {computed}; "
+                         f"run tools/build.py and tools/check.py before registering anything")
+
+
 def calls(documents: bool, skip: set[str], schema_version: str = "1.2") -> list[dict]:
     profile = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))
     out = []
     for c in profile["canonicalizations"]:
+        mismatch(c["literal"], "specCidHex", c["specCidHex"], hex0x(raw_cid_bytes(build.lf_bytes(ROOT / c["spec"]))))
         if c["literal"] not in skip:
             out.append({"call": SIG_CANON, "literal": c["literal"], "id": c["id"],
                         "data": hex0x(encode_call(SIG_CANON, [c["literal"], bytes.fromhex(c["specCidHex"][2:])]))})
@@ -57,6 +70,10 @@ def calls(documents: bool, skip: set[str], schema_version: str = "1.2") -> list[
             continue
         doc = rfc8785.dumps(json.loads((ROOT / s["file"]).read_text(encoding="utf-8")))
         h = s["documentHash"]
+        mismatch(s["literal"], "documentHash", h["digest"], hex0x(keccak256(doc)))
+        mismatch(s["literal"], "documentCidHex", s["documentCidHex"], hex0x(raw_cid_bytes(doc)))
+        if s["literal"] in build.REGISTERED:
+            mismatch(s["literal"], "the registered hash", build.REGISTERED[s["literal"]], h["digest"])
         args = [s["literal"], (h["algorithm"], bytes.fromhex(h["digest"][2:]), bytes.fromhex(h["canonicalizationId"][2:])),
                 bytes.fromhex(s["documentCidHex"][2:]), doc if documents else b""]
         out.append({"call": SIG_SCHEMA, "literal": s["literal"], "id": s["id"], "documentBytesOnChain": len(doc) if documents else 0,

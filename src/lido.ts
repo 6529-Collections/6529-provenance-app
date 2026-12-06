@@ -483,7 +483,9 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
       const range = valid === undefined ? undefined : edtfRange(valid, isProfileV13(r.payload));
       const words = (s: string): string => s.replace(/_/g, " ");
       const kind = String(r.payload.kind);
-      const status = String(b["status"]);
+      // Every PRV_RIGHTS schema requires status, but a payload that breaks its schema can still
+      // match its digest; a missing status is left out of the term.
+      const status = typeof b["status"] === "string" ? b["status"] : undefined;
       // A licence record is named by the licence it cites, with the licence URI, and says its status
       // unless the licence is granted in full. Any other statement, such as a restriction or a
       // takedown that cites a licence, names its kind and status first and takes no licence URI,
@@ -512,8 +514,12 @@ function rightsWorkWrap(things: CatalogRecord[], ctx: Ctx): XmlElement | undefin
           "rightsType",
           isLicence ? licence.uri : undefined,
           [
-            isLicence ? licence.name : `${words(kind)}: ${words(status)}`,
-            isLicence && !granted ? `status: ${words(status)}` : undefined,
+            isLicence
+              ? licence.name
+              : status === undefined
+                ? words(kind)
+                : `${words(kind)}: ${words(status)}`,
+            isLicence && !granted && status !== undefined ? `status: ${words(status)}` : undefined,
             !isLicence && licence !== undefined ? `licence: ${licence.name}` : undefined,
             ...protocol,
             typeof b["scope"] === "string" ? `scope: ${words(b["scope"])}` : undefined,

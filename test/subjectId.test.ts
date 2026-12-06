@@ -72,4 +72,24 @@ describe("subject IDs from the main entry point", () => {
     expect(subjectDerives(subject, "PRV_EVENT", id)).toBe(false);
     expect(subjectDerives({ ns: 1, local_id: "x" }, "PRV_ENTITY", id)).toBe(false);
   });
+
+  it("derives nothing from a subject that breaks the rules, though its preimage hashes to the ID", () => {
+    const subject = { ns: "6529networkmuseum", local_id: "6529NM-W-0029" };
+    const id = profileSubjectId(subject.ns, "PRV_ENTITY", subject.local_id);
+    // ASCII lowercase makes both record types the same preimage; only the upper-case one is the profile's.
+    expect(profileSubjectId(subject.ns, "PRV_Entity", subject.local_id)).toBe(id);
+    expect(subjectDerives(subject, "PRV_Entity", id)).toBe(false);
+    // ns "a.subject.x" with Y and ns "a" with X.SUBJECT.Y build one preimage; both break a rule.
+    const shared = profileSubjectId("a.subject.x", "Y", "1");
+    expect(profileSubjectId("a", "X.SUBJECT.Y", "1")).toBe(shared);
+    expect(subjectDerives({ ns: "a.subject.x", local_id: "1" }, "Y", shared)).toBe(false);
+    expect(subjectDerives({ ns: "a", local_id: "1" }, "X.SUBJECT.Y", shared)).toBe(false);
+    expect(
+      subjectDerives(
+        { ns: "Example.org", local_id: "1" },
+        "PRV_ENTITY",
+        profileSubjectId("Example.org", "PRV_ENTITY", "1"),
+      ),
+    ).toBe(false);
+  });
 });

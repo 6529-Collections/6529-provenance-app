@@ -130,12 +130,17 @@ def b58check_decode(text: str, prefix: bytes) -> bytes | None:
 
 
 def b64url_decode(text: str) -> bytes | None:
+    """The bytes of unpadded Base64url text in its canonical form, or None. Text whose unused last
+    bits are not zero is refused (RFC 4648, section 3.5, lets a decoder refuse it): it decodes to
+    the same bytes as the canonical text, so one signature value would have several spellings, and
+    readers that refuse them and readers that accept them would give two verdicts."""
     if not re.fullmatch(r"[A-Za-z0-9_-]*", text) or len(text) % 4 == 1:
         return None
     try:
-        return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+        out = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
     except ValueError:
         return None
+    return out if b64url_encode(out) == text else None
 
 
 def b64url_encode(data: bytes) -> str:
@@ -243,7 +248,10 @@ class CborError(ValueError):
 
 def cbor_decode(b: bytes):
     """One CBOR data item that fills `b`. Indefinite lengths, floats and nesting deeper than 16
-    are refused; a tag is returned as ("tag", number, item)."""
+    are refused; a tag is returned as ("tag", number, item). So is an argument written in more
+    bytes than it needs, which RFC 8949's preferred serialization (section 4.1) never writes: the
+    longer form decodes to the same item, so one COSE value would have several encodings. The order
+    of map keys is not checked, since RFC 9052 does not fix it."""
     def item(i: int, depth: int):
         if depth > 16 or i >= len(b):
             raise CborError("truncated or too deeply nested")
@@ -256,6 +264,8 @@ def cbor_decode(b: bytes):
             if i + n > len(b):
                 raise CborError("truncated argument")
             arg, i = int.from_bytes(b[i:i + n], "big"), i + n
+            if arg < (24 if n == 1 else 1 << (4 * n)):
+                raise CborError(f"an argument of {arg} written in {n + 1} bytes, longer than it needs")
         else:
             raise CborError(f"additional information {info} is not supported")
         if major == 0:

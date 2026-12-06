@@ -1219,7 +1219,13 @@ class Exporter {
       documents.push(e.doc);
     }
     documents.push(...this.files.values());
-    documents.sort((a, b) => String(a["id"]).localeCompare(String(b["id"])));
+    // By UTF-16 code units, as iiif.ts sorts: localeCompare's order depends on the runtime's
+    // locale, so the same records would export in another order on another machine.
+    documents.sort((a, b) => {
+      const x = String(a["id"]);
+      const y = String(b["id"]);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
     return { documents, skipped: this.skipped, notes: this.notes };
   }
 }

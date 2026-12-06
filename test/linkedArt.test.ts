@@ -3,7 +3,7 @@
 // emits, and the versions it skips.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { keccak256, type Address, type Hex } from "viem";
 import { parseProfileJson } from "../src/jcs.js";
 import {
@@ -129,6 +129,25 @@ describe("exportLinkedArt on Museum records", () => {
 
   it("gives the same documents whatever order the versions come in", () => {
     expect(run([...museum].reverse())).toEqual(run(museum));
+  });
+
+  it("orders the documents by code units, whatever the runtime's locale collates", () => {
+    const ids = run(museum).documents.map((d) => String(d["id"]));
+    // A string array's default sort compares UTF-16 code units.
+    expect(ids).toEqual([...ids].sort());
+    // A locale that collated in reverse would not change the order.
+    const original = String.prototype.localeCompare;
+    const reversed = vi.spyOn(String.prototype, "localeCompare").mockImplementation(function (
+      this: string,
+      that: string,
+    ) {
+      return -original.call(this, that);
+    });
+    try {
+      expect(run(museum).documents.map((d) => String(d["id"]))).toEqual(ids);
+    } finally {
+      reversed.mockRestore();
+    }
   });
 
   const { documents, skipped } = run(museum);

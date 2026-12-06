@@ -493,17 +493,20 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
   const rights = rightsRecords.map((r) => {
     const b = bodyOf(r);
     const licence = b["licence"] as { name: string; uri?: string } | undefined;
-    const status = String(b["status"]);
-    const scope = String(b["scope"]);
+    // Every PRV_RIGHTS schema requires status and scope, but a payload that breaks its schema can
+    // still match its digest; a missing one is left out of the text.
+    const status = typeof b["status"] === "string" ? b["status"] : undefined;
+    const scope = typeof b["scope"] === "string" ? b["scope"] : undefined;
+    const scoped = scope === undefined ? "" : `; scope ${scope}`;
     const things = aboutOf(r);
     // What the statement is about and the use it covers, so a reader does not take it as a
     // blanket grant over the files it is linked to or the records that describe the thing.
     const about =
       things.length === 0
-        ? `About a thing this export does not hold; scope ${scope}.`
+        ? `About a thing this export does not hold${scoped}.`
         : `About ${things
             .map((t) => `${labelOf(t, lang)} (${registry}/${t.subjectId}/${t.version})`)
-            .join(", ")}; scope ${scope}.`;
+            .join(", ")}${scoped}.`;
     const jurisdiction = b["jurisdiction"] as string | undefined;
     const terms = pickText(b["terms"], r.payload.lang ?? lang);
     const valid = b["valid"] as string | undefined;
@@ -538,10 +541,13 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
         textEl(premis("otherRightsNote"), terms),
         textEl(premis("otherRightsNote"), protocol),
-        el(
+        textEl(
           premis("otherRightsNote"),
-          undefined,
-          `Status ${status}${jurisdiction === undefined ? "" : `; jurisdiction ${jurisdiction}`}.`,
+          status !== undefined
+            ? `Status ${status}${jurisdiction === undefined ? "" : `; jurisdiction ${jurisdiction}`}.`
+            : jurisdiction !== undefined
+              ? `Jurisdiction ${jurisdiction}.`
+              : undefined,
         ),
         el(premis("otherRightsNote"), undefined, about),
       );
@@ -577,7 +583,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       info = el(
         premis("otherRightsInformation"),
         undefined,
-        el(premis("otherRightsBasis"), undefined, status),
+        el(premis("otherRightsBasis"), undefined, status ?? r.payload.kind.replace(/_/g, " ")),
         dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
         textEl(premis("otherRightsNote"), terms),
         el(premis("otherRightsNote"), undefined, about),
@@ -604,7 +610,11 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
           el(premis("restriction"), undefined, r.payload.kind === "licence" ? status : r.payload.kind),
         permits && dates !== undefined && el(premis("termOfGrant"), undefined, dates),
         restricts && dates !== undefined && el(premis("termOfRestriction"), undefined, dates),
-        el(premis("rightsGrantedNote"), undefined, `${r.payload.kind}, status ${status}`),
+        el(
+          premis("rightsGrantedNote"),
+          undefined,
+          status === undefined ? r.payload.kind : `${r.payload.kind}, status ${status}`,
+        ),
       );
     const id = rightsId(r);
     return el(

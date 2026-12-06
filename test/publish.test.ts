@@ -535,7 +535,7 @@ describe("sendPlan when an observer throws", () => {
 
 describe("eip1193Sender and the wallet's chain", () => {
   // A wallet that answers eth_chainId from `chains` in turn and can emit chainChanged.
-  function wallet(chains: number[], emitDuringEstimate?: number) {
+  function wallet(chains: number[], emitDuringEstimate?: number, emitDuringSend?: number) {
     const m = mockProvider();
     const listeners: ((id: unknown) => void)[] = [];
     let k = 0;
@@ -553,6 +553,8 @@ describe("eip1193Sender and the wallet's chain", () => {
         }
         if (a.method === "eth_estimateGas" && emitDuringEstimate !== undefined)
           for (const l of [...listeners]) l(`0x${emitDuringEstimate.toString(16)}`);
+        if (a.method === "eth_sendTransaction" && emitDuringSend !== undefined)
+          for (const l of [...listeners]) l(`0x${emitDuringSend.toString(16)}`);
         return m.provider.request(a);
       },
     };
@@ -588,6 +590,34 @@ describe("eip1193Sender and the wallet's chain", () => {
     );
     expect(w.calls.some((c) => c.method === "eth_sendTransaction")).toBe(false);
     expect(w.listeners).toHaveLength(0);
+  });
+
+  it("records no step when the wallet changes chain during the prompt of a send that names no chain", async () => {
+    // Through Desktop forwarding the transaction carries no chainId, so the wallet could have sent
+    // it on the chain it moved to; the receipt it answers with comes from that chain.
+    const w = wallet([11155111], undefined, 1);
+    const err = (await sendPlan(
+      plan(DESKTOP_FORWARDED_SENDER),
+      eip1193Sender(w.provider, DESKTOP_FORWARDED_SENDER, 1),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/changed chain to 0x1 while transaction 1 \(0x(ab){32}\) was pending/);
+    expect(w.calls.filter((c) => c.method === "eth_sendTransaction")).toHaveLength(1);
+    expect(w.listeners).toHaveLength(0);
+  });
+
+  it("records no step when the wallet is on another chain once the receipt arrives", async () => {
+    // Checked before the estimate, after it, and after the receipt.
+    const w = wallet([11155111, 11155111, 1]);
+    const err = (await sendPlan(plan(), eip1193Sender(w.provider, STANDARD_SENDER, 1)).catch(
+      (e: unknown) => e,
+    )) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/is on chain 1 while transaction 1 .* was pending/);
   });
 });
 

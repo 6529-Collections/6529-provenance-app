@@ -23,7 +23,12 @@ def encode_call(signature: str, args: list) -> bytes:
     for a in args:
         if isinstance(a, tuple):
             alg, digest, canon = a
-            assert len(digest) == 32 and len(canon) == 32
+            # Checked with a raise, not an assert, which python -O removes.
+            if not (isinstance(alg, int) and 0 <= alg <= 0xFFFF):
+                raise ValueError(f"a HashRef algorithm is a uint16, from 0 to 65535, not {alg!r}")
+            if len(digest) != 32 or len(canon) != 32:
+                raise ValueError(f"a HashRef digest and canonicalization ID are 32 bytes each, "
+                                 f"not {len(digest)} and {len(canon)}")
             head.append(_word(alg) + digest + canon)
         else:
             data = a.encode() if isinstance(a, str) else a

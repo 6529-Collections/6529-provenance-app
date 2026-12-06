@@ -17,11 +17,11 @@ keeps a bounded number of them formats only those. Standard library only."""
 
 from __future__ import annotations
 
-import json
 import re
 import urllib.parse
 
 from prv.schema import show
+from prv.strictjson import loads
 
 POLICY_LITERAL = "PRV_VOCABULARY_POLICY_V1"
 
@@ -54,6 +54,9 @@ URI_FORBIDDEN = re.compile(r"[^A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]|%(?![0-9A-Fa-
 
 # EDTF: a whole calendar date, with an optional time, inside one end of a date or interval.
 EDTF_DAY = re.compile(r"-?([0-9X]{4})-([0-9]{2})-([0-9]{2})(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})Z)?")
+# A date and time whose date has unspecified digits. EDTF gives a time only to a complete date
+# (level 0); the V1.2 and V1.3 patterns accept an X in the date before it all the same.
+EDTF_TIME_ON_X = re.compile(r"-?[0-9X]{4}-[0-9X]{2}-[0-9X]{2}T.*")
 # BCP 47 language tags, well-formed under RFC 5646 section 2.1: language, script, region,
 # variants, extensions, private use. The registry of subtags is not consulted.
 LANG_TAG = re.compile(
@@ -207,12 +210,16 @@ def _days_in_month(year: str, month: int) -> int:
 
 def date_findings(value: str, where: str):
     """VOCAB_DATE: an EDTF value the V1.2 schema accepts that names no date or time: `..` with no
-    date at either end, a day its month does not have, or a clock time past 23:59:59. Refusing
-    them in the schema takes a new literal (docs/core.md, The EDTF forms V1.2 accepts)."""
+    date at either end, a day its month does not have, a clock time past 23:59:59, or a time on a
+    date with unspecified digits. Refusing them in the schema takes a new literal (docs/core.md, The
+    EDTF forms V1.2 accepts)."""
     if all(part == ".." for part in value.split("/")):
         yield "VOCAB_DATE", lambda: f"{where}: {show(value)} has no date: '..' is an open end of an interval"
         return
     for part in value.split("/"):
+        if EDTF_TIME_ON_X.fullmatch(part) and "X" in part.split("T", 1)[0]:
+            yield "VOCAB_DATE", lambda part=part: (f"{where}: {show(part)} has a time on a date with unspecified "
+                                                   f"digits; EDTF gives a time only to a complete date")
         m = EDTF_DAY.fullmatch(part.rstrip("?~%"))
         if not m:
             continue
@@ -443,5 +450,7 @@ def check_payloads(payloads: list, policy: dict, nodes_of=lambda p: ()) -> tuple
 
 
 def load_policy_file(path) -> dict:
+    """A policy file, read with the strict parser: a key named twice, which json.load would read as
+    its last value, is refused."""
     with open(path, encoding="utf-8") as fh:
-        return load_policy(json.load(fh))
+        return load_policy(loads(fh.read()))

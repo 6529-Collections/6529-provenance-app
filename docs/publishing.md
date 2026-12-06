@@ -130,7 +130,10 @@ estimates that transaction's gas itself. A script that sends it takes the limit 
    owner's approval as the signature and the threshold set to 1. The check in step 4 runs the same
    way, so neither says anything about the signatures. It adds
    `SAFE_SIGNATURE_GAS`, 15,000 gas, for each signature of the Safe's real threshold, then
-   `marginPercent`, 30 by default.
+   `marginPercent`, 30 by default. That prices an ECDSA signature. An owner that is a contract,
+   such as a nested Safe, signs under EIP-1271, whose check runs the owner's code and can cost
+   more. A limit that is short makes `execTransaction` revert and spend its gas; the Safe's nonce
+   stays, so the SafeTx can be sent again with a higher limit.
 4. An `eth_call` at that limit, at the same block, must execute the SafeTx and return true. A
    limit that fails is doubled, up to three times and never past the chain's cap. When none
    executes, it throws `SafeGasError` with problem `reverts` and the decoded revert, such as
@@ -253,9 +256,14 @@ before any publish.
   registry. Any other receipt throws a `ReceiptError` with the hash, so the logs `sendPlan` reads,
   such as an opener's `ReleaseOpened`, are that transaction's.
 
-  The sender reads `eth_chainId` before gas estimation and again immediately before `eth_sendTransaction`,
-  and a `chainChanged` event in between cancels the send, when the provider has `on` and
-  `removeListener`. A provider that emits no `chainChanged` event is covered by the two reads only.
+  The sender reads `eth_chainId` before gas estimation, again immediately before
+  `eth_sendTransaction` and once more after the receipt. A `chainChanged` event at any time from
+  the first read to the receipt fails the send, when the provider has `on` and `removeListener`. A
+  change before the send cancels it. A change after the wallet returned the hash, or another chain
+  after the receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it.
+  The wallet answers the receipt request on the chain it is on. On another chain the registry's
+  address can hold no code, and a call to it succeeds without running anything. A provider that
+  emits no `chainChanged` event is covered by the three reads only.
   When the capability's `setsChainId` is not `false`, the transaction also carries the plan's
   chain as `chainId`, so a wallet that checks that field refuses it on another chain.
   `DESKTOP_FORWARDED_SENDER` sets it to `false`, since Desktop forwarding documents no `chainId`
@@ -320,12 +328,20 @@ request passes that. `dryRun` also runs the whole plan in one sequence. When tha
 45,000,000 gas or more while every compact run succeeded, `dryRun` reports that it probably hit the
 cap.
 
+For a Safe, the simulation signs with one owner's approval, which passes whatever nonce a SafeTx
+carries, while `execTransaction` uses the Safe's own nonce. So `dryRun` reads the Safe's nonce at
+the block it simulates on. When the plan's SafeTxs start below it, every transaction fails with an
+error that says so, since signatures over a used nonce never execute. `readSafe(client, address,
+blockNumber)` reads the owners, threshold and nonce at one block, the latest when `blockNumber` is
+left out.
+
 ## Importing records
 
 `parseRecordRows(text)` reads a records file with the package's strict JSON parser, so a member
 named twice, which `JSON.parse` would read as the last one, and a lone surrogate in a string are
 refused. A `subjectId` is exactly 32 bytes of hex, and `subject` is the text a subject ID is the
-keccak256 of; a row gives both only when they agree. A record type, schema or canonicalization that
+keccak256 of; a row gives both only when they agree. So it is for `schemaId` and `schema`, and for
+`canonicalizationId` and `canonicalization`. A record type, schema or canonicalization that
 starts with `0x` must be the full 32 bytes. An `arweaveId` is 32 bytes of hex or Arweave's text
 form, 43 base64url characters, which can itself start with `0x`. An effective time is Unix seconds,
 or an RFC 3339 date-time with a time zone. Every field has one JSON type and nothing is converted: a text field is

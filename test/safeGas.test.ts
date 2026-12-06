@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import {
+  BaseError,
   bytesToHex,
   decodeFunctionData,
   encodeErrorResult,
   encodeFunctionResult,
   hexToBigInt,
+  HttpRequestError,
   isAddressEqual,
   keccak256,
+  RpcRequestError,
+  TimeoutError,
   toHex,
   type Address,
   type Hex,
@@ -23,6 +27,7 @@ import {
   safeExecutionGas,
   SafeGasError,
 } from "../src/safeGas.js";
+import { withRetry } from "../src/simulate.js";
 
 // The shape of a batch a community tester's 1-of-1 Safe sent on Sepolia on 4 December 2026: the
 // registry was deployed in block 12,267,843 and the batch was estimated against block 12,267,842,
@@ -182,5 +187,42 @@ describe("safeExecutionGas", () => {
     await expect(safeExecutionGas(chain().client, SAFE, tx, { marginPercent: 1.5 })).rejects.toThrow(
       RangeError,
     );
+  });
+});
+
+describe("withRetry", () => {
+  const calls = async (error: unknown): Promise<number> => {
+    let n = 0;
+    await withRetry(
+      async () => {
+        n++;
+        throw error;
+      },
+      4,
+      0,
+    ).catch(() => undefined);
+    return n;
+  };
+  const url = "https://rpc.example";
+
+  it("retries an endpoint that is busy, lagging, slow or unreachable", async () => {
+    expect(await calls(new HttpRequestError({ url, status: 429, body: { id: 1 } }))).toBe(4);
+    expect(await calls(new TimeoutError({ url, body: { id: 1 } }))).toBe(4);
+    expect(
+      await calls(
+        new RpcRequestError({ url, body: { id: 1 }, error: { code: -32000, message: "header not found" } }),
+      ),
+    ).toBe(4);
+    expect(await calls(new Error("fetch failed", { cause: new Error("read ECONNRESET") }))).toBe(4);
+  });
+
+  it("throws a revert at once, though the calldata in its message holds 429 and 502", async () => {
+    // viem's message lists the call's arguments, calldata included.
+    const revert = new BaseError("Execution reverted for an unknown reason.", {
+      metaMessages: ["Raw Call Arguments:", "  data: 0x6a76120200000000004290000502"],
+      details: "execution reverted",
+    });
+    expect(revert.message).toMatch(/4290000502/);
+    expect(await calls(revert)).toBe(1);
   });
 });

@@ -308,6 +308,12 @@ describe("toLido", () => {
       expect(terms.some((t) => t.includes(licenceUri))).toBe(false);
       expect(terms.some((t) => t.includes(term))).toBe(true);
     }
+    // A body with no status breaks every PRV_RIGHTS schema; its term leaves the status out.
+    const noStatus = termsFor(variant("e4", "restriction", undefined as unknown as string));
+    expect(noStatus.some((t) => t.includes("<lido:term>restriction; licence: CC BY-NC 4.0"))).toBe(true);
+    const licenceNoStatus = termsFor(variant("e5", "licence", undefined as unknown as string));
+    expect(licenceNoStatus.some((t) => t.includes("<lido:term>CC BY-NC 4.0; scope:"))).toBe(true);
+    expect([...noStatus, ...licenceNoStatus].join("")).not.toContain("undefined");
   });
 
   it("writes no element from a value of a record, and leaves out the record, saying why", () => {

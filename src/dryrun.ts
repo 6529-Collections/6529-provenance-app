@@ -2,7 +2,7 @@
 import type { Address, PublicClient } from "viem";
 import type { Action } from "./actions.js";
 import type { Measure } from "./pack.js";
-import { safeTxHash } from "./safe.js";
+import { safeAbi, safeTxHash } from "./safe.js";
 import { planCalls, simulatePlan, type Actor, type PlannedTx, type TxSimulation } from "./simulate.js";
 
 /**
@@ -151,6 +151,9 @@ export const ENDPOINT_CAP_HINT = 45_000_000n;
  * then the whole plan in sequence. The per-transaction results decide; the sequence run adds a
  * check of the order and of rules the compact run cannot see. Every run simulates on the same base
  * block, `block` or the latest block when the dry run starts, and the result reports that block.
+ *
+ * For a Safe, the dry run reads the Safe's nonce at that block. When it is above `actor.nonce`, the
+ * SafeTxs carry nonces the Safe has used, and every transaction fails with an error that says so.
  */
 export async function dryRun(
   client: PublicClient,
@@ -191,6 +194,20 @@ export async function dryRun(
       t.safeTx = full.safeTxs[k];
       t.safeTxHash = full.safeTxs[k] ? safeTxHash(actor.chainId, actor.safe, full.safeTxs[k]) : undefined;
     });
+    // execTransaction hashes the Safe's own nonce, and the approved-hash signature of the
+    // simulation passes whatever nonce the displayed SafeTx carries. So the simulation cannot see
+    // a used nonce, and signatures over one could never execute.
+    const nonce = (await client.readContract({
+      address: actor.safe,
+      abi: safeAbi,
+      functionName: "nonce",
+      blockNumber: base,
+    })) as bigint;
+    if (nonce > actor.nonce)
+      for (const t of txs) {
+        t.ok = false;
+        t.error = `The Safe's nonce at block ${base} is ${nonce}, and this plan's SafeTxs start at nonce ${actor.nonce}, which the Safe has used. Signatures over them could never execute: read the Safe again and plan again.`;
+      }
   }
 
   let sequence: DryRun["sequence"];

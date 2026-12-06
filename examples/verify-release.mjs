@@ -18,12 +18,16 @@
 // the package knows ends NOT OK, since the reads assume a known build. For each release it checks, it
 // prints the release, the manifest reconciliation, and whether the bytes of every version in the
 // release, fetched by the version's own CID, match the digest, the canonical form and the CID. A
-// deleted version is counted as deleted and not fetched: a deletion clears its CID and Arweave ID and
-// keeps its digest, and reconcileRelease accepts its manifest row. It counts the versions whose hash
+// version with no CID is fetched by its Arweave ID and matches on its digest and canonical form, as
+// verifyBytes reads it, and so does a manifest whose release header has no manifest CID. A deleted
+// version is counted as deleted and not fetched: a deletion clears its CID and Arweave ID and keeps
+// its digest, and reconcileRelease accepts its manifest row. It counts the versions whose hash
 // algorithm is the one their canonicalization page names, and says the same of the manifest; a pair
 // the page does not name is reported, not failed. With --files it fetches the file index each release
 // names in rootCid and checks its bytes against that CID and its format (fetchFileIndex), then checks
-// each listed file's size, SHA-256 and CID, fetching a file that several releases list once. Without
+// each listed file's size, SHA-256 and CID, fetching a file that several releases list once; a release
+// with an empty rootCid names no index and is not failed for it. A registry of test build 1 or 2,
+// whose releases have no sealedBy, is read with that build's ABI (iterateReleases). Without
 // RELEASE, a release that is still open is listed and not checked. The last line gives OK or NOT OK
 // and the releases checked, out of all the registry's releases. It exits 1 on an unknown build, any
 // mismatch, failed fetch, index it could not verify, or open release that RELEASE names. A failed
@@ -37,10 +41,10 @@ import {
   fetchContent,
   fetchFileIndex,
   hex,
+  iterateReleases,
   makeClient,
   parseCidV1,
   parseIpfsGateways,
-  provenanceRegistryAbi,
   readAllVersions,
   readBlockNumber,
   readOverview,
@@ -141,17 +145,22 @@ const fileFacts = (cidText) => {
   return files.get(cidText);
 };
 
+// A CID as text, or "none" for the empty bytes of a field that names no CID.
+const cidOrNone = (cid) => (!cid || cid === "0x" ? "none" : cidToString(cid));
+
+// One release header. iterateReleases reads it with the ABI of the registry's build, so a release of
+// test build 1 or 2, which has no sealedBy, decodes too.
+async function readHeader(releaseId) {
+  const one = iterateReleases(client, registry, 1, { from: releaseId, blockNumber });
+  for await (const [header] of one) return header;
+  throw new Error(`release ${releaseId} was not read`);
+}
+
 /** Checks one release and prints what it found; returns "open", "good" or "bad". */
 async function checkRelease(releaseId) {
-  const header = await client.readContract({
-    address: registry,
-    abi: provenanceRegistryAbi,
-    functionName: "getRelease",
-    args: [releaseId],
-    blockNumber,
-  });
+  const header = await readHeader(releaseId);
   console.log(
-    `release ${releaseId}: ${header.recordCount} records, sealed ${header.isSealed}, manifest ${cidToString(header.manifestCid)}`,
+    `release ${releaseId}: ${header.recordCount} records, sealed ${header.isSealed}, manifest ${cidOrNone(header.manifestCid)}`,
   );
   if (!header.isSealed && only === undefined) {
     console.log("  open: not checked");
@@ -174,6 +183,7 @@ async function checkRelease(releaseId) {
   const live = versions.filter((v) => !v.deleted);
   const deleted = versions.length - live.length;
   let matches = 0;
+  let withoutCid = 0;
   let paired = 0;
   await eachLimited(live, 8, async (v) => {
     const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
@@ -185,8 +195,11 @@ async function checkRelease(releaseId) {
         { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
         { kind: canonicalizationKindFor(canon, aliases) },
       );
-      if (result.verdict === "match" && result.cid.status === "match") matches++;
-      else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
+      // verified: the digest and the canonical form match, and the CID matches or there is none.
+      if (result.verified) {
+        matches++;
+        if (result.cid.status === "absent") withoutCid++;
+      } else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
       // A pair the canonicalization's page does not name is counted, not failed.
       if (result.pairing === "named") paired++;
     } catch (e) {
@@ -195,6 +208,7 @@ async function checkRelease(releaseId) {
   });
   console.log(
     `versions: ${matches} of ${live.length} match their digest, canonical form and CID` +
+      (withoutCid === 0 ? "" : `, ${withoutCid} of them with no CID, fetched by Arweave ID`) +
       (deleted === 0 ? "" : `; ${deleted} deleted, not fetched`),
   );
   console.log(
@@ -205,7 +219,9 @@ async function checkRelease(releaseId) {
   // With --files, the index is untrusted input: nothing in it is used until its bytes give the
   // header's rootCid and it follows the file index format.
   let index;
-  if (withFiles) {
+  const namesIndex = Boolean(header.rootCid) && header.rootCid !== "0x";
+  if (withFiles && !namesIndex) console.log("files: the release names no file index");
+  if (withFiles && namesIndex) {
     try {
       index = await fetchFileIndex(header.rootCid, { ipfsGateways });
       const root =
@@ -241,10 +257,10 @@ async function checkRelease(releaseId) {
   const good =
     header.isSealed &&
     release.reconciled &&
-    release.headerCid === "match" &&
+    (release.headerCid === "match" || release.headerCid === "absent") &&
     matches === live.length &&
     versions.length === header.recordCount &&
-    (!withFiles || indexVerified) &&
+    (!withFiles || !namesIndex || indexVerified) &&
     issues.length === before;
   return good ? "good" : "bad";
 }

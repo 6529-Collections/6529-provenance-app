@@ -102,9 +102,9 @@ MAX_MESSAGE = 1000
 def cut(msg: str, limit: int = MAX_MESSAGE) -> str:
     """msg in at most `limit` bytes of UTF-8, cut on a character boundary and marked with an
     ellipsis when cut. A message is first cut to `limit` characters, so a long one is never
-    encoded whole. A lone surrogate, which a JSON escape such as \\ud800 can put in a member name
-    and so in a path, has no UTF-8 form; it is written as its escape, so every message encodes
-    and prints."""
+    encoded whole. A lone surrogate has no UTF-8 form. The parser refuses one in a record, and one
+    that reaches a message another way, such as in a file name, is written as its escape, so every
+    message encodes and prints."""
     head = msg[:limit]
     b = head.encode("utf-8", "backslashreplace")
     if len(b) <= limit and len(head) == len(msg):
@@ -212,7 +212,8 @@ NS_SUBJECT_LABEL = re.compile(r"\.subject(\.|$)")
 RECORD_TYPE = re.compile(r"[A-Z][A-Z0-9_]*")
 LOCAL_ID = re.compile(r"[!-~]+")
 _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
-CAIP10 = re.compile(r"eip155:[1-9][0-9]*:0x[0-9a-f]{40}")
+# CAIP-2 caps a chain reference at 32 characters, as the schemas' caip10 and token_key do.
+CAIP10 = re.compile(r"eip155:[1-9][0-9]{0,31}:0x[0-9a-f]{40}")
 HEX32 = re.compile(r"0x[0-9a-f]{64}")
 SCHEMA_LITERAL = re.compile(r"[A-Z][A-Z0-9_]*_V[0-9]+\.[0-9]+")
 CONTENT_HASH = re.compile(r"(keccak256|sha256):0x[0-9a-f]{64}")
@@ -611,6 +612,12 @@ def content_consistency(ref: dict, where: str, r: Result):
             r.error("CONTENT", f"{where}: content of {n} bytes is one raw block, so its CID is {want}, not {cid}")
     else:
         r.skip("CONTENT_CHUNKED", f"{where}: content over 1 MiB has a chunked CID, which the checker does not recompute")
+        # No schema up to V1.3 bounds or decodes the cid, and a registered schema cannot change, so
+        # the checker notes what the file index's rule would refuse and leaves the verdict alone.
+        problem = cid_text_problem(cid)
+        if problem:
+            r.note(f"{where}.cid: {show(cid)} is not a CID the registry could hold: {problem} "
+                   f"(the file index's rule, docs/file-index.md)")
 
 
 def check_content(ref: dict, files: dict, base: pathlib.Path, root: pathlib.Path | None, where: str, r: Result):
@@ -1520,6 +1527,16 @@ def check_match_notes() -> list[str]:
             out.append(f"{name} changed at {path}: refused with {errors}, not passed with a note")
         if not any(n.startswith(path + ":") and words in n for n in notes):
             out.append(f"{name} changed at {path}: no note says it {words}; notes {notes}")
+    # Content over 1 MiB whose cid, 200 base32 characters, passes the schema's pattern but is no CID.
+    ex = load(ROOT / "examples/valid/document.policies-readme.v1-3.json")
+    env = {k: v for k, v in ex["envelope"].items() if k not in ("subjectId", "contentHash")}
+    payload = json.loads(json.dumps(ex["payload"]))
+    content = payload["body"]["content"]
+    content.update(cid="b" + "a" * 200, bytes=ONE_MIB + 1)
+    long_cid = check_record({"envelope": env, "payload": payload}, ROOT / "examples/valid", None)
+    if long_cid.errors or not any(".content.cid:" in n and "is not a CID the registry could hold" in n
+                                  for n in long_cid.notes):
+        out.append(f"a chunked content cid of 201 characters: errors {long_cid.errors}, notes {long_cid.notes}")
     return out
 
 
@@ -1674,8 +1691,14 @@ def malformed_signature_problems() -> list[str]:
     bytes {}, that the V1.3 rules refuse: each verifier returns False, and none raises."""
     did, kid = SELF_TEST_DID, SELF_TEST_KID
     signed = {k: bytes.fromhex(v) for k, v in MALFORMED_SIGNED.items()}
+    valid = {k: bytes.fromhex(v) for k, v in RFC9864_SIGNED.items()}
     jws, cose, kid_cbor = self_test_jws, self_test_cose, SELF_TEST_KID_CBOR
     digest = b"\x11" * 32
+    b64url = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+    def off_bits(text: str) -> str:
+        # A 64-byte signature leaves four bits of its last Base64url character unused.
+        return text[:-1] + b64url[b64url.index(text[-1]) ^ 1]
 
     def client_data(**extra) -> str:
         return sigs.b64url_encode(json.dumps({"type": "webauthn.get", "challenge": sigs.b64url_encode(digest),
@@ -1726,6 +1749,12 @@ def malformed_signature_problems() -> list[str]:
         "a WebAuthn assertion whose client data repeats origin": lambda: sigs.verify_webauthn(
             digest, did, kid, sigs.b64url_encode(signed["webauthn_duplicate"]), auth(0x05),
             sigs.b64url_encode(client[:-1] + b', "origin": "https://example.org"}')),
+        # RFC 9864's valid signatures, spelled another way that decodes to the same bytes.
+        "a valid JWS whose signature's Base64url has its unused bits set": lambda: sigs.verify_jws(
+            b"{}", did, kid, off_bits(jws({"alg": "Ed25519", "kid": kid}, valid["jws_ed25519"]))),
+        "a valid COSE_Sign1 whose array head takes two bytes": lambda: sigs.verify_cose(
+            b"{}", did, kid, sigs.b64url_encode(b"\x98\x04" + sigs.b64url_decode(
+                cose(b"\xa2\x01\x32" + kid_cbor, sig=valid["cose_ed25519"]))[1:])),
     }
     out = []
     for what, run in cases.items():
@@ -1736,6 +1765,47 @@ def malformed_signature_problems() -> list[str]:
             continue
         if verdict is not False:
             out.append(f"{what}: the verifier returned {verdict}, not False")
+    return out
+
+
+def check_bootstrap() -> list[str]:
+    """bootstrap.py recomputes every hash and CID it prints from the files: each schema version's
+    calls build from the repository, and a profile.json whose hash for one schema differs from the
+    file stops it before it prints a call. A HashRef with an algorithm past uint16 or a short digest
+    is refused, also under python -O."""
+    import shutil
+    import tempfile
+
+    import bootstrap
+
+    out = []
+    for version in ("1.0", "1.1", "1.2", "1.3"):
+        try:
+            bootstrap.calls(True, set(), version)
+        except SystemExit as e:
+            out.append(f"bootstrap --schema-version {version}: {e}")
+    with tempfile.TemporaryDirectory() as tmp:
+        d = pathlib.Path(tmp)
+        shutil.copytree(ROOT / "schemas", d / "schemas")
+        shutil.copytree(ROOT / "docs", d / "docs")
+        changed = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))
+        next(s for s in changed["schemas"] if s["literal"] == "PRV_ENTITY_V1.3")["documentHash"]["digest"] = "0x" + "00" * 32
+        (d / "profile.json").write_text(json.dumps(changed), encoding="utf-8")
+        root, bootstrap.ROOT = bootstrap.ROOT, d
+        try:
+            bootstrap.calls(False, set(), "1.3")
+            out.append("bootstrap: a profile.json whose PRV_ENTITY_V1.3 hash is not the file's printed calls")
+        except SystemExit as e:
+            if "PRV_ENTITY_V1.3" not in str(e):
+                out.append(f"bootstrap: stopped on a changed PRV_ENTITY_V1.3 hash without naming it: {e}")
+        finally:
+            bootstrap.ROOT = root
+    for alg, digest in ((1 << 16, b"\x00" * 32), (1, b"\x00" * 31)):
+        try:
+            encode_call(bootstrap.SIG_SCHEMA, ["X", (alg, digest, b"\x00" * 32), b"", b""])
+            out.append(f"encode_call: a HashRef with algorithm {alg} and a {len(digest)}-byte digest was encoded")
+        except ValueError:
+            pass
     return out
 
 
@@ -1756,6 +1826,8 @@ def check_hostile_files() -> list[str]:
             "payload-65.json": json.dumps({"envelope": {}, "payload": {"a": json.loads("[" * 64 + "]" * 64)}}),
             "not-json.json": "{",
             "too-big.json": " " * (MAX_RECORD_BYTES + 1),
+            "huge-number.json": '{"envelope": {}, "payload": {"a": 1e400}}',
+            "surrogate.json": '{"envelope": {}, "payload": {"a": "\\ud800"}}',
         }
         for name, text in files.items():
             (d / name).write_text(text, encoding="utf-8")
@@ -1765,7 +1837,7 @@ def check_hostile_files() -> list[str]:
             code = validate(paths, None)
         text = buf.getvalue()
         for name, want in (("deep.json", "PARSE"), ("payload-65.json", "DEPTH"), ("not-json.json", "PARSE"),
-                           ("too-big.json", "INPUT_SIZE")):
+                           ("too-big.json", "INPUT_SIZE"), ("huge-number.json", "PARSE"), ("surrogate.json", "PARSE")):
             if f"FAIL {display(d / name)}\n     error {want}:" not in text:
                 out.append(f"untrusted input: {name} did not fail with {want}")
         if f"PASS {display(good)}" not in text or code != 1:
@@ -1788,6 +1860,32 @@ def check_hostile_files() -> list[str]:
             code = validate([good, good], None, check=raises)
         if buf.getvalue().count("error CHECKER:") != 2 or code != 1:
             out.append("untrusted input: a check that raises did not fail each file with CHECKER")
+        # A policy file that names a key twice is refused, as a record file is.
+        dup = d / "duplicate-policy.json"
+        dup.write_text(f'{{"policy": "{vocab.POLICY_LITERAL}", "licence": [], "licence": ["https://x.org/"]}}',
+                       encoding="utf-8")
+        try:
+            vocab.load_policy_file(dup)
+            out.append("untrusted input: a policy file that names licence twice was read")
+        except ValueError:
+            pass
+        # A 33-digit chain ID is past CAIP-2's 32 characters.
+        long_chain = {"registry": "eip155:1" + "0" * 32 + ":0x" + "00" * 20, "recordType": "PRV_ENTITY",
+                      "schema": "PRV_ENTITY_V1.3", "version": 1, "effectiveAt": 1}
+        if not any(code == "ENVELOPE" and "registry" in msg for code, msg in envelope_errors(long_chain)):
+            out.append("untrusted input: an envelope registry with a 33-digit chain ID was accepted")
+        if envelope_errors({**long_chain, "registry": "eip155:1" + "0" * 31 + ":0x" + "00" * 20}):
+            out.append("untrusted input: an envelope registry with a 32-digit chain ID was refused")
+        # CID text in upper case, or with bits left over after its last byte, names no CID.
+        good_cid = raw_cid_string(b"")
+        alphabet = "abcdefghijklmnopqrstuvwxyz234567"
+        off_bits = good_cid[:-1] + alphabet[alphabet.index(good_cid[-1]) ^ 1]
+        for text in (good_cid.upper().replace("B", "b", 1), off_bits):
+            try:
+                cid_string_to_bytes(text)
+                out.append(f"untrusted input: CID text {text} was decoded")
+            except ValueError:
+                pass
         out += check_evidence_budget(d)
         out += check_bounded_report(d)
         out += check_bounded_vocabulary(d)
@@ -1797,32 +1895,35 @@ def check_hostile_files() -> list[str]:
 
 
 def check_lone_surrogates(d: pathlib.Path) -> list[str]:
-    """A language map whose first key is a lone surrogate, written in JSON as \\ud800, and whose
-    second is en-a: both vocabulary modes report both keys, and the record fails with SCHEMA, so a
-    member name with no UTF-8 form stops no check."""
+    """A language map whose first key is a lone surrogate, written in JSON as \\ud800, and a label
+    whose text is one. I-JSON forbids both, and UTF-8 cannot encode them, so the parser refuses the
+    file: --vocabulary-only skips it, validation fails it with PARSE, and no raw surrogate reaches
+    the report."""
     import contextlib
     import io
 
-    payload = {"profile": "PRV_PROFILE_V1.2", "record_type": "PRV_ENTITY", "kind": "agent",
-               "subject": {"ns": "example", "local_id": "A1"}, "body": {"label": {"\ud800": "x", "en-a": "y"}}}
-    bare = d / "surrogate.json"
-    bare.write_text(json.dumps(payload), encoding="utf-8")
-    record = d / "surrogate-record.json"
-    record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
-                                               "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
-                                  "payload": payload}), encoding="utf-8")
+    def payload(label: dict) -> dict:
+        return {"profile": "PRV_PROFILE_V1.2", "record_type": "PRV_ENTITY", "kind": "agent",
+                "subject": {"ns": "example", "local_id": "A1"}, "body": {"label": label}}
+
     policy = vocab.load_policy({"policy": vocab.POLICY_LITERAL})
     out = []
-    for mode, run in (("--vocabulary-only", lambda: vocabulary_only([bare], policy)),
-                      ("--vocabulary", lambda: validate([record], None, policy=policy))):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            run()
-        text = buf.getvalue()
-        if (text.count("vocabulary VOCAB_LANG:") != 2 or "\\ud800" not in text or "stopped" in text
-                or "\ud800" in text or (mode == "--vocabulary" and "error CHECKER" in text)):
-            out.append(f"lone surrogate ({mode}): a member name with no UTF-8 form stopped a check: "
-                       f"{text.strip()[:200]!a}")
+    for where, label in (("member name", {"\ud800": "x", "en-a": "y"}), ("string", {"en": "x\udc00"})):
+        bare = d / "surrogate.json"
+        bare.write_text(json.dumps(payload(label)), encoding="utf-8")
+        record = d / "surrogate-record.json"
+        record.write_text(json.dumps({"envelope": {"registry": "eip155:1:0x" + "00" * 20, "recordType": "PRV_ENTITY",
+                                                   "schema": "PRV_ENTITY_V1.2", "version": 1, "effectiveAt": 1},
+                                      "payload": payload(label)}), encoding="utf-8")
+        for mode, run, want in (("--vocabulary-only", lambda: vocabulary_only([bare], policy), "SKIP "),
+                                ("--vocabulary", lambda: validate([record], None, policy=policy), "error PARSE:")):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                run()
+            text = buf.getvalue()
+            if (want not in text or "lone surrogate" not in text or "\ud800" in text or "\udc00" in text
+                    or "error CHECKER" in text):
+                out.append(f"lone surrogate in a {where} ({mode}): not refused when parsed: {text.strip()[:200]!a}")
     return out
 
 
@@ -2588,7 +2689,7 @@ def self_test() -> int:
     tokens = check_token_vectors()
     print(f"token map vectors: {'ok' if not tokens else 'FAIL'}")
     notes = check_match_notes()
-    print(f"notes on token references and signers that match nothing: {'ok' if not notes else 'FAIL'}")
+    print(f"notes on token references, signers and content CIDs that match nothing: {'ok' if not notes else 'FAIL'}")
     primitives = check_signature_primitives()
     print(f"V1.3 signature primitives against published vectors: {'ok' if not primitives else 'FAIL'}")
     vocabulary = check_vocabulary_vectors()
@@ -2597,7 +2698,10 @@ def self_test() -> int:
     print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
     fetch = check_fetch_release()
     print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + tokens + notes + primitives + vocabulary + context + fetch
+    boot = check_bootstrap()
+    print(f"bootstrap.py against the files it registers: {'ok' if not boot else 'FAIL'}")
+    problems += (sepolia + vectors + depth + hostile + records + tokens + notes + primitives + vocabulary + context
+                 + fetch + boot)
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))

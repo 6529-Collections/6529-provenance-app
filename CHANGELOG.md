@@ -1,9 +1,93 @@
 # Changelog
 
-## Unreleased
+## 0.7.3 (2026-12-06)
+
+Fixes from a community review in the Museum wave, 6 December 2026, of toolkit 0.7.2 and the profile
+tools ([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.7.3` is the
+release. No exported type loses a field: `readSafe` takes an optional block, and `el` takes `false`
+and `null` in a child array. So it is a patch release. Some calls now refuse or fail where 0.7.2
+went on, each listed below. The contract, the ABI pin, the registry pin and the registered profile
+schemas are unchanged, and so is `vectors/`.
+
+### Publishing
+
+- `eip1193Sender` listens for `chainChanged` until the receipt arrives and reads the wallet's chain
+  once more after it. A change after the wallet returned the hash, or another chain after the
+  receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it. Before, a
+  wallet behind Desktop forwarding, whose transactions name no chain, could switch chain during its
+  prompt and have the step recorded as mined
+  ([publishing.md](docs/publishing.md#senders)).
+- For a Safe, `dryRun` reads the Safe's nonce at the block it simulates on and fails every
+  transaction when the plan's SafeTxs start below it. The simulation passes with any nonce, so it
+  could not show that signatures over a used nonce never execute. `readSafe` reads the owners,
+  threshold and nonce at one block, and takes an optional `blockNumber`.
+- `withRetry`, which the simulation and `safeExecutionGas` use, matches a viem error's
+  `shortMessage`, `details` and HTTP status along its cause chain, and retries a `TimeoutError`.
+  Before, it matched the whole message, whose calldata could hold `429` or `502`, so a revert
+  could be sent 3 more times.
+- `planRelease` names the revert when its eight measurements end without measuring one record,
+  where it said the record did not fit in the budget.
+- `parseRecordRows` refuses a row whose `schemaId` and `schema`, or `canonicalizationId` and
+  `canonicalization`, name two IDs. Before, the ID form won.
+- The internal `freezeDeep` freezes what an already frozen object holds, as its JSDoc says. The
+  objects it freezes are the package's own copies, made with `structuredClone` or built from them,
+  so no plan changes.
+
+### Exports
+
+- `subjectDerives` gives false for a subject that breaks `profileSubjectProblem`'s rules, such as
+  record type `PRV_Entity`, which builds the same preimage as `PRV_ENTITY`. The exports leave such
+  a record out.
+- The `files` of a file index from `verifyFileIndex` or `fetchFileIndex` has no prototype, so
+  `files["toString"]` is a listed path or `undefined`. Code that calls `files.hasOwnProperty`
+  uses `Object.hasOwn` instead.
+- PREMIS and LIDO leave a rights body's missing `status` or `scope` out of the text, where they
+  wrote `undefined`.
+- The XML writer escapes a carriage return in text as `&#13;`, and skips `false` and `null` in a
+  child array as its JSDoc says.
+- Linked Art sorts its documents by UTF-16 code units, as IIIF does, so the order no longer depends
+  on the runtime's locale. The reviewed export keeps its order.
+
+### Governance
 
 - `checkBeforeSigning`: a successor with no code is described as such, and a quoted version also
   escapes U+061C, U+200E and U+200F.
+
+### Examples
+
+- `verify-release.mjs` counts a verified version with no CID, fetched by its Arweave ID, and a
+  manifest whose header has no CID, where it ended `NOT OK`. It prints an empty manifest CID as
+  `none`, and with `--files` does not fail a release whose `rootCid` is empty. It reads release
+  headers with `iterateReleases`, so a registry of test build 1 or 2 is read with its own ABI.
+- `read-records.mjs` reads release headers the same way, and gives no sealer for those builds. With
+  `RELEASE` it counts a deleted version in `deleted` and does not fetch it, and it refuses a release
+  the registry does not have. A version with no CID gets no `cid`, where it got `b`.
+
+### Profile
+
+- `bootstrap.py` recomputes each schema document's Keccak-256 and CID, and each spec page's CID,
+  from the files, checks a registered schema's hash against `build.py`'s pin, and stops on any
+  difference ([conformance.md](profile/docs/conformance.md#bootstrap)).
+- The checker's strict parser refuses a number too large for a 64-bit float, such as `1e400`, and
+  a lone surrogate, as I-JSON does; a record file holding one fails with `PARSE`. A policy file is
+  read with the same parser, so a key named twice is refused.
+- An envelope's `registry`, `publisher` and `owner` take a chain ID of 1 to 32 digits.
+- A JWS, COSE or WebAuthn signature whose Base64url has its unused bits set, or whose COSE value
+  writes a CBOR argument in more bytes than it needs, is invalid
+  ([signature-schemes.md](profile/docs/signature-schemes.md#dids-jws-cose-and-webauthn)).
+- The checker notes the `cid` of content over 1 MiB that is not CIDv1 text of 34 to 64 bytes, and
+  the vocabulary checks report an EDTF time on a date with unspecified digits, such as
+  `1985-XX-XXT12:00:00Z`, as `VOCAB_DATE`. Neither changes a verdict, since the registered V1.3
+  schemas accept both ([core.md](profile/docs/core.md#references)).
+- `abi.py` refuses a HashRef algorithm past uint16 and a digest that is not 32 bytes with a
+  `ValueError`, also under `python -O`. CID text in upper case or with bits left over decodes to
+  nothing.
+
+### Docs
+
+- [publishing.md](docs/publishing.md#gas-to-execute-a-safetx) and [SECURITY.md](SECURITY.md) say
+  that `SAFE_SIGNATURE_GAS` prices an ECDSA signature, and that an EIP-1271 owner's check can cost
+  more.
 
 ## 0.7.2 (2026-12-06)
 

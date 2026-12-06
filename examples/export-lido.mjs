@@ -24,7 +24,10 @@ const gateway =
   process.env.GATEWAY ?? `${(parseIpfsGateways(process.env.IPFS_GATEWAYS) ?? DEFAULT_IPFS_GATEWAYS)[0]}/ipfs/`;
 const r = await readRecords();
 console.log(`registry ${r.registry} at block ${r.blockNumber}, ${r.scope}`);
-console.log(`versions: ${r.records.length} of ${r.versions} match their digest, canonical form and CID`);
+console.log(
+  `versions: ${r.records.length} of ${r.versions} match their digest, canonical form and CID` +
+    (r.deleted === 0 ? "" : `; ${r.deleted} deleted, not fetched`),
+);
 for (const i of r.issues) console.log(`  issue: ${i}`);
 console.log(`file links: ${gateway}${process.env.GATEWAY === undefined ? " (set GATEWAY for another prefix)" : ""}`);
 

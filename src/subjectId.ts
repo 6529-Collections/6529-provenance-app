@@ -50,10 +50,13 @@ export function profileSubjectProblem(ns: string, recordType: string, localId: s
  * published under another subject does not conform to the profile, so no export maps it: it could
  * otherwise stand in for the record whose subject it claims. A payload without a well-formed
  * subject derives to nothing, so one malformed record is left out rather than stopping an export.
+ * Well-formed is `profileSubjectProblem`'s rules: without them two triples can build one preimage,
+ * such as record types `PRV_Entity` and `PRV_ENTITY`.
  */
 export function subjectDerives(subject: unknown, recordType: unknown, subjectId: string): boolean {
   if (subject === null || typeof subject !== "object" || typeof recordType !== "string") return false;
   const { ns, local_id: localId } = subject as { ns?: unknown; local_id?: unknown };
   if (typeof ns !== "string" || typeof localId !== "string") return false;
+  if (profileSubjectProblem(ns, recordType, localId) !== undefined) return false;
   return profileSubjectId(ns, recordType, localId).toLowerCase() === subjectId.toLowerCase();
 }

@@ -8,7 +8,11 @@
 // listed in `issues`, so no unchecked bytes reach an export. A version whose payload the strict
 // parser refuses, or that lacks the types the exports read (payloadShapeProblem), is listed in
 // `issues` and still passed on, with `payload` null when it does not parse: an export leaves it out,
-// lists it in `omitted`, and no older version stands in for it.
+// lists it in `omitted`, and no older version stands in for it. With RELEASE, a deleted version of the
+// release is counted in `deleted` and not fetched, since its deletion cleared its CID and Arweave ID.
+// A version with no CID, only an Arweave ID, gets no `cid`. RELEASE names a release the registry has.
+// A registry of test build 1 or 2, whose releases have no sealedBy, is read with that build's ABI
+// (iterateReleases), and its exports name no sealer.
 //
 // The file index comes from the release read, or for the catalog from the newest sealed release
 // that names one in rootCid.
@@ -29,6 +33,7 @@ import {
   cidToString,
   fetchContent,
   fetchFileIndex,
+  iterateReleases,
   makeClient,
   parseIpfsGateways,
   parseProfileJson,
@@ -38,6 +43,7 @@ import {
   readBlockNumber,
   readOverview,
   readRegistrations,
+  readReleases,
   registryPins,
   verifyBytes,
 } from "../dist/index.js";
@@ -70,6 +76,9 @@ export async function readRecords() {
     client.readContract({ address: registry, abi: provenanceRegistryAbi, functionName, args, blockNumber });
 
   const overview = await readOverview(client, registry, { chainId: CHAIN_ID, blockNumber });
+  const n = overview.releaseCount;
+  if (releaseId !== undefined && !(Number.isSafeInteger(releaseId) && releaseId >= 1 && releaseId <= n))
+    throw new Error(`RELEASE=${process.env.RELEASE}: a release number from 1; the registry has ${n} releases`);
   const regs = await readRegistrations(client, registry, overview, blockNumber);
   const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
   // Every owner the registry has had, with the time each became owner: the authorizer of an event is
@@ -80,22 +89,27 @@ export async function readRecords() {
     const o = await read("ownerAt", [BigInt(i)]);
     owners.push({ owner: o.owner, since: Number(o.since) });
   }
-  const versions = catalogVersions(
+  const chosen = catalogVersions(
     await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber),
     { releaseId },
   );
+  // catalogVersions keeps a release's deleted versions; they have nothing left to fetch.
+  const versions = chosen.filter((v) => !v.deleted);
   // The release whose file index and seal the exports describe: the one read, or for the catalog
-  // the newest sealed release that names a file index.
+  // the newest sealed release that names a file index. iterateReleases and readReleases read each
+  // build's form of a release header.
   let indexed = releaseId;
-  let header = releaseId === undefined ? undefined : await read("getRelease", [releaseId]);
-  for (let id = overview.releaseCount; releaseId === undefined && id >= 1; id--) {
-    const h = await read("getRelease", [id]);
-    if (h.isSealed && h.rootCid && h.rootCid !== "0x") {
-      indexed = id;
-      header = h;
-      break;
-    }
-  }
+  let header;
+  if (releaseId !== undefined) {
+    const one = iterateReleases(client, registry, 1, { from: releaseId, blockNumber });
+    for await (const [h] of one) header = h;
+  } else
+    for (const h of (await readReleases(client, registry, overview.releaseCount, blockNumber)).reverse())
+      if (h.isSealed && h.rootCid && h.rootCid !== "0x") {
+        indexed = h.releaseId;
+        header = h;
+        break;
+      }
 
   // Transaction hashes, from the publish and seal events.
   const txOf = new Map();
@@ -156,7 +170,7 @@ export async function readRecords() {
         version: v.version,
         payload,
         contentHash: { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest },
-        cid: cidToString(v.cid),
+        cid: v.cid === "0x" ? undefined : cidToString(v.cid),
         size: bytes.length,
         publisher: v.publisher,
         publishedAt: Number(v.publishedAt),
@@ -198,11 +212,13 @@ export async function readRecords() {
             id: indexed,
             recordCount: header.recordCount,
             sealedAt: header.isSealed ? Number(header.sealedAt) : undefined,
-            sealedBy: header.isSealed ? header.sealedBy : undefined,
+            // Test builds 1 and 2 record no sealer; iterateReleases gives the zero address there.
+            sealedBy: header.isSealed && !/^0x0{40}$/.test(header.sealedBy) ? header.sealedBy : undefined,
             rootCid: fileIndex === undefined ? undefined : cidToString(header.rootCid),
             transactionHash: sealTx,
           },
     versions: versions.length,
+    deleted: chosen.length - versions.length,
     records,
     fileIndex,
     issues: issues.sort(),

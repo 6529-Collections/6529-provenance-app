@@ -225,17 +225,15 @@ function shapeOf(value: JsonValue, problems: Problems): FileIndex | undefined {
   const entries = Object.entries(files);
   for (const [path, e] of entries) for (const p of entryProblems(path, e)) problems.add(p);
   if (problems.total > before) return undefined;
-  return {
-    kind: FILE_INDEX_KIND,
-    ...(typeof catalog === "string" ? { catalog } : {}),
-    // Object.fromEntries defines each path as an own property, `__proto__` included.
-    files: Object.fromEntries(
-      entries.map(([path, e]) => {
-        const { sha256, bytes, cid } = e as unknown as FileIndexEntry;
-        return [path, { sha256, bytes, cid }];
-      }),
-    ),
-  };
+  // A map with no prototype, as the parser made it: `files["toString"]` is then a listed path or
+  // undefined, never an inherited function. On such an object, assigning `__proto__` defines an own
+  // property too.
+  const out = Object.create(null) as Record<string, FileIndexEntry>;
+  for (const [path, e] of entries) {
+    const { sha256, bytes, cid } = e as unknown as FileIndexEntry;
+    out[path] = { sha256, bytes, cid };
+  }
+  return { kind: FILE_INDEX_KIND, ...(typeof catalog === "string" ? { catalog } : {}), files: out };
 }
 
 function capped(problems: string[]): string[] {

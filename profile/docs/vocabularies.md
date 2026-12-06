@@ -88,7 +88,7 @@ With any policy, four checks of form run too:
 | --- | --- |
 | `VOCAB_ID_SHAPE` | An identifier of a recognized scheme, or a reference or V1.2 term on Getty's or Wikidata's host, not in its scheme's form ([URIs and terms](#uris-and-terms)) |
 | `VOCAB_URI` | An `http` or `https` reference or term with no host, a port that is not a number up to 65535, or a character RFC 3986 allows nowhere in a URI |
-| `VOCAB_DATE` | An EDTF date the V1.2 schema accepts that names no date or time, such as `..`, `2021-02-31` or `2021-01-01T29:59:69Z` ([core.md](core.md#the-edtf-forms-v12-accepts)) |
+| `VOCAB_DATE` | An EDTF date the V1.2 schema accepts that names no date or time, such as `..`, `2021-02-31`, `2021-01-01T29:59:69Z` or `1985-XX-XXT12:00:00Z` ([core.md](core.md#the-edtf-forms-v12-accepts)) |
 | `VOCAB_LANG` | A language tag the schema accepts that is not well-formed BCP 47, such as `en-a` ([core.md](core.md#language-tags)) |
 
 A malformed ID does not count towards `authority` or `token`, and a term in another AAT form does

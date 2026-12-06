@@ -277,6 +277,28 @@ describe("toPremis", () => {
     expect(status).not.toContain("premis:rightsGranted");
   });
 
+  it("leaves a missing status or scope out of a rights statement's text", () => {
+    // Every PRV_RIGHTS schema requires both; a payload that breaks its schema can still match its digest.
+    const body: Record<string, unknown> = { ...rights.payload.body };
+    delete body["status"];
+    delete body["scope"];
+    for (const [kind, licence] of [
+      ["licence", body["licence"]],
+      ["restriction", body["licence"]],
+      ["copyright_status", undefined],
+    ] as const) {
+      const r: CatalogRecord = {
+        ...rights,
+        payload: { ...rights.payload, kind, body: { ...body, licence } },
+      };
+      const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+      expect(wellFormedProblem(xml)).toBeUndefined();
+      const x = xml.slice(xml.indexOf("<premis:rights>"));
+      expect(x, kind).not.toContain("undefined");
+      expect(x, kind).not.toContain("; scope");
+    }
+  });
+
   it("still names a subject whose versions are all deleted in its rights statement", () => {
     const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
     const out = toPremis(

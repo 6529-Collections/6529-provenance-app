@@ -59,14 +59,16 @@ Lines starting `not checked CODE:` are checks the checker could not run on this 
 [code](#not-checked-codes). An `expect` field in your file is ignored and noted: it applies only to
 the repository's own examples.
 
-Lines starting `note:` never change `PASS`, `FAIL` or the exit status. Two of them name a value the
-schema accepts that matches nothing a reader looks up:
+Lines starting `note:` never change `PASS`, `FAIL` or the exit status. Three of them name a value
+the schema accepts that matches nothing a reader looks up:
 
 - a reference or `caip19` identifier that looks like an `eip155` ERC token in a form the token index
   does not key, such as `eip155:1/ERC721:0x…/1`, which names no token
   ([token-index.md](token-index.md#keys));
 - a declaration's `recognized_signers` entry whose Bech32 Bitcoin address is in upper or mixed case,
-  which no `bip137` or `bip322` signature's `signer` can equal ([core.md](core.md#tokens-and-accounts)).
+  which no `bip137` or `bip322` signature's `signer` can equal ([core.md](core.md#tokens-and-accounts));
+- the `cid` of content over 1 MiB that is not CIDv1 text of 34 to 64 bytes, the sizes a registry
+  takes ([core.md](core.md#references)).
 
 With `--vocabulary POLICY`, lines starting `vocabulary CODE:` list what a record lacks against a
 vocabulary policy, such as an agent with no ULAN or Wikidata ID. They never change `PASS`, `FAIL` or
@@ -196,9 +198,12 @@ failure:
    to a few bytes, two content files fail once their sum passes it, and a sealed record's
    disclosed payload counts against the same limit as its stub. A payload with 20,000 malformed
    language tags of three-byte characters lists fewer than 200 vocabulary findings, within 64 KiB
-   of UTF-8, in both vocabulary modes, and the count at the end gives all 20,000. A language map
-   whose keys are a lone surrogate, `\ud800` in JSON, and `en-a` gets both reported, the surrogate
-   as its escape, and fails with `SCHEMA`.
+   of UTF-8, in both vocabulary modes, and the count at the end gives all 20,000. A file holding a
+   lone surrogate, `\ud800` in JSON, as a member name or in a string, fails with `PARSE`, and
+   `--vocabulary-only` skips it; so does a file holding `1e400`. No raw surrogate reaches the
+   report. A policy file that names a key twice is refused, an envelope `registry` with a 33-digit
+   chain ID fails with `ENVELOPE`, and CID text in upper case or with bits left over decodes to
+   nothing.
 7. **Family pages.** Each page under `docs/families/` lists every kind its schema allows.
 8. **Record and token vectors.** [`vectors/records.json`](../vectors/records.json) holds what the checker
    concludes for every example. A valid one has its subject ID, and the Keccak-256, SHA-256,
@@ -222,7 +227,9 @@ failure:
    So is WebAuthn authenticator data with the attested-credential flag, without the user-verified
    flag, or with extension data and no extension flag, and client data from a cross-origin frame.
    Where a signature over the refused form is valid, made with `@noble/curves` 1.9.1, only the
-   rule refuses it, and no verifier raises. A
+   rule refuses it, and no verifier raises. The valid JWS and COSE_Sign1 above are refused once
+   respelled: the JWS with the unused bits of its signature's Base64url set, and the COSE_Sign1
+   with its array head in two bytes. A
    `counterparty:` reference with a 250-character name passes the V1.3 schema and the token
    index's check, and one of 251 fails both, as does an `eip155` chain ID of 33 digits. An ERC-20
    with a token ID fails as a reference and as a `caip19` identifier, and a `did:web` port written
@@ -258,7 +265,10 @@ failure:
     - Gateways that send the body, or the status line and headers, one byte every 0.2 seconds are
       stopped by a 1-second time budget.
     - A folder of another manifest, and one with other `.json` files, are refused.
-12. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
+12. **The bootstrap.** `tools/bootstrap.py` builds the calls for every schema version from the
+    files. Given a `profile.json` whose hash for one schema differs from the file, it stops before
+    it prints a call. A HashRef with an algorithm past 65,535 or a digest of 31 bytes is refused.
+13. **Examples.** Each file under `examples/valid` passes. Each file under `examples/invalid` fails
    with the code its `expect` names. The examples may read content files inside `profile/`. All
    nine families have examples under V1.0, V1.1, V1.2 and V1.3. Eleven V1.3
    attestation examples carry signatures under `tezos`, `bip137`, `solana`, `jws`, `cose` and
@@ -303,7 +313,7 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | Code | Failure |
 | --- | --- |
 | `INPUT_SIZE` | The record file is larger than 16 MiB |
-| `PARSE` | The file cannot be read as UTF-8 JSON: a syntax error, a duplicate member name, `NaN`, or nesting too deep for Python's parser |
+| `PARSE` | The file cannot be read as UTF-8 JSON: a syntax error, a duplicate member name, `NaN`, a number too large for a 64-bit float such as `1e400`, a lone surrogate such as `\ud800`, or nesting too deep for Python's parser |
 | `DEPTH` | The payload or the disclosed payload nests arrays and objects more than 64 deep |
 | `CHECKER` | A check failed on the file; the file is not accepted, and the message names the fault |
 | `ENVELOPE` | An envelope field is missing, has the wrong type or is out of range, such as version 0 or a `recordType` outside `^[A-Z][A-Z0-9_]*$`, or the envelope has a field the checker does not know |
@@ -365,6 +375,11 @@ too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of document
 schemas, 70,179 for the V1.1 ones and 95,717 for the V1.3 ones. `--skip LITERAL` leaves out a
 literal the target registry already holds, such as `RFC8785_JCS` on an earlier Sepolia test
 registry that registered it before the profile.
+
+Each hash and CID comes from `profile.json`, and the script recomputes it from the file first: a
+schema document's Keccak-256 and CID from its RFC 8785 bytes, and a spec page's CID from its
+bytes. A registered schema's hash must also be the one `tools/build.py` pins. Any difference stops
+the script before it prints a call, since a registration cannot change (rule REG-3).
 
 The script sends nothing, reads no chain and holds no key. Every schema document and
 canonicalization spec must be retrievable at its CID before the owner signs. Where the CIDs are
