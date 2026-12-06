@@ -349,7 +349,9 @@ export function eip1193Sender(
 
 /**
  * A sender built from a function, for a UI layer that already has one, such as wagmi's
- * sendTransaction plus waitForTransactionReceipt.
+ * sendTransaction plus waitForTransactionReceipt. The function resolves only once the transaction is
+ * mined and throws when it reverted: `sendPlan` records whatever it returns as mined, and
+ * waitForTransactionReceipt returns a reverted receipt without throwing.
  */
 export function callbackSender(
   capability: SenderCapability,

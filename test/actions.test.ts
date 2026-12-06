@@ -86,6 +86,13 @@ describe("actions", () => {
     },
   );
 
+  it("names the whole subject ID in every deletion", () => {
+    const deletions = every.filter((a) => a.kind.startsWith("delete"));
+    expect(deletions).toHaveLength(3);
+    for (const a of deletions)
+      expect(describeAction(a), a.kind).toContain((a as { subjectId: Hex }).subjectId);
+  });
+
   it("uses the publish selector given in docs/publishing.md", () => {
     expect(encodeAction(every[4]!).slice(0, 10)).toBe("0x19f8e2c2");
   });

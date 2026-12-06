@@ -59,6 +59,15 @@ Lines starting `not checked CODE:` are checks the checker could not run on this 
 [code](#not-checked-codes). An `expect` field in your file is ignored and noted: it applies only to
 the repository's own examples.
 
+Lines starting `note:` never change `PASS`, `FAIL` or the exit status. Two of them name a value the
+schema accepts that matches nothing a reader looks up:
+
+- a reference or `caip19` identifier that looks like an `eip155` ERC token in a form the token index
+  does not key, such as `eip155:1/ERC721:0x…/1`, which names no token
+  ([token-index.md](token-index.md#keys));
+- a declaration's `recognized_signers` entry whose Bech32 Bitcoin address is in upper or mixed case,
+  which no `bip137` or `bip322` signature's `signer` can equal ([core.md](core.md#tokens-and-accounts)).
+
 With `--vocabulary POLICY`, lines starting `vocabulary CODE:` list what a record lacks against a
 vocabulary policy, such as an agent with no ULAN or Wikidata ID. They never change `PASS`, `FAIL` or
 the exit status ([vocabularies.md](vocabularies.md)).
@@ -297,13 +306,13 @@ stub, is the full payload held off-chain ([gaps.md](gaps.md#sealed-records)). An
 | `PARSE` | The file cannot be read as UTF-8 JSON: a syntax error, a duplicate member name, `NaN`, or nesting too deep for Python's parser |
 | `DEPTH` | The payload or the disclosed payload nests arrays and objects more than 64 deep |
 | `CHECKER` | A check failed on the file; the file is not accepted, and the message names the fault |
-| `ENVELOPE` | An envelope field is missing, has the wrong type or is out of range, such as version 0, or the envelope has a field the checker does not know |
+| `ENVELOPE` | An envelope field is missing, has the wrong type or is out of range, such as version 0 or a `recordType` outside `^[A-Z][A-Z0-9_]*$`, or the envelope has a field the checker does not know |
 | `SCHEMA_LITERAL` | The envelope names a schema the profile does not define, or one for another record type |
 | `SCHEMA` | The payload fails its JSON Schema |
 | `NUMBER` | The payload holds a number with a fraction or an exponent, or an integer outside plus or minus 2^53 - 1 |
 | `RECORD_TYPE` | `record_type` differs from the envelope |
 | `SUBJECT_ID` | The subject ID does not derive from `subject` and `record_type` |
-| `SUBJECT_PREIMAGE` | An `ns` with a label `subject` after its first, or a record type outside `^[A-Z][A-Z0-9_]*$`, in the subject, a subject reference or the envelope |
+| `SUBJECT_PREIMAGE` | An `ns` with a label `subject` after its first, or a record type outside `^[A-Z][A-Z0-9_]*$`, in the subject or a subject reference |
 | `SEALED_SALT` | A sealed stub carries a `salt` |
 | `SEALED_STUB` | A V1.1 or V1.2 sealed stub carries an optional field `sealed.public` does not list, or lacks one it lists |
 | `SEALED_SCHEMA` | `sealed.schema` is a schema for another record type |

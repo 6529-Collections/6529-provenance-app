@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 import re
 
+from . import strictjson
 from .crypto import compress_point, recover_point, uncompressed_point
 
 # Ed25519 (RFC 8032, section 5.1) -----------------------------------------------------------------
@@ -286,8 +286,10 @@ def cbor_decode(b: bytes):
             out = {}
             for _ in range(arg):
                 k, i = item(i, depth + 1)
-                if isinstance(k, (list, dict, tuple)) or k in out:
-                    raise CborError("a map key that is not a unique integer or string")
+                # A COSE label is an integer or a text string (RFC 9052, section 3). The exact type
+                # is tested, since Python's True equals 1 and would otherwise pass as label 1.
+                if type(k) not in (int, str) or k in out:
+                    raise CborError("a map key that is not a unique integer or text string")
                 out[k], i = item(i, depth + 1)
             return out, i
         if major == 6:
@@ -477,11 +479,13 @@ def verify_bip137(statement_bytes: bytes, signer: str, value: str):
 def json_object(raw: bytes | None):
     """The JSON object `raw` holds as strict UTF-8, or None: for a JWS header or WebAuthn client
     data, which RFC 7515 and Web Authentication encode in UTF-8. json.loads alone would also take
-    UTF-16 and UTF-32 bytes, and nesting deeper than Python's parser goes is refused too."""
+    UTF-16 and UTF-32 bytes. A duplicate member name, NaN or Infinity, and nesting deeper than
+    Python's parser goes are refused too: with a duplicate name, one reader would keep the first
+    value and another the last (docs/signature-schemes.md)."""
     if raw is None:
         return None
     try:
-        v = json.loads(raw.decode("utf-8"))
+        v = strictjson.loads(raw.decode("utf-8"))
     except (ValueError, UnicodeDecodeError, RecursionError):
         return None
     return v if isinstance(v, dict) else None

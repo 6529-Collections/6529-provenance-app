@@ -61,8 +61,9 @@ and chain that holds the statement. The statement's own references say which reg
 each referent is on. The signed hash is
 `keccak256(0x1901 || domainSeparator || hashStruct(message))`, where `hashStruct` hashes each
 string as the Keccak-256 of its UTF-8 bytes, as EIP-712 defines. `signature.value` is the 65-byte
-`r || s || v` signature as hex, and `signature.signer` the signer's CAIP-10 account. The checker
-rejects a high-`s` signature.
+`r || s || v` signature as hex, and `signature.signer` the signer's CAIP-10 account. `v` is 27 or
+28, or 0 or 1 as some signers write it. The checker rejects a high-`s` signature and any other
+`v`.
 
 The other schemes:
 

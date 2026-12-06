@@ -54,6 +54,7 @@ describe("locations files", () => {
     ['{"entries":{"0x12":"https://a"}}', /32-byte hex/],
     [`{"entries":{"${v.subjectId}":"relative"}}`, /does not resolve/],
     [`{"entries":{"${v.subjectId}":5}}`, /URL or an object/],
+    [`{"entries":{"${v.subjectId}":{"url":"https://a","pointer":5}}}`, /"pointer" is a JSON Pointer string/],
   ])("rejects %s", (text, message) => {
     expect(() => parseLocations(text)).toThrow(message);
   });

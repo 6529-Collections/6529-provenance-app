@@ -10,7 +10,7 @@ import { subjectDerives } from "./subjectId.js";
 import { pinMatchesDigest } from "./pin.js";
 import { daysIn, edtfDay } from "./edtfDays.js";
 import { subYearGrouping } from "./edtfGroups.js";
-import { entityTokens } from "./profileVersions.js";
+import { entityTokens } from "./tokenKeys.js";
 
 /** A language map: an IETF language tag to text. */
 export type LangMap = Readonly<Record<string, string>>;
@@ -380,9 +380,10 @@ export class RecordCatalog {
 
   /**
    * The entity itself and the other current entities that name the same thing: they share a token
-   * or an accession number in `body.identifiers`. A token is a CAIP-19 identifier, or under V1.3 a
-   * Counterparty asset (`entityTokens`). A work and the object an accession lists are often two
-   * subjects for one token.
+   * or an accession number in `body.identifiers`. A token is one the token index lists the entity
+   * under (`entityTokens`): a `caip19` identifier that names a token, keyed as the index keys it, or
+   * a `counterparty` identifier. A work and the object an accession lists are often two subjects for
+   * one token.
    */
   sameThing(entity: CatalogRecord): CatalogRecord[] {
     const keysOf = (r: CatalogRecord): string[] => [

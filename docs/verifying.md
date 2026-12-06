@@ -325,8 +325,9 @@ prints `OK` only then. `examples/read-records.mjs`, which the PREMIS and LIDO ex
 records with, returns no file index otherwise and lists the reason as an issue. The unit tests check
 the Museum catalog's raw index and a 7,000-entry index over 1 MiB under a dag-pb root. They also
 check a tampered copy of each, a dag-pb root built with 256 KiB chunks, and roots that are
-unsupported or do not decode. Both releases of the Sepolia Museum registry name the same raw index,
-so the dag-pb check has run only in the unit tests.
+unsupported or do not decode. On 6 December 2026, each of the four releases of the Sepolia Museum
+registry named a dag-pb index, and `verify-release.mjs --files` verified all four
+([README](../README.md#check-the-live-release-yourself)).
 
 ## Schema documents
 
@@ -389,6 +390,26 @@ the paging cases. The unit tests compare the result with `current` for every pat
 versions up to 7 versions long, for windows of 1 to 8. The fork tests deploy a registry of
 `v1.0.0-beta.1` on an Anvil fork of Sepolia, delete 5 of a subject's 6 versions and page through
 them. They also read `current` on the earlier Sepolia catalog registry, of test build 1.
+
+## Reading every version
+
+`iterateAllVersions` and `readAllVersions` read versions with `getVersions`, 50 a call at most,
+and batch the calls through Multicall3. The calls in one batch run in one `eth_call`, so the gas
+of the versions they read adds up. An endpoint refuses a call over its gas cap, and PublicNode's
+Sepolia endpoint caps one at 50 million. No `eth_call` reads more than `maxVersionsPerCall`
+versions, 500 by default. `reconcileRelease` takes the same option.
+
+The figures come from `eth_estimateGas` on Anvil 1.7.1, with the `v1.0.0-beta.3` runtime code, on
+6 December 2026:
+
+| Versions read in one `eth_call` | 36-byte CID, no label | 64-byte CID, Arweave ID, 256-byte label |
+| ------------------------------- | --------------------: | --------------------------------------: |
+| 50, one `getVersions` call      |               919,749 |                               2,029,580 |
+| 500, Multicall3 of 10 calls     |            10,637,480 |                              22,841,771 |
+| 1,000, Multicall3 of 20 calls   |            22,823,527 |                              48,739,549 |
+
+A lower `maxVersionsPerCall` suits an endpoint with a lower cap. A `getVersions` call then reads at
+most that many versions.
 
 ## A version's record type
 

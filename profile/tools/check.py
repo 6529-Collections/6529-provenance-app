@@ -70,6 +70,7 @@ from prv.crypto import (  # noqa: E402
     raw_cid_string, sha256,
 )
 from prv.abi import encode_call  # noqa: E402
+from prv.strictjson import loads  # noqa: E402
 from prv.schema import Validator, check_keywords, child_path, json_equal, show  # noqa: E402
 from prv import jsonld, vocab  # noqa: E402
 from prv import sig as sigs  # noqa: E402
@@ -109,28 +110,6 @@ def cut(msg: str, limit: int = MAX_MESSAGE) -> str:
     if len(b) <= limit and len(head) == len(msg):
         return b.decode("utf-8")
     return b[:limit - 3].decode("utf-8", "ignore") + "…"
-
-
-def _no_duplicates(pairs):
-    out, dup = {}, set()
-    for k, v in pairs:  # one pass, so a hostile object with many repeated names costs linear time
-        if k in out:
-            dup.add(k)
-        out[k] = v
-    if dup:
-        raise ValueError(f"duplicate member names: {sorted(dup)}")
-    return out
-
-
-def _no_constant(name):
-    raise ValueError(f"{name} is not JSON")
-
-
-def loads(text: str):
-    """Parse JSON, refusing duplicate member names (I-JSON, RFC 7493) and NaN or Infinity. An
-    integer token stays a Python int of any size, and a token with a fraction or an exponent
-    becomes a float, so the number rule can see what the document wrote."""
-    return json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_no_constant)
 
 
 def load(path: pathlib.Path):
@@ -473,6 +452,50 @@ def token_id_errors(schema: dict, p) -> list[tuple[str, str]]:
         if m and int(m.group(1)) > UINT256_MAX:
             errs.append(("TOKEN_ID", f"{path}: token ID {m.group(1)} is above 2^256 - 1, the largest uint256"))
     return errs
+
+
+# A value that looks like an eip155 ERC token, with the asset namespace in any case and the chain ID,
+# address and token ID in any form. token_key keys one only in the form the token index reads.
+ERC_LOOKALIKE = re.compile(r"eip155:[^/]*/erc(?:20|721|1155):[^/]*/.*", re.ASCII | re.IGNORECASE)
+# A Bitcoin CAIP-10 account whose address is Bech32 (bc1, tb1 or bcrt1), in any case.
+BECH32_SIGNER = re.compile(r"bip122:[0-9a-f]{32}:(?:bc|tb|bcrt)1.*", re.ASCII | re.IGNORECASE)
+
+
+def match_notes(schema: dict, p: dict) -> list[str]:
+    """Notes on values a valid payload can hold that match nothing a reader looks up. They never
+    change the verdict. A value that looks like an eip155 ERC token, in a reference or a caip19
+    identifier, but that token_key gives no key, such as one with the asset namespace ERC721, names
+    no token in the token index; a V1.3 token ID above 2^256 - 1 is left to TOKEN_ID. A
+    declaration's recognized signer with a Bech32 address in upper or mixed case matches no bip137 or
+    bip322 signer: signers match as exact strings, and those schemes take Bech32 in lower case."""
+    out = []
+    v13 = p.get("profile") == "PRV_PROFILE_V1.3"
+    values = [(path, v) for _, path, v in semantic_nodes(schema, p, {"caip19", "uri_ref"})]
+    body = p.get("body")
+    if p.get("record_type") == "PRV_ENTITY" and isinstance(body, dict) and isinstance(body.get("identifiers"), list):
+        for i, item in enumerate(body["identifiers"]):
+            if isinstance(item, dict) and item.get("scheme") == "caip19":
+                values.append((child_path(child_path(child_path(child_path("$", "body"), "identifiers"), i), "value"),
+                               item.get("value")))
+    seen = set()
+    for path, v in values:
+        if path in seen or not isinstance(v, str) or not ERC_LOOKALIKE.fullmatch(v) or token_key(v) is not None:
+            continue
+        seen.add(path)
+        if v13 and ERC_TOKEN.fullmatch(v):
+            continue
+        out.append(f"{path}: {show(v)} looks like an eip155 ERC token and names no token: the token index keys "
+                   f"only erc721 and erc1155, in lower case, with a decimal chain ID and token ID and a 20-byte "
+                   f"address (docs/token-index.md)")
+    if p.get("record_type") == "PRV_REGISTRY" and isinstance(body, dict) and isinstance(body.get("recognized_signers"), list):
+        for i, item in enumerate(body["recognized_signers"]):
+            signer = item.get("signer") if isinstance(item, dict) else None
+            if isinstance(signer, str) and BECH32_SIGNER.fullmatch(signer) and signer != signer.lower():
+                path = child_path(child_path(child_path(child_path("$", "body"), "recognized_signers"), i), "signer")
+                out.append(f"{path}: {show(signer)} has a Bech32 address in upper or mixed case and matches no "
+                           f"signature: signers match as exact strings, and the bip137 and bip322 schemes take a "
+                           f"Bech32 address in lower case only (docs/core.md)")
+    return out
 
 
 def envelope_errors(env) -> list[tuple[str, str]]:
@@ -880,6 +903,8 @@ def check_record(ex, base: pathlib.Path, root: pathlib.Path | None, depth: int =
     r.did(f"schema {lit}")
     if r.errors:
         return r  # the remaining checks assume a payload of the right shape
+    for n in match_notes(schema, p):
+        r.note(n)
 
     b = rfc8785.dumps(p)
     r.info["digest"] = "keccak256:" + hex0x(keccak256(b))
@@ -1464,6 +1489,38 @@ ED25519_SPECCHECK = (
 )
 
 
+def check_match_notes() -> list[str]:
+    """A valid V1.3 entity whose about names eip155:1/ERC721:..., and a valid V1.3 declaration with
+    an upper-case Bech32 recognized signer, each pass and carry the note that says the value matches
+    nothing. The examples they are made from carry no such note."""
+    def run(name: str, change) -> list[str]:
+        ex = load(ROOT / "examples/valid" / name)
+        before = check_record(ex, ROOT / "examples/valid", None)
+        env = {k: v for k, v in ex["envelope"].items() if k not in ("subjectId", "contentHash")}
+        changed = {"envelope": env, "payload": json.loads(json.dumps(ex["payload"]))}
+        change(changed["payload"])
+        after = check_record(changed, ROOT / "examples/valid", None)
+        return [n for n in before.notes if "matches no" in n or "names no token" in n], after.errors, after.notes
+
+    out = []
+    erc = "eip155:1/ERC721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/100000031"
+    bech32 = "bip122:000000000019d6689c085ae165831e93:BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4"
+    cases = (
+        ("entity.century-31.v1-3.json", lambda p: p["about"][0].update(ref=erc), "$.about[0].ref", "names no token"),
+        ("registry-declaration.example-signers.v1-3.json",
+         lambda p: p["body"]["recognized_signers"][2].update(signer=bech32),
+         "$.body.recognized_signers[2].signer", "matches no signature"))
+    for name, change, path, words in cases:
+        before, errors, notes = run(name, change)
+        if before:
+            out.append(f"{name}: the example itself carries {before}")
+        if errors:
+            out.append(f"{name} changed at {path}: refused with {errors}, not passed with a note")
+        if not any(n.startswith(path + ":") and words in n for n in notes):
+            out.append(f"{name} changed at {path}: no note says it {words}; notes {notes}")
+    return out
+
+
 def check_signature_primitives() -> list[str]:
     """The V1.3 signature code against published vectors, and the forms it must refuse: each RFC
     8032 signature verifies, and fails with one bit of the message, the key or R flipped, or with S
@@ -1556,7 +1613,9 @@ def check_signature_primitives() -> list[str]:
 # inputs the V1.3 rules refuse: a JWS whose header is UTF-16, a JWS header with b64, a COSE_Sign1
 # with crit, one with kid in both headers, and WebAuthn assertions with the attested-credential
 # flag, with extension data but no extension flag, from a cross-origin frame, and without the
-# user-verified flag. Each signature is valid, so only the rule refuses it.
+# user-verified flag. Then a JWS header that repeats alg, a COSE protected header that keys alg
+# under the CBOR value true, which is not label 1, and WebAuthn client data that repeats origin.
+# Each signature is valid, so only the rule refuses it.
 MALFORMED_SIGNED = {
     "jws_utf16": "edf536c9e89ba65bcf516421ea0fdf2f11d76aa3ddc6b5e186437c282d8e393442de59b4d0100c077940c663f7ae0dc582d52b0ed092602cee76615cbdb7cb0b",
     "jws_b64": "c84f522a0b24d443f8b37ab2457e592bbca75d99f1475bf50b9ae3fc730b5f6e666d8a9baae062cb2700173d0cb78f67b772f68c5a8cb6deeabdc2c70532de05",
@@ -1567,6 +1626,9 @@ MALFORMED_SIGNED = {
     "webauthn_cross_origin": "4cfe3f6832d0827446c3bddb4d92fd30ab1f5cf82f120f910b9a0996e5a2afb3ba376fc8363e36560cfcaf28017d98dcc7e0c7afd795ffdb6c688ecf25773e0c",
     "webauthn_top_origin": "af6d2ae74f9101c95405271ad2109e10469caae57e406e80e2bc35534f45fce273064186a384ed1c203a36833fcb3f3935876f3007e830a48cb706a0896a9f03",
     "webauthn_no_uv": "2f7c1a0b26820eda4ad7cbaf48c05b6f8d45498bf782492fbc90e471748d13f304cf8400ec8b03177f58b6c6a72c32b1976e977ade04fd17c4cde6b08216e30a",
+    "jws_duplicate": "1a76a3c7f77daaa6e8d8a8b8abf332f765d4a631cfb85a3e9636f1d413fa7769e27c97d421afb65085e70c6b6c0f2a067cf63e7949ec73a4afb400deb326e406",
+    "cose_bool_label": "5972fd9d23a562731ce9ed3793469d7b31268d95618ce4f0a3bf77bf03bd23d6f99b4bb8b8b0391dbd7ec33561fd57143e0a2598c89b79f2533a9fac3e47670d",
+    "webauthn_duplicate": "7b10d39c51fa35f750f87dfdc334516aa1dd3e131c6970b9178d6bf50637e65b337a7919ff99f65e55513127d2e3efea3038ee7edaa63c8ff8cbc3e5a037c108",
 }
 # Signatures by the same key, made the same way, under RFC 9864's fully specified Ed25519: a JWS
 # with alg Ed25519 and a COSE_Sign1 with alg -19. Each verifies.
@@ -1654,6 +1716,14 @@ def malformed_signature_problems() -> list[str]:
         "a WebAuthn assertion with extension data and no extension flag": lambda: sigs.verify_webauthn(
             digest, did, kid, sigs.b64url_encode(signed["webauthn_ed"]), auth(0x05, b"\xa0"),
             sigs.b64url_encode(client)),
+        "a JWS header that repeats alg": lambda: sigs.verify_jws(
+            b"{}", did, kid, jws(f'{{"alg": "EdDSA", "kid": "{kid}", "alg": "EdDSA"}}'.encode(),
+                                 signed["jws_duplicate"])),
+        "a COSE protected header with alg under the key true": lambda: sigs.verify_cose(
+            b"{}", did, kid, cose(b"\xa2\xf5\x27" + kid_cbor, sig=signed["cose_bool_label"])),
+        "a WebAuthn assertion whose client data repeats origin": lambda: sigs.verify_webauthn(
+            digest, did, kid, sigs.b64url_encode(signed["webauthn_duplicate"]), auth(0x05),
+            sigs.b64url_encode(client[:-1] + b', "origin": "https://example.org"}')),
     }
     out = []
     for what, run in cases.items():
@@ -2515,6 +2585,8 @@ def self_test() -> int:
     print(f"record vectors: {'ok' if not records else 'FAIL'}")
     tokens = check_token_vectors()
     print(f"token map vectors: {'ok' if not tokens else 'FAIL'}")
+    notes = check_match_notes()
+    print(f"notes on token references and signers that match nothing: {'ok' if not notes else 'FAIL'}")
     primitives = check_signature_primitives()
     print(f"V1.3 signature primitives against published vectors: {'ok' if not primitives else 'FAIL'}")
     vocabulary = check_vocabulary_vectors()
@@ -2523,7 +2595,7 @@ def self_test() -> int:
     print(f"JSON-LD contexts: {'ok' if not context else 'FAIL'}")
     fetch = check_fetch_release()
     print(f"fetch_release.py against gateways on this machine: {'ok' if not fetch else 'FAIL'}")
-    problems += sepolia + vectors + depth + hostile + records + tokens + primitives + vocabulary + context + fetch
+    problems += sepolia + vectors + depth + hostile + records + tokens + notes + primitives + vocabulary + context + fetch
     for m in problems:
         print("  " + m)
     valid = sorted((ROOT / "examples/valid").glob("*.json"))

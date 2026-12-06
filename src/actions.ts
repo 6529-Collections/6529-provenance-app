@@ -132,8 +132,10 @@ export function toCall(registry: Address, a: Action): Call {
   return { to: registry, value: 0n, data: encodeAction(a) };
 }
 
-const short = (h: string) => (h.length > 14 ? `${h.slice(0, 8)}…${h.slice(-4)}` : h);
-
+/**
+ * One line that says what an action does, for a signing screen and a plan. A deletion names the whole
+ * subject ID, so a signer can compare it with the record they mean to delete.
+ */
 export function describeAction(a: Action): string {
   switch (a.kind) {
     case "registerCanonicalization":
@@ -149,11 +151,11 @@ export function describeAction(a: Action): string {
     case "sealRelease":
       return `Seal release ${a.releaseId} with ${a.expectedRecordCount} records`;
     case "deleteVersion":
-      return `Delete version ${a.version} of subject ${short(a.subjectId)}`;
+      return `Delete version ${a.version} of subject ${a.subjectId}`;
     case "deleteVersions":
-      return `Delete versions ${a.fromVersion} to ${a.toVersion} of subject ${short(a.subjectId)}`;
+      return `Delete versions ${a.fromVersion} to ${a.toVersion} of subject ${a.subjectId}`;
     case "deleteSubject":
-      return `Delete subject ${short(a.subjectId)} and every version`;
+      return `Delete subject ${a.subjectId} and every version`;
     case "setPublisher":
       return `${a.authorized ? "Authorize" : "Revoke"} publisher key ${a.publisher}`;
     case "transferOwnership":

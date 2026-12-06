@@ -90,7 +90,9 @@ The map keys each token on one form, whatever profile version the record follows
   keys on the long name. If a CAIP-19 namespace for Counterparty is registered later, a later
   profile version can accept that form in records, and the map still keys the asset as
   `counterparty:` and its name.
-- A token in any other CAIP-19 namespace is keyed as written.
+- A token in any other CAIP-19 namespace is keyed as written. The V1.3 schemas give such a token
+  no one form, so two spellings of one token are two keys: `eip155:1/erc6909:0x…/01` and
+  `eip155:1/erc6909:0x…/1`, or a Tezos FA2 token ID `0042` and `42`.
 
 ## The tokens a record names
 
@@ -104,7 +106,10 @@ The tokens a version names are read from its payload, with the schema its `profi
 
 Values under `ext`, and inside objects the schema leaves free, are not read, as for every rule of
 the core ([core.md](core.md#extensions)). A sealed stub names only what it publishes. Each value is
-reduced to its key ([Keys](#keys)), and keys compare as strings. A V1.3 schema takes an ERC-721 or
+reduced to its key ([Keys](#keys)), and keys compare as strings. A reference that looks like an ERC
+token in another form, such as `eip155:1/ERC721:0x…/1`, passes the V1.3 schema as a URI reference
+and names no token. The checker notes such a value and still passes the record
+([conformance.md](conformance.md#validating-your-records)). A V1.3 schema takes an ERC-721 or
 ERC-1155 token's address in lower case and its token ID in decimal, so a V1.3 record writes each
 such token in its key form. An ERC-20 has no token IDs, and V1.3 refuses one.
 

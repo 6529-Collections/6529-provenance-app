@@ -115,13 +115,14 @@ relation becomes a property of its source, and a file says what it carries or sh
 | `PRV_RIGHTS`                                                                                               | On a `VisualItem` or `LinguisticObject`, a `Right` in `subject_to`; on any other class, a licence statement (AAT 300435434). See below.                               |
 | `PRV_OBSERVATION`                                                                                          | Cited in the `subject_of` of the thing observed                                                                                                                       |
 
-A token identifier is a `caip19` identifier, or, in a V1.3 record, a `counterparty` identifier,
-which names a Counterparty asset such as `RAREPEPE`. V1.2 and earlier give the scheme
-`counterparty` no meaning, so in their records it is an identifier like any other. Two records name
-the same token only within one scheme. A `caip19` identifier whose value is
-`counterparty:RAREPEPE` does not match a `counterparty` identifier `RAREPEPE`: the token index reads
-a `caip19` value only when it is a CAIP-19 ID ([token-index.md](../../profile/docs/token-index.md)).
-The LIDO export joins records by the same rule.
+A token identifier is one the token index reads as a token, in any profile version
+([token-index.md](../../profile/docs/token-index.md#the-tokens-a-record-names)). It is a `caip19`
+identifier whose value is a CAIP-19 asset ID with a token ID, or a `counterparty` identifier, which
+names a Counterparty asset such as `RAREPEPE`. Two records name the same token when the index gives
+their identifiers the same key. So a V1.2 record that writes an ERC address in mixed case names the
+token another record writes in lower case. A `caip19` value that names no token, such as a whole
+ERC-721 contract or `counterparty:RAREPEPE`, joins nothing and does not make an object a
+`DigitalObject`. The LIDO export joins records by the same keys.
 
 An object is linked to a work only when one work names its token. A work whose payload lacks the
 JSON types the exports read maps to nothing. It still counts here: when it names the token, the
@@ -238,7 +239,7 @@ Every document also has:
   tag stays in the label: `en-GB` is "English (en-GB)".
 - Identifiers in `identified_by`: an accession number classified as AAT 300312355, a CAIP-19 token
   or any other scheme classified by the profile's term for it. Such a scheme can be a `caip10`
-  account on any chain or a V1.3 `counterparty` asset. A ULAN, AAT, TGN or Wikidata ID becomes an
+  account on any chain or a `counterparty` asset. A ULAN, AAT, TGN or Wikidata ID becomes an
   `equivalent` URI, as does an `http` or `https` URI under one of those schemes. Any other value
   under them, such as `_:b0`, names no URI and is an Identifier as other schemes are.
 - EDTF dates as a TimeSpan in the creation, the event or the decision. `begin_of_the_begin` and

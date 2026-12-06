@@ -50,8 +50,10 @@ under profile V1.2
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of
 every sealed release of the Museum's registry from the chain and IPFS. `REGISTRY` picks another
 registry, and `RELEASE` one release ([README](README.md#check-the-live-release-yourself)). The Museum at
-[6529.io/museum/network](https://6529.io/museum/network) reads the beta.3 registry and checks each
-record and image in the browser before showing it. Its registry reader and record verifier are its
+[6529.io/museum/network](https://6529.io/museum/network) reads the beta.3 registry. Its server
+checks each record against the chain and builds the pages from the records that match. The browser
+checks each still image against the release's file index before showing it, and checks every
+record again when you press Verify. Its registry reader and record verifier are its
 own; it copies this package's v0.5.5 code for the file index, CID parsing and the IIIF, LIDO and
 Linked Art exports.
 
