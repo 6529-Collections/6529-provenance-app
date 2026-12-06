@@ -87,7 +87,7 @@ each registry call. A signer's screen shows those calls, never the hex data.
      read. Anyone can deploy a known build and own it, so the owner check is the one that ties the
      successor to the institution. The decoded call's description ends with the successor's build
      and owner, such as "Declare successor 0x… and freeze; the successor runs v1.0.0-beta.3, and its
-     owner is 0x…".
+     owner is 0x…", or with "the successor has no code".
    - For `transferOwnership` to an address other than zero, the new owner's code and `VERSION()`,
      returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner is already
      the registry's owner, has no code, has an EIP-7702 delegation, or has a `VERSION()` below 1.3.0

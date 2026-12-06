@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `checkBeforeSigning`: a successor with no code is described as such, and a quoted version also
+  escapes U+061C, U+200E and U+200F.
+
 ## 0.7.2 (2026-12-06)
 
 A fix from a community report in the 6529 Network Museum wave, 6 December 2026, on toolkit 0.7.1

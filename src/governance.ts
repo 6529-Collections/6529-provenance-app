@@ -558,14 +558,14 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   if (newOwner) problems.push(...newOwnerProblems(newOwner, owner as Address | undefined));
   if (successor) {
     // The successor is named once and for good, so the screen shows its build and who owns it.
-    const runs = successor.build
-      ? `the successor runs ${successor.build}`
-      : "the successor's code matches no known build";
     const owns = `its owner is ${successor.owner ?? "unreadable"}`;
+    const said = !successor.hasCode
+      ? "the successor has no code"
+      : successor.build
+        ? `the successor runs ${successor.build}, and ${owns}`
+        : `the successor's code matches no known build, and ${owns}`;
     decoded = decoded.map((c) =>
-      c.action.kind === "declareSuccessor"
-        ? { ...c, description: `${c.description}; ${runs}, and ${owns}` }
-        : c,
+      c.action.kind === "declareSuccessor" ? { ...c, description: `${c.description}; ${said}` } : c,
     );
   }
   return {
@@ -651,7 +651,7 @@ function shownVersion(v: string | undefined): string {
   if (v === undefined) return "unreadable";
   const quoted = JSON.stringify(v.length > 32 ? v.slice(0, 32) : v).replace(
     // Bidirectional controls would reorder the text a signer reads; show them as escapes.
-    /[\u202a-\u202e\u2066-\u2069]/g,
+    /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
   return v.length > 32 ? `${quoted}…` : quoted;

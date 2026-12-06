@@ -154,7 +154,7 @@ describe("checkBeforeSigning reads the successor", () => {
     const c = await check(successor, {});
     expect(c.successor).toMatchObject({ hasCode: false, build: undefined, owner: undefined });
     expect(c.problems).toEqual([`The successor ${TARGET} has no code.`]);
-    expect(c.decoded[0]!.description).toMatch(/its owner is unreadable$/);
+    expect(c.decoded[0]!.description).toMatch(/; the successor has no code$/);
   });
 
   it("lists code that matches no known build", async () => {
@@ -287,9 +287,9 @@ describe("checkBeforeSigning reads the new owner", () => {
   });
 
   it("escapes bidirectional controls in a quoted version", async () => {
-    const c = await check(transfer, { ...safe, VERSION: "1.2\u202e0" });
+    const c = await check(transfer, { ...safe, VERSION: "1.2\u202e0\u200f\u061c" });
     expect(c.problems).toEqual([
-      `The new owner's version is "1.2\\u202e0"; it must be a Safe of 1.3.0 or later.`,
+      `The new owner's version is "1.2\\u202e0\\u200f\\u061c"; it must be a Safe of 1.3.0 or later.`,
     ]);
   });
 
