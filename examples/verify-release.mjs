@@ -214,7 +214,14 @@ async function checkRelease(releaseId) {
 
 const results = [];
 for (const id of only === undefined ? Array.from({ length: releaseCount }, (_, i) => i + 1) : [only])
-  results.push({ id, result: await checkRelease(id) });
+  try {
+    results.push({ id, result: await checkRelease(id) });
+  } catch (e) {
+    // A release whose header, manifest or reconciliation cannot be read counts as bad; the others
+    // are still checked, and the summary line still prints.
+    issues.push(`release ${id}: ${e.message}`);
+    results.push({ id, result: "bad" });
+  }
 
 // Sorted, so two runs over the same state print the same lines whatever order the fetches finished in.
 for (const i of issues.sort()) console.log(`  issue: ${i}`);

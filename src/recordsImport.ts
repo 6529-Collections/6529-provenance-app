@@ -50,6 +50,9 @@ export interface ParsedRecord {
 const HEX32 = /^0x[0-9a-fA-F]{64}$/;
 // The text form of a 32-byte Arweave ID: 43 base64url characters, unpadded.
 const ARWEAVE_TEXT = /^[A-Za-z0-9_-]{43}$/;
+// `0x` and 41 hex digits is 43 characters, but far more likely a 32-byte hex ID cut short than an
+// Arweave ID: a random one has odds of about (22/64)^41 of looking like it.
+const CUT_HEX = /^0x[0-9a-fA-F]{41}$/i;
 
 // In a `u` regular expression a surrogate pair is one code point, so this finds only a surrogate
 // without its pair. UTF-8 encodes that as U+FFFD, so two texts would give the same bytes.
@@ -219,7 +222,7 @@ export function parseRecordRows(
       r.arweaveId &&
       /^0x/i.test(r.arweaveId) &&
       !HEX32.test(r.arweaveId) &&
-      !ARWEAVE_TEXT.test(r.arweaveId)
+      (!ARWEAVE_TEXT.test(r.arweaveId) || CUT_HEX.test(r.arweaveId))
     )
       throw new Error(`Row ${row}: the Arweave ID ${r.arweaveId} is not 32 bytes.`);
     let arweaveId: Hex = ZERO32;

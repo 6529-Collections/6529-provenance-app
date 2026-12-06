@@ -26,8 +26,8 @@ ABI pin, the registry pin and the registered profile schemas are unchanged, and 
 - `recordFromFile` refuses a subject template without `{name}`, which gave every file the same
   subject ID (#39).
 - `parseRecordRows` reads an `arweaveId` of 43 base64url characters that starts with `0x` or `0X`
-  as an Arweave ID; 0.6.0 refused it as hex that is not 32 bytes (#40). An Arweave ID the package
-  cannot read now names its row.
+  as an Arweave ID; 0.6.0 refused it as hex that is not 32 bytes (#40). `0x` and 41 hex digits, a
+  hex ID cut short, is still refused. An Arweave ID the package cannot read now names its row.
 
 ### Exports
 
@@ -51,8 +51,8 @@ ABI pin, the registry pin and the registered profile schemas are unchanged, and 
   `https://media.6529.io/ipfs/`.
 - `verify-release.mjs` checks every sealed release by default, and `RELEASE=n` checks one (#44).
   It prints how many releases the registry has, lists an open release as not checked, and ends
-  with `OK` or `NOT OK` and the releases checked. With `--files` it fetches a file that several
-  releases list once. The README shows its run on the Museum's registry on 6 December 2026.
+  with `OK` or `NOT OK` and the releases checked. A release it cannot read counts as not OK, and
+  the others are still checked. With `--files` it fetches a file that several releases list once. The README shows its run on the Museum's registry on 6 December 2026.
 
 ## 0.6.0 (2026-12-05)
 

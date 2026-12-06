@@ -123,6 +123,10 @@ describe("parseRecordRows", () => {
     expect(() => parseRecordRows(JSON.stringify([{ ...row, arweaveId: `0x${"a".repeat(42)}` }]))).toThrow(
       /Row 1: the Arweave ID 0xa+ is not 32 bytes/,
     );
+    // `0x` and 41 hex digits is 43 characters, but reads as a hex ID cut short, so it is refused.
+    expect(() => parseRecordRows(JSON.stringify([{ ...row, arweaveId: `0x${"a1".repeat(20)}b` }]))).toThrow(
+      /Row 1: the Arweave ID 0x[0-9a-f]+ is not 32 bytes/,
+    );
   });
 
   it("names the row of an Arweave ID that is not 32 bytes of base64url", () => {
