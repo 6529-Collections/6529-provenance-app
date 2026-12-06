@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.6.1 (2026-12-06)
+
+Fixes from community reports of 6 December 2026, issues #37 to #45
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.6.1` is the release.
+The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged, and so
+is `vectors/`.
+
+### Reading
+
+- `iterateAllVersions` and `readAllVersions` give each version `subjectRecordType`, the subject's
+  record type at the block read, and `recordType`, the type the version was published under where
+  state shows it (#42). From `v1.0.0-beta.2` the owner can publish a version of another type while
+  no version of the subject is live; state then holds only the new type, and 0.6.0 gave it to every
+  earlier version. `recordType` is now the subject's type from its oldest live version on, and
+  undefined for an earlier version and for every version of a subject with none live: only the
+  version's `RecordPublished` event holds its type. `recordType` changes from `Hex` to
+  `Hex | undefined` ([verifying.md](docs/verifying.md#a-versions-record-type)).
+- [verifying.md](docs/verifying.md#who-published-a-version) says that a version's publisher is the
+  account that sent it, a publisher key included, and how a reader finds the owner behind a key
+  (#45). The README and publishing.md say the same.
+
+### Importing records
+
+- `recordFromFile` refuses a subject template without `{name}`, which gave every file the same
+  subject ID (#39).
+- `parseRecordRows` reads an `arweaveId` of 43 base64url characters that starts with `0x` or `0X`
+  as an Arweave ID; 0.6.0 refused it as hex that is not 32 bytes (#40). An Arweave ID the package
+  cannot read now names its row.
+
+### Exports
+
+- Linked Art writes a ULAN, AAT, TGN or Wikidata value that names no URI, such as `_:b0`, as an
+  Identifier; 0.6.0 wrote it as an `equivalent` id, which then failed the class schema and JSON-LD
+  expansion (#37).
+- LIDO keeps an accession decision without `effective_at` as an event, dated by its V1.3 `when` or
+  by nothing; 0.6.0 threw and wrote no document (#38). Such a decision sorts last. Linked Art gives
+  a decision with neither field no TimeSpan, where 0.6.0 wrote one without bounds.
+- An unspecified digit in an EDTF date gives the earliest and latest real dates it allows (#41). In
+  Linked Art, `199X-02-29` spans 29 February 1992 to 29 February 1996, where 0.6.0 gave no
+  TimeSpan, and `199X-0X-31` ends on 31 August 1999, not 30 September. LIDO and PREMIS ranges
+  (`edtfRange`) follow the same rule, and a year before 0 with an X, such as `-199X`, runs from
+  `-1999` to `-1990`, where 0.6.0 gave the two ends the other way round. `edtfRange` still clamps
+  a date no real day matches to the calendar, and Linked Art still gives it no TimeSpan.
+
+### Examples
+
+- The IIIF, Linked Art and LIDO examples link files through the first `IPFS_GATEWAYS` entry when
+  `GATEWAY` is not set, and print the prefix (#43). Without `IPFS_GATEWAYS` the prefix stays
+  `https://media.6529.io/ipfs/`.
+- `verify-release.mjs` checks every sealed release by default, and `RELEASE=n` checks one (#44).
+  It prints how many releases the registry has, lists an open release as not checked, and ends
+  with `OK` or `NOT OK` and the releases checked. With `--files` it fetches a file that several
+  releases list once. The README shows its run on the Museum's registry on 6 December 2026.
+
 ## 0.6.0 (2026-12-05)
 
 Profile V1.3, and exports that read it. The git tag `v0.6.0` is the release. The contract, the ABI

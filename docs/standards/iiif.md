@@ -38,9 +38,10 @@ wrote 17 manifests (17 canvases), 4 collections and collection/index.json to ./i
 
 It also listed 15 containers it left out, each because none of its members has an image (see
 [Collections](#collections)). `IIIF_BASE_URI` sets the address the files are served from, by
-default `http://localhost:8080/`, and `GATEWAY` the IPFS gateway the Manifests link images through,
-by default `https://media.6529.io/ipfs/`. `IPFS_GATEWAYS` sets the gateways the example fetches
-records and images from ([publishing.md](../publishing.md#pinning-and-serving-files)).
+default `http://localhost:8080/`. `IPFS_GATEWAYS` sets the gateways the example fetches records and
+images from ([publishing.md](../publishing.md#pinning-and-serving-files)). `GATEWAY` sets the
+prefix of the Manifests' image links: by default the first of those gateways followed by `/ipfs/`,
+and without `IPFS_GATEWAYS` `https://media.6529.io/ipfs/`. The example prints the prefix it used.
 `--provider-id`, or `IIIF_PROVIDER_ID`, gives the institution's http(s) URI for the
 [provider](#the-provider).
 

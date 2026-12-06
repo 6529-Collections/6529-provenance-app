@@ -139,4 +139,25 @@ describe("the examples", () => {
       expect(text, file).toContain("process.env.RELEASE ? Number(process.env.RELEASE) : undefined");
     }
   });
+
+  it("link files through the first IPFS_GATEWAYS entry unless GATEWAY names a prefix", () => {
+    // Without IPFS_GATEWAYS the prefix is the one the examples always had.
+    expect(`${DEFAULT_IPFS_GATEWAYS[0]}/ipfs/`).toBe("https://media.6529.io/ipfs/");
+    for (const file of ["export-iiif.mjs", "export-linked-art.mjs", "export-lido.mjs"]) {
+      const text = examples.find((e) => e.file === file)!.text;
+      expect(text, file).not.toContain('"https://media.6529.io/ipfs/"');
+      expect(text, file).toMatch(
+        /process\.env\.GATEWAY \?\?\s+`\$\{\((ipfsGateways|parseIpfsGateways\(process\.env\.IPFS_GATEWAYS\)) \?\? DEFAULT_IPFS_GATEWAYS\)\[0\]\}\/ipfs\/`/,
+      );
+      expect(text, file).toMatch(/console\.log\(`(image|file) links: \$\{gateway\}/);
+    }
+  });
+
+  it("verify every release unless RELEASE names one, and end by saying which were checked", () => {
+    const text = examples.find((e) => e.file === "verify-release.mjs")!.text;
+    expect(text).toContain("process.env.RELEASE ? Number(process.env.RELEASE) : undefined");
+    expect(text).not.toMatch(/RELEASE \?\? 1/);
+    expect(text).toContain('console.log(`${good ? "OK" : "NOT OK"}: ${scope}`);');
+    expect(text).toContain("of the registry's ${releaseCount}");
+  });
 });

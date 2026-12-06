@@ -1,6 +1,6 @@
 {
   "name": "@6529-collections/provenance-core",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Framework-agnostic core for ProvenanceRegistry: reads, content verification, Safe governance SafeTxs and publisher-key batches.",
   "license": "Apache-2.0",

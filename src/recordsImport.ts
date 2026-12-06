@@ -48,6 +48,8 @@ export interface ParsedRecord {
 }
 
 const HEX32 = /^0x[0-9a-fA-F]{64}$/;
+// The text form of a 32-byte Arweave ID: 43 base64url characters, unpadded.
+const ARWEAVE_TEXT = /^[A-Za-z0-9_-]{43}$/;
 
 // In a `u` regular expression a surrogate pair is one code point, so this finds only a surrogate
 // without its pair. UTF-8 encodes that as U+FFFD, so two texts would give the same bytes.
@@ -211,13 +213,27 @@ export function parseRecordRows(
         throw new Error(`Row ${row}: ${(e as Error).message}`, { cause: e });
       }
     }
-    if (r.arweaveId && /^0x/i.test(r.arweaveId) && !HEX32.test(r.arweaveId))
+    // An Arweave ID is 32 bytes of hex or the 43 base64url characters Arweave writes. About 1 in
+    // 2,048 of those start with `0x` or `0X`, so only text that is neither is refused as hex.
+    if (
+      r.arweaveId &&
+      /^0x/i.test(r.arweaveId) &&
+      !HEX32.test(r.arweaveId) &&
+      !ARWEAVE_TEXT.test(r.arweaveId)
+    )
       throw new Error(`Row ${row}: the Arweave ID ${r.arweaveId} is not 32 bytes.`);
-    const arweaveId: Hex = r.arweaveId
-      ? isHex(r.arweaveId)
-        ? (r.arweaveId as Hex)
-        : arweaveIdFromString(r.arweaveId)
-      : ZERO32;
+    let arweaveId: Hex = ZERO32;
+    if (r.arweaveId && HEX32.test(r.arweaveId)) arweaveId = r.arweaveId as Hex;
+    else if (r.arweaveId) {
+      try {
+        arweaveId = arweaveIdFromString(r.arweaveId);
+      } catch (e) {
+        throw new Error(
+          `Row ${row}: the Arweave ID ${r.arweaveId} is not 32 bytes of hex or base64url (${(e as Error).message}).`,
+          { cause: e },
+        );
+      }
+    }
     if (cid === "0x" && arweaveId === ZERO32)
       throw new Error(`Row ${row}: a record needs a CID or an Arweave ID.`);
     const label = wellFormed(r.label ?? "", `Row ${row}: the label`);
@@ -270,7 +286,10 @@ export interface FileRecordOptions {
   schema: string;
   canonicalization: string;
   algorithm: 1 | 2;
-  /** The text a subject ID is the keccak256 of, with {name} replaced by the file name. */
+  /**
+   * The text a subject ID is the keccak256 of, with each {name} replaced by the file name. It must
+   * hold {name}, so two file names never give one subject ID.
+   */
   subjectTemplate: string;
   effectiveAt: bigint;
   /**
@@ -304,12 +323,16 @@ export interface FileRecord {
  * Builds a record from a file's bytes: canonical form, digest, CIDv1 and subject ID. The CID is the
  * one IPFS gives the canonical bytes with the settings `unixfsFileCidV1` documents: a raw block up
  * to 1 MiB, a dag-pb root over 1 MiB raw leaves above it. Throws for a canonicalization the package
- * does not know, since it cannot say what bytes to commit to, and for a file over
- * `UNIXFS_MAX_FILE_BYTES`.
+ * does not know, since it cannot say what bytes to commit to, for a file over
+ * `UNIXFS_MAX_FILE_BYTES`, and for a subject template without `{name}`.
  */
 export function recordFromFile(name: string, bytes: Uint8Array, o: FileRecordOptions): FileRecord {
   wellFormed(name, `${JSON.stringify(name)}: the file name`);
   wellFormed(o.subjectTemplate, `${JSON.stringify(name)}: the subject template`);
+  if (!o.subjectTemplate.includes("{name}"))
+    throw new Error(
+      `${name}: the subject template ${JSON.stringify(o.subjectTemplate)} has no {name}, so every file would get the same subject ID.`,
+    );
   const kind = canonicalizationKind(o.canonicalization, o.aliases);
   if (kind === "unknown")
     throw new Error(`${name}: the package does not know the canonicalization ${o.canonicalization}.`);

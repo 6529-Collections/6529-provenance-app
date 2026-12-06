@@ -4,6 +4,31 @@ Every finding an external review makes about this repository is fixed, or has a 
 it stays and who can change it. The contract repository keeps its own record in
 [docs/security/review-dispositions.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/security/review-dispositions.md).
 
+## Community reports of 6 December 2026
+
+Three testers reported nine problems in toolkit 0.6.0 as issues #37 to #45. Version 0.6.1 carries
+the fixes. The contract, the ABI pin and the registered profile schemas are
+unchanged.
+
+| Finding                                                                                                                                                                    | Disposition                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#37](https://github.com/6529-Collections/6529-provenance-app/issues/37): Linked Art writes a ULAN, AAT, TGN or Wikidata value that names no URI as an `equivalent` id     | Fixed in 0.6.1. Such a value is an Identifier, as any other scheme's is ([linked-art.md](standards/linked-art.md)).                                                                                         |
+| [#38](https://github.com/6529-Collections/6529-provenance-app/issues/38): LIDO throws on an accession decision without `effective_at`                                      | Fixed in 0.6.1. The decision keeps its event, dated by its `when` or by nothing ([lido.md](standards/lido.md#dates)).                                                                                       |
+| [#39](https://github.com/6529-Collections/6529-provenance-app/issues/39): `recordFromFile` with a template without `{name}` gives every file one subject ID                | Fixed in 0.6.1. It refuses such a template ([publishing.md](publishing.md#importing-records)).                                                                                                              |
+| [#40](https://github.com/6529-Collections/6529-provenance-app/issues/40): `parseRecordRows` refuses a valid Arweave ID whose text starts with `0x`                         | Fixed in 0.6.1. Text of 43 base64url characters is read as an Arweave ID.                                                                                                                                   |
+| [#41](https://github.com/6529-Collections/6529-provenance-app/issues/41): Linked Art drops `199X-02-29`                                                                    | Fixed in 0.6.1. An X stands for any digit and only real dates count, in Linked Art and in `edtfRange` ([linked-art.md](standards/linked-art.md)).                                                           |
+| [#42](https://github.com/6529-Collections/6529-provenance-app/issues/42): earlier versions get the subject's current record type after the owner sets a new one            | Fixed in 0.6.1. `recordType` is the subject's type only where state shows a version was published under it, and `subjectRecordType` is the subject's ([verifying.md](verifying.md#a-versions-record-type)). |
+| [#43](https://github.com/6529-Collections/6529-provenance-app/issues/43): the IIIF example links images through `media.6529.io` when `IPFS_GATEWAYS` names another gateway | Fixed in 0.6.1, in the IIIF, Linked Art and LIDO examples. `GATEWAY` defaults to the first `IPFS_GATEWAYS` entry.                                                                                           |
+| [#44](https://github.com/6529-Collections/6529-provenance-app/issues/44): `verify-release.mjs` checks release 1 and prints `OK` without saying the registry has more       | Fixed in 0.6.1. It checks every sealed release unless `RELEASE` names one, and its last line names the releases checked ([README](../README.md#check-the-live-release-yourself)).                           |
+| [#45](https://github.com/6529-Collections/6529-provenance-app/issues/45): a version a publisher key published names the key, not the owner Safe                            | Documented in [verifying.md](verifying.md#who-published-a-version). The registry records the account that sent each version, by design.                                                                     |
+
+For #45, the registry stores no link from a version to the owner, so a state read can show only
+the publisher. The PREMIS export already names the owner at the time of each publication as its
+authorizer when the caller passes the owner log. A reader that wants the institution reads the
+owner log, the publisher log and the registry declaration's `keys`. The package adds no reader that
+names the owner on each version. The owner at a time comes from the owner log's block times, and an
+ownership change in the same second as a version leaves it unknown; only event logs order the two.
+
 ## Automated review of the frontend's copy of toolkit 0.5.4
 
 CodeRabbit reviewed the copy of this package in

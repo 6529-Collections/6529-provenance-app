@@ -9,11 +9,11 @@
 // Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
 // endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
 // (default: the current catalog), BLOCK (default: the finalized block), BASE_URI (the URI the
-// documents will be published under; default https://example.org/linked-art/), GATEWAY (the IPFS
-// gateway file links use; default https://media.6529.io/ipfs/), IPFS_GATEWAYS (a comma-separated
-// list of gateway URLs to fetch records from, such as http://127.0.0.1:8080 for your own IPFS node,
-// in place of the package's default gateways) and OUT (the folder to write; default
-// linked-art-out).
+// documents will be published under; default https://example.org/linked-art/), IPFS_GATEWAYS (a
+// comma-separated list of gateway URLs to fetch records from, such as http://127.0.0.1:8080 for
+// your own IPFS node, in place of the package's default gateways), GATEWAY (the prefix file links
+// use; default the first IPFS_GATEWAYS entry followed by /ipfs/, or https://media.6529.io/ipfs/
+// without IPFS_GATEWAYS) and OUT (the folder to write; default linked-art-out).
 //
 // By default it reads the current catalog: each subject's current version, the newest one not
 // deleted, whatever release published it (catalogVersions), so a record corrected in a later
@@ -33,6 +33,7 @@ import {
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
+  DEFAULT_IPFS_GATEWAYS,
   fetchContent,
   makeClient,
   parseCidV1,
@@ -54,7 +55,8 @@ const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.BASE_URI ?? "https://example.org/linked-art/";
-const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
+// File links use the first gateway the records are fetched from, unless GATEWAY names a prefix.
+const gateway = process.env.GATEWAY ?? `${(ipfsGateways ?? DEFAULT_IPFS_GATEWAYS)[0]}/ipfs/`;
 const out = process.env.OUT ?? "linked-art-out";
 
 const client = makeClient(CHAIN_ID, rpc);
@@ -162,6 +164,7 @@ const byType = {};
 for (const d of result.documents) byType[d.type] = (byType[d.type] ?? 0) + 1;
 console.log(`registry ${registry} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}: ${versions.length} versions`);
 console.log(`versions that match: ${records.length} of ${versions.length}`);
+console.log(`file links: ${gateway}${process.env.GATEWAY === undefined ? " (set GATEWAY for another prefix)" : ""}`);
 console.log(
   `documents: ${result.documents.length} (${Object.entries(byType)
     .sort()

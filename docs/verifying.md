@@ -390,6 +390,44 @@ versions up to 7 versions long, for windows of 1 to 8. The fork tests deploy a r
 `v1.0.0-beta.1` on an Anvil fork of Sepolia, delete 5 of a subject's 6 versions and page through
 them. They also read `current` on the earlier Sepolia catalog registry, of test build 1.
 
+## A version's record type
+
+`iterateAllVersions` and `readAllVersions` read every version from state. Each version carries
+`subjectRecordType`, the subject's record type at the block read, and `recordType`, the type the
+version was published under where state shows it. From `v1.0.0-beta.2` on, the owner can publish a
+version of another type while no version of the subject is live, and the subject takes that type
+(rule PUB-6 of the
+[specification](https://github.com/6529-Collections/6529-provenance/blob/v1.0.0-beta.3/docs/specification.md)).
+State keeps only the current type. Each earlier version's `RecordPublished` event keeps the type it
+was published under, in topic 2.
+
+The contract has no call that makes a deleted version live again, so every version from the
+subject's oldest live version on was published under the current type, and gets it as
+`recordType`. An earlier version, and every version of a subject with no live version, has
+`recordType` undefined: state cannot tell whether it was published under an older type, which only
+its event would hold. The fork tests delete a subject's only version and publish version 2 of
+another type from the owner. They then read `recordType` undefined for version 1 and the new type
+for version 2, and version 1's event still carries the old type.
+
+## Who published a version
+
+A version's `publisher` is the account that sent its `publish` transaction: the registry's owner,
+or a publisher key the owner had authorized. The registry links a version to nothing else, so a
+version a key published names the key, not the owner Safe. To show the institution behind a key, a
+reader can read:
+
+- the owner at the version's `publishedAt`, from the owner log (`readOwnerLog`, with `ownerCount`
+  from `readOverview`), and the key's grants and revocations, from the publisher log
+  (`readPublisherLog`). Both logs record block times, so an ownership change in the same second as
+  the version leaves the owner at that time unknown;
+- the registry's declaration, whose `keys` names the agent each owner and publisher key belongs to.
+  It counts only when the owner published it
+  ([PRV_REGISTRY](../profile/docs/families/PRV_REGISTRY.md#who-may-set-trust-policy)).
+
+The PREMIS export links each version's publication to its publisher as `implementer` and to the
+owner at that time as `authorizer`, when the caller passes the owner log
+([premis.md](standards/premis.md)). The Linked Art export gives the publisher's account only.
+
 ## Labels
 
 A version's label and a release's label are bytes, up to the limit of the registry's build

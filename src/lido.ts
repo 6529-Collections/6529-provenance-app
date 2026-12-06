@@ -300,8 +300,18 @@ function compareDates(a: string, b: string): number {
 }
 
 /**
+ * A record's `effective_at`, when it is text. Every schema requires it, but the shape check
+ * (`payloadShapeProblem`) lets a payload without it through, so a read never assumes it.
+ */
+function effectiveAt(r: CatalogRecord): string | undefined {
+  const at: unknown = r.payload.effective_at;
+  return typeof at === "string" ? at : undefined;
+}
+
+/**
  * `accession` decisions with outcome `accessioned` about any of the things, oldest first: by the
- * V1.3 `when` that dates a decision, and otherwise by `effective_at`.
+ * V1.3 `when` that dates a decision, and otherwise by `effective_at`. A decision dated by neither
+ * comes last.
  */
 function accessions(things: CatalogRecord[], ctx: Ctx): CatalogRecord[] {
   const set = new Set(things);
@@ -310,9 +320,10 @@ function accessions(things: CatalogRecord[], ctx: Ctx): CatalogRecord[] {
     .filter((d) => bodyOf(d)["outcome"] === "accessioned" && ctx.catalog.about(d).some((t) => set.has(t)))
     .sort((a, b) => {
       const [ka, kb] = [whenKey(a), whenKey(b)];
-      if (ka === undefined && kb === undefined)
-        return a.payload.effective_at < b.payload.effective_at ? -1 : 1;
-      return compareDates(ka ?? a.payload.effective_at, kb ?? b.payload.effective_at);
+      const [da, db] = [ka ?? effectiveAt(a), kb ?? effectiveAt(b)];
+      if (da === undefined || db === undefined) return da === db ? 0 : da === undefined ? 1 : -1;
+      if (ka === undefined && kb === undefined) return da < db ? -1 : 1;
+      return compareDates(da, db);
     });
 }
 
@@ -357,14 +368,16 @@ function eventWrap(
     );
   }
   for (const d of accessions(things, ctx)) {
-    const day = d.payload.effective_at.slice(0, 10);
     // V1.3: `when` dates the decision itself, from any year; `effective_at` is then when the record
-    // of it takes effect.
+    // of it takes effect. A decision with neither has an event with no date.
     const when = bodyOf(d)["when"];
+    const at = effectiveAt(d);
     const date =
       typeof when === "string"
         ? dateSet(displays(when, bodyOf(d)["when_as_recorded"]), edtfRange(when, isProfileV13(d.payload)))
-        : dateSet([{ text: d.payload.effective_at }], { earliest: day, latest: day });
+        : at !== undefined
+          ? dateSet([{ text: at }], { earliest: at.slice(0, 10), latest: at.slice(0, 10) })
+          : undefined;
     sets.push(
       el(
         lido("eventSet"),

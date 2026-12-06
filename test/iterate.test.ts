@@ -97,6 +97,66 @@ describe("iterateAllVersions", () => {
   });
 });
 
+// The owner can publish a version of another type while no version of the subject is live
+// (v1.0.0-beta.2 on). State then holds only the new type, so a version from before is not given it.
+describe("iterateAllVersions after the owner sets a new record type", () => {
+  const A = id(0xa);
+  const B = id(0xb);
+  // Subject 1: version 1 published as A and deleted, then the owner published version 2 as B, and
+  // version 3 as B, since deleted. Subject 2: every version deleted. Subject 3: none deleted.
+  const SUBJECTS: { versions: boolean[]; recordType: Hex }[] = [
+    { versions: [true, false, true], recordType: B },
+    { versions: [true, true], recordType: B },
+    { versions: [false, false], recordType: A },
+  ];
+  const ids = SUBJECTS.map((_, i) => id(i + 1));
+  const client = {
+    chain: { contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } },
+    getBlock: async () => ({ number: 7n }),
+    readContract: async ({ args: [off, n] }: { args: [bigint, bigint] }) =>
+      ids.slice(Number(off), Number(off + n)),
+    multicall: async ({
+      contracts,
+    }: {
+      contracts: { functionName: string; args: [Hex, number, number] }[];
+    }) =>
+      contracts.map(({ functionName, args }) => {
+        const k = ids.indexOf(args[0]);
+        const s = SUBJECTS[k]!;
+        if (functionName === "subject")
+          return { versionCount: s.versions.length, recordType: s.recordType, liveVersionCount: 0 };
+        const [, from, limit] = args;
+        return s.versions
+          .slice(from - 1, from - 1 + limit)
+          .map((deleted, j) => ({ version: from + j, sequence: k * 10 + from + j, deleted }));
+      }),
+  } as unknown as PublicClient;
+
+  it.each([1, 2, 5000])(
+    "gives a version the subject's type only from its oldest live version on (%i a yield)",
+    async (maxVersionsPerYield) => {
+      const rows: [Hex, number, Hex | undefined, Hex][] = [];
+      for await (const chunk of iterateAllVersions(client, REG, 3, { maxVersionsPerYield }))
+        for (const v of chunk) rows.push([v.subjectId, v.version, v.recordType, v.subjectRecordType]);
+      expect(rows).toEqual([
+        [ids[0], 1, undefined, B],
+        [ids[0], 2, B, B],
+        [ids[0], 3, B, B],
+        [ids[1], 1, undefined, B],
+        [ids[1], 2, undefined, B],
+        [ids[2], 1, A, A],
+        [ids[2], 2, A, A],
+      ]);
+    },
+  );
+
+  it("gives readAllVersions the same types", async () => {
+    const all = await readAllVersions(client, REG, 3);
+    expect(all.map((v) => v.recordType)).toEqual([undefined, B, B, undefined, undefined, A, A]);
+    expect(all.map((v) => v.subjectRecordType)).toEqual([B, B, B, B, B, A, A]);
+  });
+});
+
 describe("iterateReleases", () => {
   it("refuses a page size or first release below 1 before any read", async () => {
     for (const o of [{ pageSize: 0 }, { pageSize: -5 }, { from: 0 }, { pageSize: Number.NaN }]) {

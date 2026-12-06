@@ -35,8 +35,9 @@ canonical form and CID, and it wrote 29 LIDO records, one per work, in 178,779 b
 | A rights statement                              |     8 |
 | An image, in `resourceWrap`                     |    16 |
 
-`GATEWAY` sets the prefix of file links (default `https://media.6529.io/ipfs/`), and `KINDS` the
-entity kinds exported, comma-separated (default `work`).
+`GATEWAY` sets the prefix of file links, by default the first `IPFS_GATEWAYS` entry followed by
+`/ipfs/`, which without `IPFS_GATEWAYS` is `https://media.6529.io/ipfs/`. `KINDS` sets the entity
+kinds exported, comma-separated (default `work`).
 [`examples/read-records.mjs`](../../examples/read-records.mjs) lists the network settings, and
 `IPFS_GATEWAYS`, the gateways it fetches from.
 
@@ -126,7 +127,10 @@ An event's `eventDate` has a `displayDate` and the date's EDTF range as `earlies
 `latestDate`. A season of 21 to 24, such as `2021-21`, gives its year as the earliest and latest
 date; winter, `24`, runs to February of the next year. A V1.3 sub-year grouping from 25 to 41 gives
 its first and last month: `1938-29`, the southern spring, gives `1938-09` and `1938-11`
-([Sub-year groupings](linked-art.md#sub-year-groupings)).
+([Sub-year groupings](linked-art.md#sub-year-groupings)). An unspecified digit, `X`, stands for any
+digit, and the range runs from the earliest real date to the latest: `199X-02-29` gives
+`1992-02-29` and `1996-02-29`, and `-199X` gives `-1999` and `-1990`. A date no real day matches
+is clamped to the calendar: `2026-02-30` gives `2026-02-28`.
 
 The `displayDate` is the EDTF date as written. A V1.3 record that gives the date as its source wrote
 it, in `date_as_recorded` or `when_as_recorded`, has one `displayDate` per language of that map
@@ -137,7 +141,9 @@ beside an earliest and latest date of `1938`.
 An accession decision is dated by its V1.3 `body.when`, when it has one: `effective_at` is then when
 the record of the decision takes effect, and a decision taken before 1970 has its date only there.
 Without `when`, the decision is dated by `effective_at`, with its day as the earliest and latest
-date. A work's accessions are ordered by these dates, oldest first.
+date. Every schema requires `effective_at`, but the type check lets a payload without it through; a
+decision with neither field has an event with no `eventDate`. A work's accessions are ordered by
+these dates, oldest first, and undated ones last.
 
 ### Rights in V1.3
 

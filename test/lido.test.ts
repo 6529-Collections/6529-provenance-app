@@ -6,6 +6,7 @@ import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
 import { cidToString, rawCidV1 } from "../src/cid.js";
 import * as core from "../src/index.js";
 import { LIDO_TERMS, toLido as writeLido } from "../src/lido.js";
+import { payloadShapeProblem } from "../src/payloadShape.js";
 import { type CatalogRecord, RecordCatalog, edtfRange, identifierUri } from "../src/recordCatalog.js";
 import { profileSubjectId } from "../src/subjectId.js";
 import { escapeAttr, escapeText } from "../src/xml.js";
@@ -392,6 +393,38 @@ describe("toLido", () => {
     );
   });
 
+  it("keeps an accession decision without effective_at as an event, dated by its when or by nothing", () => {
+    const i = records.findIndex(
+      (r) => r.payload.record_type === "PRV_DECISION" && r.payload.kind === "accession",
+    );
+    const undated = structuredClone(records[i]!);
+    delete (undated.payload as unknown as Record<string, unknown>)["effective_at"];
+    // Every schema requires effective_at, but the shape check lets a payload without it through.
+    expect(payloadShapeProblem(undated.payload)).toBeUndefined();
+    const dated = structuredClone(undated);
+    dated.payload.body = { ...dated.payload.body, when: "1999-05" };
+    const eventOf = (xml: string): string => {
+      const at = xml.indexOf(`>${undated.subjectId}</lido:eventID>`);
+      expect(at).toBeGreaterThan(0);
+      return xml.slice(xml.lastIndexOf("<lido:eventSet>", at), xml.indexOf("</lido:eventSet>", at));
+    };
+    for (const [d, date] of [
+      [undated, undefined],
+      [dated, "<lido:earliestDate>1999-05</lido:earliestDate>"],
+    ] as const) {
+      const out = toLido(
+        records.map((r, j) => (j === i ? d : r)),
+        { registry: chain.registry, gateway: GATEWAY },
+      );
+      const event = eventOf(out.xml);
+      expect(event).toContain(LIDO_TERMS.changeOfLegalTitle);
+      if (date === undefined) expect(event).not.toContain("<lido:eventDate>");
+      else expect(event).toContain(date);
+      expect(out.omitted).toEqual(lido.omitted);
+      expect(wellFormedProblem(out.xml)).toBeUndefined();
+    }
+  });
+
   it("escapes markup and drops characters XML cannot hold", () => {
     const w = records.find((r) => r.subjectId === W0024)!;
     const odd: CatalogRecord = {
@@ -474,6 +507,15 @@ describe("edtfRange", () => {
     ["2021-1X", { earliest: "2021-10", latest: "2021-12" }],
     ["2021-0X", { earliest: "2021-01", latest: "2021-09" }],
     ["2021-04-3X", { earliest: "2021-04-30", latest: "2021-04-30" }],
+    // An X stands for any digit, and only real dates count.
+    ["199X-02-29", { earliest: "1992-02-29", latest: "1996-02-29" }],
+    ["199X-0X-31", { earliest: "1990-01-31", latest: "1999-08-31" }],
+    ["2026-X3", { earliest: "2026-03", latest: "2026-03" }],
+    ["-199X", { earliest: "-1999", latest: "-1990" }],
+    ["-199X-02", { earliest: "-1999-02", latest: "-1990-02" }],
+    ["0000-02-29", { earliest: "0000-02-29", latest: "0000-02-29" }],
+    // A date no real day matches is clamped to the calendar, as before.
+    ["2026-02-30", { earliest: "2026-02-28", latest: "2026-02-28" }],
     ["../2001", { latest: "2001" }],
     ["2001/..", { earliest: "2001" }],
     ["not a date", {}],

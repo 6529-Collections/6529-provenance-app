@@ -70,6 +70,16 @@ describe("edtfToTimeSpan", () => {
     ["2021-21", "2021-01-01T00:00:00Z", "2021-12-31T23:59:59Z"],
     ["2021-23~", "2021-01-01T00:00:00Z", "2021-12-31T23:59:59Z"],
     ["2023-24", "2023-01-01T00:00:00Z", "2024-02-29T23:59:59Z"],
+    // An X stands for any digit, and only real dates count.
+    ["199X-02-29", "1992-02-29T00:00:00Z", "1996-02-29T23:59:59Z"],
+    ["XXXX-02-29", "0000-02-29T00:00:00Z", "9996-02-29T23:59:59Z"],
+    ["1X00-02-29", "1200-02-29T00:00:00Z", "1600-02-29T23:59:59Z"],
+    ["199X-0X-31", "1990-01-31T00:00:00Z", "1999-08-31T23:59:59Z"],
+    ["2026-X3", "2026-03-01T00:00:00Z", "2026-03-31T23:59:59Z"],
+    ["2026-1X-3X", "2026-10-30T00:00:00Z", "2026-12-31T23:59:59Z"],
+    ["2026-04-X5", "2026-04-05T00:00:00Z", "2026-04-25T23:59:59Z"],
+    ["-199X", "-1999-01-01T00:00:00Z", "-1990-12-31T23:59:59Z"],
+    ["-019X-02-29", "-0196-02-29T00:00:00Z", "-0192-02-29T23:59:59Z"],
   ])("%s spans %s to %s and keeps its text", (edtf, begin, end) => {
     expect(edtfToTimeSpan(edtf)).toEqual({
       type: "TimeSpan",
@@ -94,6 +104,8 @@ describe("edtfToTimeSpan", () => {
     "2026-02-30",
     "2026-02-3X",
     "2026-04-31",
+    "1900-02-29",
+    "190X-02-30",
     "1999/1990",
     "nineteen fifty",
     "1952-01-01/1952/1953",
@@ -315,6 +327,44 @@ describe("the documents' terms", () => {
 
   it("passes the Linked Art class schemas and expands, invented records included", async () => {
     const { documents } = run([...museum.map((v) => ({ ...v, registry: REG })), ...invented(), ...edges()]);
+    for (const doc of documents) {
+      expect(checks.checkLinkedArt(doc), String(doc["id"])).toEqual([]);
+      expect(await checks.expandLinkedArt(doc), String(doc["id"])).toEqual([]);
+    }
+  });
+
+  it("makes a ULAN, AAT, TGN or Wikidata value that names no URI an Identifier, never an equivalent", async () => {
+    const odd = [
+      { scheme: "aat", value: "not a uri <b>" },
+      { scheme: "ulan", value: "_:b0" },
+      { scheme: "wikidata", value: "@context" },
+      { scheme: "tgn", value: "javascript:alert(1)" },
+    ];
+    const named = [
+      { scheme: "ulan", value: "500115493" },
+      { scheme: "wikidata", value: "Q5582" },
+      { scheme: "aat", value: "http://vocab.getty.edu/aat/300033618" },
+      { scheme: "viaf", value: "96994048" },
+    ];
+    const { documents } = run([
+      ent("EX-W-0901", "work", { label: { en: "Odd values" }, identifiers: odd }),
+      ent("EX-W-0902", "work", { label: { en: "Named values" }, identifiers: named }),
+    ]);
+    const contents = (d: LinkedArtNode): unknown[] =>
+      (d["identified_by"] as LinkedArtNode[])
+        .filter((x) => x["type"] === "Identifier")
+        .map((x) => x["content"]);
+    const first = documents.find((d) => d["_label"] === "Odd values")!;
+    expect(first["equivalent"]).toBeUndefined();
+    expect(contents(first)).toEqual(odd.map((i) => i.value));
+    const second = documents.find((d) => d["_label"] === "Named values")!;
+    expect((second["equivalent"] as LinkedArtNode[]).map((e) => e["id"])).toEqual([
+      "http://vocab.getty.edu/ulan/500115493",
+      "http://www.wikidata.org/entity/Q5582",
+      "http://vocab.getty.edu/aat/300033618",
+    ]);
+    // A VIAF number stays an Identifier.
+    expect(contents(second)).toEqual(["96994048"]);
     for (const doc of documents) {
       expect(checks.checkLinkedArt(doc), String(doc["id"])).toEqual([]);
       expect(await checks.expandLinkedArt(doc), String(doc["id"])).toEqual([]);
@@ -1018,6 +1068,25 @@ describe("payloads built to break the export", () => {
         : [];
     for (const d of out.documents) expect(keys(d, true).filter((k) => k.startsWith("@"))).toEqual([]);
     expect(JSON.stringify(out.documents)).not.toContain("example.org/evil");
+  });
+
+  it("maps a decision without effective_at or when, with no TimeSpan", () => {
+    const decision = version({
+      record_type: "PRV_DECISION",
+      kind: "accession",
+      subject: { ns: "example.org", local_id: "EX-D-0901" },
+      about: [{ role: "primary", ref: ref("EX-W-0901") }],
+      body: { text: { en: "Accessioned." }, outcome: "accessioned" },
+    });
+    // Every schema requires effective_at; the shape check does not, so a payload can lack it.
+    const { effective_at: _at, ...payload } = decision.payload as unknown as Record<string, unknown>;
+    const out = run([
+      ent("EX-W-0901", "object", { label: { en: "A thing" } }),
+      { ...decision, payload: payload as unknown as ProfilePayload },
+    ]);
+    const activity = out.documents.find((d) => d["type"] === "Activity")!;
+    expect(activity["referred_to_by"]).toBeDefined();
+    expect(Object.keys(activity)).not.toContain("timespan");
   });
 
   it("adds each of thousands of values to one list in linear time, and an equal value once", () => {

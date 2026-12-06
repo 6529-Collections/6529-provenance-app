@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import { hexToBytes, keccak256, sha256, toHex, type Hex } from "viem";
+import { bytesToHex, hexToBytes, keccak256, sha256, toHex, type Hex } from "viem";
 import { literalId } from "../src/actions.js";
 import { ZERO32 } from "../src/cid.js";
 import { assignExpectedVersions, parseRecordRows, recordFromFile } from "../src/recordsImport.js";
@@ -100,6 +100,37 @@ describe("parseRecordRows", () => {
     expect(() => parseRecordRows(JSON.stringify([bad]))).toThrow(message);
   });
 
+  it("reads a 43-character Arweave ID whose text starts with 0x or 0X as an Arweave ID", () => {
+    const raw = new Uint8Array(32).fill(7);
+    for (const [b0, b1, start] of [
+      [0xd3, 0x17, "0x"],
+      [0xd1, 0x77, "0X"],
+    ] as const) {
+      raw[0] = b0;
+      raw[1] = b1;
+      const text = btoa(String.fromCharCode(...raw))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+      expect(text.slice(0, 2)).toBe(start);
+      expect(text).toHaveLength(43);
+      const [r] = parseRecordRows(JSON.stringify([{ ...row, arweaveId: text }]));
+      expect(r!.input.arweaveId).toBe(bytesToHex(raw));
+    }
+    // 32 bytes of hex stays hex, and text of another length that starts with 0x is still refused.
+    const hex = `0x${"ab".repeat(32)}`;
+    expect(parseRecordRows(JSON.stringify([{ ...row, arweaveId: hex }]))[0]!.input.arweaveId).toBe(hex);
+    expect(() => parseRecordRows(JSON.stringify([{ ...row, arweaveId: `0x${"a".repeat(42)}` }]))).toThrow(
+      /Row 1: the Arweave ID 0xa+ is not 32 bytes/,
+    );
+  });
+
+  it("names the row of an Arweave ID that is not 32 bytes of base64url", () => {
+    expect(() => parseRecordRows(JSON.stringify([{ ...row, arweaveId: "abc" }]))).toThrow(
+      /^Row 1: the Arweave ID abc is not 32 bytes of hex or base64url \(Arweave ID: 2 bytes, expected 32\)\.$/,
+    );
+  });
+
   it("refuses a row that is not an object", () => {
     for (const bad of [null, 5, "row", [row]])
       expect(() => parseRecordRows(JSON.stringify([bad]))).toThrow(/Row 1 is not an object/);
@@ -188,6 +219,16 @@ describe("recordFromFile", () => {
     expect(subject("0001$'")).not.toBe(subject("0001"));
     expect(subject("a$&b")).toBe(keccak256(toHex("a$&b".replace(/^/, "W-"))));
     expect(subject("$$")).toBe(keccak256(toHex("W-$$")));
+  });
+
+  it("refuses a subject template without {name}, which would give every file one subject ID", () => {
+    for (const subjectTemplate of ["museum:{Name}", "museum:", "{ name }"])
+      expect(() => recordFromFile("a.md", bytes, { ...options, subjectTemplate })).toThrow(
+        `a.md: the subject template ${JSON.stringify(subjectTemplate)} has no {name}, so every file would get the same subject ID.`,
+      );
+    const a = recordFromFile("a.md", bytes, { ...options, subjectTemplate: "museum:{name}" });
+    const b = recordFromFile("b.md", bytes, { ...options, subjectTemplate: "museum:{name}" });
+    expect(a.input.subjectId).not.toBe(b.input.subjectId);
   });
 
   it("refuses a name or template that is not well-formed text", () => {

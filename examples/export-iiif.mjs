@@ -10,9 +10,10 @@
 //
 // Settings, all optional: IIIF_BASE_URI, where the files will be served (default
 // http://localhost:8080/, so `npx http-server ./iiif-out -p 8080 --cors` serves them as written),
-// GATEWAY (the prefix of image links in the manifests; default https://media.6529.io/ipfs/),
 // IPFS_GATEWAYS (a comma-separated list of gateway URLs to fetch records and images from, such as
 // http://127.0.0.1:8080 for your own IPFS node, in place of the package's default gateways),
+// GATEWAY (the prefix of image links in the manifests; default the first IPFS_GATEWAYS entry
+// followed by /ipfs/, or https://media.6529.io/ipfs/ without IPFS_GATEWAYS),
 // RPC_URL or SEPOLIA_RPC_URL, CHAIN_ID (default 11155111), REGISTRY (default: the package's registry
 // pin), RELEASE (default: the current catalog), BLOCK (default: the finalized block) and
 // IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which --provider-id overrides.
@@ -36,6 +37,7 @@ import {
   canonicalizationAliasesFor,
   canonicalizationKindFor,
   cidToString,
+  DEFAULT_IPFS_GATEWAYS,
   fetchContent,
   hex,
   makeClient,
@@ -58,7 +60,8 @@ const registry = process.env.REGISTRY ?? registryPins[0].registry;
 const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
-const gateway = process.env.GATEWAY ?? "https://media.6529.io/ipfs/";
+// Image links use the first gateway the images are fetched from, unless GATEWAY names a prefix.
+const gateway = process.env.GATEWAY ?? `${(ipfsGateways ?? DEFAULT_IPFS_GATEWAYS)[0]}/ipfs/`;
 const flag = (name, fallback) => {
   const at = process.argv.indexOf(name);
   return at > 0 ? process.argv[at + 1] : fallback;
@@ -140,6 +143,7 @@ await eachLimited(versions, 8, async (v) => {
   }
 });
 console.log(`registry ${registry} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}`);
+console.log(`image links: ${gateway}${process.env.GATEWAY === undefined ? " (set GATEWAY for another prefix)" : ""}`);
 console.log(`records: ${records.length} of ${versions.length} match their digest, canonical form and CID`);
 
 const needs = iiifImageNeeds(records);
