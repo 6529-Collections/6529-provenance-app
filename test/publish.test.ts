@@ -619,6 +619,66 @@ describe("eip1193Sender and the wallet's chain", () => {
     expect(err.steps).toHaveLength(0);
     expect(err.message).toMatch(/is on chain 1 while transaction 1 .* was pending/);
   });
+
+  it("stops the receipt wait at the poll where the wallet changes chain", async () => {
+    // The wallet moves while the transaction is pending; polling on would ask the wrong chain until
+    // the timeout.
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    let receipts = 0;
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_getTransactionReceipt") {
+          receipts++;
+          for (const l of [...listeners]) l("0x1");
+          return null;
+        }
+        return m.provider.request(a);
+      },
+    };
+    const err = (await sendPlan(
+      plan(),
+      eip1193Sender(provider, STANDARD_SENDER, { pollMs: 1, timeoutMs: 60_000 }),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/changed chain to 0x1 while transaction 1 \(0x(ab){32}\) was pending/);
+    expect(receipts).toBe(1);
+    expect(listeners).toHaveLength(0);
+  });
+
+  it("throws with the hash when the wallet answers the receipt and then not its chain", async () => {
+    // The third chain read is the one after the receipt. It never settles, and the signal stops it.
+    const m = mockProvider();
+    const stop = new AbortController();
+    let chainReads = 0;
+    const provider = {
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_chainId" && ++chainReads === 3) {
+          setTimeout(() => stop.abort(), 5);
+          return new Promise(() => undefined);
+        }
+        return m.provider.request(a);
+      },
+    };
+    const err = (await sendPlan(
+      plan(),
+      eip1193Sender(provider, STANDARD_SENDER, { pollMs: 1, signal: stop.signal }),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(
+      /Transaction 1 \(0x(ab){32}\) has a receipt, but the wait was stopped before its chain was read/,
+    );
+  });
 });
 
 describe("readSenderCapability", () => {

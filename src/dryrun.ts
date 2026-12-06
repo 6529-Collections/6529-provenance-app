@@ -3,7 +3,14 @@ import type { Address, PublicClient } from "viem";
 import type { Action } from "./actions.js";
 import type { Measure } from "./pack.js";
 import { safeAbi, safeTxHash } from "./safe.js";
-import { planCalls, simulatePlan, type Actor, type PlannedTx, type TxSimulation } from "./simulate.js";
+import {
+  planCalls,
+  simulatePlan,
+  withRetry,
+  type Actor,
+  type PlannedTx,
+  type TxSimulation,
+} from "./simulate.js";
 
 /**
  * The calls a candidate transaction depends on, without the publish calls it does not.
@@ -196,13 +203,16 @@ export async function dryRun(
     });
     // execTransaction hashes the Safe's own nonce, and the approved-hash signature of the
     // simulation passes whatever nonce the displayed SafeTx carries. So the simulation cannot see
-    // a used nonce, and signatures over one could never execute.
-    const nonce = (await client.readContract({
-      address: actor.safe,
-      abi: safeAbi,
-      functionName: "nonce",
-      blockNumber: base,
-    })) as bigint;
+    // a used nonce, and signatures over one could never execute. A read at a fixed block can reach
+    // an endpoint's lagging server, so it is retried as the simulation's reads are.
+    const nonce = (await withRetry(() =>
+      client.readContract({
+        address: actor.safe,
+        abi: safeAbi,
+        functionName: "nonce",
+        blockNumber: base,
+      }),
+    )) as bigint;
     if (nonce > actor.nonce)
       for (const t of txs) {
         t.ok = false;

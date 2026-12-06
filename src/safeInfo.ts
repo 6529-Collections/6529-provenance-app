@@ -7,6 +7,7 @@ import {
   type PublicClient,
 } from "viem";
 import { safeAbi } from "./safe.js";
+import { withRetry } from "./simulate.js";
 
 export interface SafeInfo {
   address: Address;
@@ -19,8 +20,9 @@ export interface SafeInfo {
 /**
  * Reads a Safe's owners, threshold and nonce, all at one block: `blockNumber`, or the latest block,
  * read with no cache. Returns undefined when the address is not a Safe: it holds no code, or the
- * Safe's read functions revert. A transport error (a dropped request, a rate limit) throws, so the
- * caller retries instead of treating a Safe as an ordinary account.
+ * Safe's read functions revert. Each read is retried on a lagging, busy or unreachable endpoint,
+ * whose servers can be at different blocks; a transport error that persists throws, so the caller
+ * retries instead of treating a Safe as an ordinary account.
  */
 export async function readSafe(
   client: PublicClient,
@@ -29,23 +31,26 @@ export async function readSafe(
 ): Promise<SafeInfo | undefined> {
   // Separate "latest" reads can land on different blocks, giving owners and a nonce that never
   // held together.
-  const block = blockNumber ?? (await client.getBlockNumber({ cacheTime: 0 }));
-  const code = await client.getCode({ address, blockNumber: block });
+  const block = blockNumber ?? (await withRetry(() => client.getBlockNumber({ cacheTime: 0 })));
+  const code = await withRetry(() => client.getCode({ address, blockNumber: block }));
   if (!code || code === "0x") return undefined;
   try {
     const [owners, threshold, nonce] = await Promise.all([
-      client.readContract({ address, abi: safeAbi, functionName: "getOwners", blockNumber: block }),
-      client.readContract({ address, abi: safeAbi, functionName: "getThreshold", blockNumber: block }),
-      client.readContract({ address, abi: safeAbi, functionName: "nonce", blockNumber: block }),
+      withRetry(() =>
+        client.readContract({ address, abi: safeAbi, functionName: "getOwners", blockNumber: block }),
+      ),
+      withRetry(() =>
+        client.readContract({ address, abi: safeAbi, functionName: "getThreshold", blockNumber: block }),
+      ),
+      withRetry(() =>
+        client.readContract({ address, abi: safeAbi, functionName: "nonce", blockNumber: block }),
+      ),
     ]);
     let version: string | undefined;
     try {
-      version = await client.readContract({
-        address,
-        abi: safeAbi,
-        functionName: "VERSION",
-        blockNumber: block,
-      });
+      version = await withRetry(() =>
+        client.readContract({ address, abi: safeAbi, functionName: "VERSION", blockNumber: block }),
+      );
     } catch {
       version = undefined;
     }

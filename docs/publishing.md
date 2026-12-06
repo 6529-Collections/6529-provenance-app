@@ -263,7 +263,9 @@ before any publish.
   after the receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it.
   The wallet answers the receipt request on the chain it is on. On another chain the registry's
   address can hold no code, and a call to it succeeds without running anything. A provider that
-  emits no `chainChanged` event is covered by the three reads only.
+  emits no `chainChanged` event is covered by the three reads only. A change while the receipt is
+  pending stops the wait at the next poll. The read after the receipt waits up to 30 s and stops on
+  the wait's `signal`, so a wallet that answers the receipt and then nothing cannot hold the send.
   When the capability's `setsChainId` is not `false`, the transaction also carries the plan's
   chain as `chainId`, so a wallet that checks that field refuses it on another chain.
   `DESKTOP_FORWARDED_SENDER` sets it to `false`, since Desktop forwarding documents no `chainId`
@@ -333,7 +335,8 @@ carries, while `execTransaction` uses the Safe's own nonce. So `dryRun` reads th
 the block it simulates on. When the plan's SafeTxs start below it, every transaction fails with an
 error that says so, since signatures over a used nonce never execute. `readSafe(client, address,
 blockNumber)` reads the owners, threshold and nonce at one block, the latest when `blockNumber` is
-left out.
+left out. These reads, at a fixed block, are retried when they reach an endpoint's lagging server,
+as the simulation's are.
 
 ## Importing records
 

@@ -296,6 +296,8 @@ describe("toPremis", () => {
       const x = xml.slice(xml.indexOf("<premis:rights>"));
       expect(x, kind).not.toContain("undefined");
       expect(x, kind).not.toContain("; scope");
+      // PREMIS requires rightsGranted's act, and with no scope there is no act to name.
+      expect(x, kind).not.toContain("premis:act");
     }
   });
 

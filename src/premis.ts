@@ -594,6 +594,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     // A restriction, a takedown or a restricted status limits the use in `scope`; a licence,
     // permission or consent with status licensed or public_domain permits it. Anything else, such
     // as a copyright status, states a position and grants nothing, so it has no rightsGranted.
+    // PREMIS requires the act, so a statement that names no scope has no rightsGranted either.
     const restricts =
       r.payload.kind === "restriction" || r.payload.kind === "takedown" || status === "restricted";
     const permits =
@@ -602,6 +603,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       (status === "licensed" || status === "public_domain");
     const granted =
       (restricts || permits) &&
+      scope !== undefined &&
       el(
         premis("rightsGranted"),
         undefined,

@@ -13,14 +13,16 @@ schemas are unchanged, and so is `vectors/`.
 
 - `eip1193Sender` listens for `chainChanged` until the receipt arrives and reads the wallet's chain
   once more after it. A change after the wallet returned the hash, or another chain after the
-  receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it. Before, a
-  wallet behind Desktop forwarding, whose transactions name no chain, could switch chain during its
-  prompt and have the step recorded as mined
-  ([publishing.md](docs/publishing.md#senders)).
+  receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it. A change
+  while the receipt is pending stops the wait at the next poll, and the read after the receipt
+  waits up to 30 s and stops on the wait's `signal`. Before, a wallet behind Desktop forwarding,
+  whose transactions name no chain, could switch chain during its prompt and have the step recorded
+  as mined ([publishing.md](docs/publishing.md#senders)).
 - For a Safe, `dryRun` reads the Safe's nonce at the block it simulates on and fails every
   transaction when the plan's SafeTxs start below it. The simulation passes with any nonce, so it
   could not show that signatures over a used nonce never execute. `readSafe` reads the owners,
-  threshold and nonce at one block, and takes an optional `blockNumber`.
+  threshold and nonce at one block, and takes an optional `blockNumber`. Both retry a read that
+  reaches an endpoint's lagging server, as the simulation does.
 - `withRetry`, which the simulation and `safeExecutionGas` use, matches a viem error's
   `shortMessage`, `details` and HTTP status along its cause chain, and retries a `TimeoutError`.
   Before, it matched the whole message, whose calldata could hold `429` or `502`, so a revert
@@ -42,7 +44,8 @@ schemas are unchanged, and so is `vectors/`.
   `files["toString"]` is a listed path or `undefined`. Code that calls `files.hasOwnProperty`
   uses `Object.hasOwn` instead.
 - PREMIS and LIDO leave a rights body's missing `status` or `scope` out of the text, where they
-  wrote `undefined`.
+  wrote `undefined`. PREMIS writes no `rightsGranted` for a statement with no `scope`, since PREMIS
+  requires its `act`.
 - The XML writer escapes a carriage return in text as `&#13;`, and skips `false` and `null` in a
   child array as its JSDoc says.
 - Linked Art sorts its documents by UTF-16 code units, as IIIF does, so the order no longer depends
@@ -59,7 +62,8 @@ schemas are unchanged, and so is `vectors/`.
   manifest whose header has no CID, where it ended `NOT OK`. It prints an empty manifest CID as
   `none`, and with `--files` does not fail a release whose `rootCid` is empty. It reads release
   headers with `iterateReleases`, so a registry of test build 1 or 2 is read with its own ABI.
-- `read-records.mjs` reads release headers the same way, and gives no sealer for those builds. With
+- `read-records.mjs` reads release headers the same way, finds the seal transaction by those
+  builds' own `ReleaseSealed`, and gives no sealer for them. With
   `RELEASE` it counts a deleted version in `deleted` and does not fetch it, and it refuses a release
   the registry does not have. A version with no CID gets no `cid`, where it got `b`.
 

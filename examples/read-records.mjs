@@ -12,7 +12,8 @@
 // release is counted in `deleted` and not fetched, since its deletion cleared its CID and Arweave ID.
 // A version with no CID, only an Arweave ID, gets no `cid`. RELEASE names a release the registry has.
 // A registry of test build 1 or 2, whose releases have no sealedBy, is read with that build's ABI
-// (iterateReleases), and its exports name no sealer.
+// (iterateReleases, and that build's ReleaseSealed for the seal transaction), and its exports name
+// no sealer.
 //
 // The file index comes from the release read, or for the catalog from the newest sealed release
 // that names one in rootCid.
@@ -41,12 +42,27 @@ import {
   provenanceRegistryAbi,
   readAllVersions,
   readBlockNumber,
+  readBuild,
   readOverview,
   readRegistrations,
   readReleases,
   registryPins,
+  releaseHasSealedBy,
   verifyBytes,
 } from "../dist/index.js";
+
+// ReleaseSealed as test builds 1 and 2 emit it, with no sealedBy, so under another topic.
+const LEGACY_RELEASE_SEALED = [
+  {
+    type: "event",
+    name: "ReleaseSealed",
+    inputs: [
+      { indexed: true, name: "releaseId", type: "uint32" },
+      { indexed: false, name: "recordCount", type: "uint32" },
+      { indexed: false, name: "sealedAt", type: "uint40" },
+    ],
+  },
+];
 
 const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
 
@@ -125,9 +141,10 @@ export async function readRecords() {
     });
     for (const l of logs) txOf.set(`${l.args.subjectId}/${l.args.record.version}`, l.transactionHash);
     if (indexed !== undefined) {
+      const withSealedBy = releaseHasSealedBy(await readBuild(client, registry, blockNumber));
       const sealed = await client.getContractEvents({
         address: registry,
-        abi: provenanceRegistryAbi,
+        abi: withSealedBy ? provenanceRegistryAbi : LEGACY_RELEASE_SEALED,
         eventName: "ReleaseSealed",
         args: { releaseId: indexed },
         fromBlock,
