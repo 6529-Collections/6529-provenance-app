@@ -408,7 +408,36 @@ export interface GovernanceCheck {
   safeNonce: bigint;
   nonce: "current" | "queued" | "used";
   pendingOwnerIsSafe?: boolean;
+  /** For a declareSuccessor call: what the successor's address holds at `block`. */
+  successor?: SuccessorTarget;
+  /** For a transferOwnership call to a non-zero address: what that address holds at `block`. */
+  newOwner?: NewOwnerTarget;
   problems: string[];
+}
+
+/** The successor a declareSuccessor call names, read at the check's block. */
+export interface SuccessorTarget {
+  address: Address;
+  hasCode: boolean;
+  /** The name of the known build its runtime code matches, or undefined when it matches none. */
+  build?: string | undefined;
+  /** Its owner(), or undefined when the call reverted. */
+  owner?: Address | undefined;
+  /** Its frozen(), or undefined when the call reverted. */
+  frozen?: boolean | undefined;
+}
+
+/** The new owner a transferOwnership call names, read at the check's block. */
+export interface NewOwnerTarget {
+  address: Address;
+  hasCode: boolean;
+  /**
+   * Its code is an EIP-7702 delegation designator, 0xef0100 and an address: the account is one a
+   * private key controls, whatever code it delegates to.
+   */
+  delegated: boolean;
+  /** Its VERSION(), or undefined when the call reverted. */
+  safeVersion?: string | undefined;
 }
 
 /** Whether a Safe VERSION() string such as "1.4.1" is at least 1.3.0. */
@@ -433,6 +462,14 @@ export function safeVersionAtLeast130(version: string | undefined): boolean {
  * `problems` also lists: a SafeTx hash that is not the hash of `g.tx` for the pin, registry code
  * that matches no known build, and a Safe whose VERSION() is below 1.3.0, the first version whose
  * EIP-712 domain is {chainId, verifyingContract}, the domain the typed data uses.
+ *
+ * It reads the address a call points to as well. declareSuccessor names a successor once, and the
+ * registry checks only that it holds code (rule AUT-5), so `problems` lists a successor with no
+ * code, code that matches no known build, an owner() that cannot be read, and a frozen() that is
+ * true or cannot be read. The decoded call's description names the successor's owner. For
+ * transferOwnership to a non-zero address, `problems` lists a new owner with no code, or one whose
+ * VERSION() is below 1.3.0 or cannot be read, and an account whose code is an EIP-7702 delegation.
+ * Any contract can return a version string, so that check does not prove the new owner is a Safe.
  */
 export async function checkBeforeSigning(
   client: PublicClient,
@@ -455,20 +492,26 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   }
   const accepting = decoded.some((c) => c.action.kind === "acceptOwnership");
   const risk: GovernanceRisk = decoded.some((c) => c.risk === "high") ? "high" : "normal";
+  let successorAddress: Address | undefined;
+  let newOwnerAddress: Address | undefined;
+  for (const { action: a } of decoded) {
+    if (a.kind === "declareSuccessor") successorAddress = a.successor;
+    if (a.kind === "transferOwnership" && !isAddressEqual(a.newOwner, zeroAddress))
+      newOwnerAddress = a.newOwner;
+  }
   const block = await client.getBlockNumber({ cacheTime: 0 });
   const read = { blockNumber: block } as const;
-  const [owner, pendingOwner, owners, safeNonce, code, safeVersion] = await Promise.all([
+  const [owner, pendingOwner, owners, safeNonce, code, safeVersion, successor, newOwner] = await Promise.all([
     client.readContract({ address: pin.registry, abi, functionName: "owner", ...read }),
     client.readContract({ address: pin.registry, abi, functionName: "pendingOwner", ...read }),
     client.readContract({ address: pin.safe, abi: safeAbi, functionName: "getOwners", ...read }),
     client.readContract({ address: pin.safe, abi: safeAbi, functionName: "nonce", ...read }),
     client.getCode({ address: pin.registry, ...read }),
-    client
-      .readContract({ address: pin.safe, abi: safeAbi, functionName: "VERSION", ...read })
-      .catch((e: unknown) => {
-        if (isRevert(e)) return undefined;
-        throw e;
-      }),
+    undefinedOnRevert(
+      client.readContract({ address: pin.safe, abi: safeAbi, functionName: "VERSION", ...read }),
+    ),
+    successorAddress ? readSuccessor(client, successorAddress, block) : undefined,
+    newOwnerAddress ? readNewOwner(client, newOwnerAddress, block) : undefined,
   ]);
   const knownBuild = Boolean(code && code !== "0x" && buildForCodeHash(keccak256(code)));
   const ownerIsPinnedSafe = isAddressEqual(owner as Address, pin.safe);
@@ -500,6 +543,19 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   }
   if (!signerIsSafeOwner) problems.push("You are not a signer of this Safe.");
   if (nonce === "used") problems.push(`Nonce ${g.tx.nonce} is already used; the Safe is at ${safeNonce}.`);
+  if (successor) problems.push(...successorProblems(successor));
+  if (newOwner) problems.push(...newOwnerProblems(newOwner));
+  if (successor) {
+    // The successor is named once and for good, so the screen shows who would own it.
+    decoded = decoded.map((c) =>
+      c.action.kind === "declareSuccessor"
+        ? {
+            ...c,
+            description: `${c.description}; the successor's owner is ${successor.owner ?? "unreadable"}`,
+          }
+        : c,
+    );
+  }
   return {
     checked,
     chainId: pin.chainId,
@@ -513,8 +569,64 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
     safeNonce: safeNonce as bigint,
     nonce,
     pendingOwnerIsSafe,
+    ...(successor ? { successor } : {}),
+    ...(newOwner ? { newOwner } : {}),
     problems,
   };
+}
+
+async function readSuccessor(
+  client: PublicClient,
+  address: Address,
+  blockNumber: bigint,
+): Promise<SuccessorTarget> {
+  const [code, owner, frozen] = await Promise.all([
+    client.getCode({ address, blockNumber }),
+    undefinedOnRevert(client.readContract({ address, abi, functionName: "owner", blockNumber })),
+    undefinedOnRevert(client.readContract({ address, abi, functionName: "frozen", blockNumber })),
+  ]);
+  const hasCode = code !== undefined && code !== "0x";
+  return {
+    address,
+    hasCode,
+    build: hasCode ? buildForCodeHash(keccak256(code))?.name : undefined,
+    owner: owner as Address | undefined,
+    frozen: frozen as boolean | undefined,
+  };
+}
+
+async function readNewOwner(
+  client: PublicClient,
+  address: Address,
+  blockNumber: bigint,
+): Promise<NewOwnerTarget> {
+  const [code, safeVersion] = await Promise.all([
+    client.getCode({ address, blockNumber }),
+    undefinedOnRevert(client.readContract({ address, abi: safeAbi, functionName: "VERSION", blockNumber })),
+  ]);
+  const hasCode = code !== undefined && code !== "0x";
+  const delegated = hasCode && size(code) === 23 && code.toLowerCase().startsWith("0xef0100");
+  return { address, hasCode, delegated, safeVersion };
+}
+
+function successorProblems(s: SuccessorTarget): string[] {
+  // The registry would revert for an address with no code; the other reads say nothing then.
+  if (!s.hasCode) return [`The successor ${s.address} has no code.`];
+  const out: string[] = [];
+  if (!s.build) out.push("The successor's code matches no known ProvenanceRegistry build.");
+  if (s.owner === undefined) out.push("The successor's owner() cannot be read.");
+  if (s.frozen === undefined) out.push("The successor's frozen() cannot be read.");
+  else if (s.frozen) out.push("The successor registry is frozen, so it cannot publish.");
+  return out;
+}
+
+function newOwnerProblems(o: NewOwnerTarget): string[] {
+  if (!o.hasCode) return [`The new owner ${o.address} has no code, so it is not a Safe.`];
+  if (o.delegated)
+    return [`The new owner ${o.address} has an EIP-7702 delegation, so a private key controls it.`];
+  return safeVersionAtLeast130(o.safeVersion)
+    ? []
+    : [`The new owner's version is ${o.safeVersion ?? "unreadable"}; it must be a Safe of 1.3.0 or later.`];
 }
 
 /** Thrown by `signCheckedSafeTx` when the checks before signing find a problem. */
@@ -613,6 +725,14 @@ function isRevert(e: unknown): boolean {
     e instanceof ContractFunctionExecutionError &&
     (e.cause instanceof ContractFunctionRevertedError || e.cause instanceof ContractFunctionZeroDataError)
   );
+}
+
+/** A read that resolves to undefined when the call reverts or returns no data. Other errors throw. */
+function undefinedOnRevert<T>(p: Promise<T>): Promise<T | undefined> {
+  return p.catch((e: unknown) => {
+    if (isRevert(e)) return undefined;
+    throw e;
+  });
 }
 
 export interface ProposeInput {

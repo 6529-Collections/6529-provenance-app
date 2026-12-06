@@ -102,6 +102,7 @@ pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.3
 | Locations and records files                      | Their documented formats and error messages           |
 | Batch building, MultiSend, Safe transaction hash | A transaction the test Safe executed on Sepolia       |
 | Governance SafeTxs                               | Each rule of the Desktop SafeTx schema                |
+| Successor and new owner reads before signing     | A stub client that answers by address                 |
 | Gas planner, calldata limits                     | A gas model shaped like the Glamsterdam figures       |
 | Seal counts, chain and record checks             | A stub client that records `eth_simulateV1` calldata  |
 | Senders                                          | A mock EIP-1193 provider                              |

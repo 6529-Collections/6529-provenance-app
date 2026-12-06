@@ -76,6 +76,22 @@ each registry call. A signer's screen shows those calls, never the hex data.
    problem when the code matches no build in `knownBuilds`, or when `g.hash` is not the hash of
    `g.tx`. It also lists a Safe older than 1.3.0, whose EIP-712 domain differs from the typed
    data's. A problem, or an RPC failure, blocks signing.
+
+   At the same block it reads the address a call points to:
+
+   - For `declareSuccessor`, the successor's code, `owner()` and `frozen()`, returned in
+     `successor`. The registry checks only that a successor holds code (rule AUT-5), and a
+     successor is declared once. `checkBeforeSigning` lists a problem when the successor has no
+     code, when its code hash matches no build in `knownBuilds`, when its `owner()` cannot be read,
+     and when `frozen()` is true or cannot be read. The decoded call's description ends with the
+     successor's owner, such as "Declare successor 0x… and freeze; the successor's owner is 0x…".
+   - For `transferOwnership` to an address other than zero, the new owner's code and `VERSION()`,
+     returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner has no code,
+     when its code is an EIP-7702 delegation, and when its `VERSION()` is below 1.3.0 or cannot be
+     read. The contract repository's deploy script refuses an owner with no code as well. Any
+     contract can return a version string, so a contract that is not a Safe and returns 1.3.0 or
+     later passes. The cancel, `transferOwnership` to the zero address, reads nothing more.
+
 2. `signCheckedSafeTx(client, provider, pin, signer, g)` runs those checks and asks the wallet for a
    signature only when they pass, over the SafeTx it checked. A problem throws
    `GovernanceCheckError`, which carries the check, and nothing reaches the wallet. The signature is
@@ -388,6 +404,11 @@ In code, `fetchContent` and `fetchFileIndex` take the list as `ipfsGateways`, an
   made for each run, they check that `signCheckedSafeTx` and `proposeToTxService` refuse a
   signature by another account, another chain's signature and a bad v or length, and that
   `proposeToTxService` then posts nothing.
+- Unit tests check each problem `checkBeforeSigning` lists for a successor or a new owner, with a
+  stub client that answers by address. They also check the cases that pass: a successor of a known
+  build with a readable owner, and a new owner whose `VERSION()` is 1.3.0 or 1.4.1. A fork test
+  checks the Sepolia Museum registry as a successor and the test Safe as a new owner, which pass,
+  and an address with no code as each, which fails. It signs and sends nothing.
 - The SafeTx hash matches a transaction the test Safe executed on Sepolia.
 - A fork test batches the four registrations and the publisher key above through the test Safe,
   for a registry an Anvil dev account has not deployed yet. After the deployment, the transaction

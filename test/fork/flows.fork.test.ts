@@ -6,15 +6,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bytesToHex, keccak256, toHex, type Address, type Hex, type PublicClient } from "viem";
 import { legacyGetReleaseAbi } from "../../src/abi/legacy.js";
 import { provenanceRegistryAbi as abi } from "../../src/abi/provenanceRegistry.js";
-import { literalId, type RecordInput } from "../../src/actions.js";
+import { literalId, type Action, type RecordInput } from "../../src/actions.js";
 import { rawCidV1 } from "../../src/cid.js";
 import { makeClient } from "../../src/client.js";
-import { legacyRegistries } from "../../src/config/registries.js";
+import { legacyRegistries, registryPins } from "../../src/config/registries.js";
 import { buildGovernanceSafeTxs, checkBeforeSigning } from "../../src/governance.js";
 import { planPublish, sendPlan } from "../../src/publish.js";
 import { DESKTOP_FORWARDED_SENDER, eip1193Sender } from "../../src/senders.js";
 import { safeAbi } from "../../src/safe.js";
 import { sha256 } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { executeOnFork, startFork, type Fork } from "../fork-helpers.js";
 
 const run = process.env["FORK"] === "1" ? describe : describe.skip;
@@ -71,6 +72,32 @@ run("governance by the Safe, publishing by a key, on a fork", () => {
     expect(
       await client.readContract({ address: pin.registry, abi, functionName: "isPublisher", args: [KEY] }),
     ).toBe(true);
+  }, 120_000);
+
+  it("reads the successor and the new owner a SafeTx names, and sends nothing", async () => {
+    const signer = (await owners())[0]!;
+    const n = await nonce();
+    const check = async (a: Action) => {
+      const [g] = buildGovernanceSafeTxs(forkPin, [a], n);
+      return checkBeforeSigning(client, forkPin, signer, g!);
+    };
+    const nobody = privateKeyToAccount(generatePrivateKey()).address;
+    // The Sepolia Museum registry runs v1.0.0-beta.3, and the test Safe owns it.
+    const next = await check({ kind: "declareSuccessor", successor: registryPins[0]!.registry });
+    expect(next.successor).toMatchObject({ hasCode: true, build: "v1.0.0-beta.3", owner: pin.safe });
+    expect(next.problems).toEqual(
+      next.successor!.frozen ? ["The successor registry is frozen, so it cannot publish."] : [],
+    );
+    expect((await check({ kind: "declareSuccessor", successor: nobody })).problems).toEqual([
+      `The successor ${nobody} has no code.`,
+    ]);
+    const toSafe = await check({ kind: "transferOwnership", newOwner: pin.safe });
+    expect(toSafe.newOwner).toMatchObject({ hasCode: true, delegated: false, safeVersion: "1.4.1" });
+    expect(toSafe.problems).toEqual([]);
+    expect((await check({ kind: "transferOwnership", newOwner: nobody })).problems).toEqual([
+      `The new owner ${nobody} has no code, so it is not a Safe.`,
+    ]);
+    expect(await nonce()).toBe(n);
   }, 120_000);
 
   it("batches registrations through MultiSendCallOnly", async () => {

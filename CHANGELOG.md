@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.2 (2026-12-06)
+
+A fix from a community report in the 6529 Network Museum wave, 6 December 2026, on toolkit 0.7.1
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag
+`v0.7.2` is the release. `GovernanceCheck` gains two optional fields and no exported type loses
+one, so it is a patch release. A SafeTx whose checks passed before can now list a problem. The
+contract, the ABI pin, the registry pin and the registered profile schemas are unchanged, and so is
+`vectors/`.
+
+### Governance
+
+- `checkBeforeSigning` reads the address a `declareSuccessor` or `transferOwnership` call names,
+  at the block of its other reads. Before, it checked only that a successor was not the zero
+  address. For a successor it lists a problem when the address has no code, when its code hash
+  matches no known build, when its `owner()` cannot be read, and when its `frozen()` is true or
+  cannot be read. The decoded call's description names the successor's owner. For a new owner it
+  lists a problem when the address has no code, when its code is an EIP-7702 delegation, and when
+  its `VERSION()` is below 1.3.0 or cannot be read. A cancel, to the zero address, reads nothing
+  more. The reads come back in the new optional fields `successor` (`SuccessorTarget`) and
+  `newOwner` (`NewOwnerTarget`) ([publishing.md](docs/publishing.md#sign-and-propose)).
+
+### Docs
+
+- [SECURITY.md](SECURITY.md) says that the contract checks only that a successor holds code, so
+  `checkBeforeSigning` is the guard, and that any contract can return a Safe version string.
+
 ## 0.7.1 (2026-12-06)
 
 Fixes from the review of 6 December 2026, of toolkit 0.7.0

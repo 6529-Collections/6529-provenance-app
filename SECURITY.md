@@ -150,6 +150,13 @@ package's are these:
   `signCheckedSafeTx` signs only after those checks pass. A front end that shows something else,
   or calls `signSafeTx` without the checks, can still mislead a signer. The package cannot prevent
   that.
+- `declareSuccessor` names a successor once, and the contract checks only that the address holds
+  code (rule AUT-5). The guard against a wrong successor is `checkBeforeSigning`, which lists a
+  successor whose code hash matches no known build, whose `owner()` cannot be read, or that is
+  frozen, and names its owner. A signer who signs through another tool, or without the checks,
+  has no such guard. For `transferOwnership`, `checkBeforeSigning` reads the new owner's
+  `VERSION()`, which any contract can return, so a contract that returns 1.3.0 or later passes as a
+  Safe.
 - `signCheckedSafeTx` and `proposeToTxService` accept only an ECDSA signature of the SafeTx's hash
   that recovers to the expected owner, with v of 27 or 28 (0 and 1 become 27 and 28). A wallet that
   signs with another account, or returns something else, is refused before anything is posted. An
