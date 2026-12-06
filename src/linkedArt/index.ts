@@ -17,13 +17,8 @@ import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape.j
 import { profileSubjectId, subjectDerives } from "../subjectId.js";
 import { pinMatchesDigest } from "../pin.js";
 import { edgeHoldsAt, identifierUri } from "../recordCatalog.js";
-import {
-  EXPORT_PROFILES,
-  PROFILE_V1_3,
-  entityTokens,
-  isProfileV13,
-  tokenMatchKey,
-} from "../profileVersions.js";
+import { EXPORT_PROFILES, isProfileV13 } from "../profileVersions.js";
+import { entityTokens, identifierTokenKey } from "../tokenKeys.js";
 import { edtfToTimeSpan, instantTimeSpan } from "./edtf.js";
 import type {
   AgentRole,
@@ -293,8 +288,8 @@ class Exporter {
    * Holds the tokens and accounts of a latest version whose payload lacks the profile's types, when
    * it may still be a public, active `PRV_ENTITY` of the subject it was published under. Its kind
    * decides which: a work's tokens and an agent's or group's accounts, both when the kind is not
-   * text. Only `identifiers` entries whose scheme and value are text are read. A `counterparty`
-   * asset is a token when the payload names V1.3 or a `profile` that is not text.
+   * text. Only `identifiers` entries whose scheme and value are text are read, and a token is keyed
+   * as the token index keys it (`identifierTokenKey`).
    */
   private holdUnread(v: ProfileVersion): void {
     const p: unknown = v.payload;
@@ -306,12 +301,10 @@ class Exporter {
     const cls = typeof kind === "string" ? entityClass(kind, true) : undefined;
     const work = typeof kind !== "string" || cls === "VisualItem";
     const agent = typeof kind !== "string" || cls === "Person" || cls === "Group";
-    const v13 = p["profile"] === PROFILE_V1_3 || typeof p["profile"] !== "string";
     for (const id of asArray<unknown>((p["body"] as Record<string, unknown>)["identifiers"])) {
       if (!isObject(id) || typeof id["value"] !== "string") continue;
-      if (id["scheme"] === "caip19" && work) this.unreadTokens.add(tokenMatchKey("caip19", id["value"]));
-      if (id["scheme"] === "counterparty" && work && v13)
-        this.unreadTokens.add(tokenMatchKey("counterparty", id["value"]));
+      const token = work ? identifierTokenKey(id["scheme"], id["value"]) : undefined;
+      if (token !== undefined) this.unreadTokens.add(token);
       if (id["scheme"] === "caip10" && agent && CAIP10.test(id["value"]))
         this.unreadAccounts.add(accountKey(id["value"]));
     }
@@ -870,8 +863,8 @@ class Exporter {
   }
 
   /**
-   * An object and a work that name the same token: the object shows the work. A token is a CAIP-19
-   * identifier, or under V1.3 a Counterparty asset (`entityTokens`).
+   * An object and a work that name the same token: the object shows the work. A token is one the
+   * token index lists the record under (`entityTokens`).
    */
   private linkCarriers(): void {
     const works = new Map<string, Entry[]>();

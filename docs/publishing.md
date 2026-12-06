@@ -185,7 +185,10 @@ standard sender.
 ### Senders
 
 A `PublishSender` sends one transaction and resolves when it is mined, with its hash or with its
-hash and receipt logs. `sendPlan(plan, sender, options)` sends the plan in order and stops at the
+hash and receipt logs, and throws when it reverts. `eip1193Sender` checks the receipt's status. A
+`callbackSender` passes on what its function returns, and `sendPlan` records that transaction as
+mined. So the function throws for a reverted receipt itself: viem's `waitForTransactionReceipt`
+returns one without throwing. `sendPlan(plan, sender, options)` sends the plan in order and stops at the
 first failure. Before the first wallet prompt, `validatePublishPlan` checks the whole plan and
 returns a frozen copy, and `sendPlan` sends only that copy, so a plan changed while it sends
 changes nothing sent. The check refuses:
@@ -268,8 +271,12 @@ again. Then:
 
 - To go on, read the subjects' version counts, leave out the records already published, and plan
   the rest with `target: { kind: "existing", releaseId }`. The planner reads how many records the
-  release holds. A record already published that is left in fails its simulation on
-  `expectedVersion` (the contract's rule PUB-5), so planning stops and it is never sent twice.
+  release holds. A record already published that is left in with the `expectedVersion` it was first
+  planned with fails its simulation (the contract's rule PUB-5), so planning stops. With
+  `expectedVersion` set from the new counts, by `assignExpectedVersions` or by hand, only rule PUB-7
+  refuses a record identical to its subject's latest version. A subject listed twice in the release has
+  another version after it, so its first record would be published again: leave out every record
+  already published.
 - To close the release with the records it holds, plan with no records and `seal: true`. The plan
   is one `sealRelease` whose expected count is the records already in the release.
 - A release that is never sealed stays open, and while it is open the registry refuses any other

@@ -22,7 +22,8 @@ import {
   langEntries,
 } from "./recordCatalog.js";
 import { type XmlElement, type XmlNode, el, textEl, xmlDocument } from "./xml.js";
-import { entityTokens, isProfileV13 } from "./profileVersions.js";
+import { isProfileV13 } from "./profileVersions.js";
+import { entityTokens } from "./tokenKeys.js";
 
 /** The LIDO namespace, the same for LIDO 1.0 and 1.1. */
 export const LIDO_NAMESPACE = "http://www.lido-schema.org";
@@ -589,12 +590,12 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
   const things = ctx.catalog.sameThing(work);
   const ids = new Map<string, { scheme: string; value: string }>();
   for (const t of things) for (const i of identifiers(t)) ids.set(`${i.scheme} ${i.value}`, i);
-  // The Counterparty assets the things name under V1.3, by name (`entityTokens`).
+  // The Counterparty assets the things name, by name, as the token index reads them (`entityTokens`).
   const counterparty = new Set(
     things.flatMap((t) =>
       entityTokens(t.payload)
-        .filter((k) => k.startsWith("counterparty "))
-        .map((k) => k.slice("counterparty ".length)),
+        .filter((k) => k.startsWith("counterparty:"))
+        .map((k) => k.slice("counterparty:".length)),
     ),
   );
   const published: XmlElement[] = [];
@@ -609,7 +610,7 @@ function lidoRecord(work: CatalogRecord, ctx: Ctx, defaultLang: string): XmlElem
     if (uri !== undefined) published.push(identifier("objectPublishedID", uri, LIDO_TERMS.uri));
     else if (i.scheme === "caip19")
       published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "CAIP-19"));
-    // V1.3 gives a `counterparty` identifier a Counterparty asset's name.
+    // A `counterparty` identifier whose value is a Counterparty asset's name.
     else if (i.scheme === "counterparty" && counterparty.has(i.value))
       published.push(identifier("objectPublishedID", i.value, LIDO_TERMS.local, "Counterparty"));
   }

@@ -337,3 +337,110 @@ describe("reconcileRelease", () => {
     await expect(reconcileRelease(broken, REG, 3, m)).rejects.toThrow(/out of gas/);
   });
 });
+
+// One eth_call carries every getVersions call Multicall3 batches into it, so the versions they read
+// add up to its gas.
+describe("reconcileRelease per eth_call", () => {
+  // Release 3 holds the 50th version of each of 60 subjects of 50 versions, at sequences 10,000 on.
+  const SUBJECTS = 60;
+  const PER = 50;
+  const FIRST = 10_000;
+  const subjectOf = (k: number) => `0x${(k + 1).toString(16).padStart(64, "0")}` as Hex;
+  const digestOf = (k: number) => `0x${(k + 1).toString(16).padStart(64, "d")}` as Hex;
+  const versionOf = (k: number, v: number) => ({
+    version: v,
+    sequence: v === PER ? FIRST + k : k * PER + v,
+    releaseId: v === PER ? 3 : 1,
+    contentHash: {
+      algorithm: 1,
+      digest: v === PER ? digestOf(k) : keccak256(subjectOf(k)),
+      canonicalizationId: JCS,
+    },
+    deleted: false,
+    cid: `0x01551220${digestOf(k).slice(2)}`,
+  });
+  const page = (id: Hex, from: number, limit: number) => {
+    const k = Number(BigInt(id)) - 1;
+    const to = Math.min(from + limit - 1, PER);
+    return Array.from({ length: Math.max(0, to - from + 1) }, (_, j) => versionOf(k, from + j));
+  };
+  const manifest = manifestOf(
+    Array.from({ length: SUBJECTS }, (_, k) => ({ subject_id: subjectOf(k), digest: digestOf(k) })),
+  );
+
+  function wide() {
+    const perCall: number[] = [];
+    const reads: number[] = [];
+    const client = {
+      getChainId: async () => 11155111,
+      chain: { contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } },
+      getBlock: async () => ({ number: 7n }),
+      getCode: async () => "0x",
+      readContract: async ({ functionName, args }: { functionName: string; args: [Hex, number, number] }) => {
+        if (functionName === "getRelease")
+          return {
+            isSealed: true,
+            firstSequence: FIRST,
+            recordCount: SUBJECTS,
+            manifestCid: `0x${Buffer.from(rawCidV1(manifest)).toString("hex")}`,
+            manifestHash: { algorithm: 1, digest: keccak256(manifest), canonicalizationId: JCS },
+          };
+        if (functionName === "canonicalization") return JCS_REGISTRATION;
+        if (functionName === "getVersion") return page(args[0], args[1], 1)[0];
+        if (functionName === "getVersions") {
+          reads.push(args[2]);
+          return page(args[0], args[1], args[2]);
+        }
+        throw new Error(functionName);
+      },
+      multicall: async ({
+        contracts,
+        allowFailure,
+      }: {
+        contracts: { functionName: string; args: [Hex, number, number] }[];
+        allowFailure: boolean;
+      }) => {
+        let versions = 0;
+        const out = contracts.map((c) => {
+          if (c.functionName === "subject")
+            return allowFailure
+              ? { status: "success", result: { versionCount: PER } }
+              : { versionCount: PER };
+          const got = page(c.args[0], c.args[1], c.args[2]);
+          versions += got.length;
+          return got;
+        });
+        if (versions > 0) perCall.push(versions);
+        return out;
+      },
+    } as unknown as PublicClient;
+    return { client, perCall, reads };
+  }
+
+  it("reads at most 500 versions in one eth_call by default", async () => {
+    const { client, perCall } = wide();
+    const r = await reconcileRelease(client, REG, 3, manifest);
+    expect(r.reconciled).toBe(true);
+    expect(r.rows.every((row) => row.ok && row.version === PER)).toBe(true);
+    expect(perCall.reduce((a, b) => a + b, 0)).toBe(SUBJECTS * PER);
+    expect(Math.max(...perCall)).toBeLessThanOrEqual(500);
+  });
+
+  it("takes a lower maxVersionsPerCall, and pages a subject with more versions than that", async () => {
+    const { client, perCall, reads } = wide();
+    const r = await reconcileRelease(client, REG, 3, manifest, { maxVersionsPerCall: 20 });
+    expect(r.reconciled).toBe(true);
+    expect(perCall).toEqual([]);
+    expect(reads.length).toBeGreaterThan(0);
+    expect(Math.max(...reads)).toBe(20);
+    const { client: c2, perCall: p2 } = wide();
+    expect((await reconcileRelease(c2, REG, 3, manifest, { maxVersionsPerCall: 120 })).reconciled).toBe(true);
+    expect(Math.max(...p2)).toBeLessThanOrEqual(120);
+  });
+
+  it("refuses a maxVersionsPerCall below 1 before any read", async () => {
+    await expect(
+      reconcileRelease(wide().client, REG, 3, manifest, { maxVersionsPerCall: 0 }),
+    ).rejects.toThrow(RangeError);
+  });
+});

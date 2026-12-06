@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.7.1 (2026-12-06)
+
+Fixes from the review of 6 December 2026, of toolkit 0.7.0
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.7.1` is the release.
+No exported type changes, and the new options are optional with the old defaults' results, so it is
+a patch release. The contract, the ABI pin, the registry pin and the registered profile schemas are
+unchanged, and so is `vectors/`.
+
+### Reading
+
+- By default, no `eth_call` reads more than 500 versions, across the `getVersions` calls Multicall3
+  batches into it. Before, one call could read 5,000. On Anvil, 1,000 versions of the largest shape
+  cost 48,739,549 gas in one call, close to a 50 million gas cap, and 500 cost 22,841,771.
+  `iterateAllVersions`, `readAllVersions` (a new last argument) and `reconcileRelease` take
+  `maxVersionsPerCall` to set another limit
+  ([verifying.md](docs/verifying.md#reading-every-version)).
+- `parseLocations` refuses an entry whose `pointer` is not text.
+
+### Exports
+
+- The exports join records by the token index's keys, so the index and the exports give one answer
+  to which token an identifier names. A V1.2 record's ERC address in mixed case names the token
+  another record writes in lower case, and a `counterparty` identifier names its asset in every
+  profile version. A `caip19` value that names no token, such as a whole contract, joins nothing and
+  does not make an object a `DigitalObject`
+  ([linked-art.md](docs/standards/linked-art.md#what-each-record-becomes)).
+
+### Governance
+
+- `describeAction` names the whole subject ID of a deletion, where it showed 10 hex digits.
+
+### Examples
+
+- `verify-release.mjs` counts a deleted version as deleted and does not fetch it, so a release
+  with a deletion can still end `OK`. A registry whose code matches no build the package knows ends
+  `NOT OK`. A failed fetch is listed with the reason each location gave.
+
+### Profile
+
+- The checker reads a COSE header key only as an integer or a text string, so the CBOR value
+  `true` is not label 1. It parses JWS headers and WebAuthn client data with its strict JSON
+  parser, and a repeated member name makes the signature invalid
+  ([signature-schemes.md](profile/docs/signature-schemes.md)).
+- The checker notes a reference or `caip19` identifier that looks like an ERC token and names no
+  token, such as `eip155:1/ERC721:0x…/1`, and a recognized signer whose Bech32 address is not in
+  lower case. A note never changes a verdict
+  ([conformance.md](profile/docs/conformance.md#validating-your-records)).
+- The token index page says that a token outside ERC-721, ERC-1155 and Counterparty is keyed as
+  written. The migration table has a row for the `jws` and `cose` value forms, [core.md](profile/docs/core.md)
+  names the seasons that run into February, and [attestations.md](profile/docs/attestations.md)
+  gives the `v` an EIP-712 signature may carry.
+
+### Docs
+
+- [REVIEWING.md](REVIEWING.md) says what the 6529.io Museum checks on its server and in the browser.
+  [verifying.md](docs/verifying.md) says that all four releases of 6 December name a dag-pb file
+  index, verified live. [publishing.md](docs/publishing.md) says that a `callbackSender`'s function
+  throws for a reverted receipt, and when a record already published is sent again.
+
 ## 0.7.0 (2026-12-06)
 
 Fixes from community reports of 6 December 2026, issues #37 to #45

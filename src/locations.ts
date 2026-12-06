@@ -83,7 +83,12 @@ export function parseLocations(text: string): {
     let entry: Entry;
     if (typeof v === "string") entry = { url: v, pointer: defaultPointer };
     else if (v && typeof v === "object" && typeof (v as Entry).url === "string") {
-      entry = { url: (v as Entry).url, pointer: (v as Entry).pointer ?? defaultPointer };
+      // A pointer that is not text would reach the JSON Pointer resolver as some other value. A
+      // missing or null pointer takes the file's.
+      const pointer: unknown = (v as { pointer?: unknown }).pointer;
+      if (pointer !== undefined && pointer !== null && typeof pointer !== "string")
+        throw new Error(`Entry ${k}: "pointer" is a JSON Pointer string.`);
+      entry = { url: (v as Entry).url, pointer: typeof pointer === "string" ? pointer : defaultPointer };
     } else throw new Error(`Entry ${k} is a URL or an object with "url".`);
     const url = base ? new URL(entry.url, base).toString() : entry.url;
     if (!/^https?:\/\//.test(url)) throw new Error(`Entry ${k} does not resolve to an http or https URL.`);

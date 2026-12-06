@@ -8,12 +8,12 @@ import {
   EXPORT_PROFILES,
   PROFILE_RECORD_TYPES,
   PROFILE_VERSIONS,
-  entityTokens,
   isProfileV13,
   profileSchemaId,
   profileSchemaLiteral,
-  tokenMatchKey,
 } from "../src/profileVersions.js";
+import { profileTokens } from "../src/tokenIndex.js";
+import { entityTokens } from "../src/tokenKeys.js";
 
 const profile = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "profile", "profile.json"), "utf8"),
@@ -48,39 +48,53 @@ describe("profile versions", () => {
     expect(EXPORT_PROFILES).toEqual(["PRV_PROFILE_V1.1", "PRV_PROFILE_V1.2", "PRV_PROFILE_V1.3"]);
   });
 
-  it("read a Counterparty asset as a token under V1.3 only", () => {
-    const entity = (profileLiteral: string) => ({
-      profile: profileLiteral,
-      body: {
-        identifiers: [
-          { scheme: "counterparty", value: "RAREPEPE" },
-          { scheme: "caip19", value: "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1" },
-          { scheme: "caip10", value: "eip155:1:0x00" },
-        ],
-      },
-    });
-    expect(isProfileV13(entity("PRV_PROFILE_V1.3"))).toBe(true);
-    expect(entityTokens(entity("PRV_PROFILE_V1.3"))).toEqual([
-      "counterparty RAREPEPE",
-      "caip19 eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
-    ]);
-    expect(entityTokens(entity("PRV_PROFILE_V1.2"))).toEqual([
-      "caip19 eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
-    ]);
+  // The exports join records by the keys the token index gives, so the two give one answer to which
+  // token an identifier names, in every profile version.
+  const entity = (profileLiteral: string, identifiers: object[]) => ({
+    profile: profileLiteral,
+    record_type: "PRV_ENTITY",
+    subject: { ns: "example.org", record_type: "PRV_ENTITY", local_id: "EX-1" },
+    body: { identifiers },
+  });
+  const ERC = "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1";
+
+  it("read a Counterparty asset as a token in every profile version, as the token index does", () => {
+    const ids = [
+      { scheme: "counterparty", value: "RAREPEPE" },
+      { scheme: "caip19", value: ERC },
+      { scheme: "caip10", value: "eip155:1:0x00" },
+    ];
+    for (const version of ["PRV_PROFILE_V1.2", "PRV_PROFILE_V1.3"]) {
+      expect(entityTokens(entity(version, ids)), version).toEqual(["counterparty:RAREPEPE", ERC]);
+      expect([...entityTokens(entity(version, ids))].sort(), version).toEqual(
+        profileTokens(entity(version, ids)),
+      );
+    }
+    expect(isProfileV13(entity("PRV_PROFILE_V1.3", ids))).toBe(true);
     expect(entityTokens(null)).toEqual([]);
   });
 
-  it("keep a token's scheme in its key, so a caip19 value never matches a Counterparty asset", () => {
-    const v12 = {
-      profile: "PRV_PROFILE_V1.2",
-      body: { identifiers: [{ scheme: "caip19", value: "counterparty:RAREPEPE" }] },
-    };
-    const v13 = {
-      profile: "PRV_PROFILE_V1.3",
-      body: { identifiers: [{ scheme: "counterparty", value: "RAREPEPE" }] },
-    };
-    expect(entityTokens(v12)).toEqual(["caip19 counterparty:RAREPEPE"]);
-    expect(entityTokens(v13)).toEqual(["counterparty RAREPEPE"]);
-    expect(tokenMatchKey("caip19", "x")).not.toBe(tokenMatchKey("counterparty", "x"));
+  it("key an ERC address written in mixed case as the token index does, in lower case", () => {
+    const mixed = "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/1";
+    const v12 = entity("PRV_PROFILE_V1.2", [{ scheme: "caip19", value: mixed }]);
+    expect(entityTokens(v12)).toEqual([ERC]);
+    expect(entityTokens(v12)).toEqual(profileTokens(v12));
+  });
+
+  it("name no token for a caip19 value the token index reads as none", () => {
+    for (const value of [
+      "counterparty:RAREPEPE",
+      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270",
+      "eip155:1/ERC721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/1",
+      "eip155:1/erc721:0xa7d8d9ef8d8ce8992df33d8b8cf4aebabd5bd270/01",
+    ]) {
+      const v12 = entity("PRV_PROFILE_V1.2", [{ scheme: "caip19", value }]);
+      expect(entityTokens(v12), value).toEqual([]);
+      expect(profileTokens(v12), value).toEqual([]);
+    }
+    // A Counterparty name outside the protocol's grammar names no asset.
+    expect(entityTokens(entity("PRV_PROFILE_V1.2", [{ scheme: "counterparty", value: "rarepepe" }]))).toEqual(
+      [],
+    );
   });
 });

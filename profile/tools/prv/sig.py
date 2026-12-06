@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 import re
 
+from . import strictjson
 from .crypto import compress_point, recover_point, uncompressed_point
 
 # Ed25519 (RFC 8032, section 5.1) -----------------------------------------------------------------
@@ -477,11 +477,13 @@ def verify_bip137(statement_bytes: bytes, signer: str, value: str):
 def json_object(raw: bytes | None):
     """The JSON object `raw` holds as strict UTF-8, or None: for a JWS header or WebAuthn client
     data, which RFC 7515 and Web Authentication encode in UTF-8. json.loads alone would also take
-    UTF-16 and UTF-32 bytes, and nesting deeper than Python's parser goes is refused too."""
+    UTF-16 and UTF-32 bytes. A duplicate member name, NaN or Infinity, and nesting deeper than
+    Python's parser goes are refused too: with a duplicate name, one reader would keep the first
+    value and another the last (docs/signature-schemes.md)."""
     if raw is None:
         return None
     try:
-        v = json.loads(raw.decode("utf-8"))
+        v = strictjson.loads(raw.decode("utf-8"))
     except (ValueError, UnicodeDecodeError, RecursionError):
         return None
     return v if isinstance(v, dict) else None
@@ -578,6 +580,12 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str, pu
         ok_shape, protected = False, {}
     if not ok_shape or not isinstance(protected, dict):
         return False, "the value is not a COSE_Sign1 with a detached payload"
+    # A COSE header label is an integer or a text string (RFC 9052, section 3). The exact type is
+    # tested, since Python's True equals 1 and would otherwise pass as label 1. Maps inside a header
+    # value may use other keys.
+    bad = [k for k in (*protected, *msg[1]) if type(k) not in (int, str)]
+    if bad:
+        return False, f"the COSE header label {show_value(bad[0])} is not an integer or a text string"
     both = sorted(set(protected) & set(msg[1]), key=repr)
     if both:
         # RFC 9052, section 3: a label must not appear in both the protected and the unprotected bucket.

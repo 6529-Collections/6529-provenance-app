@@ -97,6 +97,80 @@ describe("iterateAllVersions", () => {
   });
 });
 
+// One eth_call carries every getVersions call Multicall3 batches into it, so the versions they read
+// add up to its gas: 100 calls of 50 long-labelled versions would pass a 50M gas cap.
+describe("iterateAllVersions and readAllVersions per eth_call", () => {
+  const SUBJECTS = 60;
+  const PER = 50;
+  function wide() {
+    const ids = Array.from({ length: SUBJECTS }, (_, k) => id(k + 1));
+    const perCall: number[] = [];
+    const limits: number[] = [];
+    const client = {
+      chain: { contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } } },
+      getBlock: async () => ({ number: 7n }),
+      readContract: async ({ args: [off, n] }: { args: [bigint, bigint] }) =>
+        ids.slice(Number(off), Number(off + n)),
+      multicall: async ({
+        contracts,
+      }: {
+        contracts: { functionName: string; args: [Hex, number, number] }[];
+      }) => {
+        let versions = 0;
+        const out = contracts.map(({ functionName, args }) => {
+          const k = ids.indexOf(args[0]);
+          if (functionName === "subject") return { versionCount: PER, recordType: id(99) };
+          const [, from, limit] = args;
+          limits.push(limit);
+          const to = Math.min(from + limit - 1, PER);
+          versions += to - from + 1;
+          return Array.from({ length: to - from + 1 }, (_, j) => ({
+            version: from + j,
+            sequence: k * PER + from + j,
+            deleted: false,
+          }));
+        });
+        if (versions > 0) perCall.push(versions);
+        return out;
+      },
+    } as unknown as PublicClient;
+    return { client, perCall, limits };
+  }
+  const every = Array.from({ length: SUBJECTS * PER }, (_, i) => i + 1);
+
+  it("read at most 500 versions in one eth_call by default", async () => {
+    const { client, perCall } = wide();
+    const all = await readAllVersions(client, REG, SUBJECTS);
+    expect(all.map((v) => v.sequence)).toEqual(every);
+    expect(Math.max(...perCall)).toBeLessThanOrEqual(500);
+  });
+
+  it("take a lower maxVersionsPerCall, below one getVersions page too", async () => {
+    for (const max of [120, 10]) {
+      const { client, perCall, limits } = wide();
+      const all = await readAllVersions(client, REG, SUBJECTS, undefined, undefined, {
+        maxVersionsPerCall: max,
+      });
+      expect(all.map((v) => v.sequence)).toEqual(every);
+      expect(Math.max(...perCall)).toBeLessThanOrEqual(max);
+      expect(Math.max(...limits)).toBe(Math.min(50, max));
+      const chunks: number[] = [];
+      for await (const chunk of iterateAllVersions(client, REG, SUBJECTS, { maxVersionsPerCall: max }))
+        chunks.push(chunk.length);
+      expect(chunks.reduce((a, b) => a + b, 0)).toBe(SUBJECTS * PER);
+    }
+  });
+
+  it("refuses a maxVersionsPerCall below 1 before any read", async () => {
+    await expect(iterateAllVersions(noReads, REG, 3, { maxVersionsPerCall: 0 }).next()).rejects.toThrow(
+      RangeError,
+    );
+    await expect(
+      readAllVersions(noReads, REG, 3, undefined, 1n, { maxVersionsPerCall: 0.5 }),
+    ).rejects.toThrow(RangeError);
+  });
+});
+
 // The owner can publish a version of another type while no version of the subject is live
 // (v1.0.0-beta.2 on). State then holds only the new type, so a version from before is not given it.
 describe("iterateAllVersions after the owner sets a new record type", () => {

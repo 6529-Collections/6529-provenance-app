@@ -160,4 +160,17 @@ describe("the examples", () => {
     expect(text).toContain('console.log(`${good ? "OK" : "NOT OK"}: ${scope}`);');
     expect(text).toContain("of the registry's ${releaseCount}");
   });
+
+  it("count a deleted version without fetching it, and end NOT OK on a build the package does not know", () => {
+    const text = examples.find((e) => e.file === "verify-release.mjs")!.text;
+    // A deletion clears the version's CID and Arweave ID, so only live versions are fetched, and a
+    // release with a deleted version can still end OK, as reconcileRelease accepts its row.
+    expect(text).toContain("const live = versions.filter((v) => !v.deleted);");
+    expect(text).toContain("await eachLimited(live, 8,");
+    expect(text).toContain("matches === live.length &&");
+    expect(text).toContain("const good = knownBuild && checked.length > 0");
+    // When every location fails, the reason each gave is kept.
+    expect(text).toContain("e.attempts?.length");
+    expect(text).not.toMatch(/issues\.push\([^)]*\$\{e\.message\}/);
+  });
 });

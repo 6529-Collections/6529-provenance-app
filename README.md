@@ -14,7 +14,7 @@ releases and counts are in the
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.7.0 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.7.1 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2, with draft V1.3 beside it
 ([V1.3](profile/docs/README.md#v13)), and the package's exports read records of both. The Museum's registry,
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
@@ -26,10 +26,12 @@ catalog's releases 1 to 3 as history
 
 [`examples/verify-release.mjs`](examples/verify-release.mjs) checks every sealed release of a
 registry from the chain and IPFS alone, at the finalized block. It reads the registry's build and
-how many releases it has. For each release it reads the header and reconciles the manifest with the
-release. It fetches every version's bytes by the version's own CID and checks them against its
-digest, canonical form and CID, and counts the versions whose hash algorithm is the one their
-canonicalization page names. With `--files` it also fetches each release's file index, checks it
+how many releases it has, and a build the package does not know ends the run `NOT OK`. For each
+release it reads the header and reconciles the manifest with the release. It fetches every version's
+bytes by the version's own CID and checks them against its digest, canonical form and CID, and
+counts the versions whose hash algorithm is the one their canonicalization page names. A deletion
+clears a version's CID and Arweave ID, so a deleted version is counted as deleted and not fetched,
+and the release can still end `OK`. With `--files` it also fetches each release's file index, checks it
 against the header's `rootCid` and the index format, and then checks every file it lists by size,
 SHA-256 and CID. `RELEASE=n` checks release `n` only. The last line names the releases checked, out
 of all the registry's releases.

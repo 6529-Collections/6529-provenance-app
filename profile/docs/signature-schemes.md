@@ -242,8 +242,11 @@ list `b64` wherever `b64` appears, and the scheme defines no critical parameter.
   ([RFC 8812](https://www.rfc-editor.org/rfc/rfc8812)).
 
 A header with another `alg`, or none, makes the signature invalid. So does an `alg` that cannot
-verify with the signer's key, such as `ES256` from an Ed25519 `did:key`. The signed bytes are the
-ASCII of `BASE64URL(header) || "." || BASE64URL(statement bytes)`.
+verify with the signer's key, such as `ES256` from an Ed25519 `did:key`. The header is a JSON object
+in UTF-8 that names each member once. RFC 7515, section 4, lets a parser refuse a repeated name or
+keep its last value, and two readers that choose differently give one record two verdicts. Here a
+repeated name makes the signature invalid. The signed bytes are the ASCII of
+`BASE64URL(header) || "." || BASE64URL(statement bytes)`.
 
 ### COSE
 
@@ -260,7 +263,10 @@ header holds `alg` (label 1), one of:
 | -47 | ES256K, ECDSA over secp256k1 with SHA-256 |
 
 `kid` (label 4) is the UTF-8 bytes of `key_id`, in the protected or the unprotected header. A label
-in both headers makes the signature invalid, as RFC 9052, section 3, forbids it. The scheme defines
+in both headers makes the signature invalid, as RFC 9052, section 3, forbids it. A label is an
+integer or a text string, as RFC 9052 defines labels, and a header with any other key makes the
+signature invalid. The CBOR value `true` is such a key: it is not label 1, though some languages
+compare it equal to 1. The scheme defines
 no critical parameters, so a header with `crit` (label 2) makes the signature invalid, as does a
 missing protected `alg`, another value, or an `alg` that cannot verify with the signer's key. The
 signed bytes are the CBOR encoding of the `Sig_structure` `["Signature1", protected, h'', statement
@@ -286,7 +292,8 @@ The signed bytes are `authenticatorData || SHA-256(clientDataJSON)`, as
 [Web Authentication, section 7.2](https://www.w3.org/TR/webauthn-2/#sctn-verifying-assertion)
 defines. To check a signature:
 
-1. Parse the client data. `type` is `webauthn.get`, `challenge` is the unpadded Base64url of
+1. Parse the client data, a JSON object in UTF-8 that names each member once; a repeated name makes
+   the signature invalid, as it does in a JWS header. `type` is `webauthn.get`, `challenge` is the unpadded Base64url of
    `statement_digest`'s 32 bytes, and `origin` is an `https` origin. `crossOrigin`, when present,
    is `false`, and `topOrigin` is absent: an assertion from a frame under another top-level site
    ([Web Authentication level 3, section 7.2](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion))

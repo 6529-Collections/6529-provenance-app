@@ -402,7 +402,7 @@ describe("Linked Art on V1.3 records", () => {
     });
   });
 
-  it("treats a counterparty identifier of a V1.2 record as text, as V1.2 does", () => {
+  it("reads a counterparty identifier of a V1.2 record as a token, as the token index does", () => {
     const v12 = catalog
       .filter((v) =>
         ["EX-OBJ-0099", "EX-W-0099"].includes(
@@ -412,8 +412,32 @@ describe("Linked Art on V1.3 records", () => {
       .map((v) => ({ ...v, payload: { ...v.payload, profile: "PRV_PROFILE_V1.2" } }));
     const out = linkedArt(v12);
     const object = byId(out.documents, "PRV_ENTITY", "EX-OBJ-0099");
-    expect(object["type"]).toBe("HumanMadeObject");
-    expect(object["shows"]).toBeUndefined();
+    expect(object["type"]).toBe("DigitalObject");
+    expect(object["digitally_shows"]).toEqual([
+      expect.objectContaining({ type: "VisualItem", _label: "RAREPEPE" }),
+    ]);
+  });
+
+  it("links a V1.2 object and work whose ERC addresses differ only in case, as the token index does", () => {
+    const mixed = "eip155:1/erc721:0xA7d8d9ef8D8Ce8992Df33D8b8CF4Aebabd5bD270/7";
+    const work = v13Record(
+      "PRV_ENTITY",
+      "EX-W-0301",
+      "work",
+      { label: { en: "A token work" }, identifiers: [{ scheme: "caip19", value: mixed }] },
+      { profile: "PRV_PROFILE_V1.2" },
+    );
+    const object = v13Record(
+      "PRV_ENTITY",
+      "EX-OBJ-0301",
+      "object",
+      { label: { en: "Its token" }, identifiers: [{ scheme: "caip19", value: mixed.toLowerCase() }] },
+      { profile: "PRV_PROFILE_V1.2" },
+    );
+    const out = linkedArt([...catalog, work, object]);
+    expect(byId(out.documents, "PRV_ENTITY", "EX-OBJ-0301")["digitally_shows"]).toEqual([
+      expect.objectContaining({ type: "VisualItem", _label: "A token work" }),
+    ]);
   });
 
   it("resolves an account on any CAIP-2 chain to the group that lists it", () => {

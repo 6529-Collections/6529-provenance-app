@@ -266,8 +266,8 @@ A season of 21 to 24 names no hemisphere, and the Northern and Southern codes do
 turns a code into months uses the hemisphere the code names. The toolkit's Linked Art, LIDO and
 PREMIS exports read a season with a hemisphere, 25 to 32, as a meteorological season of whole
 months, and IIIF lists the date as written. The northern spring is
-March to May, the southern spring September to November, and each winter runs to the end of the
-next February ([linked-art.md](../../docs/standards/linked-art.md)). The exports read the codes 25
+March to May, the southern spring September to November, and the northern winter and the
+southern summer each run from December to the end of the next February ([linked-art.md](../../docs/standards/linked-art.md)). The exports read the codes 25
 to 41 in V1.3 records only.
 
 ### Dates as recorded
