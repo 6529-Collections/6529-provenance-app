@@ -242,7 +242,7 @@ for (const id of only === undefined ? Array.from({ length: releaseCount }, (_, i
   } catch (e) {
     // A release whose header, manifest or reconciliation cannot be read counts as bad; the others
     // are still checked, and the summary line still prints.
-    issues.push(`release ${id}: ${e.message}`);
+    issues.push(`release ${id}: ${why(e)}`);
     results.push({ id, result: "bad" });
   }
 
