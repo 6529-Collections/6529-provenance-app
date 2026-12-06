@@ -53,9 +53,10 @@ const noData = () =>
   });
 
 /** A read whose return data does not decode, as viem's readContract reports it. */
-const undecodable = (functionName: "owner" | "VERSION", data: Hex) => {
+const undecodable = (functionName: "owner" | "frozen" | "VERSION", data: Hex) => {
   const abi = parseAbi([
     "function owner() view returns (address)",
+    "function frozen() view returns (bool)",
     "function VERSION() view returns (string)",
   ]);
   try {
@@ -140,7 +141,7 @@ describe("checkBeforeSigning reads the successor", () => {
       frozen: false,
     });
     expect(c.decoded[0]!.description).toBe(
-      `Declare successor ${TARGET} and freeze; the successor runs ${NEWEST} and its owner is ${pin.safe}`,
+      `Declare successor ${TARGET} and freeze; the successor runs ${NEWEST}, and its owner is ${pin.safe}`,
     );
     expect(c.newOwner).toBeUndefined();
     // Every read of the successor is made at the check's block.
@@ -153,7 +154,7 @@ describe("checkBeforeSigning reads the successor", () => {
     const c = await check(successor, {});
     expect(c.successor).toMatchObject({ hasCode: false, build: undefined, owner: undefined });
     expect(c.problems).toEqual([`The successor ${TARGET} has no code.`]);
-    expect(c.decoded[0]!.description).toMatch(/the successor runs .+ and its owner is unreadable$/);
+    expect(c.decoded[0]!.description).toMatch(/its owner is unreadable$/);
   });
 
   it("lists code that matches no known build", async () => {
@@ -171,7 +172,7 @@ describe("checkBeforeSigning reads the successor", () => {
     const noOwner = await check(successor, { code: KNOWN, frozen: false });
     expect(noOwner.successor!.owner).toBeUndefined();
     expect(noOwner.problems).toEqual(["The successor's owner() cannot be read."]);
-    expect(noOwner.decoded[0]!.description).toMatch(/the successor runs .+ and its owner is unreadable$/);
+    expect(noOwner.decoded[0]!.description).toMatch(/its owner is unreadable$/);
     const noFrozen = await check(successor, { code: KNOWN, owner: pin.safe });
     expect(noFrozen.problems).toEqual(["The successor's frozen() cannot be read."]);
   });
@@ -183,6 +184,16 @@ describe("checkBeforeSigning reads the successor", () => {
       `The successor's owner is ${TARGET_OWNER}, not the pinned Safe ${pin.safe}.`,
     ]);
     expect(c.decoded[0]!.description).toMatch(new RegExp(`its owner is ${TARGET_OWNER}$`));
+  });
+
+  it("lists a frozen() whose return data does not decode, as unreadable", async () => {
+    // A word that is neither 0 nor 1 is not a bool.
+    const c = await check(successor, {
+      ...registry,
+      frozen: undecodable("frozen", `0x${"00".repeat(31)}05`),
+    });
+    expect(c.successor!.frozen).toBeUndefined();
+    expect(c.problems).toEqual(["The successor's frozen() cannot be read."]);
   });
 
   it("lists an owner() whose return data does not decode, as unreadable", async () => {
@@ -254,6 +265,12 @@ describe("checkBeforeSigning reads the new owner", () => {
     ]);
   });
 
+  it("throws when a read of the new owner fails for another reason than a revert", async () => {
+    await expect(check(transfer, { ...safe, VERSION: new Error("fetch failed") })).rejects.toThrow(
+      /fetch failed/,
+    );
+  });
+
   it("reads the new owner at the check's block", async () => {
     const reads: Read[] = [];
     await check(transfer, safe, reads);
@@ -266,6 +283,13 @@ describe("checkBeforeSigning reads the new owner", () => {
     const c = await check(transfer, { ...safe, VERSION: `<b>${"x".repeat(60)}` });
     expect(c.problems).toEqual([
       `The new owner's version is ${JSON.stringify(`<b>${"x".repeat(29)}`)}…; it must be a Safe of 1.3.0 or later.`,
+    ]);
+  });
+
+  it("escapes bidirectional controls in a quoted version", async () => {
+    const c = await check(transfer, { ...safe, VERSION: "1.2\u202e0" });
+    expect(c.problems).toEqual([
+      `The new owner's version is "1.2\\u202e0"; it must be a Safe of 1.3.0 or later.`,
     ]);
   });
 

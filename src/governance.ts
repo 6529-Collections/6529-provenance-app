@@ -401,7 +401,10 @@ export interface GovernanceCheck {
   risk: GovernanceRisk;
   /** The registry's runtime code matches a build in `knownBuilds`. */
   knownBuild: boolean;
-  /** The Safe's VERSION(), or undefined when the call reverted. */
+  /**
+   * The Safe's VERSION(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
   safeVersion?: string | undefined;
   ownerIsPinnedSafe: boolean;
   signerIsSafeOwner: boolean;
@@ -421,9 +424,15 @@ export interface SuccessorTarget {
   hasCode: boolean;
   /** The name of the known build its runtime code matches, or undefined when it matches none. */
   build?: string | undefined;
-  /** Its owner(), or undefined when the call reverted. */
+  /**
+   * Its owner(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
   owner?: Address | undefined;
-  /** Its frozen(), or undefined when the call reverted. */
+  /**
+   * Its frozen(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
   frozen?: boolean | undefined;
 }
 
@@ -436,7 +445,10 @@ export interface NewOwnerTarget {
    * private key controls, whatever code it delegates to.
    */
   delegated: boolean;
-  /** Its VERSION(), or undefined when the call reverted. */
+  /**
+   * Its VERSION(), or undefined when it cannot be read: a revert, no data, or data that
+   * does not decode.
+   */
   safeVersion?: string | undefined;
 }
 
@@ -546,13 +558,13 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   if (newOwner) problems.push(...newOwnerProblems(newOwner, owner as Address | undefined));
   if (successor) {
     // The successor is named once and for good, so the screen shows its build and who owns it.
-    const build = successor.build ?? "no known build";
+    const runs = successor.build
+      ? `the successor runs ${successor.build}`
+      : "the successor's code matches no known build";
+    const owns = `its owner is ${successor.owner ?? "unreadable"}`;
     decoded = decoded.map((c) =>
       c.action.kind === "declareSuccessor"
-        ? {
-            ...c,
-            description: `${c.description}; the successor runs ${build} and its owner is ${successor.owner ?? "unreadable"}`,
-          }
+        ? { ...c, description: `${c.description}; ${runs}, and ${owns}` }
         : c,
     );
   }
@@ -637,7 +649,12 @@ function newOwnerProblems(o: NewOwnerTarget, currentOwner: Address | undefined):
 /** A version string a contract returned, quoted and cut to 32 characters, for a problem's text. */
 function shownVersion(v: string | undefined): string {
   if (v === undefined) return "unreadable";
-  return v.length > 32 ? `${JSON.stringify(v.slice(0, 32))}…` : JSON.stringify(v);
+  const quoted = JSON.stringify(v.length > 32 ? v.slice(0, 32) : v).replace(
+    // Bidirectional controls would reorder the text a signer reads; show them as escapes.
+    /[\u202a-\u202e\u2066-\u2069]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+  return v.length > 32 ? `${quoted}…` : quoted;
 }
 
 /** Thrown by `signCheckedSafeTx` when the checks before signing find a problem. */
@@ -742,7 +759,8 @@ function isRevert(e: unknown): boolean {
 // such as a bytes32 where a string is expected. An RPC or transport failure is not one of them.
 const DECODE_ERRORS: ReadonlySet<string> = new Set([
   "AbiDecodingDataSizeTooSmallError",
-  "AbiDecodingOffsetOutOfBoundsError",
+  "AbiDecodingDataSizeInvalidError",
+  "AbiDecodingSizeLimitExceededError",
   "BytesSizeMismatchError",
   "IntegerOutOfRangeError",
   "InvalidAbiDecodingTypeError",

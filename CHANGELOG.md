@@ -18,11 +18,11 @@ contract, the ABI pin, the registry pin and the registered profile schemas are u
   `frozen()` is true or cannot be read. The decoded call's description names the successor's build
   and owner. For a new owner it lists a problem when the address is already the registry's owner,
   has no code, has an EIP-7702 delegation, or has a `VERSION()` below 1.3.0 or that cannot be
-  read; a version shown in a problem is quoted and cut to 32 characters. A cancel, to the zero
-  address, reads nothing more. A read that reverts, returns no data or returns data that does not decode counts as
-  unreadable; an RPC failure still throws. The reads come back in the new optional fields
-  `successor` (`SuccessorTarget`) and `newOwner` (`NewOwnerTarget`)
-  ([publishing.md](docs/publishing.md#sign-and-propose)).
+  read; a version shown in a problem is quoted and cut to 32 characters, with bidirectional
+  controls escaped. A cancel, to the zero address, reads nothing more. A read that reverts, returns
+  no data or returns data that does not decode counts as unreadable; an RPC failure still throws.
+  The reads come back in the new optional fields `successor` (`SuccessorTarget`) and `newOwner`
+  (`NewOwnerTarget`) ([publishing.md](docs/publishing.md#sign-and-propose)).
 
 ### Docs
 

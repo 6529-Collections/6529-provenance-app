@@ -86,7 +86,7 @@ each registry call. A signer's screen shows those calls, never the hex data.
      `owner()` cannot be read or is not the pinned Safe, and when `frozen()` is true or cannot be
      read. Anyone can deploy a known build and own it, so the owner check is the one that ties the
      successor to the institution. The decoded call's description ends with the successor's build
-     and owner, such as "Declare successor 0x… and freeze; the successor runs v1.0.0-beta.3 and its
+     and owner, such as "Declare successor 0x… and freeze; the successor runs v1.0.0-beta.3, and its
      owner is 0x…".
    - For `transferOwnership` to an address other than zero, the new owner's code and `VERSION()`,
      returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner is already
@@ -409,10 +409,11 @@ In code, `fetchContent` and `fetchFileIndex` take the list as `ipfsGateways`, an
   signature by another account, another chain's signature and a bad v or length, and that
   `proposeToTxService` then posts nothing.
 - Unit tests check each problem `checkBeforeSigning` lists for a successor or a new owner, with a
-  stub client that answers by address. They also check the cases that pass: a successor of a known
-  build with a readable owner, and a new owner whose `VERSION()` is 1.3.0 or 1.4.1. A fork test
-  checks the Sepolia Museum registry as a successor and the test Safe as a new owner, which pass,
-  and an address with no code as each, which fails. It signs and sends nothing.
+  stub client that answers by address, and that every read is at the check's block. They also check
+  the cases that pass: a successor of a known build that the pinned Safe owns, and a new owner whose
+  `VERSION()` is 1.3.0 or 1.4.1. A fork test checks the Sepolia Museum registry as a successor and
+  the Safe v1.4.1 singleton as a new owner, which pass, and the registry's current owner as a new
+  owner and an address with no code as each, which fail. It signs and sends nothing.
 - The SafeTx hash matches a transaction the test Safe executed on Sepolia.
 - A fork test batches the four registrations and the publisher key above through the test Safe,
   for a registry an Anvil dev account has not deployed yet. After the deployment, the transaction
