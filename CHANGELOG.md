@@ -549,7 +549,7 @@ profile schemas are unchanged.
 
 ## 0.4.3 (2026-12-01)
 
-Fixes from an AI review of the exports and from HugoFaz's comments
+Fixes from an outside review of the exports and from community comments on the profile
 ([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.4.3` is the release.
 The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged.
 
