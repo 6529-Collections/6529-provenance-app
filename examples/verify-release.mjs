@@ -1,25 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
-// Checks one release of a registry end to end, from the chain and IPFS alone, with the built package.
+// Checks a registry's releases end to end, from the chain and IPFS alone, with the built package.
 //
 //   pnpm build
-//   node examples/verify-release.mjs                  # release 1 of the Sepolia Museum registry
-//   node examples/verify-release.mjs --files          # and every file its rootCid index lists
+//   node examples/verify-release.mjs                  # every sealed release of the Sepolia Museum registry
+//   RELEASE=4 node examples/verify-release.mjs        # release 4 only
+//   node examples/verify-release.mjs --files          # and every file each release's rootCid index lists
 //
 // Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
 // endpoint), CHAIN_ID (default 11155111, Sepolia), REGISTRY (default: the package's registry pin),
-// RELEASE (default 1) and BLOCK (default: the finalized block; a past block needs an endpoint that
-// serves its state). Every read uses one block. For a registry on another EVM chain, set CHAIN_ID,
-// RPC_URL and REGISTRY. IPFS_GATEWAYS, a comma-separated list of gateway URLs such as
+// RELEASE (default: every release) and BLOCK (default: the finalized block; a past block needs an
+// endpoint that serves its state). Every read uses one block. For a registry on another EVM chain,
+// set CHAIN_ID, RPC_URL and REGISTRY. IPFS_GATEWAYS, a comma-separated list of gateway URLs such as
 // http://127.0.0.1:8080 for your own IPFS node, replaces the package's default gateways, in the
 // order given.
 //
-// It prints the registry's build, the release, the manifest reconciliation, and for every version
-// in the release whether the bytes fetched by its own CID match the digest, the canonical form and
-// the CID. It counts the versions whose hash algorithm is the one their canonicalization page
-// names, and says the same of the manifest; a pair the page does not name is reported, not failed.
-// With --files it fetches the file index the release names in rootCid and checks its bytes
-// against that CID and its format (fetchFileIndex), then checks each listed file's size, SHA-256
-// and CID. It exits 1 on any mismatch, failed fetch, or index it could not verify.
+// It prints the registry's build and how many releases it has. For each release it checks, it
+// prints the release, the manifest reconciliation, and whether the bytes of every version in the
+// release, fetched by the version's own CID, match the digest, the canonical form and the CID. It
+// counts the versions whose hash algorithm is the one their canonicalization page names, and says
+// the same of the manifest; a pair the page does not name is reported, not failed. With --files it
+// fetches the file index each release names in rootCid and checks its bytes against that CID and
+// its format (fetchFileIndex), then checks each listed file's size, SHA-256 and CID, fetching a file
+// that several releases list once. Without RELEASE, a release that is still open is listed and not
+// checked. The last line gives OK or NOT OK and the releases checked, out of all the registry's
+// releases. It exits 1 on any mismatch, failed fetch, index it could not verify, or open release
+// that RELEASE names.
 import { createHash } from "node:crypto";
 import {
   canonicalizationAliasesFor,
@@ -46,7 +51,11 @@ import {
 const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
 const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const registry = process.env.REGISTRY ?? registryPins[0].registry;
-const releaseId = Number(process.env.RELEASE ?? 1);
+const only = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
+if (only !== undefined && !(Number.isSafeInteger(only) && only >= 1)) {
+  console.error(`RELEASE=${process.env.RELEASE}: a release number is a whole number from 1`);
+  process.exit(2);
+}
 const withFiles = process.argv.includes("--files");
 const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 
@@ -67,108 +76,162 @@ async function eachLimited(items, width, work) {
 const build = await checkRegistry(client, registry, at);
 console.log(`registry ${registry} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`);
 const overview = await readOverview(client, registry, at);
+const releaseCount = overview.releaseCount;
+if (only !== undefined && only > releaseCount) {
+  console.error(`RELEASE=${only}: the registry has ${releaseCount} releases`);
+  process.exit(2);
+}
+console.log(
+  `releases: ${releaseCount}; checking ${only === undefined ? "every release that is sealed" : `release ${only} only`}`,
+);
 const regs = await readRegistrations(client, registry, overview, blockNumber);
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
-const header = await client.readContract({
-  address: registry,
-  abi: provenanceRegistryAbi,
-  functionName: "getRelease",
-  args: [releaseId],
-  blockNumber,
-});
-console.log(
-  `release ${releaseId}: ${header.recordCount} records, sealed ${header.isSealed}, manifest ${cidToString(header.manifestCid)}`,
-);
-
-const manifest = await fetchContent({ cid: header.manifestCid, arweaveId: header.arweaveId }, { ipfsGateways });
-const release = await reconcileRelease(client, registry, releaseId, manifest.bytes, { blockNumber });
-const members = release.rows.filter((r) => r.member).length;
-const located = release.rows.filter((r) => r.locator === "match").length;
-console.log(
-  `manifest: committed ${release.manifestCommitted}, header CID ${release.headerCid}, reconciled ${release.reconciled}, ` +
-    `${members} member rows, ${located} matching locators, ${release.problems.length} problems`,
-);
-for (const p of release.problems) console.log(`  problem: ${p}`);
-
-const versions = (await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber)).filter(
-  (v) => v.releaseId === releaseId,
-);
+const allVersions = await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber);
 const issues = [];
-let matches = 0;
-let paired = 0;
-await eachLimited(versions, 8, async (v) => {
-  const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
-  try {
-    if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
-    const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId }, { ipfsGateways });
-    const result = verifyBytes(
-      bytes,
-      { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
-      { kind: canonicalizationKindFor(canon, aliases) },
+// Each file a release's index lists, fetched once by CID however many releases list it: its size,
+// SHA-256 and whether its bytes give the CID. Only these facts are kept, never the bytes.
+const files = new Map();
+const fileFacts = (cidText) => {
+  if (!files.has(cidText))
+    files.set(
+      cidText,
+      (async () => {
+        const cid = hex(parseCidV1(cidText));
+        // fetchContent's own size limit is the guard; 174 MiB is the largest file a single UnixFS
+        // root addresses, and the bytes are checked against the index's size after the fetch.
+        const { bytes } = await fetchContent({ cid }, { maxBytes: 174 * 1024 * 1024, ipfsGateways });
+        return {
+          size: bytes.length,
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          givesCid: hex(unixfsFileCidV1(bytes)) === cid,
+        };
+      })(),
     );
-    if (result.verdict === "match" && result.cid.status === "match") matches++;
-    else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
-    // A pair the canonicalization's page does not name is counted, not failed.
-    if (result.pairing === "named") paired++;
-  } catch (e) {
-    issues.push(`sequence ${v.sequence}: ${e.message}`);
-  }
-});
-console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
-console.log(
-  `pairs: ${paired} of ${versions.length} use the hash algorithm their canonicalization page names; ` +
-    `manifest ${release.manifest.pairing}`,
-);
+  return files.get(cidText);
+};
 
-// With --files, the index is untrusted input: nothing in it is used until its bytes give the
-// header's rootCid and it follows the file index format.
-let index;
-if (withFiles) {
-  try {
-    index = await fetchFileIndex(header.rootCid, { ipfsGateways });
-    const root =
-      index.layout === "unixfs" ? "dag-pb CIDv1, raw leaves, 1 MiB chunks" : `${index.codec ?? "unknown"} CIDv1`;
-    const size = index.size === undefined ? "" : `, ${index.size} bytes`;
-    console.log(`index: ${index.status} (${root}${size}${index.status === "verified" ? ", RFC 8785" : ""})`);
-    for (const p of index.problems) issues.push(`file index ${index.status}: ${p}`);
-  } catch (e) {
-    issues.push(`file index: ${e.message}`);
+/** Checks one release and prints what it found; returns "open", "good" or "bad". */
+async function checkRelease(releaseId) {
+  const header = await client.readContract({
+    address: registry,
+    abi: provenanceRegistryAbi,
+    functionName: "getRelease",
+    args: [releaseId],
+    blockNumber,
+  });
+  console.log(
+    `release ${releaseId}: ${header.recordCount} records, sealed ${header.isSealed}, manifest ${cidToString(header.manifestCid)}`,
+  );
+  if (!header.isSealed && only === undefined) {
+    console.log("  open: not checked");
+    return "open";
   }
-  if (index?.status !== "verified") console.log("files: not checked, because the file index did not verify");
-}
-const indexVerified = index?.status === "verified";
-if (indexVerified) {
-  const files = Object.entries(index.index.files);
-  let ok = 0;
-  let total = 0;
-  await eachLimited(files, 8, async ([path, entry]) => {
+  const before = issues.length;
+
+  const manifest = await fetchContent({ cid: header.manifestCid, arweaveId: header.arweaveId }, { ipfsGateways });
+  const release = await reconcileRelease(client, registry, releaseId, manifest.bytes, { blockNumber });
+  const members = release.rows.filter((r) => r.member).length;
+  const located = release.rows.filter((r) => r.locator === "match").length;
+  console.log(
+    `manifest: committed ${release.manifestCommitted}, header CID ${release.headerCid}, reconciled ${release.reconciled}, ` +
+      `${members} member rows, ${located} matching locators, ${release.problems.length} problems`,
+  );
+  for (const p of release.problems) console.log(`  problem: ${p}`);
+
+  const versions = allVersions.filter((v) => v.releaseId === releaseId);
+  let matches = 0;
+  let paired = 0;
+  await eachLimited(versions, 8, async (v) => {
+    const canon = regs.canonicalizations.find((c) => c.id === v.contentHash.canonicalizationId);
     try {
-      const cid = hex(parseCidV1(entry.cid));
-      // fetchContent's own size limit is the guard; 174 MiB is the largest file a single UnixFS
-      // root addresses, and the bytes are checked against the index's size after the fetch.
-      const { bytes } = await fetchContent({ cid }, { maxBytes: 174 * 1024 * 1024, ipfsGateways });
-      const sha = createHash("sha256").update(bytes).digest("hex");
-      if (bytes.length !== entry.bytes) throw new Error(`${bytes.length} bytes, the index says ${entry.bytes}`);
-      if (sha !== entry.sha256) throw new Error(`SHA-256 ${sha}, the index says ${entry.sha256}`);
-      if (hex(unixfsFileCidV1(bytes)) !== cid) throw new Error("the bytes do not give the index's CID");
-      ok++;
-      total += bytes.length;
+      if (!canon) throw new Error(`canonicalization ${v.contentHash.canonicalizationId} is not registered`);
+      const { bytes } = await fetchContent({ cid: v.cid, arweaveId: v.arweaveId }, { ipfsGateways });
+      const result = verifyBytes(
+        bytes,
+        { algorithm: v.contentHash.algorithm, digest: v.contentHash.digest, cid: v.cid },
+        { kind: canonicalizationKindFor(canon, aliases) },
+      );
+      if (result.verdict === "match" && result.cid.status === "match") matches++;
+      else issues.push(`sequence ${v.sequence}: ${result.verdict}, CID ${result.cid.status}`);
+      // A pair the canonicalization's page does not name is counted, not failed.
+      if (result.pairing === "named") paired++;
     } catch (e) {
-      issues.push(`${path}: ${e.message}`);
+      issues.push(`sequence ${v.sequence}: ${e.message}`);
     }
   });
-  console.log(`files: ${ok} of ${files.length} match their size, SHA-256 and CID (${total} bytes)`);
+  console.log(`versions: ${matches} of ${versions.length} match their digest, canonical form and CID`);
+  console.log(
+    `pairs: ${paired} of ${versions.length} use the hash algorithm their canonicalization page names; ` +
+      `manifest ${release.manifest.pairing}`,
+  );
+
+  // With --files, the index is untrusted input: nothing in it is used until its bytes give the
+  // header's rootCid and it follows the file index format.
+  let index;
+  if (withFiles) {
+    try {
+      index = await fetchFileIndex(header.rootCid, { ipfsGateways });
+      const root =
+        index.layout === "unixfs" ? "dag-pb CIDv1, raw leaves, 1 MiB chunks" : `${index.codec ?? "unknown"} CIDv1`;
+      const size = index.size === undefined ? "" : `, ${index.size} bytes`;
+      console.log(`index: ${index.status} (${root}${size}${index.status === "verified" ? ", RFC 8785" : ""})`);
+      for (const p of index.problems) issues.push(`release ${releaseId} file index ${index.status}: ${p}`);
+    } catch (e) {
+      issues.push(`release ${releaseId} file index: ${e.message}`);
+    }
+    if (index?.status !== "verified") console.log("files: not checked, because the file index did not verify");
+  }
+  const indexVerified = index?.status === "verified";
+  if (indexVerified) {
+    const entries = Object.entries(index.index.files);
+    let ok = 0;
+    let total = 0;
+    await eachLimited(entries, 8, async ([path, entry]) => {
+      try {
+        const facts = await fileFacts(entry.cid);
+        if (facts.size !== entry.bytes) throw new Error(`${facts.size} bytes, the index says ${entry.bytes}`);
+        if (facts.sha256 !== entry.sha256) throw new Error(`SHA-256 ${facts.sha256}, the index says ${entry.sha256}`);
+        if (!facts.givesCid) throw new Error("the bytes do not give the index's CID");
+        ok++;
+        total += facts.size;
+      } catch (e) {
+        issues.push(`release ${releaseId} ${path}: ${e.message}`);
+      }
+    });
+    console.log(`files: ${ok} of ${entries.length} match their size, SHA-256 and CID (${total} bytes)`);
+  }
+
+  const good =
+    header.isSealed &&
+    release.reconciled &&
+    release.headerCid === "match" &&
+    matches === header.recordCount &&
+    versions.length === header.recordCount &&
+    (!withFiles || indexVerified) &&
+    issues.length === before;
+  return good ? "good" : "bad";
 }
+
+const results = [];
+for (const id of only === undefined ? Array.from({ length: releaseCount }, (_, i) => i + 1) : [only])
+  try {
+    results.push({ id, result: await checkRelease(id) });
+  } catch (e) {
+    // A release whose header, manifest or reconciliation cannot be read counts as bad; the others
+    // are still checked, and the summary line still prints.
+    issues.push(`release ${id}: ${e.message}`);
+    results.push({ id, result: "bad" });
+  }
 
 // Sorted, so two runs over the same state print the same lines whatever order the fetches finished in.
 for (const i of issues.sort()) console.log(`  issue: ${i}`);
-const good =
-  header.isSealed &&
-  release.reconciled &&
-  release.headerCid === "match" &&
-  matches === header.recordCount &&
-  versions.length === header.recordCount &&
-  (!withFiles || indexVerified) &&
-  issues.length === 0;
-console.log(good ? "OK" : "NOT OK");
+const checked = results.filter((r) => r.result !== "open");
+const open = results.filter((r) => r.result === "open").map((r) => r.id);
+const good = checked.length > 0 && checked.every((r) => r.result === "good");
+const scope =
+  only !== undefined
+    ? `release ${only} checked, of the registry's ${releaseCount}`
+    : `${checked.length} of the registry's ${releaseCount} releases checked` +
+      (open.length === 0 ? "" : `; open, not checked: ${open.map((id) => `release ${id}`).join(", ")}`);
+console.log(`${good ? "OK" : "NOT OK"}: ${scope}`);
 if (!good) process.exitCode = 1;

@@ -161,7 +161,9 @@ labels TK A.`, then the status and jurisdiction, such as `Status community_proto
 AU-NT.`, then the thing the record is about. A V1.3 jurisdiction can be an ISO 3166-2 subdivision
 or `EU`; a copyright statement writes it in lower case as well, as `br-sp` or `eu`. A V1.3
 `valid_as_recorded` is not written. A sub-year grouping in `valid` gives its first and last month
-as the applicable dates ([Sub-year groupings](linked-art.md#sub-year-groupings)).
+as the applicable dates ([Sub-year groupings](linked-art.md#sub-year-groupings)), and an
+unspecified digit the earliest and latest real dates it allows, as in LIDO
+([Dates](lido.md#dates)).
 
 ## What it does not map
 

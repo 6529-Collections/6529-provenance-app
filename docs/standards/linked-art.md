@@ -29,9 +29,11 @@ published. It fetches each version by its own CID and keeps the versions whose b
 digest, canonical form and CID. It maps those and writes one file per document under
 `linked-art-out/`, named after the document's `id`, with `report.json` beside them. `BASE_URI` sets
 the URI the documents are published under; the default, `https://example.org/linked-art/`, is a
-placeholder. `GATEWAY` sets the gateway the documents' file links use, `IPFS_GATEWAYS` the gateways
-it fetches from ([publishing.md](../publishing.md#pinning-and-serving-files)), and `REGISTRY`,
-`RELEASE`, `BLOCK`, `RPC_URL` and `OUT` the rest.
+placeholder. `IPFS_GATEWAYS` sets the gateways it fetches from
+([publishing.md](../publishing.md#pinning-and-serving-files)), and `GATEWAY` the prefix of the
+documents' file links, by default the first of those gateways followed by `/ipfs/`, which without
+`IPFS_GATEWAYS` is `https://media.6529.io/ipfs/`. `REGISTRY`, `RELEASE`, `BLOCK`, `RPC_URL` and
+`OUT` set the rest.
 
 On 4 December 2026, with `REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 BLOCK=12271635` and
 Tenderly's public Sepolia endpoint, `https://sepolia.gateway.tenderly.co`, as `RPC_URL`, it read the
@@ -135,7 +137,8 @@ decision gets a note saying so. Its time span is its V1.3 `body.when`, an EDTF d
 one ([PRV_DECISION](../../profile/docs/families/PRV_DECISION.md)). `effective_at` is then when the
 record of the decision takes effect, and a decision taken before 1970 has its date only in `when`.
 A `when` the export cannot read gives no time span and a note. A decision without `when` is dated
-by `effective_at`, an instant. An event states a transfer of ownership when all of these hold:
+by `effective_at`, an instant. Every schema requires `effective_at`, but the type check lets a
+payload without it through; a decision with neither field has no time span. An event states a transfer of ownership when all of these hold:
 
 - its kind is `sale` or `transfer`;
 - a participant gave title (`seller`, `from`, `donor`, `transferor`, `previous_owner`) or received
@@ -235,10 +238,15 @@ Every document also has:
   tag stays in the label: `en-GB` is "English (en-GB)".
 - Identifiers in `identified_by`: an accession number classified as AAT 300312355, a CAIP-19 token
   or any other scheme classified by the profile's term for it. Such a scheme can be a `caip10`
-  account on any chain or a V1.3 `counterparty` asset. A ULAN, AAT, TGN or Wikidata ID becomes an `equivalent` URI.
+  account on any chain or a V1.3 `counterparty` asset. A ULAN, AAT, TGN or Wikidata ID becomes an
+  `equivalent` URI, as does an `http` or `https` URI under one of those schemes. Any other value
+  under them, such as `_:b0`, names no URI and is an Identifier as other schemes are.
 - EDTF dates as a TimeSpan in the creation, the event or the decision. `begin_of_the_begin` and
   `end_of_the_end` are the outer limits of what the date can mean, and the TimeSpan's Name keeps the
-  date as written, qualifier included: `1938-11~` spans 1 to 30 November 1938. A season of 21 to 24
+  date as written, qualifier included: `1938-11~` spans 1 to 30 November 1938. An unspecified digit,
+  `X`, stands for any digit, and only real dates count: `199X-02-29` spans 29 February 1992 to 29
+  February 1996, and `199X-0X-31` ends on 31 August 1999. A date no real day matches, such as
+  `1900-02-29`, gives no TimeSpan and a note. A season of 21 to 24
   fixes no months, since they depend on the hemisphere: `2021-21`, spring 2021, spans the year
   2021, and a winter, `24`, runs on to the end of the next February. V1.3's codes 25 to 41 name
   their months ([Sub-year groupings](#sub-year-groupings)).

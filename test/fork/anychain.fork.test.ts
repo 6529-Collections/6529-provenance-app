@@ -3,8 +3,8 @@
 // A fresh Anvil chain with chain ID 424242, not a fork, which has no Multicall3. A registry of build
 // v1.0.0-beta.3 is deployed there from test/fixtures by an Anvil dev account, which publishes one
 // record with a label over beta.1's 128-byte limit. The package reads it with makeClient's chain ID
-// and RPC URL alone, first at the finalized block and then at the latest. Nothing reaches a public
-// network.
+// and RPC URL alone, first at the finalized block and then at the latest. The owner then deletes the
+// version and publishes another of a new record type. Nothing reaches a public network.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -179,4 +179,56 @@ run("a registry on a chain the package does not list", () => {
     });
     expect(await readCurrentVersion(finalized, registry, S)).toMatchObject({ status: "found" });
   }, 60_000);
+
+  it("keeps a version's record type apart from the type the owner set later", async () => {
+    // No version of S is live, so the owner may publish one of another type (rule PUB-6).
+    await send({ kind: "registerRecordType", literal: "OTHER_DOCUMENT" });
+    const jcsId = literalId("RFC8785_JCS");
+    const header = new TextEncoder().encode("{}");
+    await send({
+      kind: "openRelease",
+      header: {
+        manifestCid: bytesToHex(rawCidV1(header)),
+        manifestHash: { algorithm: 1, digest: keccak256(header), canonicalizationId: jcsId },
+        rootCid: "0x",
+        arweaveId: Z,
+        sourceCommit: `0x${"00".repeat(20)}`,
+        label: "Release 2",
+      },
+    });
+    const second = new TextEncoder().encode('{"v":2}');
+    await send({
+      kind: "publish",
+      releaseId: 2,
+      records: [
+        {
+          subjectId: S,
+          recordType: literalId("OTHER_DOCUMENT"),
+          schemaId: literalId("ANY_DOCUMENT_V1"),
+          contentHash: { algorithm: 1, digest: keccak256(second), canonicalizationId: jcsId },
+          effectiveAt: 1795353445n,
+          cid: bytesToHex(rawCidV1(second)),
+          arweaveId: Z,
+          label: "Version 2",
+          expectedVersion: 1,
+        },
+      ],
+    });
+    const versions = [];
+    for await (const chunk of iterateAllVersions(latest, registry, 1)) versions.push(...chunk);
+    expect(versions.map((v) => [v.version, v.deleted, v.recordType, v.subjectRecordType])).toEqual([
+      [1, true, undefined, literalId("OTHER_DOCUMENT")],
+      [2, false, literalId("OTHER_DOCUMENT"), literalId("OTHER_DOCUMENT")],
+    ]);
+    // Version 1's RecordPublished event still carries the type it was published under.
+    const [first] = await latest.getContractEvents({
+      address: registry,
+      abi,
+      eventName: "RecordPublished",
+      args: { subjectId: S },
+      fromBlock: 0n,
+      toBlock: "latest",
+    });
+    expect(first?.args.recordType).toBe(literalId("ANY_DOCUMENT"));
+  }, 120_000);
 });

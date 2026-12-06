@@ -8,6 +8,7 @@ import { lookupText } from "./lang.js";
 import { payloadShapeProblem } from "./payloadShape.js";
 import { subjectDerives } from "./subjectId.js";
 import { pinMatchesDigest } from "./pin.js";
+import { daysIn, edtfDay } from "./edtfDays.js";
 import { subYearGrouping } from "./edtfGroups.js";
 import { entityTokens } from "./profileVersions.js";
 
@@ -453,8 +454,6 @@ export function isoTime(seconds: number): string {
   return new Date(seconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-const daysIn = (year: number, month: number): number => new Date(Date.UTC(year, month, 0)).getUTCDate();
-
 function edtfBound(text: string, side: "low" | "high"): string | undefined {
   const m = /^(-?)([0-9X]{4})(?:-([0-9X]{2})(?:-([0-9X]{2})(?:T[0-9:]+Z)?)?)?$/.exec(
     text.replace(/[?~%]/g, ""),
@@ -462,17 +461,26 @@ function edtfBound(text: string, side: "low" | "high"): string | undefined {
   if (m === null) return undefined;
   const fill = (digits: string, low: string, high: string): string =>
     digits.includes("X") ? (side === "low" ? digits.replace(/X/g, low) : digits.replace(/X/g, high)) : digits;
-  const year = `${m[1]}${fill(m[2]!, "0", "9")}`;
+  // Before year 0 the larger number is the earlier year, so `-199X` runs from -1999 to -1990.
+  const year = signedYear(edtfDay(m[1]!, m[2]!, undefined, undefined, side)!.year);
   if (m[3] === undefined) return year;
   // A season, 21 to 24 in the month's place (profile V1.2), fixes no months, since they depend on
   // the hemisphere: its range is its year, and winter's runs on to the next February.
   if (/^2[1-4]$/.test(m[3])) {
     if (m[4] !== undefined) return undefined;
     if (side === "low" || m[3] !== "24") return year;
-    const next = Number(year) + 1;
-    return `${next < 0 ? "-" : ""}${String(Math.abs(next)).padStart(4, "0")}-02`;
+    return `${signedYear(Number(year) + 1)}-02`;
   }
-  // An unspecified digit widens the month and day to the calendar's limits, never past them.
+  // Each unspecified digit stands for any digit, and only a real date counts: `199X-02-29` runs from
+  // 29 February 1992 to 29 February 1996.
+  const exact = edtfDay(m[1]!, m[2]!, m[3], m[4], side);
+  if (exact !== undefined) {
+    const parts = [signedYear(exact.year)];
+    for (const n of [exact.month, exact.day]) if (n !== undefined) parts.push(String(n).padStart(2, "0"));
+    return parts.join("-");
+  }
+  // No real date matches, such as `2026-02-30`, or before V1.3 a code from 25 to 41: the month and
+  // day are clamped to the calendar's limits, as before.
   const month = String(
     Math.min(12, Math.max(1, Number(m[3] === "XX" ? (side === "low" ? "01" : "12") : fill(m[3], "0", "9")))),
   ).padStart(2, "0");
@@ -491,7 +499,9 @@ const signedYear = (y: number): string => `${y < 0 ? "-" : ""}${String(Math.abs(
 
 /**
  * The earliest and latest dates an EDTF date or interval allows, as ISO 8601 dates at the precision
- * the EDTF gives. Unspecified digits (`X`) widen the range, qualifiers (`?`, `~`, `%`) are dropped,
+ * the EDTF gives. Unspecified digits (`X`) widen the range to the earliest and latest real dates
+ * they allow, so `199X-02-29` gives 1992-02-29 to 1996-02-29; a date no real day matches, such as
+ * `2026-02-30`, is clamped to the calendar. Qualifiers (`?`, `~`, `%`) are dropped,
  * and an open end (`..`) is left `undefined`. With `groupings`, the default, a V1.3 sub-year
  * grouping from 25 to 41, a whole value such as `2021-33`, gives its first and last month
  * (src/edtfGroups.ts). An export reading a record of an earlier version passes false, so the record

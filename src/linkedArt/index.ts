@@ -16,7 +16,7 @@ import { lookupText } from "../lang.js";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape.js";
 import { profileSubjectId, subjectDerives } from "../subjectId.js";
 import { pinMatchesDigest } from "../pin.js";
-import { edgeHoldsAt } from "../recordCatalog.js";
+import { edgeHoldsAt, identifierUri } from "../recordCatalog.js";
 import {
   EXPORT_PROFILES,
   PROFILE_V1_3,
@@ -144,6 +144,9 @@ const SINGLE_WHOLE = new Set<LinkedArtClass>(["HumanMadeObject", "DigitalObject"
 const RIGHTS_HOLDERS = new Set<LinkedArtClass>(["VisualItem", "LinguisticObject"]);
 // V1.3 rights kinds a Right is named and classified by.
 const KINDS_NAMED = new Set(["moral_rights", "cultural_protocol"]);
+// The schemes whose ID names a vocabulary URI, written as an `equivalent` when it does. A VIAF number
+// or a DOI stays an Identifier.
+const EQUIVALENT_SCHEMES: ReadonlySet<string> = new Set(["ulan", "aat", "tgn", "wikidata"]);
 // The profile terms the JSON-LD page defines, at their own anchors (profile/docs/json-ld.md#terms).
 const JSON_LD = "json-ld.md#";
 // The classes whose API schema has `representation`.
@@ -562,20 +565,18 @@ class Exporter {
 
   private identifier(e: Entry, scheme: string, value: string): void {
     const doc = e.doc;
-    const equivalent = (id: string): void => {
-      push(doc, "equivalent", { id, type: e.cls, _label: doc["_label"] });
-    };
+    const uri = EQUIVALENT_SCHEMES.has(scheme) ? identifierUri(scheme, value) : undefined;
     if (scheme === "accession_number") {
       push(doc, "identified_by", {
         type: "Identifier",
         classified_as: [AAT.accessionNumber],
         content: value,
       });
-    } else if (scheme === "ulan" || scheme === "aat" || scheme === "tgn") {
-      equivalent(/^\d+$/.test(value) ? `http://vocab.getty.edu/${scheme}/${value}` : value);
-    } else if (scheme === "wikidata") {
-      equivalent(/^Q\d+$/.test(value) ? `http://www.wikidata.org/entity/${value}` : value);
+    } else if (uri !== undefined) {
+      push(doc, "equivalent", { id: uri, type: e.cls, _label: doc["_label"] });
     } else {
+      // Any other scheme, and a ULAN, AAT, TGN or Wikidata value that names no URI, such as
+      // `not a number` or `_:b0`, is an Identifier: an `equivalent` id must be a URI.
       const label = scheme === "caip19" ? "CAIP-19 asset ID" : words(scheme);
       push(doc, "identified_by", {
         type: "Identifier",
@@ -696,7 +697,8 @@ class Exporter {
     const text = this.statements(asLangMap(b["text"]), AAT.description);
     if (text.length) doc["referred_to_by"] = text;
     // V1.3: `when` dates the decision itself, and `effective_at` is then when the record of it
-    // takes effect. Without `when`, `effective_at` is when the decision took effect.
+    // takes effect. Without `when`, `effective_at` is when the decision took effect. The shape check
+    // lets a payload without `effective_at` through; such a decision has no TimeSpan.
     if (typeof b["when"] === "string") {
       const span = edtfToTimeSpan(b["when"], {
         asRecorded: asLangMap(b["when_as_recorded"]),
@@ -704,7 +706,7 @@ class Exporter {
       });
       if (span) doc["timespan"] = span;
       else this.note(v, `when ${b["when"]} is not an EDTF date the export reads`);
-    } else doc["timespan"] = instantTimeSpan(p.effective_at);
+    } else if (typeof p.effective_at === "string") doc["timespan"] = instantTimeSpan(p.effective_at);
     const agents: Entry[] = [];
     for (const d of asArray<AgentRole>(b["decided_by"])) {
       const a = this.resolve(d.agent, v, "decided_by");

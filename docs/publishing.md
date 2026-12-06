@@ -8,6 +8,11 @@ ordinary transactions that a publisher key sends. What each call does on-chain i
 repository's
 [publishing.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/publishing.md).
 
+Each version records as its publisher the account that sent it. A version a publisher key sends
+names the key, not the owner Safe. To name the institution a key publishes for, list the key and the
+Safe in the registry declaration's `keys`, published from the owner
+([verifying.md](verifying.md#who-published-a-version)).
+
 ## Governance SafeTxs
 
 `buildGovernanceSafeTxs(pin, actions, nonce)` turns governance calls into SafeTxs for one pinned
@@ -294,16 +299,19 @@ cap.
 named twice, which `JSON.parse` would read as the last one, and a lone surrogate in a string are
 refused. A `subjectId` is exactly 32 bytes of hex, and `subject` is the text a subject ID is the
 keccak256 of; a row gives both only when they agree. A record type, schema or canonicalization that
-starts with `0x` must be the full 32 bytes. An effective time is Unix seconds, or an RFC 3339
-date-time with a time zone. Every field has one JSON type and nothing is converted: a text field is
+starts with `0x` must be the full 32 bytes. An `arweaveId` is 32 bytes of hex or Arweave's text
+form, 43 base64url characters, which can itself start with `0x`. An effective time is Unix seconds,
+or an RFC 3339 date-time with a time zone. Every field has one JSON type and nothing is converted: a text field is
 a string, and `algorithm` and `expectedVersion` are numbers, so `"5"` or `true` is refused, never
 read as 5 or 1. An optional field can be `null`, which counts as left out. A label is refused over
 `maxLabelBytes`, the build's limit, which defaults to `DEFAULT_MAX_LABEL_BYTES`; `recordFromFile`
 cuts a label to the same limit at a code point. Each error names its row.
 
 `recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
-are text, so two names never give one subject ID. It refuses a name or template that holds a lone
-surrogate, and `recordProblem`, `releaseHeaderProblem` and so `planPublish` refuse such a label.
+are text, so two names never give one subject ID. It refuses a template without `{name}`, such as
+`museum:{Name}`, which would give every file the same subject ID. It refuses a name or template
+that holds a lone surrogate, and `recordProblem`, `releaseHeaderProblem` and so `planPublish`
+refuse such a label.
 UTF-8 has no encoding for a lone surrogate and writes U+FFFD in its place, so two texts would give
 the same bytes.
 

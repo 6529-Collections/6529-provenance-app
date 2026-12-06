@@ -14,7 +14,7 @@ releases and counts are in the
 [6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
 package, and its Verify button checks every record again in your browser.
 
-**Status:** version 0.6.0 is not on npm and has not been audited, with no audit planned. The
+**Status:** version 0.7.0 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2, with draft V1.3 beside it
 ([V1.3](profile/docs/README.md#v13)), and the package's exports read records of both. The Museum's registry,
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
@@ -24,38 +24,64 @@ catalog's releases 1 to 3 as history
 
 ## Check the live release yourself
 
-[`examples/verify-release.mjs`](examples/verify-release.mjs) checks a whole release from the chain
-and IPFS alone, at the finalized block. It reads the registry's build and the release header, and
-reconciles the manifest with the release. It then fetches every version's bytes by the version's
-own CID and checks them against its digest, canonical form and CID. It counts the versions whose
-hash algorithm is the one their canonicalization page names. With `--files` it also fetches the
-release's file index, checks it against the header's `rootCid` and the index format, and then
-checks every file it lists by size, SHA-256 and CID.
+[`examples/verify-release.mjs`](examples/verify-release.mjs) checks every sealed release of a
+registry from the chain and IPFS alone, at the finalized block. It reads the registry's build and
+how many releases it has. For each release it reads the header and reconciles the manifest with the
+release. It fetches every version's bytes by the version's own CID and checks them against its
+digest, canonical form and CID, and counts the versions whose hash algorithm is the one their
+canonicalization page names. With `--files` it also fetches each release's file index, checks it
+against the header's `rootCid` and the index format, and then checks every file it lists by size,
+SHA-256 and CID. `RELEASE=n` checks release `n` only. The last line names the releases checked, out
+of all the registry's releases.
 
 ```bash
 git clone https://github.com/6529-Collections/6529-provenance-app.git
 cd 6529-provenance-app
 pnpm install --frozen-lockfile
 pnpm build
-REGISTRY=0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 node examples/verify-release.mjs --files
+node examples/verify-release.mjs --files
 ```
 
-Without `REGISTRY` it checks the Museum's registry, the first in `registryPins`. On 3 December 2026,
-at the finalized Sepolia block 12,265,889, it printed for release 1 of the earlier Museum registry:
+Without `REGISTRY` it checks the Museum's registry, the first in `registryPins`. On 6 December 2026,
+at the finalized Sepolia block 12,280,884, through PublicNode's public Sepolia endpoint, it printed:
 
 ```text
-registry 0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03 at block 12265889: build v1.0.0-beta.1
-release 1: 589 records, sealed true, manifest bafkreify54kj6vsc2c4kediv4ryl2orwu24zxywr7mu3qddm7nt7jxdqxe
-manifest: committed true, header CID match, reconciled true, 589 member rows, 589 matching locators, 0 problems
-versions: 589 of 589 match their digest, canonical form and CID
-pairs: 589 of 589 use the hash algorithm their canonicalization page names; manifest named
-index: verified (raw CIDv1, 153071 bytes, RFC 8785)
-files: 702 of 702 match their size, SHA-256 and CID (24579245 bytes)
-OK
+registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C at block 12280884: build v1.0.0-beta.3
+releases: 4; checking every release that is sealed
+release 1: 3467 records, sealed true, manifest bafkreibkdkrqpa5xx75jsecbeaxfilqqlmqzsfgpbcdqobmjhzw75g3foe
+manifest: committed true, header CID match, reconciled true, 3467 member rows, 3467 matching locators, 0 problems
+versions: 3467 of 3467 match their digest, canonical form and CID
+pairs: 3467 of 3467 use the hash algorithm their canonicalization page names; manifest named
+index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1541483 bytes, RFC 8785)
+files: 6372 of 6372 match their size, SHA-256 and CID (403328091 bytes)
+release 2: 206 records, sealed true, manifest bafkreicd3e5ywelhvh335aygxr3rguk7hhy54dhoigbqxbgzl53vw36yra
+manifest: committed true, header CID match, reconciled true, 206 member rows, 206 matching locators, 0 problems
+versions: 206 of 206 match their digest, canonical form and CID
+pairs: 206 of 206 use the hash algorithm their canonicalization page names; manifest named
+index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1542228 bytes, RFC 8785)
+files: 6375 of 6375 match their size, SHA-256 and CID (405057357 bytes)
+release 3: 728 records, sealed true, manifest bafkreiespbxejp3cavzy57f7xxsfoczurxmqzxkz7ls7axk7ifehlvnp5m
+manifest: committed true, header CID match, reconciled true, 728 member rows, 728 matching locators, 0 problems
+versions: 728 of 728 match their digest, canonical form and CID
+pairs: 728 of 728 use the hash algorithm their canonicalization page names; manifest named
+index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1543549 bytes, RFC 8785)
+files: 6380 of 6380 match their size, SHA-256 and CID (405110382 bytes)
+release 4: 13 records, sealed true, manifest bafkreiap36w64wvbuxg32lwos3a4ayecj6w5iuxew4chb5fqytm7fvoptu
+manifest: committed true, header CID match, reconciled true, 13 member rows, 13 matching locators, 0 problems
+versions: 13 of 13 match their digest, canonical form and CID
+pairs: 13 of 13 use the hash algorithm their canonicalization page names; manifest named
+index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1546898 bytes, RFC 8785)
+files: 6394 of 6394 match their size, SHA-256 and CID (405212537 bytes)
+OK: 4 of the registry's 4 releases checked
 ```
 
+A file that several releases list is fetched once. `RELEASE=4 node examples/verify-release.mjs --files`
+printed the release 4 lines above and ended with `OK: release 4 checked, of the registry's 4`.
+Without `RELEASE`, a release that is still open is listed and not checked, and the last line names
+it.
+
 Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
-what you trust. `REGISTRY`, `RELEASE` and `BLOCK` pick another registry, release or block.
+what you trust. `REGISTRY` and `BLOCK` pick another registry or block.
 `CHAIN_ID` and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain.
 `IPFS_GATEWAYS`, a comma-separated list of gateway URLs such as `http://127.0.0.1:8080` for your
 own IPFS node, replaces the default gateways, so the check can read files the default gateways do
@@ -157,8 +183,10 @@ them using [CIDOC CRM](https://cidoc-crm.org/) or [Linked Art](https://linked.ar
   the live one, with no bound. A subject with enough deleted versions there fails with the RPC
   endpoint's gas cap, whatever `window` and `maxCalls` say. Every build from `v1.0.0-beta.1` on has
   `findCurrent`.
-- A match shows that the bytes are the ones the registry's publisher published. It does not show
-  that what they say is true.
+- A match shows that the bytes are the ones the version's publisher published. It does not show
+  that what they say is true. The publisher is the account that sent the transaction: the owner,
+  or a publisher key the owner authorized, which a version then names in place of the owner Safe
+  ([verifying.md](docs/verifying.md#who-published-a-version)).
 
 [SECURITY.md](SECURITY.md#known-limits) lists every known limit of the package.
 
