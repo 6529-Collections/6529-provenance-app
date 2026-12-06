@@ -91,9 +91,14 @@ run("governance by the Safe, publishing by a key, on a fork", () => {
     expect((await check({ kind: "declareSuccessor", successor: nobody })).problems).toEqual([
       `The successor ${nobody} has no code.`,
     ]);
-    const toSafe = await check({ kind: "transferOwnership", newOwner: pin.safe });
+    // The Safe v1.4.1 singleton on Sepolia has code and reports 1.4.1, and owns nothing here.
+    const safeSingleton: Address = "0x41675C099F32341bf84BFc5382aF534df5C7461a";
+    const toSafe = await check({ kind: "transferOwnership", newOwner: safeSingleton });
     expect(toSafe.newOwner).toMatchObject({ hasCode: true, delegated: false, safeVersion: "1.4.1" });
     expect(toSafe.problems).toEqual([]);
+    expect((await check({ kind: "transferOwnership", newOwner: pin.safe })).problems).toEqual([
+      "The new owner is already the registry's owner.",
+    ]);
     expect((await check({ kind: "transferOwnership", newOwner: nobody })).problems).toEqual([
       `The new owner ${nobody} has no code, so it is not a Safe.`,
     ]);

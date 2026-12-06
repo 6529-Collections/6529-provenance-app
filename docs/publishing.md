@@ -83,13 +83,16 @@ each registry call. A signer's screen shows those calls, never the hex data.
      `successor`. The registry checks only that a successor holds code and is not the registry
      itself (rule AUT-5), and a successor is declared once. `checkBeforeSigning` lists a problem
      when the successor has no code, when its code hash matches no build in `knownBuilds`, when its
-     `owner()` cannot be read, and when `frozen()` is true or cannot be read. The decoded call's
-     description ends with the successor's owner, such as "Declare successor 0x… and freeze; the
-     successor's owner is 0x…".
+     `owner()` cannot be read or is not the pinned Safe, and when `frozen()` is true or cannot be
+     read. Anyone can deploy a known build and own it, so the owner check is the one that ties the
+     successor to the institution. The decoded call's description ends with the successor's build
+     and owner, such as "Declare successor 0x… and freeze; the successor runs v1.0.0-beta.3 and its
+     owner is 0x…".
    - For `transferOwnership` to an address other than zero, the new owner's code and `VERSION()`,
-     returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner has no code,
-     when its code is an EIP-7702 delegation, and when its `VERSION()` is below 1.3.0 or cannot be
-     read. The contract repository's deploy script refuses an owner with no code as well. Any
+     returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner is already
+     the registry's owner, has no code, has an EIP-7702 delegation, or has a `VERSION()` below 1.3.0
+     or that cannot be read; the problem quotes the version, cut to 32 characters. The contract
+     repository's deploy script also refuses an owner with no code, except on a test network. Any
      contract can return a version string, so a contract that is not a Safe and returns 1.3.0 or
      later passes. The cancel, `transferOwnership` to the zero address, reads nothing more.
 

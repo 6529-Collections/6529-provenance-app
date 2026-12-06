@@ -465,12 +465,12 @@ export function safeVersionAtLeast130(version: string | undefined): boolean {
  *
  * It reads the address a call points to as well. declareSuccessor names a successor once, and the
  * registry checks only that it holds code and is not the registry itself (rule AUT-5), so
- * `problems` lists a successor with no
- * code, code that matches no known build, an owner() that cannot be read, and a frozen() that is
- * true or cannot be read. The decoded call's description names the successor's owner. For
- * transferOwnership to a non-zero address, `problems` lists a new owner with no code, or one whose
- * VERSION() is below 1.3.0 or cannot be read, and an account whose code is an EIP-7702 delegation.
- * Any contract can return a version string, so that check does not prove the new owner is a Safe.
+ * `problems` lists a successor with no code, code that matches no known build, an owner() that
+ * cannot be read or is not the pinned Safe, and a frozen() that is true or cannot be read. The
+ * decoded call's description names the successor's build and owner. For transferOwnership to a
+ * non-zero address, `problems` lists a new owner that is already the registry's owner, has no
+ * code, has an EIP-7702 delegation, or has a VERSION() below 1.3.0 or that cannot be read. Any
+ * contract can return a version string, so that check does not prove the new owner is a Safe.
  */
 export async function checkBeforeSigning(
   client: PublicClient,
@@ -532,9 +532,7 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
     problems.push(`The SafeTx hash ${g.hash} is not the hash of this SafeTx, ${hash}.`);
   if (!knownBuild) problems.push("The registry's code matches no known ProvenanceRegistry build.");
   if (!safeVersionAtLeast130(safeVersion))
-    problems.push(
-      `The Safe's version is ${safeVersion ?? "unreadable"}; the typed data needs 1.3.0 or later.`,
-    );
+    problems.push(`The Safe's version is ${shownVersion(safeVersion)}; the typed data needs 1.3.0 or later.`);
   if (accepting ? !pendingOwnerIsSafe : !ownerIsPinnedSafe) {
     problems.push(
       accepting
@@ -544,15 +542,16 @@ async function checkChecked(client: PublicClient, checked: CheckedSafeTx): Promi
   }
   if (!signerIsSafeOwner) problems.push("You are not a signer of this Safe.");
   if (nonce === "used") problems.push(`Nonce ${g.tx.nonce} is already used; the Safe is at ${safeNonce}.`);
-  if (successor) problems.push(...successorProblems(successor));
-  if (newOwner) problems.push(...newOwnerProblems(newOwner));
+  if (successor) problems.push(...successorProblems(successor, pin.safe));
+  if (newOwner) problems.push(...newOwnerProblems(newOwner, owner as Address | undefined));
   if (successor) {
-    // The successor is named once and for good, so the screen shows who would own it.
+    // The successor is named once and for good, so the screen shows its build and who owns it.
+    const build = successor.build ?? "no known build";
     decoded = decoded.map((c) =>
       c.action.kind === "declareSuccessor"
         ? {
             ...c,
-            description: `${c.description}; the successor's owner is ${successor.owner ?? "unreadable"}`,
+            description: `${c.description}; the successor runs ${build} and its owner is ${successor.owner ?? "unreadable"}`,
           }
         : c,
     );
@@ -610,24 +609,35 @@ async function readNewOwner(
   return { address, hasCode, delegated, safeVersion };
 }
 
-function successorProblems(s: SuccessorTarget): string[] {
+function successorProblems(s: SuccessorTarget, pinnedSafe: Address): string[] {
   // The registry would revert for an address with no code; the other reads say nothing then.
   if (!s.hasCode) return [`The successor ${s.address} has no code.`];
   const out: string[] = [];
   if (!s.build) out.push("The successor's code matches no known ProvenanceRegistry build.");
+  // Anyone can deploy a known build and own it, so the successor must be the pinned Safe's.
   if (s.owner === undefined) out.push("The successor's owner() cannot be read.");
+  else if (!isAddressEqual(s.owner, pinnedSafe))
+    out.push(`The successor's owner is ${s.owner}, not the pinned Safe ${pinnedSafe}.`);
   if (s.frozen === undefined) out.push("The successor's frozen() cannot be read.");
   else if (s.frozen) out.push("The successor registry is frozen, so it cannot publish.");
   return out;
 }
 
-function newOwnerProblems(o: NewOwnerTarget): string[] {
+function newOwnerProblems(o: NewOwnerTarget, currentOwner: Address | undefined): string[] {
+  if (currentOwner !== undefined && isAddressEqual(o.address, currentOwner))
+    return ["The new owner is already the registry's owner."];
   if (!o.hasCode) return [`The new owner ${o.address} has no code, so it is not a Safe.`];
   if (o.delegated)
     return [`The new owner ${o.address} has an EIP-7702 delegation, so a private key controls it.`];
   return safeVersionAtLeast130(o.safeVersion)
     ? []
-    : [`The new owner's version is ${o.safeVersion ?? "unreadable"}; it must be a Safe of 1.3.0 or later.`];
+    : [`The new owner's version is ${shownVersion(o.safeVersion)}; it must be a Safe of 1.3.0 or later.`];
+}
+
+/** A version string a contract returned, quoted and cut to 32 characters, for a problem's text. */
+function shownVersion(v: string | undefined): string {
+  if (v === undefined) return "unreadable";
+  return v.length > 32 ? `${JSON.stringify(v.slice(0, 32))}…` : JSON.stringify(v);
 }
 
 /** Thrown by `signCheckedSafeTx` when the checks before signing find a problem. */

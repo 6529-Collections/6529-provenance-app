@@ -124,11 +124,11 @@ const check = (a: Action, target: Target, reads?: Read[]) => {
 };
 const successor: Action = { kind: "declareSuccessor", successor: TARGET };
 const transfer: Action = { kind: "transferOwnership", newOwner: TARGET };
-const registry: Target = { code: KNOWN, owner: TARGET_OWNER, frozen: false };
+const registry: Target = { code: KNOWN, owner: pin.safe, frozen: false };
 const safe: Target = { code: "0x6080", VERSION: "1.4.1" };
 
 describe("checkBeforeSigning reads the successor", () => {
-  it("passes a known build with a readable owner, and names that owner in the description", async () => {
+  it("passes a known build the pinned Safe owns, and names the build and owner in the description", async () => {
     const reads: Read[] = [];
     const c = await check(successor, registry, reads);
     expect(c.problems).toEqual([]);
@@ -136,11 +136,11 @@ describe("checkBeforeSigning reads the successor", () => {
       address: TARGET,
       hasCode: true,
       build: NEWEST,
-      owner: TARGET_OWNER,
+      owner: pin.safe,
       frozen: false,
     });
     expect(c.decoded[0]!.description).toBe(
-      `Declare successor ${TARGET} and freeze; the successor's owner is ${TARGET_OWNER}`,
+      `Declare successor ${TARGET} and freeze; the successor runs ${NEWEST} and its owner is ${pin.safe}`,
     );
     expect(c.newOwner).toBeUndefined();
     // Every read of the successor is made at the check's block.
@@ -153,7 +153,7 @@ describe("checkBeforeSigning reads the successor", () => {
     const c = await check(successor, {});
     expect(c.successor).toMatchObject({ hasCode: false, build: undefined, owner: undefined });
     expect(c.problems).toEqual([`The successor ${TARGET} has no code.`]);
-    expect(c.decoded[0]!.description).toMatch(/the successor's owner is unreadable$/);
+    expect(c.decoded[0]!.description).toMatch(/the successor runs .+ and its owner is unreadable$/);
   });
 
   it("lists code that matches no known build", async () => {
@@ -171,9 +171,18 @@ describe("checkBeforeSigning reads the successor", () => {
     const noOwner = await check(successor, { code: KNOWN, frozen: false });
     expect(noOwner.successor!.owner).toBeUndefined();
     expect(noOwner.problems).toEqual(["The successor's owner() cannot be read."]);
-    expect(noOwner.decoded[0]!.description).toMatch(/the successor's owner is unreadable$/);
-    const noFrozen = await check(successor, { code: KNOWN, owner: TARGET_OWNER });
+    expect(noOwner.decoded[0]!.description).toMatch(/the successor runs .+ and its owner is unreadable$/);
+    const noFrozen = await check(successor, { code: KNOWN, owner: pin.safe });
     expect(noFrozen.problems).toEqual(["The successor's frozen() cannot be read."]);
+  });
+
+  it("lists a successor whose owner is not the pinned Safe", async () => {
+    // Anyone can deploy a known build that is not frozen and own it.
+    const c = await check(successor, { ...registry, owner: TARGET_OWNER });
+    expect(c.problems).toEqual([
+      `The successor's owner is ${TARGET_OWNER}, not the pinned Safe ${pin.safe}.`,
+    ]);
+    expect(c.decoded[0]!.description).toMatch(new RegExp(`its owner is ${TARGET_OWNER}$`));
   });
 
   it("lists an owner() whose return data does not decode, as unreadable", async () => {
@@ -223,7 +232,9 @@ describe("checkBeforeSigning reads the new owner", () => {
 
   it("lists a version below 1.3.0 or a VERSION() that cannot be read", async () => {
     const old = await check(transfer, { ...safe, VERSION: "1.2.0" });
-    expect(old.problems).toEqual(["The new owner's version is 1.2.0; it must be a Safe of 1.3.0 or later."]);
+    expect(old.problems).toEqual([
+      `The new owner's version is "1.2.0"; it must be a Safe of 1.3.0 or later.`,
+    ]);
     const unreadable = await check(transfer, { code: "0x6080" });
     expect(unreadable.newOwner!.safeVersion).toBeUndefined();
     expect(unreadable.problems).toEqual([
@@ -241,6 +252,26 @@ describe("checkBeforeSigning reads the new owner", () => {
     expect(c.problems).toEqual([
       "The new owner's version is unreadable; it must be a Safe of 1.3.0 or later.",
     ]);
+  });
+
+  it("reads the new owner at the check's block", async () => {
+    const reads: Read[] = [];
+    await check(transfer, safe, reads);
+    const own = reads.filter((r) => isAddressEqual(r.address, TARGET));
+    expect(own).toHaveLength(2);
+    expect(own.every((r) => r.blockNumber === 7n)).toBe(true);
+  });
+
+  it("quotes a version string in the problem and cuts it to 32 characters", async () => {
+    const c = await check(transfer, { ...safe, VERSION: `<b>${"x".repeat(60)}` });
+    expect(c.problems).toEqual([
+      `The new owner's version is ${JSON.stringify(`<b>${"x".repeat(29)}`)}…; it must be a Safe of 1.3.0 or later.`,
+    ]);
+  });
+
+  it("lists a new owner that is already the registry's owner", async () => {
+    const c = await check({ kind: "transferOwnership", newOwner: pin.safe }, {});
+    expect(c.problems).toEqual(["The new owner is already the registry's owner."]);
   });
 
   it("reads nothing for a cancel, a transfer to the zero address", async () => {
