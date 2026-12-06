@@ -86,7 +86,22 @@ async function eachLimited(items, width, work) {
 const build = await checkRegistry(client, registry, at);
 console.log(`registry ${registry} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`);
 const knownBuild = build.build !== undefined;
-const overview = await readOverview(client, registry, at);
+const buildIssue = knownBuild
+  ? undefined
+  : build.hasCode
+    ? `the registry's code, hash ${build.codeHash}, matches no ProvenanceRegistry build this package knows`
+    : "the registry address holds no code";
+let overview;
+try {
+  overview = await readOverview(client, registry, at);
+} catch (e) {
+  // An unknown build may not answer the reads a known one does: say why, and end NOT OK.
+  if (knownBuild) throw e;
+  console.log(`  issue: ${buildIssue}`);
+  console.log(`  issue: the registry could not be read: ${why(e)}`);
+  console.log("NOT OK: no release checked");
+  process.exit(1);
+}
 const releaseCount = overview.releaseCount;
 if (only !== undefined && only > releaseCount) {
   console.error(`RELEASE=${only}: the registry has ${releaseCount} releases`);
@@ -99,12 +114,7 @@ const regs = await readRegistrations(client, registry, overview, blockNumber);
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
 const allVersions = await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber);
 const issues = [];
-if (!knownBuild)
-  issues.push(
-    build.hasCode
-      ? `the registry's code, hash ${build.codeHash}, matches no ProvenanceRegistry build this package knows`
-      : "the registry address holds no code",
-  );
+if (buildIssue !== undefined) issues.push(buildIssue);
 // Each file a release's index lists, fetched once by CID however many releases list it: its size,
 // SHA-256 and whether its bytes give the CID. Only these facts are kept, never the bytes.
 const files = new Map();

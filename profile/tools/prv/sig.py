@@ -286,10 +286,8 @@ def cbor_decode(b: bytes):
             out = {}
             for _ in range(arg):
                 k, i = item(i, depth + 1)
-                # A COSE label is an integer or a text string (RFC 9052, section 3). The exact type
-                # is tested, since Python's True equals 1 and would otherwise pass as label 1.
-                if type(k) not in (int, str) or k in out:
-                    raise CborError("a map key that is not a unique integer or text string")
+                if isinstance(k, (list, dict, tuple)) or k in out:
+                    raise CborError("a map key that is not a unique integer or string")
                 out[k], i = item(i, depth + 1)
             return out, i
         if major == 6:
@@ -582,6 +580,12 @@ def verify_cose(statement_bytes: bytes, signer: str, key_id: str, value: str, pu
         ok_shape, protected = False, {}
     if not ok_shape or not isinstance(protected, dict):
         return False, "the value is not a COSE_Sign1 with a detached payload"
+    # A COSE header label is an integer or a text string (RFC 9052, section 3). The exact type is
+    # tested, since Python's True equals 1 and would otherwise pass as label 1. Maps inside a header
+    # value may use other keys.
+    bad = [k for k in (*protected, *msg[1]) if type(k) not in (int, str)]
+    if bad:
+        return False, f"the COSE header label {show_value(bad[0])} is not an integer or a text string"
     both = sorted(set(protected) & set(msg[1]), key=repr)
     if both:
         # RFC 9052, section 3: a label must not appear in both the protected and the unprotected bucket.

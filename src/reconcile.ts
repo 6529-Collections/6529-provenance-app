@@ -75,7 +75,9 @@ export interface ReconcileOptions {
   /**
    * The most versions one eth_call reads when the rows' versions are read, across the `getVersions`
    * calls Multicall3 batches into it; 500 by default. Each `getVersions` call reads at most 50
-   * versions, or this many when it is fewer.
+   * versions, or this many when it is fewer. Below 50, a subject with more versions than this is read
+   * outside the batch, by a search of sequential `getVersion` calls and paged reads, which takes many
+   * more round trips on a release with many such subjects.
    */
   maxVersionsPerCall?: number | undefined;
 }

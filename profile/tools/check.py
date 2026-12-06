@@ -735,6 +735,8 @@ def sealed_checks(p: dict, env: dict, disclosed, files, base, root, r: Result, d
         r.skip(code, f"the disclosed payload: {msg}")
     for what in inner.checked:
         r.did(f"the disclosed payload: {what}")
+    for msg in inner.notes:
+        r.note(f"the disclosed payload: {msg}")
 
 
 def attestation_checks(p: dict, body: dict, r: Result):

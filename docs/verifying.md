@@ -409,7 +409,10 @@ The figures come from `eth_estimateGas` on Anvil 1.7.1, with the `v1.0.0-beta.3`
 | 1,000, Multicall3 of 20 calls   |            22,823,527 |                              48,739,549 |
 
 A lower `maxVersionsPerCall` suits an endpoint with a lower cap. A `getVersions` call then reads at
-most that many versions.
+most that many versions. Below 50, `reconcileRelease` reads a subject with more versions than that
+outside the batch: it finds the version with a search, one `getVersion` call after another, then
+reads the subject's versions in pages. A release with many such subjects then takes many more
+round trips.
 
 ## A version's record type
 

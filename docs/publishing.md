@@ -273,8 +273,8 @@ again. Then:
   the rest with `target: { kind: "existing", releaseId }`. The planner reads how many records the
   release holds. A record already published that is left in with the `expectedVersion` it was first
   planned with fails its simulation (the contract's rule PUB-5), so planning stops. With
-  `expectedVersion` left out, the package fills it from the new counts, and only rule PUB-7 refuses
-  a record identical to its subject's latest version. A subject listed twice in the release has
+  `expectedVersion` set from the new counts, by `assignExpectedVersions` or by hand, only rule PUB-7
+  refuses a record identical to its subject's latest version. A subject listed twice in the release has
   another version after it, so its first record would be published again: leave out every record
   already published.
 - To close the release with the records it holds, plan with no records and `seal: true`. The plan

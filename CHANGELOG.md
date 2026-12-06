@@ -10,10 +10,11 @@ unchanged, and so is `vectors/`.
 
 ### Reading
 
-- No `eth_call` reads more than 500 versions, across the `getVersions` calls Multicall3 batches
-  into it. Before, one call could read 5,000. On Anvil, 1,000 versions of the largest shape cost
-  48,739,549 gas in one call, close to a 50 million gas cap, and 500 cost 22,841,771. `iterateAllVersions`, `readAllVersions` (a new last argument) and
-  `reconcileRelease` take `maxVersionsPerCall` to lower it
+- By default, no `eth_call` reads more than 500 versions, across the `getVersions` calls Multicall3
+  batches into it. Before, one call could read 5,000. On Anvil, 1,000 versions of the largest shape
+  cost 48,739,549 gas in one call, close to a 50 million gas cap, and 500 cost 22,841,771.
+  `iterateAllVersions`, `readAllVersions` (a new last argument) and `reconcileRelease` take
+  `maxVersionsPerCall` to set another limit
   ([verifying.md](docs/verifying.md#reading-every-version)).
 - `parseLocations` refuses an entry whose `pointer` is not text.
 
