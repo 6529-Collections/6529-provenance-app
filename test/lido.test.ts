@@ -393,7 +393,7 @@ describe("toLido", () => {
     );
   });
 
-  it("keeps an accession decision without effective_at as an event, dated by its when or by nothing", () => {
+  it("keeps an accession decision without effective_at only when its when dates it", () => {
     const i = records.findIndex(
       (r) => r.payload.record_type === "PRV_DECISION" && r.payload.kind === "accession",
     );
@@ -403,26 +403,29 @@ describe("toLido", () => {
     expect(payloadShapeProblem(undated.payload)).toBeUndefined();
     const dated = structuredClone(undated);
     dated.payload.body = { ...dated.payload.body, when: "1999-05" };
-    const eventOf = (xml: string): string => {
-      const at = xml.indexOf(`>${undated.subjectId}</lido:eventID>`);
-      expect(at).toBeGreaterThan(0);
-      return xml.slice(xml.lastIndexOf("<lido:eventSet>", at), xml.indexOf("</lido:eventSet>", at));
-    };
-    for (const [d, date] of [
-      [undated, undefined],
-      [dated, "<lido:earliestDate>1999-05</lido:earliestDate>"],
-    ] as const) {
-      const out = toLido(
+    const run = (d: CatalogRecord) =>
+      toLido(
         records.map((r, j) => (j === i ? d : r)),
         { registry: chain.registry, gateway: GATEWAY },
       );
-      const event = eventOf(out.xml);
-      expect(event).toContain(LIDO_TERMS.changeOfLegalTitle);
-      if (date === undefined) expect(event).not.toContain("<lido:eventDate>");
-      else expect(event).toContain(date);
-      expect(out.omitted).toEqual(lido.omitted);
-      expect(wellFormedProblem(out.xml)).toBeUndefined();
-    }
+    const id = `>${undated.subjectId}</lido:eventID>`;
+
+    const without = run(undated);
+    expect(without.xml).not.toContain(id);
+    expect(without.omitted).toEqual(lido.omitted);
+    expect(wellFormedProblem(without.xml)).toBeUndefined();
+
+    const out = run(dated);
+    const at = out.xml.indexOf(id);
+    expect(at).toBeGreaterThan(0);
+    const event = out.xml.slice(
+      out.xml.lastIndexOf("<lido:eventSet>", at),
+      out.xml.indexOf("</lido:eventSet>", at),
+    );
+    expect(event).toContain(LIDO_TERMS.changeOfLegalTitle);
+    expect(event).toContain("<lido:earliestDate>1999-05</lido:earliestDate>");
+    expect(out.omitted).toEqual(lido.omitted);
+    expect(wellFormedProblem(out.xml)).toBeUndefined();
   });
 
   it("escapes markup and drops characters XML cannot hold", () => {

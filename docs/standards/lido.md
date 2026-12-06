@@ -142,8 +142,8 @@ An accession decision is dated by its V1.3 `body.when`, when it has one: `effect
 the record of the decision takes effect, and a decision taken before 1970 has its date only there.
 Without `when`, the decision is dated by `effective_at`, with its day as the earliest and latest
 date. Every schema requires `effective_at`, but the type check lets a payload without it through; a
-decision with neither field has an event with no `eventDate`. A work's accessions are ordered by
-these dates, oldest first, and undated ones last.
+decision with neither field has no event. A work's accessions are ordered by these dates, oldest
+first.
 
 ### Rights in V1.3
 

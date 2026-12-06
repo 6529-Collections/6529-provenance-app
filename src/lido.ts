@@ -369,9 +369,11 @@ function eventWrap(
   }
   for (const d of accessions(things, ctx)) {
     // V1.3: `when` dates the decision itself, from any year; `effective_at` is then when the record
-    // of it takes effect. A decision with neither has an event with no date.
+    // of it takes effect. A decision with neither has no event: every schema requires
+    // `effective_at`, and the shape check lets a payload without it through.
     const when = bodyOf(d)["when"];
     const at = effectiveAt(d);
+    if (typeof when !== "string" && at === undefined) continue;
     const date =
       typeof when === "string"
         ? dateSet(displays(when, bodyOf(d)["when_as_recorded"]), edtfRange(when, isProfileV13(d.payload)))

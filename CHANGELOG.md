@@ -34,8 +34,8 @@ ABI pin, the registry pin and the registered profile schemas are unchanged, and 
 - Linked Art writes a ULAN, AAT, TGN or Wikidata value that names no URI, such as `_:b0`, as an
   Identifier; 0.6.0 wrote it as an `equivalent` id, which then failed the class schema and JSON-LD
   expansion (#37).
-- LIDO keeps an accession decision without `effective_at` as an event, dated by its V1.3 `when` or
-  by nothing; 0.6.0 threw and wrote no document (#38). Such a decision sorts last. Linked Art gives
+- LIDO keeps an accession decision without `effective_at` as an event dated by its V1.3 `when`,
+  and leaves out one with neither field; 0.6.0 threw and wrote no document (#38). Linked Art gives
   a decision with neither field no TimeSpan, where 0.6.0 wrote one without bounds.
 - An unspecified digit in an EDTF date gives the earliest and latest real dates it allows (#41). In
   Linked Art, `199X-02-29` spans 29 February 1992 to 29 February 1996, where 0.6.0 gave no
