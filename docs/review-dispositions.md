@@ -188,11 +188,11 @@ contract belong to the contract repository's record.
 
 ## Export review and profile comments of 30 November and 1 December 2026
 
-An AI review of the exports read toolkit commit `126e207` (package 0.4.2 and a docs commit) and
-contract commit `a1b4e6f`. HugoFaz, who runs a second reader, sent comments on the profile and on
-where the two readers' answers differ. Version 0.4.3 carries the fixes marked Fixed, and version
-0.5.0 those marked Fixed in 0.5.0; the contract, the ABI pin and the registered profile schemas are
-unchanged.
+A community review of the exports read toolkit commit `126e207` (package 0.4.2 and a docs commit)
+and contract commit `a1b4e6f`. A community member who runs a second reader sent comments on the
+profile and on where the two readers' answers differ. Version 0.4.3 carries the fixes marked Fixed,
+and version 0.5.0 those marked Fixed in 0.5.0; the contract, the ABI pin and the registered profile
+schemas are unchanged.
 
 ### Exports
 
