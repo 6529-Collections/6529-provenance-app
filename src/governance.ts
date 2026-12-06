@@ -728,10 +728,36 @@ function isRevert(e: unknown): boolean {
   );
 }
 
-/** A read that resolves to undefined when the call reverts or returns no data. Other errors throw. */
+// The errors viem raises when a call succeeded but its return data does not decode as the ABI says,
+// such as a bytes32 where a string is expected. An RPC or transport failure is not one of them.
+const DECODE_ERRORS: ReadonlySet<string> = new Set([
+  "AbiDecodingDataSizeTooSmallError",
+  "AbiDecodingOffsetOutOfBoundsError",
+  "BytesSizeMismatchError",
+  "IntegerOutOfRangeError",
+  "InvalidAbiDecodingTypeError",
+  "InvalidBytesBooleanError",
+  "InvalidHexBooleanError",
+  "NegativeOffsetError",
+  "PositionOutOfBoundsError",
+  "RecursiveReadLimitExceededError",
+  "SizeExceedsPaddingSizeError",
+  "SliceOffsetOutOfBoundsError",
+]);
+
+function isUndecodable(e: unknown): boolean {
+  return (
+    e instanceof ContractFunctionExecutionError && e.cause instanceof Error && DECODE_ERRORS.has(e.cause.name)
+  );
+}
+
+/**
+ * A read that resolves to undefined when the call reverts, returns no data, or returns data that
+ * does not decode, so the caller lists the value as unreadable. Other errors throw.
+ */
 function undefinedOnRevert<T>(p: Promise<T>): Promise<T | undefined> {
   return p.catch((e: unknown) => {
-    if (isRevert(e)) return undefined;
+    if (isRevert(e) || isUndecodable(e)) return undefined;
     throw e;
   });
 }

@@ -7,7 +7,10 @@ import {
   ContractFunctionExecutionError,
   ContractFunctionRevertedError,
   ContractFunctionZeroDataError,
+  decodeFunctionResult,
+  type BaseError,
   isAddressEqual,
+  parseAbi,
   zeroAddress,
   type Address,
   type Hex,
@@ -48,6 +51,23 @@ const noData = () =>
     abi: provenanceRegistryAbi,
     functionName: "x",
   });
+
+/** A read whose return data does not decode, as viem's readContract reports it. */
+const undecodable = (functionName: "owner" | "VERSION", data: Hex) => {
+  const abi = parseAbi([
+    "function owner() view returns (address)",
+    "function VERSION() view returns (string)",
+  ]);
+  try {
+    decodeFunctionResult({ abi, functionName, data });
+  } catch (e) {
+    return new ContractFunctionExecutionError(e as BaseError, {
+      abi,
+      functionName,
+    });
+  }
+  throw new Error("the data decoded");
+};
 
 /** What TARGET answers. A missing read reverts; an Error is thrown as it is. */
 interface Target {
@@ -156,6 +176,12 @@ describe("checkBeforeSigning reads the successor", () => {
     expect(noFrozen.problems).toEqual(["The successor's frozen() cannot be read."]);
   });
 
+  it("lists an owner() whose return data does not decode, as unreadable", async () => {
+    const c = await check(successor, { code: KNOWN, owner: undecodable("owner", "0x1234"), frozen: false });
+    expect(c.successor!.owner).toBeUndefined();
+    expect(c.problems).toEqual(["The successor's owner() cannot be read."]);
+  });
+
   it("throws when a read of the successor fails for another reason than a revert", async () => {
     await expect(check(successor, { ...registry, owner: new Error("fetch failed") })).rejects.toThrow(
       /fetch failed/,
@@ -201,6 +227,18 @@ describe("checkBeforeSigning reads the new owner", () => {
     const unreadable = await check(transfer, { code: "0x6080" });
     expect(unreadable.newOwner!.safeVersion).toBeUndefined();
     expect(unreadable.problems).toEqual([
+      "The new owner's version is unreadable; it must be a Safe of 1.3.0 or later.",
+    ]);
+  });
+
+  it("lists a VERSION() whose return data does not decode, as unreadable", async () => {
+    // A bytes32 where a string is expected: the call succeeds and the data does not decode.
+    const c = await check(transfer, {
+      code: "0x6080",
+      VERSION: undecodable("VERSION", `0x${"31".repeat(32)}`),
+    });
+    expect(c.newOwner!.safeVersion).toBeUndefined();
+    expect(c.problems).toEqual([
       "The new owner's version is unreadable; it must be a Safe of 1.3.0 or later.",
     ]);
   });

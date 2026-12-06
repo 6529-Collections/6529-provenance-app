@@ -18,8 +18,10 @@ contract, the ABI pin, the registry pin and the registered profile schemas are u
   cannot be read. The decoded call's description names the successor's owner. For a new owner it
   lists a problem when the address has no code, when its code is an EIP-7702 delegation, and when
   its `VERSION()` is below 1.3.0 or cannot be read. A cancel, to the zero address, reads nothing
-  more. The reads come back in the new optional fields `successor` (`SuccessorTarget`) and
-  `newOwner` (`NewOwnerTarget`) ([publishing.md](docs/publishing.md#sign-and-propose)).
+  more. A read that reverts, returns no data or returns data that does not decode counts as
+  unreadable; an RPC failure still throws. The reads come back in the new optional fields
+  `successor` (`SuccessorTarget`) and `newOwner` (`NewOwnerTarget`)
+  ([publishing.md](docs/publishing.md#sign-and-propose)).
 
 ### Docs
 
