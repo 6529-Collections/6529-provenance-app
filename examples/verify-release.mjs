@@ -91,17 +91,19 @@ const buildIssue = knownBuild
   : build.hasCode
     ? `the registry's code, hash ${build.codeHash}, matches no ProvenanceRegistry build this package knows`
     : "the registry address holds no code";
-let overview;
-try {
-  overview = await readOverview(client, registry, at);
-} catch (e) {
-  // An unknown build may not answer the reads a known one does: say why, and end NOT OK.
-  if (knownBuild) throw e;
-  console.log(`  issue: ${buildIssue}`);
-  console.log(`  issue: the registry could not be read: ${why(e)}`);
-  console.log("NOT OK: no release checked");
-  process.exit(1);
-}
+// An unknown build may not answer the reads a known one does: say why, and end NOT OK.
+const readOrStop = async (read) => {
+  try {
+    return await read();
+  } catch (e) {
+    if (knownBuild) throw e;
+    console.log(`  issue: ${buildIssue}`);
+    console.log(`  issue: the registry could not be read: ${why(e)}`);
+    console.log("NOT OK: no release checked");
+    process.exit(1);
+  }
+};
+const overview = await readOrStop(() => readOverview(client, registry, at));
 const releaseCount = overview.releaseCount;
 if (only !== undefined && only > releaseCount) {
   console.error(`RELEASE=${only}: the registry has ${releaseCount} releases`);
@@ -110,9 +112,11 @@ if (only !== undefined && only > releaseCount) {
 console.log(
   `releases: ${releaseCount}; checking ${only === undefined ? "every release that is sealed" : `release ${only} only`}`,
 );
-const regs = await readRegistrations(client, registry, overview, blockNumber);
+const regs = await readOrStop(() => readRegistrations(client, registry, overview, blockNumber));
 const aliases = canonicalizationAliasesFor(CHAIN_ID, registry);
-const allVersions = await readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber);
+const allVersions = await readOrStop(() =>
+  readAllVersions(client, registry, overview.subjectCount, undefined, blockNumber),
+);
 const issues = [];
 if (buildIssue !== undefined) issues.push(buildIssue);
 // Each file a release's index lists, fetched once by CID however many releases list it: its size,
