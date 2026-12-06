@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.6.1 (2026-12-06)
+## 0.7.0 (2026-12-06)
 
 Fixes from community reports of 6 December 2026, issues #37 to #45
-([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.6.1` is the release.
-The contract, the ABI pin, the registry pin and the registered profile schemas are unchanged, and so
-is `vectors/`.
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.7.0` is the release.
+It is a minor release because `recordType` on a read version changes type (#42). The contract, the
+ABI pin, the registry pin and the registered profile schemas are unchanged, and so is `vectors/`.
 
 ### Reading
 

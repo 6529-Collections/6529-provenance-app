@@ -2,7 +2,7 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.6.1. It has not been audited, and no audit is
+signer means to approve. The package is version 0.7.0. It has not been audited, and no audit is
 planned.
 
 ## Report a vulnerability
