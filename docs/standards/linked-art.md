@@ -315,9 +315,8 @@ institution's Safe as the receiver then reaches the institution
 ([recording.md](../../profile/docs/recording.md#a-safes-signers)). An account that no such record
 lists, or that two records list, is left out, and `notes` says which. A record whose payload lacks
 the JSON types the exports read, or whose subject breaks the profile's subject rules, counts as one
-of those records when it lists the account. It
-follows the rule a work follows for a token ([above](#what-each-record-becomes)), with `agent` or
-`group` in place of `work`.
+of those records when it lists the account. It follows the rule a work follows for a token
+([above](#what-each-record-becomes)), with `agent` or `group` in place of `work`.
 
 A pinned reference, `{registry, subject, version, digest}`, names one statement. It resolves only
 when the export maps that version and the version's `digest` equals the pin's. The
@@ -340,7 +339,8 @@ digest differs, the version was given no digest, or the pin lacks one of the two
 - A version whose subject breaks the profile's subject rules (`profileSubjectProblem`), though it
   hashes to the subject ID: two such subjects can build one preimage, so one can stand in for
   the other's record. `skipped` gives the rule it breaks, and it still counts where a token or an
-  account must name one record.
+  account must name one record. The hash lowercases the record type's ASCII letters, so a work
+  whose record type is `PRV_Entity` counts there as a `PRV_ENTITY`.
 - Only the latest version of each subject in the input is mapped.
 - A reference to a subject that is not in the input, or a pin the input does not hold
   ([References](#references)). `notes` lists each.

@@ -6,7 +6,7 @@
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
 import { pinMatchesDigest } from "./pin.js";
 import { edgeHoldsAt } from "./recordCatalog.js";
-import { subjectDerives, subjectHashMatches } from "./subjectId.js";
+import { profileSubjectProblem, subjectDerives, subjectHashMatches } from "./subjectId.js";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "./payloadShape.js";
 import { EXPORT_PROFILES, isProfileV13 } from "./profileVersions.js";
 
@@ -312,8 +312,12 @@ function mediaOf(body: Rec): Media[] {
   return out;
 }
 
+// A subject's preimage lowercases the record type's ASCII letters, so `PRV_Rights` names the same
+// subject as `PRV_RIGHTS`. The key folds them the same way, so a record or reference that writes
+// the type in another case still lands on that subject.
+const asciiUpper = (text: string): string => text.replace(/[a-z]+/g, (run) => run.toUpperCase());
 const keyOf = (ns: string, recordType: string, localId: string): string =>
-  `${ns}\u0000${recordType}\u0000${localId}`;
+  `${ns}\u0000${asciiUpper(recordType)}\u0000${localId}`;
 
 function refKey(ref: unknown, ns: string): string | undefined {
   if (!isRec(ref)) return undefined;
@@ -384,7 +388,10 @@ const active = (e: Entry): boolean => stated(e.rec.payload);
  * (`mayBeStated`): a status the build cannot read rules nothing out.
  */
 const mayBeInForce = (rec: IiifSourceRecord): boolean =>
-  shapeProblem(rec) === undefined ? stated(rec.payload) : mayBeStated(rec.payload);
+  shapeProblem(rec) === undefined &&
+  subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId)
+    ? stated(rec.payload)
+    : mayBeStated(rec.payload);
 /** Whether the build reads a record's body: the payload has the profile's types and is `readable`. */
 // A statement whose subject breaks the profile's rules is not read either: it still stops `rights`.
 const bodyRead = (rec: IiifSourceRecord): boolean =>
@@ -574,7 +581,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // references, the rights statements and the unread relations below all read it.
   const latest = latestVersions(records, subjectHashMatches);
   const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
-  for (const [key, rec] of latest) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+  // A reference resolves only to a subject the build maps, so it never takes a label or a key from
+  // a record whose subject breaks the profile's rules.
+  for (const [key, rec] of latest)
+    if (subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+      bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
   const keyOfRef: KeyOfRef = (ref, ns) => {
     const local = refKey(ref, ns);
     if (local !== undefined || !isRec(ref)) return local;
@@ -671,7 +682,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const rightsFor = new Map<string, IiifSourceRecord[]>();
   for (const rec of latest.values()) {
     const p = rec.payload;
-    if (p.record_type !== "PRV_RIGHTS" || !mayBeInForce(rec)) continue;
+    if (asciiUpper(p.record_type) !== "PRV_RIGHTS" || !mayBeInForce(rec)) continue;
     for (const key of primaryAbout(p, keyOfRef)) {
       const list = rightsFor.get(key);
       if (list) list.push(rec);
@@ -689,7 +700,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const p = rec.payload;
     if (
       (shapeProblem(rec) === undefined && subjectDerives(p.subject, p.record_type, rec.subjectId)) ||
-      p.record_type !== "PRV_RELATION"
+      asciiUpper(p.record_type) !== "PRV_RELATION"
     )
       continue;
     const kind: unknown = p.kind;
@@ -715,10 +726,15 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const shape = shapeProblem(rec);
     if (shape !== undefined)
       skipped.push({ localId, reason: `version ${rec.version} under subject ID ${rec.subjectId}: ${shape}` });
-    else if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+    else if (!subjectHashMatches(rec.payload.subject, rec.payload.record_type, rec.subjectId))
       skipped.push({
         localId,
         reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject does not derive to it`,
+      });
+    else if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+      skipped.push({
+        localId,
+        reason: `version ${rec.version} under subject ID ${rec.subjectId}: the payload's subject breaks the profile's rules: ${profileSubjectProblem(rec.payload.subject.ns, rec.payload.record_type, rec.payload.subject.local_id)}`,
       });
   }
   const provider: IiifAgent[] | undefined =

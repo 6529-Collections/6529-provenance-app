@@ -43,7 +43,10 @@ cases.
   a record out, Linked Art included. The new `subjectHashMatches` gives 0.7.2's test, the hash
   alone. The rules that count every record that may apply read it, so such a record still counts
   there: in IIIF a statement or `documents` relation with such a subject stops `rights`, unread,
-  and in Linked Art such a work or agent holds back a token's or an account's link.
+  even with no `status`, and in Linked Art such a work or agent holds back a token's or an
+  account's link. Both read the record type in any ASCII case, as the hash does, and IIIF does so
+  in references too. A reference to such a record resolves to nothing in IIIF and PREMIS, by local
+  ID or by subject ID.
 - The `files` of a file index from `verifyFileIndex` or `fetchFileIndex` has no prototype, so
   `files["toString"]` is a listed path or `undefined`. Code that calls `files.hasOwnProperty`
   uses `Object.hasOwn` instead.

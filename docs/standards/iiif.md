@@ -150,11 +150,15 @@ V1.2 or V1.3, with status `active`, and not `disputed` (`assertion.mode`), as in
 The latest version is the newest one given under the registry's subject ID, whatever its payload holds,
 so an older version never stands in for a newer one that cannot be mapped. A subject whose latest
 version is sealed is left out, whatever an older public version said. A record whose payload
-subject does not derive to the subject ID it was published under does not conform, so it counts
-for no subject, and `skipped` names it. So does a record whose subject hashes to that ID but breaks
-the profile's subject rules (`profileSubjectProblem`), since two such subjects can share an ID. A
-rights statement or a `documents` relation among these still counts against `rights`. A version whose payload lacks the JSON types the exports
-read (`payloadShapeProblem`) is mapped to nothing, and `skipped` names the first field that fails.
+subject does not hash to the subject ID it was published under does not conform, so it counts for
+no subject, and `skipped` names it. A record whose subject hashes to that ID but breaks the
+profile's subject rules (`profileSubjectProblem`) is mapped to nothing either, since two such
+subjects can share an ID, and `skipped` gives the rule it breaks. A rights statement or a
+`documents` relation of that kind still counts against `rights`, unread
+([Rights](#rights)). The hash lowercases a record type's ASCII letters, so the export reads
+`PRV_Rights` as `PRV_RIGHTS`, in a record and in a reference. A version whose payload lacks the JSON
+types the exports read (`payloadShapeProblem`) is mapped to nothing, and `skipped` names the first
+field that fails.
 Such a payload holds an object where a language map holds text, say, or a file CID with characters
 other than `b` and lowercase letters and digits. A rights statement or a `documents` relation among
 them still counts against `rights` ([Rights](#rights)). An image whose width or height is not an
@@ -255,9 +259,9 @@ statement" entries are then the work's, so you see which statements `rights` com
 "Documents" entry names the work. A `documents` relation to a record that is not a `PRV_ENTITY`
 does not count. A relation from the entity whose payload lacks the JSON types the exports read, or
 whose subject breaks the profile's subject rules, never lets the Manifest read another entity's
-statements, and it can stop it. When its target does
-not read as that same entity or as a record that is not a `PRV_ENTITY`, the relation can document a
-second entity, and the Manifest reads no statements. Such a relation counts unless a field it gives
+statements, and it can stop it. When its target does not read as that same entity or as a record
+that is not a `PRV_ENTITY`, the relation can document a second entity, and the Manifest reads no
+statements. Such a relation counts unless a field it gives
 as text rules it out. These rule it out: a kind other than `documents`, a profile other than V1.1,
 V1.2 and V1.3, a visibility other than `public`, a status other than `active`, and the assertion
 mode `disputed`. A Collection lists only the statements about its own entity.
@@ -266,8 +270,9 @@ A Manifest gets `rights` only when all of these hold for the statements it reads
 V1.3 kinds `moral_rights` and `cultural_protocol` ([Moral rights and cultural protocols](#moral-rights-and-cultural-protocols)):
 
 1. None of them has kind `restriction` or `takedown`, whatever its scope.
-2. Every one of them is readable: none is a sealed stub, a record under a profile other than V1.1,
-   V1.2 and V1.3, or a payload that lacks the JSON types the exports read.
+2. Every one of them is readable. None is a sealed stub or a record under a profile other than
+   V1.1, V1.2 and V1.3. None has a payload that lacks the JSON types the exports read, or a subject
+   that breaks the profile's subject rules.
 3. One of them is the candidate. When exactly one has scope `image_reproduction`, it is the
    candidate. When none has that scope, the candidate is the one statement whose licence `uri` is
    a Creative Commons or RightsStatements.org URI (condition 5), whatever its scope. Two or more

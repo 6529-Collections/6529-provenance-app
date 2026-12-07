@@ -199,8 +199,9 @@ class Exporter {
   private readonly accounts = new Map<string, Entry[]>();
   /**
    * The CAIP-19 tokens and CAIP-10 accounts that entities whose payloads lack the profile's types,
-   * or whose subjects break the profile's rules, name (`holdUnread`). Such a record maps to nothing, but a rule that links a token or an account
-   * to the one record that names it does not link one of these.
+   * or whose subjects break the profile's rules, name (`holdUnread`). Such a record maps to
+   * nothing, but a rule that links a token or an account to the one record that names it does not
+   * link one of these.
    */
   private readonly unreadTokens = new Set<string>();
   private readonly unreadAccounts = new Set<string>();
@@ -291,10 +292,10 @@ class Exporter {
   /**
    * Holds the tokens and accounts of a latest version whose payload lacks the profile's types, or
    * whose subject breaks the profile's rules, when it may still be a public, active `PRV_ENTITY` of
-   * the subject it hashes to (`subjectHashMatches`). Its kind
-   * decides which: a work's tokens and an agent's or group's accounts, both when the kind is not
-   * text. Only `identifiers` entries whose scheme and value are text are read, and a token is keyed
-   * as the token index keys it (`identifierTokenKey`).
+   * the subject it hashes to (`subjectHashMatches`), with the record type in any case, as the hash
+   * reads it. Its kind decides which: a work's tokens and an agent's or group's accounts, both when
+   * the kind is not text. Only `identifiers` entries whose scheme and value are text are read, and a
+   * token is keyed as the token index keys it (`identifierTokenKey`).
    */
   private holdUnread(v: ProfileVersion): void {
     const p: unknown = v.payload;
@@ -303,8 +304,9 @@ class Exporter {
     // fields state, such as its status, and holds nothing.
     if (payloadShapeProblem(p) === undefined && subjectDerives(p["subject"], p["record_type"], v.subjectId))
       return;
-    if (p["record_type"] !== "PRV_ENTITY" || !subjectHashMatches(p["subject"], p["record_type"], v.subjectId))
-      return;
+    if (!subjectHashMatches(p["subject"], p["record_type"], v.subjectId)) return;
+    // The subject ID's preimage lowercases the record type, so `PRV_Entity` names this subject too.
+    if ((p["record_type"] as string).replace(/[a-z]+/g, (run) => run.toUpperCase()) !== "PRV_ENTITY") return;
     if (!mayBeStated(p) || !mayBePublic(p, PROFILE_SET)) return;
     const kind = p["kind"];
     const cls = typeof kind === "string" ? entityClass(kind, true) : undefined;
@@ -404,7 +406,7 @@ class Exporter {
           holders.length > 1
             ? `is an account that ${holders.length} agent records list as a caip10 identifier`
             : holders.length === 1
-              ? "is an account that an agent record whose payload lacks the profile's types also lists as a caip10 identifier"
+              ? "is an account that an agent record the export cannot map also lists as a caip10 identifier"
               : "is an account that no agent record in the export lists as a caip10 identifier",
       };
     }

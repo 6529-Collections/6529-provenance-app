@@ -1190,7 +1190,7 @@ describe("a record whose payload lacks the profile's types, beside the one recor
       ]);
       expect(out.by).toBeUndefined();
       expect(out.notes).toContain(
-        "participants: eip155:1:0xC255958a848DF9d919eCC80B3E9c9178c5b35501 is an account that an agent record whose payload lacks the profile's types also lists as a caip10 identifier",
+        "participants: eip155:1:0xC255958a848DF9d919eCC80B3E9c9178c5b35501 is an account that an agent record the export cannot map also lists as a caip10 identifier",
       );
       expect(out.skipped).toContainEqual(
         kind === 7
@@ -1211,18 +1211,29 @@ describe("a record whose payload lacks the profile's types, beside the one recor
   it("links no object to the work when a work whose subject breaks the profile's rules names the token", () => {
     // The namespace has a capital letter. The subject ID is that subject's hash, so the record still
     // says it exists: unread or not, it holds the token back, and a readable one maps to nothing.
-    const outside = (description: unknown) =>
+    const outside = (description: unknown, ns = "Example.org", recordType = "PRV_ENTITY") =>
       version({
-        record_type: "PRV_ENTITY",
+        record_type: recordType,
         kind: "work",
-        subject: { ns: "Example.org", local_id: "EX-W-0011" },
+        subject: { ns, local_id: "EX-W-0011" },
         body: { label: { en: "Outside" }, description, identifiers: [{ scheme: "caip19", value: TOKEN }] },
       });
     for (const description of ["Text where a language map belongs", { en: "Readable" }]) {
-      const out = run([...invented(), outside(description)]);
-      expect(out.documents.find((d) => d["_label"] === "Token 474")!["digitally_shows"]).toBe(undefined);
-      expect(out.documents.some((d) => d["_label"] === "Outside")).toBe(false);
+      // A capital in the namespace, or the record type in another case, which hashes as PRV_ENTITY.
+      for (const record of [outside(description), outside(description, "example.org", "PRV_Entity")]) {
+        const out = run([...invented(), record]);
+        expect(out.documents.find((d) => d["_label"] === "Token 474")!["digitally_shows"]).toBe(undefined);
+        expect(out.documents.some((d) => d["_label"] === "Outside")).toBe(false);
+      }
     }
+    // An agent record whose subject breaks the rules holds back the account it lists in the same way.
+    const agent = version({
+      record_type: "PRV_ENTITY",
+      kind: "group",
+      subject: { ns: "Example.org", local_id: "EX-I-0011" },
+      body: { label: { en: "Outside" }, identifiers: [{ scheme: "caip10", value: ACCOUNT }] },
+    });
+    expect(receiver([...invented(), agent]).by).toBeUndefined();
     expect(run([...invented(), outside({ en: "Readable" })]).skipped.map((x) => x.reason)).toContainEqual(
       expect.stringMatching(/^the payload's subject breaks the profile's rules: The namespace "Example.org"/),
     );
