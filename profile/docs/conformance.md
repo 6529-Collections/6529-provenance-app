@@ -67,8 +67,8 @@ the schema accepts that matches nothing a reader looks up:
   ([token-index.md](token-index.md#keys));
 - a declaration's `recognized_signers` entry whose Bech32 Bitcoin address is in upper or mixed case,
   which no `bip137` or `bip322` signature's `signer` can equal ([core.md](core.md#tokens-and-accounts));
-- the `cid` of content over 1 MiB that is not CIDv1 text of 34 to 64 bytes, the sizes a registry
-  takes ([core.md](core.md#references)).
+- the `cid` of content over 1 MiB whose text does not decode to a CIDv1 of 34 to 64 bytes, the sizes
+  a registry takes ([core.md](core.md#references)).
 
 With `--vocabulary POLICY`, lines starting `vocabulary CODE:` list what a record lacks against a
 vocabulary policy, such as an agent with no ULAN or Wikidata ID. They never change `PASS`, `FAIL` or

@@ -358,6 +358,19 @@ export const cases: FailClosedCase[] = [
     rule: "iiif-rights",
     run: iiifRights([], [withSubject(licence, { local_id: "W-R.RIGHTS 1" })]),
   },
+  {
+    // A takedown whose local ID starts with NUL, and a later record typed `prv_rights` and NUL with
+    // local ID X: joined with NUL, and the type's case folded, the two would share a key.
+    name: "iiif: a takedown whose local ID starts with NUL, beside a record typed prv_rights and NUL",
+    rule: "iiif-rights",
+    run: iiifRights([
+      withSubject(takedown, { local_id: "\u0000X" }),
+      {
+        ...statement("X", "licence", { scope: "display", status: "licensed", licence: CC_BY_NC }),
+        record_type: "prv_rights\u0000",
+      },
+    ]),
+  },
   // IIIF documents. The first case documents W-R alone, which gives MED-R W-R's rights.
   { name: "iiif-documents: one work alone", rule: "iiif-documents", run: iiifDocuments([]) },
   {

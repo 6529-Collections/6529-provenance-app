@@ -314,10 +314,14 @@ function mediaOf(body: Rec): Media[] {
 
 // A subject's preimage lowercases the record type's ASCII letters, so `PRV_Rights` names the same
 // subject as `PRV_RIGHTS`. The key folds them the same way, so a record or reference that writes
-// the type in another case still lands on that subject.
+// the type in another case still lands on that subject. The key is a JSON array, so no part can
+// run into the next: a record type that ends in NUL never shares a key with a local ID that
+// starts with one, and a malformed record never displaces another.
 const asciiUpper = (text: string): string => text.replace(/[a-z]+/g, (run) => run.toUpperCase());
 const keyOf = (ns: string, recordType: string, localId: string): string =>
-  `${ns}\u0000${asciiUpper(recordType)}\u0000${localId}`;
+  JSON.stringify([ns, asciiUpper(recordType), localId]);
+/** The namespace, folded record type and local ID a key holds. */
+const keyParts = (key: string): [string, string, string] => JSON.parse(key) as [string, string, string];
 
 function refKey(ref: unknown, ns: string): string | undefined {
   if (!isRec(ref)) return undefined;
@@ -621,7 +625,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const label = labelOf(key);
     if (label) return label;
     const id = outside.get(key);
-    return plain(id === undefined ? (key.split("\u0000")[2] ?? "") : `${options.registry} ${id}`);
+    return plain(id === undefined ? keyParts(key)[2] : `${options.registry} ${id}`);
   };
   const refLabel = (ref: unknown, ns: string): LanguageMap | undefined => {
     if (typeof ref === "string") return plain(ref);
@@ -792,7 +796,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // relation whose payload lacks the profile's types never names that entity, but it can rule it
   // out: unless its target reads as the same entity or as a record that is not an entity, it may
   // document a second one, and the Manifest reads none.
-  const isEntityKey = (k: string): boolean => k.split("\u0000")[1] === "PRV_ENTITY";
+  const isEntityKey = (k: string): boolean => keyParts(k)[1] === "PRV_ENTITY";
   const manifestStatements = (e: Entry): readonly IiifSourceRecord[] => {
     const own = rightsFor.get(e.key) ?? [];
     if (own.length > 0) return own;

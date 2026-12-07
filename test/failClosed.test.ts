@@ -10,8 +10,9 @@ import { cases, type CorpusApi, type Outcome } from "./failClosedCorpus.js";
 // 0.7.2 and two documentation commits): where that build set no `rights`, linked no token or
 // account, or listed a restriction, this one must too. These outcomes were measured by compiling
 // that commit's `src` with tsc and running `failClosedCorpus.ts` against it. Run against the
-// branch's own earlier commits, the corpus found the holes they opened: 7 cases at ee7526c, and the
-// `documents` relation by subject ID at 122a260.
+// branch's own earlier commits, the corpus found the holes they opened: 6 cases at ee7526c, the
+// `documents` relation by subject ID at 122a260, and two subjects sharing a NUL-joined key at
+// dd6994c.
 const ORIGIN_MAIN: Readonly<Record<string, Outcome>> = {
   "iiif: the licence alone": "open",
   "iiif: a takedown": "closed",
@@ -26,6 +27,7 @@ const ORIGIN_MAIN: Readonly<Record<string, Outcome>> = {
   "iiif: a takedown whose reference writes PRV_Entity": "open",
   "iiif: a second licence whose local ID has a space": "open",
   "iiif: a licence alone whose local ID has a space": "open",
+  "iiif: a takedown whose local ID starts with NUL, beside a record typed prv_rights and NUL": "closed",
   "iiif-documents: one work alone": "open",
   "iiif-documents: a second work by local ID": "closed",
   "iiif-documents: a second work whose local ID has a space, by subject ID": "closed",

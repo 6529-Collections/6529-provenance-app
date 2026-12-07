@@ -90,8 +90,8 @@ cases.
 - A JWS, COSE or WebAuthn signature whose Base64url has its unused bits set, or whose COSE value
   writes a CBOR argument in more bytes than it needs, is invalid
   ([signature-schemes.md](profile/docs/signature-schemes.md#dids-jws-cose-and-webauthn)).
-- The checker notes the `cid` of content over 1 MiB that is not CIDv1 text of 34 to 64 bytes, and
-  the vocabulary checks report an EDTF time on a date with unspecified digits, such as
+- The checker notes the `cid` of content over 1 MiB whose text does not decode to a CIDv1 of 34 to
+  64 bytes, and the vocabulary checks report an EDTF time on a date with unspecified digits, such as
   `1985-XX-XXT12:00:00Z`, as `VOCAB_DATE`. Neither changes a verdict, since the registered V1.3
   schemas accept both ([core.md](profile/docs/core.md#references)).
 - `abi.py` refuses a HashRef algorithm past uint16 and a digest that is not 32 bytes with a

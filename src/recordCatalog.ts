@@ -163,9 +163,10 @@ export interface CatalogOmission {
   reason: string;
 }
 // A subject's preimage lowercases the record type's ASCII letters, so a reference that writes
-// `PRV_Entity` names the subject of `PRV_ENTITY`; the key folds the case the same way.
+// `PRV_Entity` names the subject of `PRV_ENTITY`; the key folds the case the same way. The key is a
+// JSON array, so no part can run into the next, whatever a reference holds.
 const localKey = (ns: string, recordType: string, localId: string): string =>
-  `${ns}${SEP}${recordType.replace(/[a-z]+/g, (run) => run.toUpperCase())}${SEP}${localId}`;
+  JSON.stringify([ns, recordType.replace(/[a-z]+/g, (run) => run.toUpperCase()), localId]);
 
 /** True for a local reference. */
 export function isLocalRef(ref: ProfileRef): ref is LocalRef {
