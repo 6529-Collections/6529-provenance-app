@@ -360,7 +360,8 @@ export const cases: FailClosedCase[] = [
   },
   {
     // A takedown whose local ID starts with NUL, and a later record typed `prv_rights` and NUL with
-    // local ID X: joined with NUL, and the type's case folded, the two would share a key.
+    // local ID X: joined with NUL, and the type's case folded, the two would share a key. 0.7.2
+    // folded no case, so this pair kept two keys there.
     name: "iiif: a takedown whose local ID starts with NUL, beside a record typed prv_rights and NUL",
     rule: "iiif-rights",
     run: iiifRights([
@@ -397,6 +398,12 @@ export const cases: FailClosedCase[] = [
       entity("W 2", { label: { en: "Work W 2" } }),
       relation("REL-2", { record_type: "PRV_ENTITY", local_id: "W 2" }),
     ]),
+  },
+  {
+    // 0.7.2 split its NUL-joined key and read this type as PRV_ENTITY; it is no entity type.
+    name: "iiif-documents: a target typed PRV_ENTITY and NUL",
+    rule: "iiif-documents",
+    run: iiifDocuments([relation("REL-2", { record_type: "PRV_ENTITY\u0000", local_id: "W-S" })]),
   },
   {
     name: "iiif-documents: a relation typed PRV_Relation to a second work",

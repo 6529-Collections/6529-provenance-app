@@ -12,7 +12,8 @@ import { cases, type CorpusApi, type Outcome } from "./failClosedCorpus.js";
 // that commit's `src` with tsc and running `failClosedCorpus.ts` against it. Run against the
 // branch's own earlier commits, the corpus found the holes they opened: 6 cases at ee7526c, the
 // `documents` relation by subject ID at 122a260, and two subjects sharing a NUL-joined key at
-// dd6994c.
+// dd6994c. 0.7.2 already let some subjects that hold NUL share a key; the JSON key closes those
+// too.
 const ORIGIN_MAIN: Readonly<Record<string, Outcome>> = {
   "iiif: the licence alone": "open",
   "iiif: a takedown": "closed",
@@ -32,6 +33,7 @@ const ORIGIN_MAIN: Readonly<Record<string, Outcome>> = {
   "iiif-documents: a second work by local ID": "closed",
   "iiif-documents: a second work whose local ID has a space, by subject ID": "closed",
   "iiif-documents: a second work whose local ID has a space, by local ID": "closed",
+  "iiif-documents: a target typed PRV_ENTITY and NUL": "closed",
   "iiif-documents: a relation typed PRV_Relation to a second work": "open",
   "iiif-documents: a relation whose local ID has a space, to a second work": "closed",
   "iiif-documents: a relation without the profile's types, to a second work": "closed",
@@ -51,9 +53,9 @@ const ORIGIN_MAIN: Readonly<Record<string, Outcome>> = {
   "premis: a restriction typed PRV_Rights": "open",
 };
 
-// The three changes in 0.7.3 that loosen something on purpose. Only the third is an export rule,
-// and its case is the one corpus case allowed to open where origin/main was closed. The other two
-// have their own tests.
+// The four changes in 0.7.3 that loosen something on purpose. The last two are export rules, and
+// their cases are the corpus cases allowed to open where origin/main was closed. The first two have
+// their own tests.
 const INTENDED_LOOSENINGS = {
   "a chainChanged event that names the plan's own chain no longer cancels a send":
     "test/publish.test.ts: goes on when the wallet's chainChanged names the plan's chain",
@@ -61,10 +63,15 @@ const INTENDED_LOOSENINGS = {
     "test/safeGas.test.ts: retries an endpoint that is busy, lagging, slow or unreachable",
   "PREMIS and LIDO list a restriction whose subject breaks the profile's rules in omitted":
     "premis: a restriction whose local ID has a space",
+  "IIIF reads a documents target's record type as written, so one that holds NUL is no PRV_ENTITY":
+    "iiif-documents: a target typed PRV_ENTITY and NUL",
 } as const;
 const LOOSENED_CASES = new Set<string>([
   INTENDED_LOOSENINGS[
     "PREMIS and LIDO list a restriction whose subject breaks the profile's rules in omitted"
+  ],
+  INTENDED_LOOSENINGS[
+    "IIIF reads a documents target's record type as written, so one that holds NUL is no PRV_ENTITY"
   ],
 ]);
 

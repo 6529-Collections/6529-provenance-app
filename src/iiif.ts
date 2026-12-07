@@ -691,7 +691,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
         if (lb === undefined) return -1;
         return cmp(la, lb);
       }
-      return cmp(a, b);
+      // The parts in 0.7.2's order, which compared keys joined with NUL: JSON quoting would put
+      // `A!B` before `A`.
+      return cmp(keyParts(a).join("\u0000"), keyParts(b).join("\u0000"));
     });
   // Every rights statement about an entity that may be in force, by the entity's key, readable or
   // not. A sealed stub, a record under another profile, or a payload that lacks the profile's types

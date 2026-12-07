@@ -685,6 +685,50 @@ describe("buildIiif rules", () => {
     expect(order([...twice].reverse())).toEqual(["W-OD", "W-OC", "W-OB", "W-OA"]);
   });
 
+  it("orders members it does not hold by their keys, as 0.7.2 did", () => {
+    // Members the build does not hold have no local ID to compare, so their keys decide.
+    const set = entity("S-K", { label: { en: "Keyed" } }, { kind: "set" });
+    const relation = (id: string, kind: string, source: string, target: string): ProfilePayload => ({
+      profile: "PRV_PROFILE_V1.2",
+      record_type: "PRV_RELATION",
+      kind,
+      subject: { ns: "example", local_id: id },
+      status: "active",
+      visibility: "public",
+      body: {
+        source: { record_type: "PRV_ENTITY", local_id: source },
+        target: { record_type: "PRV_ENTITY", local_id: target },
+      },
+    });
+    const image = (id: string, cid: string) =>
+      entity(id, { label: { en: id }, media: [media("derivative", cid)] }, { kind: "digital_object" });
+    for (const [first, second] of [
+      ["A", "A!B"],
+      ['A"x', "A#x"],
+    ] as const) {
+      const input = [
+        rec(set),
+        rec(image("IMG-1", "bafkimga")),
+        rec(image("IMG-2", "bafkimgb")),
+        rec(relation("R-1", "member_of", first, "S-K")),
+        rec(relation("R-2", "member_of", second, "S-K")),
+        rec(relation("D-1", "documents", "IMG-1", first)),
+        rec(relation("D-2", "documents", "IMG-2", second)),
+      ];
+      const built = buildIiif(
+        input,
+        opts([
+          ["bafkimga", 1, 1],
+          ["bafkimgb", 1, 1],
+        ]),
+      );
+      expect(
+        built.collections[0]!.json.items.map((i) => i.label["en"]![0]),
+        first,
+      ).toEqual(["IMG-1", "IMG-2"]);
+    }
+  });
+
   it("sets no rights from a disputed licence", () => {
     const work = entity("W-D", { label: { en: "Disputed" }, media: [media("component", "bafkd")] });
     const licence = (assertion?: { mode: string }): ProfilePayload => ({

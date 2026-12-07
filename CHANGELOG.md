@@ -49,6 +49,10 @@ cases.
   PREMIS do so in references too. In PREMIS a reference to such a record resolves to nothing, by
   local ID or by subject ID. In IIIF a `documents` relation to one still documents a second entity,
   and no label comes from it: the entry names it by the registry and its subject ID.
+- IIIF keys a subject by a JSON array of its namespace, record type and local ID, where it joined
+  them with NUL. In 0.7.2 a record whose namespace or record type held NUL could share another
+  record's key, displace a takedown and let a licence set `rights`. A `documents` target whose
+  record type holds NUL is read as that type, where 0.7.2 read it as `PRV_ENTITY`.
 - The `files` of a file index from `verifyFileIndex` or `fetchFileIndex` has no prototype, so
   `files["toString"]` is a listed path or `undefined`. Code that calls `files.hasOwnProperty`
   uses `Object.hasOwn` instead.
