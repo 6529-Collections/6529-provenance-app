@@ -151,7 +151,9 @@ The latest version is the newest one given under the registry's subject ID, what
 so an older version never stands in for a newer one that cannot be mapped. A subject whose latest
 version is sealed is left out, whatever an older public version said. A record whose payload
 subject does not derive to the subject ID it was published under does not conform, so it counts
-for no subject, and `skipped` names it. A version whose payload lacks the JSON types the exports
+for no subject, and `skipped` names it. So does a record whose subject hashes to that ID but breaks
+the profile's subject rules (`profileSubjectProblem`), since two such subjects can share an ID. A
+rights statement or a `documents` relation among these still counts against `rights`. A version whose payload lacks the JSON types the exports
 read (`payloadShapeProblem`) is mapped to nothing, and `skipped` names the first field that fails.
 Such a payload holds an object where a language map holds text, say, or a file CID with characters
 other than `b` and lowercase letters and digits. A rights statement or a `documents` relation among
@@ -242,15 +244,18 @@ with no CID, it reads:
 kind takedown; payload without the profile's types; body not read; record T-1 version 1
 ```
 
-A kind that is not text is written `kind not read`.
+A statement whose subject breaks the profile's subject rules counts the same way, and its entry
+reads `subject outside the profile's rules; body not read` in place of the payload's types. A kind
+that is not text is written `kind not read`.
 
 A Manifest reads the statements about its own entity. When its entity has none and `documents`
 exactly one entity, by an active, undisputed `PRV_RELATION`, the Manifest reads the statements
 about that entity instead: a digital object's images reproduce the work it documents. Its "Rights
 statement" entries are then the work's, so you see which statements `rights` comes from, and its
 "Documents" entry names the work. A `documents` relation to a record that is not a `PRV_ENTITY`
-does not count. A relation from the entity whose payload lacks the JSON types the exports read
-never lets the Manifest read another entity's statements, and it can stop it. When its target does
+does not count. A relation from the entity whose payload lacks the JSON types the exports read, or
+whose subject breaks the profile's subject rules, never lets the Manifest read another entity's
+statements, and it can stop it. When its target does
 not read as that same entity or as a record that is not a `PRV_ENTITY`, the relation can document a
 second entity, and the Manifest reads no statements. Such a relation counts unless a field it gives
 as text rules it out. These rule it out: a kind other than `documents`, a profile other than V1.1,

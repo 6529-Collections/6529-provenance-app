@@ -6,7 +6,7 @@
 // image it wants painted. docs/standards/iiif.md gives the mapping field by field.
 import { pinMatchesDigest } from "./pin.js";
 import { edgeHoldsAt } from "./recordCatalog.js";
-import { subjectDerives } from "./subjectId.js";
+import { subjectDerives, subjectHashMatches } from "./subjectId.js";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "./payloadShape.js";
 import { EXPORT_PROFILES, isProfileV13 } from "./profileVersions.js";
 
@@ -333,12 +333,16 @@ interface Entry {
  * The latest version of each subject, whatever its visibility or profile, by the profile key of its
  * payload. The newest version of each registry subject ID is chosen first, whatever its payload,
  * so an older version never stands in for a newer one that is broken. A subject whose newest
- * payload is not an object, or does not derive to the subject ID it was published under, has no
- * latest version: such a payload never answers for the subject it claims. A newest version whose
- * payload lacks the profile's types is kept here. Only the rules that need every rights statement
- * about an entity, or every entity a record documents, read it, and they copy nothing from it.
+ * payload is not an object, or does not pass `matches`, has no latest version: such a payload never
+ * answers for the subject it claims. A mapping passes `subjectDerives`. The rules that need every
+ * rights statement about an entity, or every entity a record documents, pass `subjectHashMatches`,
+ * so a record whose subject breaks the profile's rules still counts there; they keep a newest
+ * version whose payload lacks the profile's types too, and copy nothing from either.
  */
-function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifSourceRecord> {
+function latestVersions(
+  records: readonly IiifSourceRecord[],
+  matches: (subject: unknown, recordType: unknown, subjectId: string) => boolean,
+): Map<string, IiifSourceRecord> {
   const newest = new Map<string, IiifSourceRecord>();
   for (const rec of records) {
     const id = rec.subjectId.toLowerCase();
@@ -348,7 +352,7 @@ function latestVersions(records: readonly IiifSourceRecord[]): Map<string, IiifS
   const out = new Map<string, IiifSourceRecord>();
   for (const rec of newest.values()) {
     const p = rec.payload;
-    if (!isRec(p) || !subjectDerives(p.subject, p.record_type, rec.subjectId)) continue;
+    if (!isRec(p) || !matches(p.subject, p.record_type, rec.subjectId)) continue;
     out.set(keyOf(p.subject.ns, p.record_type, p.subject.local_id), rec);
   }
   return out;
@@ -362,7 +366,7 @@ function normalize(records: readonly IiifSourceRecord[]): Map<string, Entry> {
   // profile's types. An older public version of a subject whose latest version is sealed is
   // superseded, so it has no say here.
   const out = new Map<string, Entry>();
-  for (const [key, rec] of latestVersions(records))
+  for (const [key, rec] of latestVersions(records, subjectDerives))
     if (shapeProblem(rec) === undefined && readable(rec.payload))
       out.set(key, { rec, key, body: rec.payload.body });
   return out;
@@ -382,7 +386,11 @@ const active = (e: Entry): boolean => stated(e.rec.payload);
 const mayBeInForce = (rec: IiifSourceRecord): boolean =>
   shapeProblem(rec) === undefined ? stated(rec.payload) : mayBeStated(rec.payload);
 /** Whether the build reads a record's body: the payload has the profile's types and is `readable`. */
-const bodyRead = (rec: IiifSourceRecord): boolean => shapeProblem(rec) === undefined && readable(rec.payload);
+// A statement whose subject breaks the profile's rules is not read either: it still stops `rights`.
+const bodyRead = (rec: IiifSourceRecord): boolean =>
+  shapeProblem(rec) === undefined &&
+  readable(rec.payload) &&
+  subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId);
 
 /** Turns a profile reference into the key of the subject it names, or undefined. */
 type KeyOfRef = (ref: unknown, ns: string) => string | undefined;
@@ -562,9 +570,9 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // subject reference. One pinned to a version speaks for the entity only when it pins the latest
   // version, with that version's digest.
   const registry = options.registry.toLowerCase();
-  // The latest version of every subject, whatever its payload: the references, the rights
-  // statements and the unread relations below all read it.
-  const latest = latestVersions(records);
+  // The latest version of every subject, whatever its payload or the form of its subject: the
+  // references, the rights statements and the unread relations below all read it.
+  const latest = latestVersions(records, subjectHashMatches);
   const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
   for (const [key, rec] of latest) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
   const keyOfRef: KeyOfRef = (ref, ns) => {
@@ -679,7 +687,11 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   const unreadDocuments = new Map<string, (string | undefined)[]>();
   for (const rec of latest.values()) {
     const p = rec.payload;
-    if (shapeProblem(rec) === undefined || p.record_type !== "PRV_RELATION") continue;
+    if (
+      (shapeProblem(rec) === undefined && subjectDerives(p.subject, p.record_type, rec.subjectId)) ||
+      p.record_type !== "PRV_RELATION"
+    )
+      continue;
     const kind: unknown = p.kind;
     if ((typeof kind === "string" && kind !== "documents") || !mayBeStated(p) || !mayBePublic(p, PROFILES))
       continue;
@@ -783,6 +795,8 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const kind: unknown = p.kind;
     const parts = [`kind ${typeof kind === "string" ? kind : "not read"}`];
     if (shapeProblem(rec) !== undefined) parts.push("payload without the profile's types", "body not read");
+    else if (!subjectDerives(p.subject, p.record_type, rec.subjectId))
+      parts.push("subject outside the profile's rules", "body not read");
     else if (readable(p)) {
       const b = p.body;
       const licence = isRec(b["licence"]) ? b["licence"] : undefined;

@@ -300,7 +300,7 @@ describe("toPremis", () => {
       // still says a restriction restricts, so it does not read as the licence it cites.
       expect(x, kind).not.toContain("premis:act");
       if (kind === "restriction")
-        expect(x).toContain("A restriction, which restricts a use it does not name.");
+        expect(x).toContain("A restriction statement, which restricts a use it does not name.");
       else expect(x, kind).not.toContain("a use it does not name");
     }
   });
@@ -319,9 +319,37 @@ describe("toPremis", () => {
     const x = xml.slice(xml.indexOf("<premis:rights>"));
     expect(x).toContain("<premis:copyrightStatus>copyrighted</premis:copyrightStatus>");
     expect(x).toContain(
-      "<premis:copyrightNote>A takedown, status in_copyright, which restricts a use it does not name.</premis:copyrightNote>",
+      "<premis:copyrightNote>A takedown statement, status in copyright, which restricts a use it does not name.</premis:copyrightNote>",
     );
     expect(x).not.toContain("premis:rightsGranted");
+  });
+
+  it("names a statement with no scope in an own basis and in an other basis", () => {
+    const body: Record<string, unknown> = { ...rights.payload.body, licence: undefined };
+    delete body["scope"];
+    delete body["jurisdiction"];
+    for (const [kind, status, note] of [
+      [
+        "moral_rights",
+        "restricted",
+        "A moral rights statement, status restricted, which restricts a use it does not name.",
+      ],
+      [
+        "permission",
+        "public_domain",
+        "A permission statement, status public domain, which permits a use it does not name.",
+      ],
+    ] as const) {
+      const r: CatalogRecord = {
+        ...rights,
+        payload: { ...rights.payload, kind, body: { ...body, status } },
+      };
+      const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+      expect(wellFormedProblem(xml)).toBeUndefined();
+      const x = xml.slice(xml.indexOf("<premis:rights>"));
+      expect(x, kind).toContain(`<premis:otherRightsNote>${note}</premis:otherRightsNote>`);
+      expect(x, kind).not.toContain("premis:rightsGranted");
+    }
   });
 
   it("still names a subject whose versions are all deleted in its rights statement", () => {

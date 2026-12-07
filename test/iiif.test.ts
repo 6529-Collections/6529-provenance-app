@@ -1145,6 +1145,26 @@ describe("buildIiif rules", () => {
         expect(checks.checkIiif(m)).toEqual([]);
       });
 
+      it("sets no rights beside a takedown whose subject breaks the profile's rules, and lists it unread", () => {
+        // A local ID with a space breaks the profile's subject rules. The subject ID is that
+        // subject's hash, so the takedown still says it exists, and its body is not read.
+        const licence = statement(reproduction());
+        const takedown: ProfilePayload = {
+          ...statement({ scope: "image_reproduction", status: "restricted" }, "takedown"),
+          subject: { ns: "example", local_id: "W-R.RIGHTS 2" },
+        };
+        const b = build([licence, takedown]);
+        const m = b.manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toHaveLength(2);
+        expect(rightsRows(m)).toContain(LICENCE_ROW);
+        expect(rightsRows(m)).toContain(
+          "kind takedown; subject outside the profile's rules; body not read; " +
+            "record W-R.RIGHTS 2 version 1, https://media.6529.io/ipfs/bafkrights1",
+        );
+        expect(checks.checkIiif(m)).toEqual([]);
+      });
+
       it.each([
         [
           "a restriction whose terms hold a number",

@@ -676,6 +676,53 @@ describe("eip1193Sender and the wallet's chain", () => {
     expect(listeners).toHaveLength(0);
   });
 
+  // A wallet that sends `ids` as chainChanged events at its first receipt poll.
+  function emitting(ids: unknown[]) {
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    let sent = false;
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_getTransactionReceipt" && !sent) {
+          sent = true;
+          for (const id of ids) for (const l of [...listeners]) l(id);
+        }
+        return m.provider.request(a);
+      },
+    };
+    return provider;
+  }
+
+  it("fails a send whose wallet moves away and back while the receipt is pending", async () => {
+    const err = (await sendPlan(
+      plan(),
+      eip1193Sender(emitting(["0x1", "0xaa36a7"]), STANDARD_SENDER, 1),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/changed chain to 0x1 while transaction 1 .* was pending/);
+  });
+
+  it("reads a chain ID given as a number or as decimal text, and counts any other value as a move", async () => {
+    for (const same of [11155111, "11155111", "0xAA36A7"]) {
+      const { hashes } = await sendPlan(plan(), eip1193Sender(emitting([same]), STANDARD_SENDER, 1));
+      expect(hashes, String(same)).toHaveLength(2);
+    }
+    for (const junk of ["sepolia", "", null, { chainId: "0xaa36a7" }]) {
+      const err = (await sendPlan(plan(), eip1193Sender(emitting([junk]), STANDARD_SENDER, 1)).catch(
+        (e: unknown) => e,
+      )) as PublishError;
+      expect(err, String(junk)).toBeInstanceOf(PublishError);
+      expect(err.steps).toHaveLength(0);
+    }
+  });
+
   it("throws with the hash when the wallet answers the receipt and then not its chain", async () => {
     // The third chain read is the one after the receipt. It never settles, and the signal stops it.
     const m = mockProvider();

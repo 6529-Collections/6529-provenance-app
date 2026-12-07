@@ -54,9 +54,21 @@ export function profileSubjectProblem(ns: string, recordType: string, localId: s
  * such as record types `PRV_Entity` and `PRV_ENTITY`.
  */
 export function subjectDerives(subject: unknown, recordType: unknown, subjectId: string): boolean {
+  if (!subjectHashMatches(subject, recordType, subjectId)) return false;
+  const { ns, local_id: localId } = subject as { ns: string; local_id: string };
+  return profileSubjectProblem(ns, recordType as string, localId) === undefined;
+}
+
+/**
+ * Whether a payload's subject hashes to the subject ID it was published under, whatever
+ * `profileSubjectProblem` says of it. A rule that must count every record that may apply, such as
+ * a takedown that stops a licence or a work that holds back a token's link, reads this: a record
+ * published under a subject it hashes to still says that it exists. A mapping reads
+ * `subjectDerives`.
+ */
+export function subjectHashMatches(subject: unknown, recordType: unknown, subjectId: string): boolean {
   if (subject === null || typeof subject !== "object" || typeof recordType !== "string") return false;
   const { ns, local_id: localId } = subject as { ns?: unknown; local_id?: unknown };
   if (typeof ns !== "string" || typeof localId !== "string") return false;
-  if (profileSubjectProblem(ns, recordType, localId) !== undefined) return false;
   return profileSubjectId(ns, recordType, localId).toLowerCase() === subjectId.toLowerCase();
 }

@@ -528,7 +528,8 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       !restricts &&
       ["licence", "permission", "consent"].includes(r.payload.kind) &&
       (status === "licensed" || status === "public_domain");
-    const named = `${r.payload.kind.replace(/_/g, " ")}${status === undefined ? "" : `, status ${status}`}`;
+    const words = (s: string): string => s.replace(/_/g, " ");
+    const named = `${words(r.payload.kind)} statement${status === undefined ? "" : `, status ${words(status)}`}`;
     const unscoped =
       scope !== undefined || !(restricts || permits)
         ? undefined

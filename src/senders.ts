@@ -207,8 +207,9 @@ const CHAIN_READ_MS = 30_000;
  * any wait, and a receipt counts only when its `transactionHash` is the hash sent and its `to` the
  * plan's registry. The wallet answers the receipt request on the chain it is on, so after the
  * receipt the sender reads the wallet's chain again, waiting up to 30 s and stopping on the signal:
- * a chain other than the plan's, or a chainChanged event at any time from the first chain check to
- * that read, fails the send, and a change during the receipt wait stops it at the next poll. Every
+ * a chain other than the plan's, or a chainChanged event that names another chain at any time from
+ * the first chain check to that read, fails the send, and such an event during the receipt wait
+ * stops it at the next poll. An event that names the plan's chain fails nothing. Every
  * failure after the wallet returned the hash throws a ReceiptError that carries it: no receipt
  * within the timeout, an aborted signal, a provider that rejects the receipt request, a receipt for
  * another transaction, or a chain change. The transaction may still be mined, dropped or replaced,
@@ -302,7 +303,7 @@ export function eip1193Sender(
     returnsLogs: true,
     async send(tx, plan) {
       // The chain is checked before gas estimation, again just before the send and once more after
-      // the receipt, and a chainChanged event at any time in between fails the send. Where the
+      // the receipt, and a chainChanged event that names another chain in between fails the send. Where the
       // wallet takes it, the transaction also names the plan's chain, so the wallet refuses it on
       // any other chain. Through Desktop forwarding it names none, so a chain change during the
       // wallet's prompt is caught only by the listener and the check after the receipt.

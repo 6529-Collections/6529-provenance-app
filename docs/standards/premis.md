@@ -135,7 +135,11 @@ the statement keeps both. A `licence`, `permission` or `consent` with status `li
 `termOfGrant`, and the kind and status in a note. A `restriction` or `takedown`, or any record with
 status `restricted`, limits it: `rightsGranted` gives the scope as its `act`, the kind, or
 `restricted` for a licence, as `restriction`, and `valid` as `termOfRestriction`. Any other record,
-such as a `copyright_status`, grants nothing and has no `rightsGranted`. A note names the thing the record is about in the primary role, by label and
+such as a `copyright_status`, grants nothing and has no `rightsGranted`. A record that permits or
+limits a use but names no `scope`, which its schema requires, has no `rightsGranted` either, since
+PREMIS requires the `act`. A note in its basis then gives its kind and status and says that it
+restricts or permits a use it does not name. So a restriction that cites a licence does not read as
+that licence. A note names the thing the record is about in the primary role, by label and
 `<registry>/<subject ID>/<version>`, even when every version of it is deleted. A reference pinned to
 a version names that version only, and only when the digest matches.
 

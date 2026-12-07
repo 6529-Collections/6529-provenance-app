@@ -1207,6 +1207,26 @@ describe("a record whose payload lacks the profile's types, beside the one recor
     ])
       expect(receiver([...invented(), other]).by).toEqual([expect.objectContaining({ _label: "A DAO" })]);
   });
+
+  it("links no object to the work when a work whose subject breaks the profile's rules names the token", () => {
+    // The namespace has a capital letter. The subject ID is that subject's hash, so the record still
+    // says it exists: unread or not, it holds the token back, and a readable one maps to nothing.
+    const outside = (description: unknown) =>
+      version({
+        record_type: "PRV_ENTITY",
+        kind: "work",
+        subject: { ns: "Example.org", local_id: "EX-W-0011" },
+        body: { label: { en: "Outside" }, description, identifiers: [{ scheme: "caip19", value: TOKEN }] },
+      });
+    for (const description of ["Text where a language map belongs", { en: "Readable" }]) {
+      const out = run([...invented(), outside(description)]);
+      expect(out.documents.find((d) => d["_label"] === "Token 474")!["digitally_shows"]).toBe(undefined);
+      expect(out.documents.some((d) => d["_label"] === "Outside")).toBe(false);
+    }
+    expect(run([...invented(), outside({ en: "Readable" })]).skipped.map((x) => x.reason)).toContainEqual(
+      expect.stringMatching(/^the payload's subject breaks the profile's rules: The namespace "Example.org"/),
+    );
+  });
 });
 
 describe("which versions it skips", () => {

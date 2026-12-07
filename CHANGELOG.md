@@ -40,13 +40,18 @@ cases.
 
 - `subjectDerives` gives false for a subject that breaks `profileSubjectProblem`'s rules, such as
   record type `PRV_Entity`, which builds the same preimage as `PRV_ENTITY`. The exports leave such
-  a record out.
+  a record out, Linked Art included. The new `subjectHashMatches` gives 0.7.2's test, the hash
+  alone. The rules that count every record that may apply read it, so such a record still counts
+  there: in IIIF a statement or `documents` relation with such a subject stops `rights`, unread,
+  and in Linked Art such a work or agent holds back a token's or an account's link.
 - The `files` of a file index from `verifyFileIndex` or `fetchFileIndex` has no prototype, so
   `files["toString"]` is a listed path or `undefined`. Code that calls `files.hasOwnProperty`
   uses `Object.hasOwn` instead.
 - PREMIS and LIDO leave a rights body's missing `status` or `scope` out of the text, where they
   wrote `undefined`. PREMIS writes no `rightsGranted` for a statement with no `scope`, since PREMIS
-  requires its `act`.
+  requires its `act`; a note in its basis says what the statement restricts or permits, so a
+  restriction that cites a licence does not read as that licence
+  ([premis.md](docs/standards/premis.md#rights)).
 - The XML writer escapes a carriage return in text as `&#13;`, and skips `false` and `null` in a
   child array as its JSDoc says.
 - Linked Art sorts its documents by UTF-16 code units, as IIIF does, so the order no longer depends
