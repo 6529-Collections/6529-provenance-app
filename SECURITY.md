@@ -141,10 +141,10 @@ package's are these:
   32 bytes of hex. It trusts the wallet's provider for the receipt's status and logs: a provider
   that lies about them can make a failed transaction look mined.
 - `eip1193Sender` reads the wallet's chain before gas estimation, again immediately before each
-  send and once more after the receipt, and a `chainChanged` event at any time in between fails the
-  send. A wallet can still change chain after the read before the send and before it signs. Except
-  through 6529 Desktop forwarding, the transaction names the plan's chain in `chainId`, so a wallet
-  that checks that field refuses it. Through Desktop forwarding, the listener and the read after
+  send and once more after the receipt. A `chainChanged` event that names another chain at any time
+  in between fails the send. A wallet can still change chain after the read before the send and
+  before it signs. Except through 6529 Desktop forwarding, the transaction names the plan's chain
+  in `chainId`, so a wallet that checks that field refuses it. Through Desktop forwarding, the listener and the read after
   the receipt catch a change in that interval, and the send throws a `ReceiptError` with the hash
   instead of recording the step. A wallet that answers `eth_chainId` falsely and emits no
   `chainChanged` event is not caught.

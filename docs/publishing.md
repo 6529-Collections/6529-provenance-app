@@ -257,9 +257,10 @@ before any publish.
   such as an opener's `ReleaseOpened`, are that transaction's.
 
   The sender reads `eth_chainId` before gas estimation, again immediately before
-  `eth_sendTransaction` and once more after the receipt. A `chainChanged` event at any time from
-  the first read to the receipt fails the send, when the provider has `on` and `removeListener`. A
-  change before the send cancels it. A change after the wallet returned the hash, or another chain
+  `eth_sendTransaction` and once more after the receipt. When the provider has `on` and
+  `removeListener`, a `chainChanged` event that names another chain fails the send at any time from
+  the first read to the receipt; one that names the plan's chain does not. A change before the send
+  cancels it. A change after the wallet returned the hash, or another chain
   after the receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it.
   The wallet answers the receipt request on the chain it is on. On another chain the registry's
   address can hold no code, and a call to it succeeds without running anything. A provider that

@@ -7,12 +7,13 @@ tools ([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag 
 release. No exported type loses a field: `readSafe` takes an optional block, and `el` takes `false`
 and `null` in a child array. So it is a patch release. Some calls now refuse or fail where 0.7.2
 went on, each listed below. The contract, the ABI pin, the registry pin and the registered profile
-schemas are unchanged, and so is `vectors/`.
+schemas are unchanged, and so is `vectors/`; `profile/vectors/vocabulary.json` gains three EDTF
+cases.
 
 ### Publishing
 
 - `eip1193Sender` listens for `chainChanged` until the receipt arrives and reads the wallet's chain
-  once more after it. A change after the wallet returned the hash, or another chain after the
+  once more after it. An event that names the plan's chain moves nothing. A change after the wallet returned the hash, or another chain after the
   receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it. A change
   while the receipt is pending stops the wait at the next poll, and the read after the receipt
   waits up to 30 s and stops on the wait's `signal`. Before, a wallet behind Desktop forwarding,

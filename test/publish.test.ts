@@ -654,6 +654,28 @@ describe("eip1193Sender and the wallet's chain", () => {
     expect(listeners).toHaveLength(0);
   });
 
+  it("goes on when the wallet's chainChanged names the plan's chain", async () => {
+    // A provider can send the event again when its session refreshes, naming the chain it is on.
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_getTransactionReceipt" || a.method === "eth_sendTransaction")
+          for (const l of [...listeners]) l("0xaa36a7");
+        return m.provider.request(a);
+      },
+    };
+    const { hashes } = await sendPlan(plan(), eip1193Sender(provider, STANDARD_SENDER, 1));
+    expect(hashes).toHaveLength(2);
+    expect(listeners).toHaveLength(0);
+  });
+
   it("throws with the hash when the wallet answers the receipt and then not its chain", async () => {
     // The third chain read is the one after the receipt. It never settles, and the signal stops it.
     const m = mockProvider();

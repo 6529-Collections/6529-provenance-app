@@ -80,7 +80,7 @@ A policy is a JSON object. Each key turns one check on; leave a key out to leave
 | `accession_number` | `{}`, or `{"pattern": REGEX}` | `VOCAB_ACCESSION`: an accessioned entity has no `accession_number` identifier, or one the pattern does not match |
 | `classification` | `PRV_ENTITY` kinds, each mapped to the term schemes that satisfy it: `aat`, `wikidata` or `uri`, any other URI. `{"work": ["aat"]}` | `VOCAB_CLASSIFICATION`: an entity of a listed kind has no `classified_as` term of those schemes (V1.2) |
 | `roles` | Each allowed role mapped to its AAT ID or URI, or to `null` when AAT has no concept for it | `VOCAB_ROLE`: a role in `created_by`, `participants`, `decided_by`, `authors`, `holders` or `observer` is not in the list, or a V1.2 role whose `role_classified_as` lacks the AAT concept the policy maps it to |
-| `licence` | URI prefixes: `["https://creativecommons.org/"]` | `VOCAB_LICENCE`: a `PRV_RIGHTS` record of kind `licence` has no `licence.uri`, or one under none of the prefixes |
+| `licence` | URI prefixes, each ending in `/`: `["https://creativecommons.org/"]`. A prefix is matched as text, so `https://x.org` would also match `https://x.org.example` | `VOCAB_LICENCE`: a `PRV_RIGHTS` record of kind `licence` has no `licence.uri`, or one under none of the prefixes |
 
 With any policy, four checks of form run too:
 

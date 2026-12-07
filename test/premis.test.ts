@@ -296,9 +296,32 @@ describe("toPremis", () => {
       const x = xml.slice(xml.indexOf("<premis:rights>"));
       expect(x, kind).not.toContain("undefined");
       expect(x, kind).not.toContain("; scope");
-      // PREMIS requires rightsGranted's act, and with no scope there is no act to name.
+      // PREMIS requires rightsGranted's act, and with no scope there is no act to name. The basis
+      // still says a restriction restricts, so it does not read as the licence it cites.
       expect(x, kind).not.toContain("premis:act");
+      if (kind === "restriction")
+        expect(x).toContain("A restriction, which restricts a use it does not name.");
+      else expect(x, kind).not.toContain("a use it does not name");
     }
+  });
+
+  it("names a takedown with no scope in its copyright basis", () => {
+    const body: Record<string, unknown> = {
+      ...rights.payload.body,
+      status: "in_copyright",
+      jurisdiction: "US",
+      licence: undefined,
+    };
+    delete body["scope"];
+    const r: CatalogRecord = { ...rights, payload: { ...rights.payload, kind: "takedown", body } };
+    const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+    expect(wellFormedProblem(xml)).toBeUndefined();
+    const x = xml.slice(xml.indexOf("<premis:rights>"));
+    expect(x).toContain("<premis:copyrightStatus>copyrighted</premis:copyrightStatus>");
+    expect(x).toContain(
+      "<premis:copyrightNote>A takedown, status in_copyright, which restricts a use it does not name.</premis:copyrightNote>",
+    );
+    expect(x).not.toContain("premis:rightsGranted");
   });
 
   it("still names a subject whose versions are all deleted in its rights statement", () => {

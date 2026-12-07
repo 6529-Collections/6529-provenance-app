@@ -37,7 +37,11 @@ export interface FileIndexEntry {
 export interface FileIndex {
   kind: typeof FILE_INDEX_KIND;
   catalog?: string;
-  /** Each path, in the index's order, mapped to its entry. */
+  /**
+   * Each path, in the index's order, mapped to its entry. The object has no prototype, so
+   * `files["toString"]` is a listed path or undefined; use `Object.hasOwn(files, path)`, since
+   * `files.hasOwnProperty` does not exist.
+   */
   files: Readonly<Record<string, FileIndexEntry>>;
 }
 

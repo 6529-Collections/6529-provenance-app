@@ -306,9 +306,12 @@ export function eip1193Sender(
       // wallet takes it, the transaction also names the plan's chain, so the wallet refuses it on
       // any other chain. Through Desktop forwarding it names none, so a chain change during the
       // wallet's prompt is caught only by the listener and the check after the receipt.
+      // An event that names the plan's chain, such as one a provider sends again when its session
+      // refreshes, moves nothing. A change away and back sends one that names another chain first.
       const moved: { to?: unknown } = {};
       const onChainChanged = (id: unknown) => {
-        moved.to = id;
+        const n = typeof id === "number" ? id : typeof id === "string" ? Number(id) : Number.NaN;
+        if (n !== plan.chainId) moved.to = id;
       };
       provider.on?.("chainChanged", onChainChanged);
       try {
