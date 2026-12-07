@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
 import { mediaTypeOfPath, sha256OfRawCid, toPremis as writePremis } from "../src/premis.js";
-import type { CatalogRecord } from "../src/recordCatalog.js";
+import type { CatalogRecord, ProfileRef } from "../src/recordCatalog.js";
+import { profileSubjectId } from "../src/subjectId.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
 
 // Every document the tests in this file write, with the test that wrote it. The last test checks
@@ -277,6 +278,81 @@ describe("toPremis", () => {
     expect(status).not.toContain("premis:rightsGranted");
   });
 
+  it("leaves a missing status or scope out of a rights statement's text", () => {
+    // Every PRV_RIGHTS schema requires both; a payload that breaks its schema can still match its digest.
+    const body: Record<string, unknown> = { ...rights.payload.body };
+    delete body["status"];
+    delete body["scope"];
+    for (const [kind, licence] of [
+      ["licence", body["licence"]],
+      ["restriction", body["licence"]],
+      ["copyright_status", undefined],
+    ] as const) {
+      const r: CatalogRecord = {
+        ...rights,
+        payload: { ...rights.payload, kind, body: { ...body, licence } },
+      };
+      const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+      expect(wellFormedProblem(xml)).toBeUndefined();
+      const x = xml.slice(xml.indexOf("<premis:rights>"));
+      expect(x, kind).not.toContain("undefined");
+      expect(x, kind).not.toContain("; scope");
+      // PREMIS requires rightsGranted's act, and with no scope there is no act to name. The basis
+      // still says a restriction restricts, so it does not read as the licence it cites.
+      expect(x, kind).not.toContain("premis:act");
+      if (kind === "restriction")
+        expect(x).toContain("A restriction statement, which restricts a use it does not name.");
+      else expect(x, kind).not.toContain("a use it does not name");
+    }
+  });
+
+  it("names a takedown with no scope in its copyright basis", () => {
+    const body: Record<string, unknown> = {
+      ...rights.payload.body,
+      status: "in_copyright",
+      jurisdiction: "US",
+      licence: undefined,
+    };
+    delete body["scope"];
+    const r: CatalogRecord = { ...rights, payload: { ...rights.payload, kind: "takedown", body } };
+    const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+    expect(wellFormedProblem(xml)).toBeUndefined();
+    const x = xml.slice(xml.indexOf("<premis:rights>"));
+    expect(x).toContain("<premis:copyrightStatus>copyrighted</premis:copyrightStatus>");
+    expect(x).toContain(
+      "<premis:copyrightNote>A takedown statement, status in copyright, which restricts a use it does not name.</premis:copyrightNote>",
+    );
+    expect(x).not.toContain("premis:rightsGranted");
+  });
+
+  it("names a statement with no scope in an own basis and in an other basis", () => {
+    const body: Record<string, unknown> = { ...rights.payload.body, licence: undefined };
+    delete body["scope"];
+    delete body["jurisdiction"];
+    for (const [kind, status, note] of [
+      [
+        "moral_rights",
+        "restricted",
+        "A moral rights statement, status restricted, which restricts a use it does not name.",
+      ],
+      [
+        "permission",
+        "public_domain",
+        "A permission statement, status public domain, which permits a use it does not name.",
+      ],
+    ] as const) {
+      const r: CatalogRecord = {
+        ...rights,
+        payload: { ...rights.payload, kind, body: { ...body, status } },
+      };
+      const xml = toPremis([...records.filter((x) => x !== rights), r], options).xml;
+      expect(wellFormedProblem(xml)).toBeUndefined();
+      const x = xml.slice(xml.indexOf("<premis:rights>"));
+      expect(x, kind).toContain(`<premis:otherRightsNote>${note}</premis:otherRightsNote>`);
+      expect(x, kind).not.toContain("premis:rightsGranted");
+    }
+  });
+
   it("still names a subject whose versions are all deleted in its rights statement", () => {
     const object = chain.records.find((r) => r.file.endsWith("6529NM.2026.001.01.json"))!;
     const out = toPremis(
@@ -288,6 +364,35 @@ describe("toPremis", () => {
     expect(out.omitted).toEqual([
       { subjectId: object.subjectId, version: 1, reason: "the version is deleted" },
     ]);
+  });
+
+  it("reads a reference's record type in any case, and resolves none to a subject outside the rules", () => {
+    const object = records.find(
+      (r) => r.subjectId === chain.records.find((c) => c.file.endsWith("6529NM.2026.001.01.json"))!.subjectId,
+    )!;
+    const about = (ref: Record<string, unknown>): CatalogRecord => ({
+      ...rights,
+      payload: { ...rights.payload, about: [{ role: "primary", ref: ref as unknown as ProfileRef }] },
+    });
+    const others = records.filter((r) => r !== rights);
+    const typed = toPremis(
+      [...others, about({ record_type: "PRV_Entity", local_id: object.payload.subject.local_id })],
+      options,
+    );
+    expect(typed.xml).toContain(`About CENTURY #31 (${chain.registry}/${object.subjectId}/`);
+    // A copy of the work under a local ID with a space hashes to its own subject ID, but breaks the
+    // subject rules, so a reference to it by subject ID names a thing the export does not hold.
+    const outsideId = profileSubjectId(object.payload.subject.ns, "PRV_ENTITY", "CENTURY 31");
+    const outside: CatalogRecord = {
+      ...object,
+      subjectId: outsideId,
+      payload: { ...object.payload, subject: { ...object.payload.subject, local_id: "CENTURY 31" } },
+    };
+    const miss = toPremis(
+      [...others, outside, about({ registry: chain.registry, subject: outsideId })],
+      options,
+    );
+    expect(miss.xml).toContain("About a thing this export does not hold");
   });
 
   it("names only the pinned version of what a statement is about, and only when its digest matches", () => {

@@ -32,6 +32,17 @@ describe("the XML writer", () => {
     expect(textEl("lido:a", 5)).toEqual(el("lido:a", undefined, "5"));
   });
 
+  it("escapes a carriage return in text, which a parser would read as a line feed", () => {
+    expect(xmlDocument(el("lido:a", undefined, "a\r\nb"))).toContain("<lido:a>a&#13;\nb</lido:a>");
+    expect(xmlDocument(el("lido:a", { "lido:t": "a\rb" }))).toContain('lido:t="a&#13;b"');
+  });
+
+  it("skips false and null inside a child array, as it does alone", () => {
+    const b = el("lido:b", undefined, "x");
+    expect(el("lido:a", undefined, [false, b, null, undefined])).toEqual(el("lido:a", undefined, b));
+    expect(el("lido:a", undefined, false, null, [b])).toEqual(el("lido:a", undefined, b));
+  });
+
   it("freezes what it makes", () => {
     const e = el("lido:a", { "lido:type": "t" }, "x");
     expect(Object.isFrozen(e) && Object.isFrozen(e.children) && Object.isFrozen(e.attrs)).toBe(true);

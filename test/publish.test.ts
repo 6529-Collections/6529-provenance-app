@@ -535,7 +535,7 @@ describe("sendPlan when an observer throws", () => {
 
 describe("eip1193Sender and the wallet's chain", () => {
   // A wallet that answers eth_chainId from `chains` in turn and can emit chainChanged.
-  function wallet(chains: number[], emitDuringEstimate?: number) {
+  function wallet(chains: number[], emitDuringEstimate?: number, emitDuringSend?: number) {
     const m = mockProvider();
     const listeners: ((id: unknown) => void)[] = [];
     let k = 0;
@@ -553,6 +553,8 @@ describe("eip1193Sender and the wallet's chain", () => {
         }
         if (a.method === "eth_estimateGas" && emitDuringEstimate !== undefined)
           for (const l of [...listeners]) l(`0x${emitDuringEstimate.toString(16)}`);
+        if (a.method === "eth_sendTransaction" && emitDuringSend !== undefined)
+          for (const l of [...listeners]) l(`0x${emitDuringSend.toString(16)}`);
         return m.provider.request(a);
       },
     };
@@ -588,6 +590,163 @@ describe("eip1193Sender and the wallet's chain", () => {
     );
     expect(w.calls.some((c) => c.method === "eth_sendTransaction")).toBe(false);
     expect(w.listeners).toHaveLength(0);
+  });
+
+  it("records no step when the wallet changes chain during the prompt of a send that names no chain", async () => {
+    // Through Desktop forwarding the transaction carries no chainId, so the wallet could have sent
+    // it on the chain it moved to; the receipt it answers with comes from that chain.
+    const w = wallet([11155111], undefined, 1);
+    const err = (await sendPlan(
+      plan(DESKTOP_FORWARDED_SENDER),
+      eip1193Sender(w.provider, DESKTOP_FORWARDED_SENDER, 1),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/changed chain to 0x1 while transaction 1 \(0x(ab){32}\) was pending/);
+    expect(w.calls.filter((c) => c.method === "eth_sendTransaction")).toHaveLength(1);
+    expect(w.listeners).toHaveLength(0);
+  });
+
+  it("records no step when the wallet is on another chain once the receipt arrives", async () => {
+    // Checked before the estimate, after it, and after the receipt.
+    const w = wallet([11155111, 11155111, 1]);
+    const err = (await sendPlan(plan(), eip1193Sender(w.provider, STANDARD_SENDER, 1)).catch(
+      (e: unknown) => e,
+    )) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/is on chain 1 while transaction 1 .* was pending/);
+  });
+
+  it("stops the receipt wait at the poll where the wallet changes chain", async () => {
+    // The wallet moves while the transaction is pending; polling on would ask the wrong chain until
+    // the timeout.
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    let receipts = 0;
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_getTransactionReceipt") {
+          receipts++;
+          for (const l of [...listeners]) l("0x1");
+          return null;
+        }
+        return m.provider.request(a);
+      },
+    };
+    const err = (await sendPlan(
+      plan(),
+      eip1193Sender(provider, STANDARD_SENDER, { pollMs: 1, timeoutMs: 60_000 }),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/changed chain to 0x1 while transaction 1 \(0x(ab){32}\) was pending/);
+    expect(receipts).toBe(1);
+    expect(listeners).toHaveLength(0);
+  });
+
+  it("goes on when the wallet's chainChanged names the plan's chain", async () => {
+    // A provider can send the event again when its session refreshes, naming the chain it is on.
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_getTransactionReceipt" || a.method === "eth_sendTransaction")
+          for (const l of [...listeners]) l("0xaa36a7");
+        return m.provider.request(a);
+      },
+    };
+    const { hashes } = await sendPlan(plan(), eip1193Sender(provider, STANDARD_SENDER, 1));
+    expect(hashes).toHaveLength(2);
+    expect(listeners).toHaveLength(0);
+  });
+
+  // A wallet that sends `ids` as chainChanged events at its first receipt poll.
+  function emitting(ids: unknown[]) {
+    const m = mockProvider();
+    const listeners: ((id: unknown) => void)[] = [];
+    let sent = false;
+    const provider = {
+      on: (event: string, l: (id: unknown) => void) => {
+        if (event === "chainChanged") listeners.push(l);
+      },
+      removeListener: (_: string, l: (id: unknown) => void) => {
+        listeners.splice(listeners.indexOf(l), 1);
+      },
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_getTransactionReceipt" && !sent) {
+          sent = true;
+          for (const id of ids) for (const l of [...listeners]) l(id);
+        }
+        return m.provider.request(a);
+      },
+    };
+    return provider;
+  }
+
+  it("fails a send whose wallet moves away and back while the receipt is pending", async () => {
+    const err = (await sendPlan(
+      plan(),
+      eip1193Sender(emitting(["0x1", "0xaa36a7"]), STANDARD_SENDER, 1),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(/changed chain to 0x1 while transaction 1 .* was pending/);
+  });
+
+  it("reads a chain ID given as a number or as decimal text, and counts any other value as a move", async () => {
+    for (const same of [11155111, "11155111", "0xAA36A7"]) {
+      const { hashes } = await sendPlan(plan(), eip1193Sender(emitting([same]), STANDARD_SENDER, 1));
+      expect(hashes, String(same)).toHaveLength(2);
+    }
+    for (const junk of ["sepolia", "", null, { chainId: "0xaa36a7" }]) {
+      const err = (await sendPlan(plan(), eip1193Sender(emitting([junk]), STANDARD_SENDER, 1)).catch(
+        (e: unknown) => e,
+      )) as PublishError;
+      expect(err, String(junk)).toBeInstanceOf(PublishError);
+      expect(err.steps).toHaveLength(0);
+    }
+  });
+
+  it("throws with the hash when the wallet answers the receipt and then not its chain", async () => {
+    // The third chain read is the one after the receipt. It never settles, and the signal stops it.
+    const m = mockProvider();
+    const stop = new AbortController();
+    let chainReads = 0;
+    const provider = {
+      request: async (a: { method: string; params?: readonly unknown[] | object }) => {
+        if (a.method === "eth_chainId" && ++chainReads === 3) {
+          setTimeout(() => stop.abort(), 5);
+          return new Promise(() => undefined);
+        }
+        return m.provider.request(a);
+      },
+    };
+    const err = (await sendPlan(
+      plan(),
+      eip1193Sender(provider, STANDARD_SENDER, { pollMs: 1, signal: stop.signal }),
+    ).catch((e: unknown) => e)) as PublishError;
+    expect(err).toBeInstanceOf(PublishError);
+    expect(err).toMatchObject({ hash: `0x${"ab".repeat(32)}`, failedIndex: 0 });
+    expect(err.steps).toHaveLength(0);
+    expect(err.message).toMatch(
+      /Transaction 1 \(0x(ab){32}\) has a receipt, but the wait was stopped before its chain was read/,
+    );
   });
 });
 

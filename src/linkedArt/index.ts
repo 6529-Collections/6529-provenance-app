@@ -14,7 +14,7 @@
  */
 import { lookupText } from "../lang.js";
 import { mayBePublic, mayBeStated, payloadShapeProblem } from "../payloadShape.js";
-import { profileSubjectId, subjectDerives } from "../subjectId.js";
+import { profileSubjectId, profileSubjectProblem, subjectDerives, subjectHashMatches } from "../subjectId.js";
 import { pinMatchesDigest } from "../pin.js";
 import { edgeHoldsAt, identifierUri } from "../recordCatalog.js";
 import { EXPORT_PROFILES, isProfileV13 } from "../profileVersions.js";
@@ -198,9 +198,10 @@ class Exporter {
   /** Person and Group documents by each account their records list as a `caip10` identifier. */
   private readonly accounts = new Map<string, Entry[]>();
   /**
-   * The CAIP-19 tokens and CAIP-10 accounts that entities whose payloads lack the profile's types
-   * name (`holdUnread`). Such a record maps to nothing, but a rule that links a token or an account
-   * to the one record that names it does not link one of these.
+   * The CAIP-19 tokens and CAIP-10 accounts that entities whose payloads lack the profile's types,
+   * or whose subjects break the profile's rules, name (`holdUnread`). Such a record maps to
+   * nothing, but a rule that links a token or an account to the one record that names it does not
+   * link one of these.
    */
   private readonly unreadTokens = new Set<string>();
   private readonly unreadAccounts = new Set<string>();
@@ -278,6 +279,10 @@ class Exporter {
     const derived = profileSubjectId(p.subject.ns, p.record_type, p.subject.local_id);
     if (derived.toLowerCase() !== v.subjectId.toLowerCase())
       return `the payload's subject derives ${derived}, not the version's subject ID`;
+    // Two subjects outside these rules can build one preimage, so such a payload could stand in for
+    // another record (`subjectDerives`).
+    const problem = profileSubjectProblem(p.subject.ns, p.record_type, p.subject.local_id);
+    if (problem !== undefined) return `the payload's subject breaks the profile's rules: ${problem}`;
     if (p.record_type === "PRV_REGISTRY")
       return "a registry declaration describes the registry, not a collection";
     if (p.record_type === "PRV_ATTESTATION") return "signed attestations are not mapped";
@@ -285,17 +290,23 @@ class Exporter {
   }
 
   /**
-   * Holds the tokens and accounts of a latest version whose payload lacks the profile's types, when
-   * it may still be a public, active `PRV_ENTITY` of the subject it was published under. Its kind
-   * decides which: a work's tokens and an agent's or group's accounts, both when the kind is not
-   * text. Only `identifiers` entries whose scheme and value are text are read, and a token is keyed
-   * as the token index keys it (`identifierTokenKey`).
+   * Holds the tokens and accounts of a latest version whose payload lacks the profile's types, or
+   * whose subject breaks the profile's rules, when it may still be a public, active `PRV_ENTITY` of
+   * the subject it hashes to (`subjectHashMatches`), with the record type in any case, as the hash
+   * reads it. Its kind decides which: a work's tokens and an agent's or group's accounts, both when
+   * the kind is not text. Only `identifiers` entries whose scheme and value are text are read, and a
+   * token is keyed as the token index keys it (`identifierTokenKey`).
    */
   private holdUnread(v: ProfileVersion): void {
     const p: unknown = v.payload;
-    if (!isObject(p) || payloadShapeProblem(p) === undefined) return;
-    if (p["record_type"] !== "PRV_ENTITY" || !subjectDerives(p["subject"], p["record_type"], v.subjectId))
+    if (!isObject(p)) return;
+    // A payload with the profile's types and a subject in the rules was left out for a reason its
+    // fields state, such as its status, and holds nothing.
+    if (payloadShapeProblem(p) === undefined && subjectDerives(p["subject"], p["record_type"], v.subjectId))
       return;
+    if (!subjectHashMatches(p["subject"], p["record_type"], v.subjectId)) return;
+    // The subject ID's preimage lowercases the record type, so `PRV_Entity` names this subject too.
+    if ((p["record_type"] as string).replace(/[a-z]+/g, (run) => run.toUpperCase()) !== "PRV_ENTITY") return;
     if (!mayBeStated(p) || !mayBePublic(p, PROFILE_SET)) return;
     const kind = p["kind"];
     const cls = typeof kind === "string" ? entityClass(kind, true) : undefined;
@@ -395,7 +406,7 @@ class Exporter {
           holders.length > 1
             ? `is an account that ${holders.length} agent records list as a caip10 identifier`
             : holders.length === 1
-              ? "is an account that an agent record whose payload lacks the profile's types also lists as a caip10 identifier"
+              ? "is an account that an agent record the export cannot map also lists as a caip10 identifier"
               : "is an account that no agent record in the export lists as a caip10 identifier",
       };
     }
@@ -1219,7 +1230,13 @@ class Exporter {
       documents.push(e.doc);
     }
     documents.push(...this.files.values());
-    documents.sort((a, b) => String(a["id"]).localeCompare(String(b["id"])));
+    // By UTF-16 code units, as iiif.ts sorts: localeCompare's order depends on the runtime's
+    // locale, so the same records would export in another order on another machine.
+    documents.sort((a, b) => {
+      const x = String(a["id"]);
+      const y = String(b["id"]);
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
     return { documents, skipped: this.skipped, notes: this.notes };
   }
 }

@@ -34,6 +34,20 @@ describe("parseRecordRows", () => {
     });
   });
 
+  it("accepts both forms of an ID when they name one ID", () => {
+    const [r] = parseRecordRows(
+      JSON.stringify([
+        {
+          ...row,
+          schemaId: v.schemaId.toUpperCase().replace("0X", "0x"),
+          canonicalizationId: literalId("RFC8785_JCS"),
+        },
+      ]),
+    );
+    expect(r!.input.schemaId.toLowerCase()).toBe(v.schemaId.toLowerCase());
+    expect(r!.input.contentHash.canonicalizationId).toBe(vectors.canonicalization.id);
+  });
+
   it("accepts hex IDs, an ISO date and an object with records", () => {
     const [r] = parseRecordRows(
       JSON.stringify({
@@ -72,6 +86,12 @@ describe("parseRecordRows", () => {
     // A shortened ID must not become another subject by hashing it as text.
     [{ ...row, subject: undefined, subjectId: "0x1234" }, /subjectId "0x1234" is not 32 bytes of hex/],
     [{ ...row, subject: "a", subjectId: `0x${"11".repeat(32)}` }, /is not the keccak256 of subject "a"/],
+    // A row that gives both forms of an ID gives one ID, as subject and subjectId must.
+    [{ ...row, schemaId: `0x${"22".repeat(32)}` }, /schemaId 0x(22){32} is not the ID of schema "/],
+    [
+      { ...row, canonicalizationId: literalId("RAW_BYTES") },
+      /canonicalizationId 0x[0-9a-f]{64} is not the ID of canonicalization "RFC8785_JCS"/,
+    ],
     [{ ...row, recordType: "0x1234" }, /starts with 0x but is not 32 bytes of hex/],
     [{ ...row, subject: undefined, subjectId: ZERO32 }, /subject ID is zero/],
     [{ ...row, cid: `0x01550010${"ab".repeat(16)}` }, /20 bytes; the registry takes 34 to 64/],

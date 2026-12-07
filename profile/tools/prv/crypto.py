@@ -144,10 +144,18 @@ def cid_text_problem(text) -> str | None:
 
 
 def cid_string_to_bytes(cid: str) -> bytes:
+    """The bytes of lowercase base32 CIDv1 text (multibase prefix `b`). Text in upper or mixed
+    case, or whose unused last bits are not zero, is refused: it decodes to the bytes of another
+    spelling, so two texts would name one CID."""
     if not cid.startswith("b"):
         raise ValueError("only base32 CIDv1 strings are supported")
-    s = cid[1:].upper()
-    return base64.b32decode(s + "=" * ((-len(s)) % 8))
+    s = cid[1:]
+    if not re.fullmatch(r"[a-z2-7]*", s):
+        raise ValueError("base32 CIDv1 text is lowercase a to z and 2 to 7 after its b")
+    out = base64.b32decode(s.upper() + "=" * ((-len(s)) % 8))
+    if base64.b32encode(out).decode("ascii").rstrip("=").lower() != s:
+        raise ValueError("the base32 text has bits left over after its last byte")
+    return out
 
 
 # secp256k1 --------------------------------------------------------------------------------------

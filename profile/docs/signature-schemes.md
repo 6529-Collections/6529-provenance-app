@@ -227,6 +227,16 @@ These schemes check a signature against a key the signer publishes. `signer` is 
   `public_key`, so the verdict does not change when the document does. That the document named the
   key at `resolved_at` is the institution's word, as an `erc1271` result is at its block.
 
+Each Base64url value in these schemes is unpadded and in its canonical form. Text whose unused last
+bits are not zero decodes to the same bytes as the canonical text.
+[RFC 4648, section 3.5](https://www.rfc-editor.org/rfc/rfc4648#section-3.5) lets a decoder refuse
+it, and a reader that refuses it and one that accepts it give one signature two verdicts. Here
+such text makes the signature invalid. In
+a COSE value, a CBOR argument written in more bytes than it needs, which the preferred
+serialization of [RFC 8949, section 4.1](https://www.rfc-editor.org/rfc/rfc8949#section-4.1) never
+writes, makes the signature invalid too. The order of map keys is not checked, since RFC 9052 does
+not fix it.
+
 ### JWS
 
 `value` is a JWS with a detached payload, `BASE64URL(header)..BASE64URL(signature)`, as

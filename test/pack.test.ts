@@ -190,6 +190,31 @@ describe("planRelease for a Safe", () => {
     ).rejects.toThrow(/Record 13 fails in simulation: UnknownSchema/);
   });
 
+  it("reports the revert when the search runs out of tries before it measures one record", async () => {
+    // Every batch of two records or more reverts; eight halvings from 400 never reach one record.
+    const measure: Measure = async (_prefix, candidate) => {
+      const publish = candidate.actions.find((a) => a.kind === "publish");
+      return publish && publish.records.length >= 2
+        ? { ok: false, gasUsed: 0n, error: "SubjectTypeMismatch" }
+        : { ok: true, gasUsed: 100_000n };
+    };
+    await expect(
+      planRelease(
+        {
+          target: { kind: "existing", releaseId: 1, recordsSoFar: 0 },
+          records: records(400),
+          seal: false,
+          budget: 1_000_000_000n,
+          perRecordGuess: 1n,
+          sender: "key",
+        },
+        measure,
+      ),
+    ).rejects.toThrow(
+      /No transaction from record 1 fit in 1000000000 gas in 8 measurements; the smallest measured, \d+ records, failed: SubjectTypeMismatch\./,
+    );
+  });
+
   it("refuses a budget one record cannot fit in", async () => {
     await expect(
       planRelease(

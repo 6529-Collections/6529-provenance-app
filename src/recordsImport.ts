@@ -86,6 +86,23 @@ const idOf = (v: string | undefined, what: string, row: number): Hex => {
   throw new Error(`Row ${row}: ${what} "${v}" is neither a 32-byte hex ID nor a literal.`);
 };
 
+/**
+ * The ID of a field a row may give in two forms, such as `schemaId` and `schema`. When it gives both,
+ * they must name one ID, as subjectId and subject must: the ID would otherwise be published for good
+ * while the text a reader checks names another.
+ */
+function pairedId(id: string | undefined, text: string | undefined, what: string, row: number): Hex {
+  const fromId = idOf(id ?? text, what, row);
+  if (id != null && text != null) {
+    const fromText = idOf(text, what, row);
+    if (fromText.toLowerCase() !== fromId.toLowerCase())
+      throw new Error(
+        `Row ${row}: ${what}Id ${fromId} is not the ID of ${what} "${text}", which is ${fromText}.`,
+      );
+  }
+  return fromId;
+}
+
 // RFC 3339 date-time with a required zone: Z or a numeric offset.
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/;
 
@@ -250,11 +267,11 @@ export function parseRecordRows(
       input: {
         subjectId,
         recordType: idOf(r.recordType, "recordType", row),
-        schemaId: idOf(r.schemaId ?? r.schema, "schema", row),
+        schemaId: pairedId(r.schemaId, r.schema, "schema", row),
         contentHash: {
           algorithm: r.algorithm,
           digest: r.digest as Hex,
-          canonicalizationId: idOf(r.canonicalizationId ?? r.canonicalization, "canonicalization", row),
+          canonicalizationId: pairedId(r.canonicalizationId, r.canonicalization, "canonicalization", row),
         },
         effectiveAt,
         cid,

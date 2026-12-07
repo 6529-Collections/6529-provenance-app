@@ -125,7 +125,8 @@ ERC-721 contract or `counterparty:RAREPEPE`, joins nothing and does not make an 
 `DigitalObject`. The LIDO export joins records by the same keys.
 
 An object is linked to a work only when one work names its token. A work whose payload lacks the
-JSON types the exports read maps to nothing. It still counts here: when it names the token, the
+JSON types the exports read maps to nothing, and so does one whose subject breaks the profile's
+subject rules (`profileSubjectProblem`). Each still counts here: when it names the token, the
 object is linked to no work. It counts unless a field it gives as text rules it out. These rule it
 out: a kind other than `work`, a profile other than V1.1, V1.2 and V1.3, a visibility other than
 `public`, a status other than `active`, and the assertion mode `disputed`. Of its `identifiers`,
@@ -313,9 +314,9 @@ address is compared in lower case, and any other address as written. A transfer 
 institution's Safe as the receiver then reaches the institution
 ([recording.md](../../profile/docs/recording.md#a-safes-signers)). An account that no such record
 lists, or that two records list, is left out, and `notes` says which. A record whose payload lacks
-the JSON types the exports read counts as one of those records when it lists the account. It
-follows the rule a work follows for a token ([above](#what-each-record-becomes)), with `agent` or
-`group` in place of `work`.
+the JSON types the exports read, or whose subject breaks the profile's subject rules, counts as one
+of those records when it lists the account. It follows the rule a work follows for a token
+([above](#what-each-record-becomes)), with `agent` or `group` in place of `work`.
 
 A pinned reference, `{registry, subject, version, digest}`, names one statement. It resolves only
 when the export maps that version and the version's `digest` equals the pin's. The
@@ -335,6 +336,11 @@ digest differs, the version was given no digest, or the pin lacks one of the two
   text, a number or a structure the export builds, so a payload cannot add a JSON-LD keyword such
   as `@context` or `@id`. `skipped` names the first field that fails. Such a record still counts
   where a token or an account must name one record, and stops the link.
+- A version whose subject breaks the profile's subject rules (`profileSubjectProblem`), though it
+  hashes to the subject ID: two such subjects can build one preimage, so one can stand in for
+  the other's record. `skipped` gives the rule it breaks, and it still counts where a token or an
+  account must name one record. The hash lowercases the record type's ASCII letters, so a work
+  whose record type is `PRV_Entity` counts there as a `PRV_ENTITY`.
 - Only the latest version of each subject in the input is mapped.
 - A reference to a subject that is not in the input, or a pin the input does not hold
   ([References](#references)). `notes` lists each.

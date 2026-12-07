@@ -277,6 +277,39 @@ describe("compactPrefix", () => {
     expect(s.candidate.actions[1]).toEqual({ kind: "sealRelease", releaseId: 4, expectedRecordCount: 7 });
   });
 
+  it("fails every Safe transaction of a dry run whose nonce the Safe has used", async () => {
+    const SAFE: Address = "0x00000000000000000000000000000000000005af";
+    const reads: unknown[] = [];
+    const client = {
+      getBlockNumber: async () => 100n,
+      readContract: async ({ functionName, blockNumber }: { functionName: string; blockNumber?: bigint }) => {
+        if (functionName !== "nonce") throw new Error(functionName);
+        reads.push(blockNumber);
+        return 8n;
+      },
+      // Every execTransaction succeeds: the approved-hash signature passes whatever the nonce.
+      request: async ({ method, params }: { method: string; params: unknown[] }) => {
+        if (method !== "eth_simulateV1") throw new Error(method);
+        const blocks = (params[0] as { blockStateCalls: unknown[] }).blockStateCalls;
+        return blocks.map(() => ({
+          calls: [{ status: "0x1", gasUsed: "0x186a0", returnData: "0x", logs: [] }],
+        }));
+      },
+    } as unknown as PublicClient;
+    const actor = { kind: "safe" as const, safe: SAFE, owners: [FROM], nonce: 7n, chainId: 11155111 };
+    const plan = [
+      { actions: [{ kind: "publish", releaseId: 4, records: [record(0)] } as Action] },
+      { actions: [{ kind: "sealRelease", releaseId: 4, expectedRecordCount: 6 } as Action] },
+    ];
+    const stale = await dryRun(client, REG, actor, plan, 30_000_000n, new Map([[4, 5]]));
+    expect(stale.txs.map((t) => t.ok)).toEqual([false, false]);
+    expect(stale.txs[0]!.error).toMatch(/nonce at block 100 is 8, and this plan's SafeTxs start at nonce 7/);
+    expect(stale.txs.map((t) => t.safeTx?.nonce)).toEqual([7n, 8n]);
+    const fresh = await dryRun(client, REG, { ...actor, nonce: 8n }, plan, 30_000_000n, new Map([[4, 5]]));
+    expect(fresh.txs.map((t) => t.ok)).toEqual([true, true]);
+    expect(reads).toEqual([100n, 100n]);
+  });
+
   it("dryRun passes the counts through", async () => {
     const { client, simulated } = stubClient();
     const plan = [

@@ -7,6 +7,7 @@ import {
   profileSubjectPreimage,
   profileSubjectProblem,
   subjectDerives,
+  subjectHashMatches,
 } from "../src/subjectId.js";
 
 describe("subject IDs from the main entry point", () => {
@@ -16,6 +17,7 @@ describe("subject IDs from the main entry point", () => {
       "profileSubjectPreimage",
       "profileSubjectProblem",
       "subjectDerives",
+      "subjectHashMatches",
     ])
       expect(typeof (core as Record<string, unknown>)[name], name).toBe("function");
     // The README's Museum record.
@@ -71,5 +73,43 @@ describe("subject IDs from the main entry point", () => {
     expect(subjectDerives(subject, "PRV_ENTITY", id.toUpperCase().replace("0X", "0x"))).toBe(true);
     expect(subjectDerives(subject, "PRV_EVENT", id)).toBe(false);
     expect(subjectDerives({ ns: 1, local_id: "x" }, "PRV_ENTITY", id)).toBe(false);
+  });
+
+  it("matches a subject's hash alone with subjectHashMatches, whatever the rules say of it", () => {
+    const id = profileSubjectId("Example.org", "PRV_ENTITY", "W 1");
+    expect(subjectHashMatches({ ns: "Example.org", local_id: "W 1" }, "PRV_ENTITY", id)).toBe(true);
+    expect(subjectHashMatches({ ns: "Example.org", local_id: "W 1" }, "PRV_Entity", id)).toBe(true);
+    expect(
+      subjectHashMatches(
+        { ns: "Example.org", local_id: "W 1" },
+        "PRV_ENTITY",
+        id.toUpperCase().replace("0X", "0x"),
+      ),
+    ).toBe(true);
+    expect(subjectDerives({ ns: "Example.org", local_id: "W 1" }, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches({ ns: "example.org", local_id: "W 1" }, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches({ ns: 1, local_id: "W 1" }, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches(null, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches({ ns: "Example.org", local_id: "W 1" }, 7, id)).toBe(false);
+  });
+
+  it("derives nothing from a subject that breaks the rules, though its preimage hashes to the ID", () => {
+    const subject = { ns: "6529networkmuseum", local_id: "6529NM-W-0029" };
+    const id = profileSubjectId(subject.ns, "PRV_ENTITY", subject.local_id);
+    // ASCII lowercase makes both record types the same preimage; only the upper-case one is the profile's.
+    expect(profileSubjectId(subject.ns, "PRV_Entity", subject.local_id)).toBe(id);
+    expect(subjectDerives(subject, "PRV_Entity", id)).toBe(false);
+    // ns "a.subject.x" with Y and ns "a" with X.SUBJECT.Y build one preimage; both break a rule.
+    const shared = profileSubjectId("a.subject.x", "Y", "1");
+    expect(profileSubjectId("a", "X.SUBJECT.Y", "1")).toBe(shared);
+    expect(subjectDerives({ ns: "a.subject.x", local_id: "1" }, "Y", shared)).toBe(false);
+    expect(subjectDerives({ ns: "a", local_id: "1" }, "X.SUBJECT.Y", shared)).toBe(false);
+    expect(
+      subjectDerives(
+        { ns: "Example.org", local_id: "1" },
+        "PRV_ENTITY",
+        profileSubjectId("Example.org", "PRV_ENTITY", "1"),
+      ),
+    ).toBe(false);
   });
 });

@@ -253,7 +253,18 @@ describe("verifyFileIndex and the format", () => {
   it("keeps a __proto__ path as an own entry", () => {
     const r = checkValue(withFiles({ ["__proto__"]: entry }));
     expect(Object.keys(r.index!.files)).toEqual(["__proto__"]);
-    expect(Object.getPrototypeOf(r.index!.files)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(r.index!.files)).toBeNull();
+  });
+
+  it("gives undefined for a path the index does not list, never an inherited function", () => {
+    const r = checkValue(small);
+    expect(Object.getPrototypeOf(r.index!.files)).toBeNull();
+    for (const path of ["toString", "constructor", "hasOwnProperty", "__proto__"])
+      expect(r.index!.files[path], path).toBeUndefined();
+    // Both names pass the path rule, so an index can list them as files.
+    const listed = checkValue(withFiles({ toString: entry, constructor: entry }));
+    expect(Object.keys(listed.index!.files)).toEqual(["constructor", "toString"]);
+    expect(listed.index!.files["toString"]).toEqual(entry);
   });
 
   it("checks each entry's fields and types", () => {

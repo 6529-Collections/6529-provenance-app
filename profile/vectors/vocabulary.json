@@ -371,6 +371,25 @@
       ]
     },
     {
+      "def": "edtf",
+      "value": "1985-XX-XXT12:00:00Z",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "19XX-04-12T12:00:00Z/1999",
+      "expect": [
+        "VOCAB_DATE"
+      ]
+    },
+    {
+      "def": "edtf",
+      "value": "1985-04-12T12:00:00Z",
+      "expect": []
+    },
+    {
       "def": "lang_tag",
       "value": "en",
       "expect": []

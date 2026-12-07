@@ -162,8 +162,11 @@ export interface CatalogOmission {
   version: number;
   reason: string;
 }
+// A subject's preimage lowercases the record type's ASCII letters, so a reference that writes
+// `PRV_Entity` names the subject of `PRV_ENTITY`; the key folds the case the same way. The key is a
+// JSON array, so no part can run into the next, whatever a reference holds.
 const localKey = (ns: string, recordType: string, localId: string): string =>
-  `${ns}${SEP}${recordType}${SEP}${localId}`;
+  JSON.stringify([ns, recordType.replace(/[a-z]+/g, (run) => run.toUpperCase()), localId]);
 
 /** True for a local reference. */
 export function isLocalRef(ref: ProfileRef): ref is LocalRef {
@@ -324,8 +327,9 @@ export class RecordCatalog {
       hit = this.#anyByLocal.get(localKey(ref.ns ?? from.payload.subject.ns, ref.record_type, ref.local_id));
     else if (hit === undefined && isChainRef(ref) && ref.registry.toLowerCase() === this.registry)
       hit = this.#anyBySubject.get(ref.subject.toLowerCase());
-    // A version whose payload lacks the profile's types answers for nothing.
-    return hit !== undefined && shapeProblem(hit) === undefined ? hit : undefined;
+    // A version whose payload lacks the profile's types, or whose subject breaks the profile's
+    // rules, answers for nothing, by either form of reference.
+    return hit !== undefined && shapeProblem(hit) === undefined && subjectMatches(hit) ? hit : undefined;
   }
 
   /** True when the reference pins a version: a record reference with `version` or `digest`. */

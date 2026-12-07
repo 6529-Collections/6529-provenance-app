@@ -80,7 +80,7 @@ A policy is a JSON object. Each key turns one check on; leave a key out to leave
 | `accession_number` | `{}`, or `{"pattern": REGEX}` | `VOCAB_ACCESSION`: an accessioned entity has no `accession_number` identifier, or one the pattern does not match |
 | `classification` | `PRV_ENTITY` kinds, each mapped to the term schemes that satisfy it: `aat`, `wikidata` or `uri`, any other URI. `{"work": ["aat"]}` | `VOCAB_CLASSIFICATION`: an entity of a listed kind has no `classified_as` term of those schemes (V1.2) |
 | `roles` | Each allowed role mapped to its AAT ID or URI, or to `null` when AAT has no concept for it | `VOCAB_ROLE`: a role in `created_by`, `participants`, `decided_by`, `authors`, `holders` or `observer` is not in the list, or a V1.2 role whose `role_classified_as` lacks the AAT concept the policy maps it to |
-| `licence` | URI prefixes: `["https://creativecommons.org/"]` | `VOCAB_LICENCE`: a `PRV_RIGHTS` record of kind `licence` has no `licence.uri`, or one under none of the prefixes |
+| `licence` | URI prefixes, each ending in `/`: `["https://creativecommons.org/"]`. A prefix is matched as text, so `https://x.org` would also match `https://x.org.example` | `VOCAB_LICENCE`: a `PRV_RIGHTS` record of kind `licence` has no `licence.uri`, or one under none of the prefixes |
 
 With any policy, four checks of form run too:
 
@@ -88,7 +88,7 @@ With any policy, four checks of form run too:
 | --- | --- |
 | `VOCAB_ID_SHAPE` | An identifier of a recognized scheme, or a reference or V1.2 term on Getty's or Wikidata's host, not in its scheme's form ([URIs and terms](#uris-and-terms)) |
 | `VOCAB_URI` | An `http` or `https` reference or term with no host, a port that is not a number up to 65535, or a character RFC 3986 allows nowhere in a URI |
-| `VOCAB_DATE` | An EDTF date the V1.2 schema accepts that names no date or time, such as `..`, `2021-02-31` or `2021-01-01T29:59:69Z` ([core.md](core.md#the-edtf-forms-v12-accepts)) |
+| `VOCAB_DATE` | An EDTF date the V1.2 schema accepts that names no date or time, such as `..`, `2021-02-31`, `2021-01-01T29:59:69Z` or `1985-XX-XXT12:00:00Z` ([core.md](core.md#the-edtf-forms-v12-accepts)) |
 | `VOCAB_LANG` | A language tag the schema accepts that is not well-formed BCP 47, such as `en-a` ([core.md](core.md#language-tags)) |
 
 A malformed ID does not count towards `authority` or `token`, and a term in another AAT form does

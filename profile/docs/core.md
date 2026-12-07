@@ -119,7 +119,10 @@ A content reference names bytes: `{cid, sha256, bytes, media_type, canonicalizat
 (`text/*`) uses `RAW_BYTES_LF`, everything else `RAW_BYTES`; the V1.1 and V1.2 schemas enforce both, the
 V1.0 schemas only the first. Content of at most 1 MiB is one raw block, so its `cid` is the raw
 CIDv1 of its `sha256`, and the checker compares the two without the bytes. Content over 1 MiB
-has a chunked CID ([file-index.md](file-index.md)), which only the bytes confirm.
+has a chunked CID ([file-index.md](file-index.md)), which only the bytes confirm. No schema up to
+V1.3 bounds the length of `cid` or decodes it. The checker notes a chunked `cid` that is not CIDv1
+text of 34 to 64 bytes, the file index's rule, and the note leaves the verdict as it is. Refusing
+it in the schema takes a new literal.
 
 ## Tokens and accounts
 
@@ -214,6 +217,7 @@ calendar and no clock. Run against the V1.2 schema:
 | `2021-25`, `2021-21-05`, `2021-X2`, `2021-13` | refused | No season past 24, no day after a season, no month whose first digit alone is `X`, no month 13 |
 | `1984/`, `1985-04-12/` | refused | Level 1 intervals with an unknown end, which EDTF writes as an empty end |
 | `1938-11-05T10:00:00`, `1938-11-05T10:00:00+01:00` | refused | Level 0 times in local time and with an offset |
+| `1985-XX-XXT12:00:00Z`, `19XX-04-12T12:00:00Z` | accepted | No date and time: EDTF gives a time only to a complete date |
 
 The optional vocabulary checks report each accepted value above that names no date or time as
 `VOCAB_DATE` ([vocabularies.md](vocabularies.md)), and never change a verdict. The V1.2 schemas,
@@ -223,7 +227,8 @@ is, so a form that names no date would stay valid under it for good.
 The V1.3 `edtf` pattern refuses three of them: `..` alone, `../..`, and a time past 23:59:59, with
 hours from 00 to 23 and seconds from 00 to 59. `..` still stands for one end of an interval whose
 other end is a date, as in `../1999` and `1984/..`. V1.3 still takes `2021-02-31`, which only a
-calendar check catches, and still refuses the empty end. Run against the V1.2 and V1.3 schemas:
+calendar check catches, and a time on a date with unspecified digits, and still refuses the empty
+end. Run against the V1.2 and V1.3 schemas:
 
 | Value | V1.2 | V1.3 |
 | --- | --- | --- |
@@ -231,6 +236,7 @@ calendar check catches, and still refuses the empty end. Run against the V1.2 an
 | `..`, `../..` | accepted | refused |
 | `2021-01-01T29:59:69Z`, `2021-12-01T24:00:00Z`, `2021-01-01T23:59:60Z` | accepted | refused |
 | `2021-02-31` | accepted | accepted |
+| `1985-XX-XXT12:00:00Z` | accepted | accepted |
 | `1984/`, `/2006` | refused | refused |
 
 ### Sub-year groupings in V1.3

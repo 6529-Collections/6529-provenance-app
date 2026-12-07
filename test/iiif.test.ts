@@ -685,6 +685,50 @@ describe("buildIiif rules", () => {
     expect(order([...twice].reverse())).toEqual(["W-OD", "W-OC", "W-OB", "W-OA"]);
   });
 
+  it("orders members it does not hold by their keys, as 0.7.2 did", () => {
+    // Members the build does not hold have no local ID to compare, so their keys decide.
+    const set = entity("S-K", { label: { en: "Keyed" } }, { kind: "set" });
+    const relation = (id: string, kind: string, source: string, target: string): ProfilePayload => ({
+      profile: "PRV_PROFILE_V1.2",
+      record_type: "PRV_RELATION",
+      kind,
+      subject: { ns: "example", local_id: id },
+      status: "active",
+      visibility: "public",
+      body: {
+        source: { record_type: "PRV_ENTITY", local_id: source },
+        target: { record_type: "PRV_ENTITY", local_id: target },
+      },
+    });
+    const image = (id: string, cid: string) =>
+      entity(id, { label: { en: id }, media: [media("derivative", cid)] }, { kind: "digital_object" });
+    for (const [first, second] of [
+      ["A", "A!B"],
+      ['A"x', "A#x"],
+    ] as const) {
+      const input = [
+        rec(set),
+        rec(image("IMG-1", "bafkimga")),
+        rec(image("IMG-2", "bafkimgb")),
+        rec(relation("R-1", "member_of", first, "S-K")),
+        rec(relation("R-2", "member_of", second, "S-K")),
+        rec(relation("D-1", "documents", "IMG-1", first)),
+        rec(relation("D-2", "documents", "IMG-2", second)),
+      ];
+      const built = buildIiif(
+        input,
+        opts([
+          ["bafkimga", 1, 1],
+          ["bafkimgb", 1, 1],
+        ]),
+      );
+      expect(
+        built.collections[0]!.json.items.map((i) => i.label["en"]![0]),
+        first,
+      ).toEqual(["IMG-1", "IMG-2"]);
+    }
+  });
+
   it("sets no rights from a disputed licence", () => {
     const work = entity("W-D", { label: { en: "Disputed" }, media: [media("component", "bafkd")] });
     const licence = (assertion?: { mode: string }): ProfilePayload => ({
@@ -1145,6 +1189,86 @@ describe("buildIiif rules", () => {
         expect(checks.checkIiif(m)).toEqual([]);
       });
 
+      it("sets no rights beside a takedown whose subject breaks the profile's rules, and lists it unread", () => {
+        // A local ID with a space breaks the profile's subject rules. The subject ID is that
+        // subject's hash, so the takedown still says it exists, and its body is not read.
+        const licence = statement(reproduction());
+        const takedown: ProfilePayload = {
+          ...statement({ scope: "image_reproduction", status: "restricted" }, "takedown"),
+          subject: { ns: "example", local_id: "W-R.RIGHTS 2" },
+        };
+        const b = build([licence, takedown]);
+        const m = b.manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toHaveLength(2);
+        expect(rightsRows(m)).toContain(LICENCE_ROW);
+        expect(rightsRows(m)).toContain(
+          "kind takedown; subject outside the profile's rules; body not read; " +
+            "record W-R.RIGHTS 2 version 1, https://media.6529.io/ipfs/bafkrights1",
+        );
+        expect(checks.checkIiif(m)).toEqual([]);
+      });
+
+      it("sets no rights beside a takedown whose record type is written in another case", () => {
+        // The subject ID lowercases the record type, so PRV_Rights names the same subject as
+        // PRV_RIGHTS, and the record type breaks the profile's rules.
+        const licence = statement(reproduction());
+        const takedown: ProfilePayload = {
+          ...statement({ scope: "image_reproduction", status: "restricted" }, "takedown"),
+          record_type: "PRV_Rights",
+        };
+        const b = build([licence, takedown]);
+        const m = b.manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(b.skipped).toContainEqual(
+          expect.objectContaining({
+            localId: "W-R.RIGHTS.2",
+            reason: expect.stringContaining(`breaks the profile's rules: The record type "PRV_Rights"`),
+          }),
+        );
+        expect(rightsRows(m)).toContain(
+          "kind takedown; subject outside the profile's rules; body not read; " +
+            "record W-R.RIGHTS.2 version 1, https://media.6529.io/ipfs/bafkrights1",
+        );
+      });
+
+      it("sets no rights beside a takedown whose reference writes the work's record type in another case", () => {
+        const licence = statement(reproduction());
+        const takedown: ProfilePayload = {
+          ...statement({ scope: "image_reproduction", status: "restricted" }, "takedown"),
+          about: [{ role: "primary", ref: { record_type: "PRV_Entity", local_id: "W-R" } }],
+        };
+        expect(build([licence, takedown]).manifests[0]!.json.rights).toBeUndefined();
+      });
+
+      it("sets no rights beside a takedown whose subject breaks the rules and that gives no status", () => {
+        const licence = statement(reproduction());
+        const { status: _status, ...noStatus } = statement(
+          { scope: "image_reproduction", status: "restricted" },
+          "takedown",
+        );
+        const takedown = {
+          ...noStatus,
+          subject: { ns: "example", local_id: "W-R.RIGHTS 2" },
+        } as ProfilePayload;
+        const m = build([licence, takedown]).manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toHaveLength(2);
+      });
+
+      it("sets no rights from a licence whose subject breaks the rules, and reads none of its body", () => {
+        const licence: ProfilePayload = {
+          ...statement(reproduction()),
+          subject: { ns: "example", local_id: "W-R.RIGHTS 1" },
+        };
+        const m = build([licence]).manifests[0]!.json;
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([
+          "kind licence; subject outside the profile's rules; body not read; " +
+            "record W-R.RIGHTS 1 version 1, https://media.6529.io/ipfs/bafkrights0",
+        ]);
+      });
+
       it.each([
         [
           "a restriction whose terms hold a number",
@@ -1393,6 +1517,42 @@ describe("buildIiif rules", () => {
           const m = build([work("W-R"), relation("REL-1", "W-R"), unread("REL-2", target)], [inCopyright()]);
           expect(m.rights).toBe("http://rightsstatements.org/vocab/InC/1.0/");
         }
+      });
+
+      it("sets no rights when a relation documents, by subject ID, a work whose subject breaks the rules", () => {
+        const id = profileSubjectId("example", "PRV_ENTITY", "W 2");
+        const r = relation("REL-2", "");
+        const bySubjectId: ProfilePayload = {
+          ...r,
+          body: { ...r.body, target: { registry: REGISTRY, subject: id } },
+        };
+        const m = build(
+          [work("W-R"), work("W 2"), relation("REL-1", "W-R"), bySubjectId],
+          [inCopyright("W-R")],
+        );
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
+        // The second work is named by the registry and its subject ID; no text comes from its record.
+        const documents = JSON.stringify(m.metadata.find((x) => x.label["en"]?.[0] === "Documents"));
+        expect(documents).toContain(`${REGISTRY} ${id}`);
+        expect(documents).not.toContain("W 2");
+      });
+
+      it("sets no rights when a relation typed in another case documents a second work", () => {
+        const typed: ProfilePayload = { ...relation("REL-2", "W-S"), record_type: "PRV_Relation" };
+        const m = build([work("W-R"), work("W-S"), relation("REL-1", "W-R"), typed], [inCopyright("W-R")]);
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
+      });
+
+      it("sets no rights when a relation whose subject breaks the rules documents a second work", () => {
+        const outside: ProfilePayload = {
+          ...relation("REL-2", "W-S"),
+          subject: { ns: "example", local_id: "REL 2" },
+        };
+        const m = build([work("W-R"), work("W-S"), relation("REL-1", "W-R"), outside], [inCopyright("W-R")]);
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
       });
 
       it("reads no work through a relation it cannot read alone", () => {

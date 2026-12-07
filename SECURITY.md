@@ -2,7 +2,7 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.7.0. It has not been audited, and no audit is
+signer means to approve. The package is version 0.7.3. It has not been audited, and no audit is
 planned.
 
 ## Report a vulnerability
@@ -140,11 +140,15 @@ package's are these:
   and its `to` is the plan's registry, and refuses an answer to `eth_sendTransaction` that is not
   32 bytes of hex. It trusts the wallet's provider for the receipt's status and logs: a provider
   that lies about them can make a failed transaction look mined.
-- `eip1193Sender` reads the wallet's chain before gas estimation and again immediately before each send,
-  and a `chainChanged` event in between cancels the send. A wallet can still change chain after
-  that last read and before it signs. Except through 6529 Desktop forwarding, the transaction names
-  the plan's chain in `chainId`, so a wallet that checks that field refuses it; through Desktop
-  forwarding nothing guards that last interval but the wallet's own prompt.
+- `eip1193Sender` reads the wallet's chain before gas estimation, again immediately before each
+  send and once more after the receipt. A `chainChanged` event that names another chain at any time
+  in between fails the send. A wallet can still change chain after the read before the send and
+  before it signs. Except through 6529 Desktop forwarding, the transaction names the plan's chain
+  in `chainId`, so a wallet that checks that field refuses it. Through Desktop forwarding, the
+  listener and the read after the receipt catch a change in that interval, and the send throws a
+  `ReceiptError` with the hash
+  instead of recording the step. A wallet that answers `eth_chainId` falsely and emits no
+  `chainChanged` event is not caught.
 - `decodeGovernanceSafeTx` decodes a SafeTx into named calls for the signing screen, and
   `checkBeforeSigning` decides from that decoding, not from the calls listed with the SafeTx.
   `signCheckedSafeTx` signs only after those checks pass. A front end that shows something else,
@@ -171,4 +175,6 @@ package's are these:
   a call that carries data, or a delegatecall's target, has no code, so it cannot price a registry
   that is not deployed yet. A call with no data, such as a plain transfer of ETH, is not checked.
   The estimate and the check both run with the threshold set to 1 and one owner's approval, so they
-  say nothing about the signatures.
+  say nothing about the signatures. `SAFE_SIGNATURE_GAS` prices an ECDSA signature; an owner that is
+  a contract signs under EIP-1271, whose check can cost more, and a limit that is short reverts,
+  spends its gas and leaves the Safe's nonce.

@@ -493,17 +493,20 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
   const rights = rightsRecords.map((r) => {
     const b = bodyOf(r);
     const licence = b["licence"] as { name: string; uri?: string } | undefined;
-    const status = String(b["status"]);
-    const scope = String(b["scope"]);
+    // Every PRV_RIGHTS schema requires status and scope, but a payload that breaks its schema can
+    // still match its digest; a missing one is left out of the text.
+    const status = typeof b["status"] === "string" ? b["status"] : undefined;
+    const scope = typeof b["scope"] === "string" ? b["scope"] : undefined;
+    const scoped = scope === undefined ? "" : `; scope ${scope}`;
     const things = aboutOf(r);
     // What the statement is about and the use it covers, so a reader does not take it as a
     // blanket grant over the files it is linked to or the records that describe the thing.
     const about =
       things.length === 0
-        ? `About a thing this export does not hold; scope ${scope}.`
+        ? `About a thing this export does not hold${scoped}.`
         : `About ${things
             .map((t) => `${labelOf(t, lang)} (${registry}/${t.subjectId}/${t.version})`)
-            .join(", ")}; scope ${scope}.`;
+            .join(", ")}${scoped}.`;
     const jurisdiction = b["jurisdiction"] as string | undefined;
     const terms = pickText(b["terms"], r.payload.lang ?? lang);
     const valid = b["valid"] as string | undefined;
@@ -513,6 +516,24 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       range?.earliest === undefined
         ? undefined
         : [el(premis("startDate"), undefined, range.earliest), textEl(premis("endDate"), range.latest)];
+    // A restriction, a takedown or a restricted status limits the use in `scope`; a licence,
+    // permission or consent with status licensed or public_domain permits it. Anything else, such
+    // as a copyright status, states a position and grants nothing, so it has no rightsGranted.
+    // PREMIS requires the act, so a statement that names no scope has no rightsGranted either; a
+    // note in its basis then says what it restricts or permits, so a restriction does not read as
+    // the licence it cites.
+    const restricts =
+      r.payload.kind === "restriction" || r.payload.kind === "takedown" || status === "restricted";
+    const permits =
+      !restricts &&
+      ["licence", "permission", "consent"].includes(r.payload.kind) &&
+      (status === "licensed" || status === "public_domain");
+    const words = (s: string): string => s.replace(/_/g, " ");
+    const named = `${words(r.payload.kind)} statement${status === undefined ? "" : `, status ${words(status)}`}`;
+    const unscoped =
+      scope !== undefined || !(restricts || permits)
+        ? undefined
+        : `A ${named}, which ${restricts ? "restricts" : "permits"} a use it does not name.`;
     let basis: string;
     let info: XmlElement;
     // V1.3: an author's moral rights and a community's protocol rest on neither a licence nor
@@ -538,10 +559,14 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
         textEl(premis("otherRightsNote"), terms),
         textEl(premis("otherRightsNote"), protocol),
-        el(
+        textEl(premis("otherRightsNote"), unscoped),
+        textEl(
           premis("otherRightsNote"),
-          undefined,
-          `Status ${status}${jurisdiction === undefined ? "" : `; jurisdiction ${jurisdiction}`}.`,
+          status !== undefined
+            ? `Status ${status}${jurisdiction === undefined ? "" : `; jurisdiction ${jurisdiction}`}.`
+            : jurisdiction !== undefined
+              ? `Jurisdiction ${jurisdiction}.`
+              : undefined,
         ),
         el(premis("otherRightsNote"), undefined, about),
       );
@@ -558,6 +583,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
           ),
         textEl(premis("licenseTerms"), terms),
         textEl(premis("licenseNote"), licence?.name),
+        textEl(premis("licenseNote"), unscoped),
         el(premis("licenseNote"), undefined, about),
         dates !== undefined && el(premis("licenseApplicableDates"), undefined, dates),
       );
@@ -569,6 +595,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         el(premis("copyrightStatus"), undefined, status === "in_copyright" ? "copyrighted" : "publicdomain"),
         el(premis("copyrightJurisdiction"), undefined, jurisdiction.toLowerCase()),
         textEl(premis("copyrightNote"), terms),
+        textEl(premis("copyrightNote"), unscoped),
         el(premis("copyrightNote"), undefined, about),
         dates !== undefined && el(premis("copyrightApplicableDates"), undefined, dates),
       );
@@ -577,25 +604,18 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
       info = el(
         premis("otherRightsInformation"),
         undefined,
-        el(premis("otherRightsBasis"), undefined, status),
+        el(premis("otherRightsBasis"), undefined, status ?? r.payload.kind.replace(/_/g, " ")),
         dates !== undefined && el(premis("otherRightsApplicableDates"), undefined, dates),
         textEl(premis("otherRightsNote"), terms),
+        textEl(premis("otherRightsNote"), unscoped),
         el(premis("otherRightsNote"), undefined, about),
       );
     }
     const linked = new Map<string, Ident>();
     for (const c of coveredFiles(r)) linked.set(c.cid, { type: "IPFS CID", value: c.cid });
-    // A restriction, a takedown or a restricted status limits the use in `scope`; a licence,
-    // permission or consent with status licensed or public_domain permits it. Anything else, such
-    // as a copyright status, states a position and grants nothing, so it has no rightsGranted.
-    const restricts =
-      r.payload.kind === "restriction" || r.payload.kind === "takedown" || status === "restricted";
-    const permits =
-      !restricts &&
-      ["licence", "permission", "consent"].includes(r.payload.kind) &&
-      (status === "licensed" || status === "public_domain");
     const granted =
       (restricts || permits) &&
+      scope !== undefined &&
       el(
         premis("rightsGranted"),
         undefined,
@@ -604,7 +624,11 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
           el(premis("restriction"), undefined, r.payload.kind === "licence" ? status : r.payload.kind),
         permits && dates !== undefined && el(premis("termOfGrant"), undefined, dates),
         restricts && dates !== undefined && el(premis("termOfRestriction"), undefined, dates),
-        el(premis("rightsGrantedNote"), undefined, `${r.payload.kind}, status ${status}`),
+        el(
+          premis("rightsGrantedNote"),
+          undefined,
+          status === undefined ? r.payload.kind : `${r.payload.kind}, status ${status}`,
+        ),
       );
     const id = rightsId(r);
     return el(
