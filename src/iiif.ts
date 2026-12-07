@@ -580,12 +580,17 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
   // The latest version of every subject, whatever its payload or the form of its subject: the
   // references, the rights statements and the unread relations below all read it.
   const latest = latestVersions(records, subjectHashMatches);
+  // A reference by subject ID resolves to the latest version whatever its subject's form, so a
+  // `documents` relation to a record whose subject breaks the profile's rules still names a second
+  // entity, as one by local ID does.
   const bySubject = new Map<string, { key: string; rec: IiifSourceRecord }>();
-  // A reference resolves only to a subject the build maps, so it never takes a label or a key from
-  // a record whose subject breaks the profile's rules.
+  for (const [key, rec] of latest) bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+  // The subject ID of each such record, by its key. No label comes from one: a reference to it
+  // writes the registry and the subject ID (`keyLabel`).
+  const outside = new Map<string, string>();
   for (const [key, rec] of latest)
-    if (subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
-      bySubject.set(rec.subjectId.toLowerCase(), { key, rec });
+    if (!subjectDerives(rec.payload.subject, rec.payload.record_type, rec.subjectId))
+      outside.set(key, rec.subjectId);
   const keyOfRef: KeyOfRef = (ref, ns) => {
     const local = refKey(ref, ns);
     if (local !== undefined || !isRec(ref)) return local;
@@ -608,10 +613,20 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
     const label = e ? langMap(e.body["label"]) : undefined;
     return label ? toIiif(label) : undefined;
   };
+  /**
+   * The label of the entry a key names, or else the key's local ID. A subject outside the profile's
+   * rules is named by the registry and its subject ID instead, so no text comes from its record.
+   */
+  const keyLabel = (key: string): LanguageMap => {
+    const label = labelOf(key);
+    if (label) return label;
+    const id = outside.get(key);
+    return plain(id === undefined ? (key.split("\u0000")[2] ?? "") : `${options.registry} ${id}`);
+  };
   const refLabel = (ref: unknown, ns: string): LanguageMap | undefined => {
     if (typeof ref === "string") return plain(ref);
     const key = keyOfRef(ref, ns);
-    if (key) return labelOf(key) ?? plain(key.split("\u0000")[2] ?? "");
+    if (key) return keyLabel(key);
     if (isRec(ref) && str(ref["registry"]) && str(ref["subject"]))
       return plain(`${String(ref["registry"])} ${String(ref["subject"])}`);
     return undefined;
@@ -932,8 +947,7 @@ export function buildIiif(records: readonly IiifSourceRecord[], options: IiifOpt
       if (uris.length > 0) md.push({ label: field(name), value: { none: uris } });
     }
     const documented: LanguageMap = {};
-    for (const t of documents.get(e.key) ?? [])
-      addTo(documented, labelOf(t) ?? plain(t.split("\u0000")[2] ?? ""));
+    for (const t of documents.get(e.key) ?? []) addTo(documented, keyLabel(t));
     if (Object.keys(documented).length > 0) md.push({ label: field("Documents"), value: documented });
     for (const r of inLocalIdOrder(statements))
       md.push({ label: field("Rights statement"), value: field(statementText(r)) });

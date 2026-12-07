@@ -303,10 +303,10 @@ export function eip1193Sender(
     returnsLogs: true,
     async send(tx, plan) {
       // The chain is checked before gas estimation, again just before the send and once more after
-      // the receipt, and a chainChanged event that names another chain in between fails the send. Where the
-      // wallet takes it, the transaction also names the plan's chain, so the wallet refuses it on
-      // any other chain. Through Desktop forwarding it names none, so a chain change during the
-      // wallet's prompt is caught only by the listener and the check after the receipt.
+      // the receipt, and a chainChanged event that names another chain in between fails the send.
+      // Where the wallet takes it, the transaction also names the plan's chain, so the wallet
+      // refuses it on any other chain. Through Desktop forwarding it names none, so a chain change
+      // during the wallet's prompt is caught only by the listener and the check after the receipt.
       // An event that names the plan's chain, such as one a provider sends again when its session
       // refreshes, moves nothing. A change away and back sends one that names another chain first.
       const moved: { to?: unknown } = {};

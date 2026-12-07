@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadStandardsChecks } from "../scripts/standards-schemas.mjs";
 import { mediaTypeOfPath, sha256OfRawCid, toPremis as writePremis } from "../src/premis.js";
-import type { CatalogRecord } from "../src/recordCatalog.js";
+import type { CatalogRecord, ProfileRef } from "../src/recordCatalog.js";
+import { profileSubjectId } from "../src/subjectId.js";
 import { chain, golden, loadRecords, wellFormedProblem } from "./standards-fixtures.js";
 
 // Every document the tests in this file write, with the test that wrote it. The last test checks
@@ -363,6 +364,35 @@ describe("toPremis", () => {
     expect(out.omitted).toEqual([
       { subjectId: object.subjectId, version: 1, reason: "the version is deleted" },
     ]);
+  });
+
+  it("reads a reference's record type in any case, and resolves none to a subject outside the rules", () => {
+    const object = records.find(
+      (r) => r.subjectId === chain.records.find((c) => c.file.endsWith("6529NM.2026.001.01.json"))!.subjectId,
+    )!;
+    const about = (ref: Record<string, unknown>): CatalogRecord => ({
+      ...rights,
+      payload: { ...rights.payload, about: [{ role: "primary", ref: ref as unknown as ProfileRef }] },
+    });
+    const others = records.filter((r) => r !== rights);
+    const typed = toPremis(
+      [...others, about({ record_type: "PRV_Entity", local_id: object.payload.subject.local_id })],
+      options,
+    );
+    expect(typed.xml).toContain(`About CENTURY #31 (${chain.registry}/${object.subjectId}/`);
+    // A copy of the work under a local ID with a space hashes to its own subject ID, but breaks the
+    // subject rules, so a reference to it by subject ID names a thing the export does not hold.
+    const outsideId = profileSubjectId(object.payload.subject.ns, "PRV_ENTITY", "CENTURY 31");
+    const outside: CatalogRecord = {
+      ...object,
+      subjectId: outsideId,
+      payload: { ...object.payload, subject: { ...object.payload.subject, local_id: "CENTURY 31" } },
+    };
+    const miss = toPremis(
+      [...others, outside, about({ registry: chain.registry, subject: outsideId })],
+      options,
+    );
+    expect(miss.xml).toContain("About a thing this export does not hold");
   });
 
   it("names only the pinned version of what a statement is about, and only when its digest matches", () => {

@@ -257,9 +257,11 @@ exactly one entity, by an active, undisputed `PRV_RELATION`, the Manifest reads 
 about that entity instead: a digital object's images reproduce the work it documents. Its "Rights
 statement" entries are then the work's, so you see which statements `rights` comes from, and its
 "Documents" entry names the work. A `documents` relation to a record that is not a `PRV_ENTITY`
-does not count. A relation from the entity whose payload lacks the JSON types the exports read, or
-whose subject breaks the profile's subject rules, never lets the Manifest read another entity's
-statements, and it can stop it. When its target does not read as that same entity or as a record
+does not count. A relation to an entity whose subject breaks the profile's subject rules counts as
+documenting a second entity, whether it names that entity by local ID or by subject ID. The
+"Documents" entry names such an entity by the registry and its subject ID. A relation from the
+entity whose payload lacks the JSON types the exports read, or whose subject breaks the profile's
+subject rules, never lets the Manifest read another entity's statements, and it can stop it. When its target does not read as that same entity or as a record
 that is not a `PRV_ENTITY`, the relation can document a second entity, and the Manifest reads no
 statements. Such a relation counts unless a field it gives
 as text rules it out. These rule it out: a kind other than `documents`, a profile other than V1.1,

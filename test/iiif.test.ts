@@ -1173,12 +1173,28 @@ describe("buildIiif rules", () => {
           ...statement({ scope: "image_reproduction", status: "restricted" }, "takedown"),
           record_type: "PRV_Rights",
         };
-        const m = build([licence, takedown]).manifests[0]!.json;
+        const b = build([licence, takedown]);
+        const m = b.manifests[0]!.json;
         expect(m.rights).toBeUndefined();
+        expect(b.skipped).toContainEqual(
+          expect.objectContaining({
+            localId: "W-R.RIGHTS.2",
+            reason: expect.stringContaining(`breaks the profile's rules: The record type "PRV_Rights"`),
+          }),
+        );
         expect(rightsRows(m)).toContain(
           "kind takedown; subject outside the profile's rules; body not read; " +
             "record W-R.RIGHTS.2 version 1, https://media.6529.io/ipfs/bafkrights1",
         );
+      });
+
+      it("sets no rights beside a takedown whose reference writes the work's record type in another case", () => {
+        const licence = statement(reproduction());
+        const takedown: ProfilePayload = {
+          ...statement({ scope: "image_reproduction", status: "restricted" }, "takedown"),
+          about: [{ role: "primary", ref: { record_type: "PRV_Entity", local_id: "W-R" } }],
+        };
+        expect(build([licence, takedown]).manifests[0]!.json.rights).toBeUndefined();
       });
 
       it("sets no rights beside a takedown whose subject breaks the rules and that gives no status", () => {
@@ -1457,6 +1473,32 @@ describe("buildIiif rules", () => {
           const m = build([work("W-R"), relation("REL-1", "W-R"), unread("REL-2", target)], [inCopyright()]);
           expect(m.rights).toBe("http://rightsstatements.org/vocab/InC/1.0/");
         }
+      });
+
+      it("sets no rights when a relation documents, by subject ID, a work whose subject breaks the rules", () => {
+        const id = profileSubjectId("example", "PRV_ENTITY", "W 2");
+        const r = relation("REL-2", "");
+        const bySubjectId: ProfilePayload = {
+          ...r,
+          body: { ...r.body, target: { registry: REGISTRY, subject: id } },
+        };
+        const m = build(
+          [work("W-R"), work("W 2"), relation("REL-1", "W-R"), bySubjectId],
+          [inCopyright("W-R")],
+        );
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
+        // The second work is named by the registry and its subject ID; no text comes from its record.
+        const documents = JSON.stringify(m.metadata.find((x) => x.label["en"]?.[0] === "Documents"));
+        expect(documents).toContain(`${REGISTRY} ${id}`);
+        expect(documents).not.toContain("W 2");
+      });
+
+      it("sets no rights when a relation typed in another case documents a second work", () => {
+        const typed: ProfilePayload = { ...relation("REL-2", "W-S"), record_type: "PRV_Relation" };
+        const m = build([work("W-R"), work("W-S"), relation("REL-1", "W-R"), typed], [inCopyright("W-R")]);
+        expect(m.rights).toBeUndefined();
+        expect(rightsRows(m)).toEqual([]);
       });
 
       it("sets no rights when a relation whose subject breaks the rules documents a second work", () => {

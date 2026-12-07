@@ -144,8 +144,9 @@ package's are these:
   send and once more after the receipt. A `chainChanged` event that names another chain at any time
   in between fails the send. A wallet can still change chain after the read before the send and
   before it signs. Except through 6529 Desktop forwarding, the transaction names the plan's chain
-  in `chainId`, so a wallet that checks that field refuses it. Through Desktop forwarding, the listener and the read after
-  the receipt catch a change in that interval, and the send throws a `ReceiptError` with the hash
+  in `chainId`, so a wallet that checks that field refuses it. Through Desktop forwarding, the
+  listener and the read after the receipt catch a change in that interval, and the send throws a
+  `ReceiptError` with the hash
   instead of recording the step. A wallet that answers `eth_chainId` falsely and emits no
   `chainChanged` event is not caught.
 - `decodeGovernanceSafeTx` decodes a SafeTx into named calls for the signing screen, and

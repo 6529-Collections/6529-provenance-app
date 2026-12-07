@@ -13,8 +13,9 @@ cases.
 ### Publishing
 
 - `eip1193Sender` listens for `chainChanged` until the receipt arrives and reads the wallet's chain
-  once more after it. An event that names the plan's chain moves nothing. A change after the wallet returned the hash, or another chain after the
-  receipt, throws a `ReceiptError` with the hash, and `sendPlan` records no step for it. A change
+  once more after it. An event that names the plan's chain moves nothing. A change after the wallet
+  returned the hash, or another chain after the receipt, throws a `ReceiptError` with the hash, and
+  `sendPlan` records no step for it. A change
   while the receipt is pending stops the wait at the next poll, and the read after the receipt
   waits up to 30 s and stops on the wait's `signal`. Before, a wallet behind Desktop forwarding,
   whose transactions name no chain, could switch chain during its prompt and have the step recorded
@@ -44,9 +45,10 @@ cases.
   alone. The rules that count every record that may apply read it, so such a record still counts
   there: in IIIF a statement or `documents` relation with such a subject stops `rights`, unread,
   even with no `status`, and in Linked Art such a work or agent holds back a token's or an
-  account's link. Both read the record type in any ASCII case, as the hash does, and IIIF does so
-  in references too. A reference to such a record resolves to nothing in IIIF and PREMIS, by local
-  ID or by subject ID.
+  account's link. Both read the record type in any ASCII case, as the hash does, and IIIF and
+  PREMIS do so in references too. In PREMIS a reference to such a record resolves to nothing, by
+  local ID or by subject ID. In IIIF a `documents` relation to one still documents a second entity,
+  and no label comes from it: the entry names it by the registry and its subject ID.
 - The `files` of a file index from `verifyFileIndex` or `fetchFileIndex` has no prototype, so
   `files["toString"]` is a listed path or `undefined`. Code that calls `files.hasOwnProperty`
   uses `Object.hasOwn` instead.

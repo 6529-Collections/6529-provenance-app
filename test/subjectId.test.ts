@@ -7,6 +7,7 @@ import {
   profileSubjectPreimage,
   profileSubjectProblem,
   subjectDerives,
+  subjectHashMatches,
 } from "../src/subjectId.js";
 
 describe("subject IDs from the main entry point", () => {
@@ -16,6 +17,7 @@ describe("subject IDs from the main entry point", () => {
       "profileSubjectPreimage",
       "profileSubjectProblem",
       "subjectDerives",
+      "subjectHashMatches",
     ])
       expect(typeof (core as Record<string, unknown>)[name], name).toBe("function");
     // The README's Museum record.
@@ -71,6 +73,24 @@ describe("subject IDs from the main entry point", () => {
     expect(subjectDerives(subject, "PRV_ENTITY", id.toUpperCase().replace("0X", "0x"))).toBe(true);
     expect(subjectDerives(subject, "PRV_EVENT", id)).toBe(false);
     expect(subjectDerives({ ns: 1, local_id: "x" }, "PRV_ENTITY", id)).toBe(false);
+  });
+
+  it("matches a subject's hash alone with subjectHashMatches, whatever the rules say of it", () => {
+    const id = profileSubjectId("Example.org", "PRV_ENTITY", "W 1");
+    expect(subjectHashMatches({ ns: "Example.org", local_id: "W 1" }, "PRV_ENTITY", id)).toBe(true);
+    expect(subjectHashMatches({ ns: "Example.org", local_id: "W 1" }, "PRV_Entity", id)).toBe(true);
+    expect(
+      subjectHashMatches(
+        { ns: "Example.org", local_id: "W 1" },
+        "PRV_ENTITY",
+        id.toUpperCase().replace("0X", "0x"),
+      ),
+    ).toBe(true);
+    expect(subjectDerives({ ns: "Example.org", local_id: "W 1" }, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches({ ns: "example.org", local_id: "W 1" }, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches({ ns: 1, local_id: "W 1" }, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches(null, "PRV_ENTITY", id)).toBe(false);
+    expect(subjectHashMatches({ ns: "Example.org", local_id: "W 1" }, 7, id)).toBe(false);
   });
 
   it("derives nothing from a subject that breaks the rules, though its preimage hashes to the ID", () => {
