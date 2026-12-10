@@ -425,6 +425,102 @@ describe("signing", () => {
     expect(inits.map((i) => i.redirect)).toEqual(["manual", "manual", "manual"]);
   });
 
+  it("cancels the body of a redirect it refuses, so the connection is freed", async () => {
+    const owner = privateKeyToAccount(generatePrivateKey());
+    const signature = await owner.signTypedData(safeTypedData(pin.chainId, pin.safe, g!.tx));
+    const to = `https://api.safe.global/tx-service/sep/api/v1/safes/${pin.safe}/multisig-transactions/`;
+    let cancelled = 0;
+    // A body that is never read to its end, as a redirect's is not.
+    const body = () =>
+      new ReadableStream<Uint8Array>({
+        pull: (c) => c.enqueue(new TextEncoder().encode("Moved")),
+        cancel: () => void cancelled++,
+      });
+    const followed = (): Response => {
+      const res = new Response(body(), { status: 201 });
+      Object.defineProperties(res, { redirected: { value: true }, url: { value: to } });
+      return res;
+    };
+    // Each answer with a phrase only its branch's error has.
+    const answers: [() => Response, string][] = [
+      [() => new Response(body(), { status: 308, headers: { location: to } }), `(HTTP 308) to ${to}.`],
+      [() => new Response(body(), { status: 307 }), "(HTTP 307) that does not show its target."],
+      [followed, `followed a redirect to ${to}`],
+    ];
+    for (const [i, [answer, phrase]] of answers.entries()) {
+      await expect(
+        proposeToTxService({
+          serviceUrl: "https://svc.example",
+          pin,
+          g: g!,
+          sender: owner.address,
+          signature,
+          fetchImpl: (async () => answer()) as unknown as typeof fetch,
+        }),
+      ).rejects.toThrow(phrase);
+      expect(cancelled).toBe(i + 1);
+    }
+  });
+
+  it("keeps a refused redirect's error when its body cannot be cancelled or the cancel never ends", async () => {
+    const owner = privateKeyToAccount(generatePrivateKey());
+    const signature = await owner.signTypedData(safeTypedData(pin.chainId, pin.safe, g!.tx));
+    const from = `https://svc.example/api/v1/safes/${pin.safe}/multisig-transactions/`;
+    const to = `https://api.safe.global/tx-service/sep/api/v1/safes/${pin.safe}/multisig-transactions/`;
+    const propose = (res: Response) =>
+      proposeToTxService({
+        serviceUrl: "https://svc.example",
+        pin,
+        g: g!,
+        sender: owner.address,
+        signature,
+        fetchImpl: (async () => res) as unknown as typeof fetch,
+      });
+    // The call must reject within a second: a cancel that it waits for and that never ends fails here.
+    const within1s = (p: Promise<void>) =>
+      Promise.race([
+        p,
+        new Promise<string>((done) => setTimeout(() => done("still waiting after 1 s"), 1000)),
+      ]);
+    // node-fetch gives a Node Readable, which has no cancel(), and the cancel of one branch of a tee
+    // waits for the other branch.
+    const bodies: unknown[] = [
+      {},
+      {
+        cancel: () => {
+          throw new Error("cannot cancel");
+        },
+      },
+      // A locked stream's cancel() rejects; left unhandled, the rejection would end the process.
+      { cancel: () => Promise.reject(new Error("cannot cancel")) },
+      { cancel: () => new Promise(() => undefined) },
+    ];
+    const respond = (body: unknown, fields: Record<string, unknown>) =>
+      ({
+        type: "basic",
+        redirected: false,
+        ok: false,
+        headers: new Headers(),
+        body,
+        ...fields,
+      }) as unknown as Response;
+    for (const body of bodies) {
+      await expect(
+        within1s(propose(respond(body, { redirected: true, url: to, status: 201, ok: true }))),
+      ).rejects.toThrow(
+        `The request to the Safe Transaction Service at ${from} followed a redirect to ${to}, so the fetch in use does not honor redirect: "manual". The proposal and any API key may have reached that URL; check the queue there before proposing again.`,
+      );
+      await expect(within1s(propose(respond(body, { status: 307 })))).rejects.toThrow(
+        `The Safe Transaction Service at ${from} answered with a redirect (HTTP 307) that does not show its target. The fetch in use does not report following a redirect, but a fetchImpl that ignores redirect: "manual" can follow one without saying so. Pass the service's current URL as serviceUrl.`,
+      );
+      await expect(
+        within1s(propose(respond(body, { status: 308, headers: new Headers({ location: to }) }))),
+      ).rejects.toThrow(
+        `The Safe Transaction Service at ${from} answered with a redirect (HTTP 308) to ${to}. The package does not follow it, so nothing was proposed. Pass the service's current URL as serviceUrl.`,
+      );
+    }
+  });
+
   it("throws when a fetchImpl followed a redirect despite redirect: manual", async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
     const signature = await owner.signTypedData(safeTypedData(pin.chainId, pin.safe, g!.tx));

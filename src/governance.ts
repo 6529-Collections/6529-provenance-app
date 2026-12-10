@@ -836,30 +836,48 @@ export async function proposeToTxService(input: ProposeInput): Promise<void> {
     },
     body: JSON.stringify(proposalBody(p.g.tx, hash, p.sender, signature, p.origin ?? "6529 Provenance")),
   });
+  // A redirect's body is never read. Cancelling it frees the connection, which Node's fetch
+  // otherwise keeps busy until the response is garbage-collected. The cancel is started, not
+  // awaited, and nothing it does reaches the caller: a fetchImpl's body need not be a WHATWG
+  // stream, and the cancel of one branch of a tee waits for the other branch.
+  const cancelBody = () => {
+    try {
+      void Promise.resolve(res.body?.cancel()).catch(() => undefined);
+    } catch {
+      // A body with no cancel(), or a cancel that throws; .catch above takes one that rejects. The
+      // error below says what happened.
+    }
+  };
   // A fetchImpl that ignores redirect: "manual" has already sent the request on, so this can only
   // report it.
-  if (res.redirected)
+  if (res.redirected) {
+    cancelBody();
     throw new Error(
       `The request to the Safe Transaction Service at ${url} followed a redirect` +
         (res.url ? ` to ${res.url}` : "") +
         `, so the fetch in use does not honor redirect: "manual". The proposal and any API key may have reached that URL; check the queue there before proposing again.`,
     );
-  // A browser gives a manual redirect as type "opaqueredirect", with status 0 and no headers, and
-  // does not follow it.
+  }
+  // A browser gives a manual redirect as type "opaqueredirect", with status 0, no headers and no
+  // body, and does not follow it.
   if (res.type === "opaqueredirect")
     throw new Error(
       `The Safe Transaction Service at ${url} answered with a redirect that does not show its target. Nothing was sent past the redirect, and nothing was proposed. Pass the service's current URL as serviceUrl.`,
     );
   // Here the package knows only that the response does not say it was redirected.
   const to = res.headers.get("location");
-  if (res.status >= 300 && res.status < 400 && !to)
+  if (res.status >= 300 && res.status < 400 && !to) {
+    cancelBody();
     throw new Error(
       `The Safe Transaction Service at ${url} answered with a redirect (HTTP ${res.status}) that does not show its target. The fetch in use does not report following a redirect, but a fetchImpl that ignores redirect: "manual" can follow one without saying so. Pass the service's current URL as serviceUrl.`,
     );
-  if (res.status >= 300 && res.status < 400)
+  }
+  if (res.status >= 300 && res.status < 400) {
+    cancelBody();
     throw new Error(
       `The Safe Transaction Service at ${url} answered with a redirect (HTTP ${res.status}) to ${to}. The package does not follow it, so nothing was proposed. Pass the service's current URL as serviceUrl.`,
     );
+  }
   if (!res.ok)
     throw new Error(
       `The Safe Transaction Service answered HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`,

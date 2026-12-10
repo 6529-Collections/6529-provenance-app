@@ -29,8 +29,9 @@ gains `arweave`, the text form of Arweave IDs.
   origin.
 - `proposeToTxService` asks `fetch` not to follow a redirect, and throws on one, so nothing is
   proposed (#49). Outside a browser the error names the redirect's target, which a browser hides.
-  A `fetchImpl` that follows the redirect anyway can send the proposal and the API key on before
-  the package sees the answer; the call throws if the response says it was redirected.
+  `proposeToTxService` starts to cancel the response's body before it throws, which frees the
+  connection. A `fetchImpl` that follows the redirect anyway can send the proposal and the API key
+  on before the package sees the answer; the call throws if the response says it was redirected.
 - `proposalUrl` and `proposalBody` write every address in EIP-55 checksum form, and so does
   `proposeToTxService` (#50). The Safe Transaction Service answers HTTP 422 to a Safe address in
   lower case, which an EIP-1193 wallet can give. Text that is not an address throws.
