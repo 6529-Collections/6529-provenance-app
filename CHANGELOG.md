@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.7.4 (2026-12-10)
+
+Fixes for community reports of 6 December 2026 on toolkit 0.7.1, issues #48 to #53
+([docs/review-dispositions.md](docs/review-dispositions.md)). The git tag `v0.7.4` is the release.
+No exported type changes, and the one new export is the constant `MAX_EFFECTIVE_AT`, so it is a
+patch release. Some calls now refuse input that 0.7.3 took, each listed below. The contract, the
+ABI pin, the registry pin and the registered profile schemas are unchanged. `vectors/cid.json`
+gains `arweave`, the text form of Arweave IDs.
+
+### Publishing
+
+- `recordProblem`, and so `planPublish` and `validatePublishPlan`, refuse an `effectiveAt` above
+  2^40 - 1 Unix seconds, the new `MAX_EFFECTIVE_AT` (#48). From `v1.0.0-beta.2` the registry
+  reverts above it (rule PUB-2), so a time in milliseconds from November 2004 on failed only in the
+  simulation, and a value of 2^64 or more threw viem's `IntegerOutOfRangeError` from
+  `encodeAction`. An earlier time in milliseconds is below the bound and is not caught. Earlier
+  builds take any non-zero uint64, and the package holds them to the same bound: there rule PUB-7
+  leaves `effectiveAt` out, so a version whose only change is its `effectiveAt` reverts with
+  `UnchangedRecord`, and a wrong time cannot be corrected on its own. A time of 0 or before 1970
+  gets its own message.
+- `parseRecordRows` refuses that `effectiveAt` too, where it took up to 2^64 - 1, and refuses a
+  digest of 32 zero bytes, which the registry refuses with `InvalidHash` (#48). Each row it returns
+  also passes `recordProblem` with the same label limit.
+- `defaultTxServices` names `https://api.safe.global/tx-service/sep` for Sepolia and
+  `https://api.safe.global/tx-service/eth` for mainnet (#49). The earlier hosts answer with an HTTP
+  308 redirect to these, and `fetch` drops the API key when it follows a redirect to another
+  origin.
+- `proposeToTxService` asks `fetch` not to follow a redirect, and throws on one, so nothing is
+  proposed (#49). Outside a browser the error names the redirect's target, which a browser hides.
+  `proposeToTxService` starts to cancel the response's body before it throws, which frees the
+  connection. A `fetchImpl` that follows the redirect anyway can send the proposal and the API key
+  on before the package sees the answer; the call throws if the response says it was redirected.
+- `proposalUrl` and `proposalBody` write every address in EIP-55 checksum form, and so does
+  `proposeToTxService` (#50). The Safe Transaction Service answers HTTP 422 to a Safe address in
+  lower case, which an EIP-1193 wallet can give. Text that is not an address throws.
+- `compactPrefix`, and so `dryRun` and `chainMeasure`, keep the earlier publish calls of a subject
+  that an earlier deletion names (#51). The prefix kept the deletion but dropped the versions it
+  deletes, so a valid plan's later transaction failed with `UnknownSubject`.
+- `arweaveIdFromString` reads only the 43 base64url characters of an Arweave ID, without padding
+  or whitespace (#52). It refuses a last character that sets either of the 2 bits past the 32 bytes,
+  which `atob` ignores, so 4 texts read as one ID and a typo in the last character gave another ID.
+  It refuses standard base64's `+` and `/`, padding, and whitespace, which 0.7.3 removed from either
+  end or ignored. `parseRecordRows` reads a row's Arweave ID with it.
+
+### Profile tools
+
+- `check.py` takes an envelope `label` of up to 256 bytes of UTF-8, the limit from
+  `v1.0.0-beta.2`, where it took 128 (#53). The envelope does not name the registry's build, and
+  earlier builds take 128 bytes, so the larger limit applies.
+  [conformance.md](profile/docs/conformance.md) says the same.
+
 ## 0.7.3 (2026-12-06)
 
 Fixes from a community review in the Museum wave, 6 December 2026, of toolkit 0.7.2 and the profile

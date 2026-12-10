@@ -9,6 +9,7 @@ import {
   encodeAction,
   literalId,
   literalProblem,
+  MAX_EFFECTIVE_AT,
   recordProblem,
   releaseHeaderProblem,
   requiresOwner,
@@ -191,5 +192,37 @@ describe("labels against the build's limit", () => {
     expect(releaseHeaderProblem({ ...header, label: "x\ud83d" })).toMatch(lone);
     // A surrogate pair is one character, and well formed.
     expect(recordProblem({ ...record, label: "😀" })).toBeUndefined();
+  });
+});
+
+describe("recordProblem's effectiveAt", () => {
+  const record: RecordInput = {
+    subjectId: `0x${"01".repeat(32)}`,
+    recordType: `0x${"11".repeat(32)}`,
+    schemaId: `0x${"22".repeat(32)}`,
+    contentHash: { algorithm: 2, digest: `0x${"33".repeat(32)}`, canonicalizationId: `0x${"44".repeat(32)}` },
+    effectiveAt: 1n,
+    cid: `0x01551220${"55".repeat(32)}`,
+    arweaveId: `0x${"00".repeat(32)}`,
+    label: "",
+    expectedVersion: 0,
+  };
+
+  it("takes 1 to 2^40 - 1 Unix seconds, the bound from v1.0.0-beta.2", () => {
+    expect(MAX_EFFECTIVE_AT).toBe(1_099_511_627_775n);
+    for (const effectiveAt of [1n, MAX_EFFECTIVE_AT])
+      expect(recordProblem({ ...record, effectiveAt })).toBeUndefined();
+    for (const effectiveAt of [0n, -1n])
+      expect(recordProblem({ ...record, effectiveAt })).toBe(
+        `effectiveAt is ${effectiveAt}; the registry takes Unix seconds from 1, so 0 and times before 1970 cannot be published.`,
+      );
+    // 2^40 milliseconds is 2004-11-03T19:53:47.776Z, so a later time in milliseconds is above the
+    // bound; 2^64 is one encodeAction cannot encode as a uint64.
+    for (const effectiveAt of [MAX_EFFECTIVE_AT + 1n, 1_764_000_000_000n, 2n ** 64n])
+      expect(recordProblem({ ...record, effectiveAt })).toBe(
+        `effectiveAt is ${effectiveAt}, above 2^40 - 1 Unix seconds (MAX_EFFECTIVE_AT), the latest the package publishes; a time in milliseconds from November 2004 on is this large.`,
+      );
+    // An earlier time in milliseconds, 2001-09-09T01:46:40Z, is under the bound and reads as seconds.
+    expect(recordProblem({ ...record, effectiveAt: 1_000_000_000_000n })).toBeUndefined();
   });
 });

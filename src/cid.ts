@@ -560,11 +560,29 @@ export function arweaveIdToString(id: Hex): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/**
+ * The 32 bytes of an Arweave transaction ID given as its 43 base64url characters, unpadded. Only
+ * that form is read: whitespace, padding and the `+` and `/` of standard base64 are refused, and so
+ * is a last character that sets either of the 2 bits past the 32nd byte. `atob` would ignore those
+ * bits, so 4 texts would read as one ID.
+ */
 export function arweaveIdFromString(text: string): Hex {
-  const b64 = text.trim().replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
-  if (bin.length !== 32) throw new Error(`Arweave ID: ${bin.length} bytes, expected 32`);
-  return bytesToHex(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  if (text.length !== 43)
+    throw new Error(
+      `Arweave ID: ${text.length} characters, expected 43 base64url characters without padding`,
+    );
+  if (!/^[A-Za-z0-9_-]{43}$/.test(text))
+    throw new Error(
+      `Arweave ID: ${JSON.stringify(text)} holds a character outside base64url's A-Z, a-z, 0-9, "-" and "_"`,
+    );
+  const bin = atob(`${text.replace(/-/g, "+").replace(/_/g, "/")}=`);
+  const id = bytesToHex(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  // 43 characters carry 258 bits; the canonical text of the 32 bytes leaves the last 2 at zero.
+  if (arweaveIdToString(id) !== text)
+    throw new Error(
+      `Arweave ID: ${text} sets bits past its 32 bytes in its last character, so no ID has this text; check it for a typo`,
+    );
+  return id;
 }
 
 export const ZERO32: Hex = "0x0000000000000000000000000000000000000000000000000000000000000000";

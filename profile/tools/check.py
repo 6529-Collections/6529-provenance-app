@@ -87,6 +87,9 @@ MAX_EVIDENCE_TOTAL = 256 << 20
 MAX_SAFE_INTEGER = (1 << 53) - 1
 UINT32_MAX = (1 << 32) - 1
 UINT64_MAX = (1 << 64) - 1
+# The longest on-chain label a registry takes, in UTF-8 bytes: 256 from v1.0.0-beta.2, 128 in
+# earlier builds. The envelope does not name the build, so the larger limit applies.
+MAX_LABEL_BYTES = 256
 # The deepest arrays and objects may nest in a payload, the payload object being depth 1
 # (docs/core.md, Nesting).
 MAX_DEPTH = 64
@@ -531,7 +534,8 @@ def envelope_errors(env) -> list[tuple[str, str]]:
     may("contentHash", is_str(CONTENT_HASH), "keccak256: or sha256: and 32 bytes of hex")
     may("publisher", is_str(CAIP10), "a lower-case CAIP-10 account ID")
     may("owner", is_str(CAIP10), "a lower-case CAIP-10 account ID")
-    may("label", lambda v: isinstance(v, str) and len(v.encode("utf-8")) <= 128, "a label of at most 128 bytes")
+    may("label", lambda v: isinstance(v, str) and len(v.encode("utf-8")) <= MAX_LABEL_BYTES,
+        f"a label of at most {MAX_LABEL_BYTES} bytes")
     known = {"registry", "recordType", "schema", "version", "effectiveAt", "subjectId", "contentHash",
              "publisher", "owner", "label"}
     for k in sorted(set(env) - known):
@@ -1876,6 +1880,13 @@ def check_hostile_files() -> list[str]:
             out.append("untrusted input: an envelope registry with a 33-digit chain ID was accepted")
         if envelope_errors({**long_chain, "registry": "eip155:1" + "0" * 31 + ":0x" + "00" * 20}):
             out.append("untrusted input: an envelope registry with a 32-digit chain ID was refused")
+        # A label takes 256 bytes of UTF-8, the limit from v1.0.0-beta.2.
+        label_256 = {**long_chain, "registry": "eip155:1:0x" + "00" * 20, "label": "é" * 128}
+        if envelope_errors(label_256):
+            out.append("untrusted input: an envelope label of 256 bytes was refused")
+        if not any(code == "ENVELOPE" and "label" in msg
+                   for code, msg in envelope_errors({**label_256, "label": "x" * 257})):
+            out.append("untrusted input: an envelope label of 257 bytes was accepted")
         # CID text in upper case, or with bits left over after its last byte, names no CID.
         good_cid = raw_cid_string(b"")
         alphabet = "abcdefghijklmnopqrstuvwxyz234567"

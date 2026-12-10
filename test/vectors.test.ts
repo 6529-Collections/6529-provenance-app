@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { bytesToHex, hexToBytes, keccak256, sha256, type Address, type Hex, type PublicClient } from "viem";
 import { decodeAction, encodeAction, type RecordInput } from "../src/actions.js";
 import {
+  arweaveIdFromString,
+  arweaveIdToString,
   cidCoversBytes,
   cidProblem,
   cidToString,
@@ -113,6 +115,13 @@ describe("vectors/cid.json", () => {
     it(`reads text: ${c.name}`, () => expect(bytesToHex(parseCidV1(c.text))).toBe(c.cid));
   for (const c of f.text.invalid)
     it(`refuses text: ${c.name}`, () => expect(() => parseCidV1(c.text)).toThrow());
+  for (const c of f.arweave.valid)
+    it(`reads Arweave ID text: ${c.name}`, () => {
+      expect(arweaveIdFromString(c.text)).toBe(c.id);
+      expect(arweaveIdToString(c.id)).toBe(c.text);
+    });
+  for (const c of f.arweave.invalid)
+    it(`refuses Arweave ID text: ${c.name}`, () => expect(() => arweaveIdFromString(c.text)).toThrow());
 });
 
 // The profile's integer vectors, shared with profile/tools/check.py: one rule, one set of cases.

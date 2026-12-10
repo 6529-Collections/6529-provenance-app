@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { bytesToHex, isHex, keccak256, toHex, type Hex } from "viem";
 import type { RecordInput } from "./actions.js";
-import { literalId } from "./actions.js";
+import { literalId, MAX_EFFECTIVE_AT, recordProblem } from "./actions.js";
 import { arweaveIdFromString, parseCidV1, unixfsFileCidV1, UNIXFS_MAX_FILE_BYTES, ZERO32 } from "./cid.js";
 import { checkMaxLabelBytes, DEFAULT_MAX_LABEL_BYTES } from "./config/builds.js";
 import { parseStrictJson } from "./jcs.js";
@@ -143,8 +143,14 @@ function effectiveSeconds(v: unknown, row: number): bigint {
   } else {
     throw bad();
   }
-  if (seconds <= 0n || seconds >= 2n ** 64n)
-    throw new Error(`Row ${row}: effectiveAt is ${seconds}; the registry takes 1 to 2^64 - 1 Unix seconds.`);
+  if (seconds <= 0n)
+    throw new Error(
+      `Row ${row}: effectiveAt ${JSON.stringify(v)} is ${seconds} Unix seconds; the registry takes Unix seconds from 1, so 0 and times before 1970 cannot be published.`,
+    );
+  if (seconds > MAX_EFFECTIVE_AT)
+    throw new Error(
+      `Row ${row}: effectiveAt ${JSON.stringify(v)} is above 2^40 - 1 Unix seconds (MAX_EFFECTIVE_AT), the latest the package publishes; a time in milliseconds from November 2004 on is this large.`,
+    );
   return seconds;
 }
 
@@ -176,8 +182,8 @@ const utf8 = new TextEncoder();
 
 /**
  * Reads a records file into publish inputs, refusing a row that breaks a rule the package can check
- * offline. A label is refused over `o.maxLabelBytes` UTF-8 bytes, the limit of the registry's
- * build (`maxLabelBytesFor`); without it, over `DEFAULT_MAX_LABEL_BYTES`.
+ * offline, `recordProblem`'s included. A label is refused over `o.maxLabelBytes` UTF-8 bytes, the
+ * limit of the registry's build (`maxLabelBytesFor`); without it, over `DEFAULT_MAX_LABEL_BYTES`.
  */
 export function parseRecordRows(
   text: string,
@@ -223,6 +229,8 @@ export function parseRecordRows(
       throw new Error(`Row ${row}: algorithm is 1 (Keccak-256) or 2 (SHA-256).`);
     if (!(isHex(r.digest) && r.digest.length === 66))
       throw new Error(`Row ${row}: digest is 32 bytes of hex.`);
+    // The registry reverts with InvalidHash on a zero digest (rule PUB-2).
+    if (r.digest.toLowerCase() === ZERO32) throw new Error(`Row ${row}: the digest is zero.`);
     const effectiveAt = effectiveSeconds(r.effectiveAt, row);
     let cid: Hex = "0x";
     if (r.cid) {
@@ -262,24 +270,28 @@ export function parseRecordRows(
       throw new Error(
         `Row ${row}: the label is ${labelBytes} bytes, over the ${maxLabelBytes} the registry's build takes.`,
       );
-    return {
-      row,
-      input: {
-        subjectId,
-        recordType: idOf(r.recordType, "recordType", row),
-        schemaId: pairedId(r.schemaId, r.schema, "schema", row),
-        contentHash: {
-          algorithm: r.algorithm,
-          digest: r.digest as Hex,
-          canonicalizationId: pairedId(r.canonicalizationId, r.canonicalization, "canonicalization", row),
-        },
-        effectiveAt,
-        cid,
-        arweaveId,
-        label,
-        expectedVersion: r.expectedVersion ?? undefined,
+    const input = {
+      subjectId,
+      recordType: idOf(r.recordType, "recordType", row),
+      schemaId: pairedId(r.schemaId, r.schema, "schema", row),
+      contentHash: {
+        algorithm: r.algorithm,
+        digest: r.digest as Hex,
+        canonicalizationId: pairedId(r.canonicalizationId, r.canonicalization, "canonicalization", row),
       },
+      effectiveAt,
+      cid,
+      arweaveId,
+      label,
+      expectedVersion: r.expectedVersion ?? undefined,
     };
+    // The planner's check as well, so a row this function returns is one recordProblem accepts.
+    const problem = recordProblem(
+      { ...input, expectedVersion: input.expectedVersion ?? 0 },
+      { maxLabelBytes },
+    );
+    if (problem) throw new Error(`Row ${row}: ${problem}`);
+    return { row, input };
   });
 }
 

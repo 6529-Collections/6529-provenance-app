@@ -125,7 +125,37 @@ describe("Arweave IDs", () => {
     expect(arweaveIdFromString(text)).toBe(id);
   });
   it("rejects the wrong length", () => {
-    expect(() => arweaveIdFromString("AAAA")).toThrow(/3 bytes/);
+    expect(() => arweaveIdFromString("AAAA")).toThrow(
+      "Arweave ID: 4 characters, expected 43 base64url characters without padding",
+    );
+  });
+
+  it("reads each of the 16 last characters that leave the 2 bits past the 32 bytes at zero", () => {
+    const last = "AEIMQUYcgkosw048";
+    for (const c of last) {
+      const text = `B${"A".repeat(41)}${c}`;
+      expect(arweaveIdToString(arweaveIdFromString(text))).toBe(text);
+    }
+    // The other 48 characters set one of those bits, so atob would read 4 texts as one ID.
+    const other = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"].filter(
+      (c) => !last.includes(c),
+    );
+    expect(other).toHaveLength(48);
+    for (const c of other)
+      expect(() => arweaveIdFromString(`B${"A".repeat(41)}${c}`)).toThrow(
+        /sets bits past its 32 bytes in its last character, so no ID has this text/,
+      );
+  });
+
+  it.each([
+    ["standard base64 +", `+${"A".repeat(42)}`, /holds a character outside base64url/],
+    ["standard base64 /", `${"A".repeat(42)}/`, /holds a character outside base64url/],
+    ["padding", `B${"A".repeat(42)}=`, /44 characters/],
+    ["embedded whitespace", `BAAAAAAAAA\n\t  ${"A".repeat(33)}`, /47 characters/],
+    ["whitespace around it", ` ${"A".repeat(42)}A `, /45 characters/],
+    ["whitespace in place of a character", `${"A".repeat(21)} ${"A".repeat(21)}`, /outside base64url/],
+  ])("refuses %s", (_name, text, message) => {
+    expect(() => arweaveIdFromString(text)).toThrow(message);
   });
 });
 

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeFunctionData, getAddress, zeroAddress, type Address, type Hex } from "viem";
 import { decodeAction, encodeAction, toCall } from "../src/actions.js";
+import { defaultTxServices } from "../src/config/chains.js";
 import {
   approvedHashSignatures,
   builderBatch,
@@ -105,8 +106,38 @@ describe("Transaction Service proposal", () => {
     const tx = safeTxFor([toCall(REGISTRY, { kind: "freeze" })], 3n);
     const body = proposalBody(tx, "0x01", REGISTRY, "0x02", "6529 Provenance");
     expect(body).toMatchObject({ nonce: "3", safeTxGas: "0", gasPrice: "0", operation: 0, value: "0" });
-    expect(proposalUrl("https://safe-transaction-sepolia.safe.global/", REGISTRY)).toBe(
-      `https://safe-transaction-sepolia.safe.global/api/v1/safes/${REGISTRY}/multisig-transactions/`,
+    expect(proposalUrl("https://api.safe.global/tx-service/sep/", REGISTRY)).toBe(
+      `https://api.safe.global/tx-service/sep/api/v1/safes/${REGISTRY}/multisig-transactions/`,
     );
+  });
+
+  it("writes every address in EIP-55 checksum form, as an EIP-1193 wallet may give it in lower case", () => {
+    // The Sepolia service answered HTTP 422 to the first form in a URL on 10 December 2026, and
+    // HTTP 200 to the second.
+    const lower = "0x87bd1be4fbdef9251c318b4870542217aa2adb68" as Address;
+    const checksummed = "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68";
+    const tx = {
+      ...safeTxFor([toCall(REGISTRY, { kind: "freeze" })], 3n),
+      to: lower,
+      gasToken: lower,
+      refundReceiver: lower,
+    };
+    const body = proposalBody(tx, "0x01", lower, "0x02", "6529 Provenance");
+    expect([body.to, body.gasToken, body.refundReceiver, body.sender]).toEqual(Array(4).fill(checksummed));
+    expect(proposalUrl("https://svc.example", lower)).toBe(
+      `https://svc.example/api/v1/safes/${checksummed}/multisig-transactions/`,
+    );
+    expect(() => proposalUrl("https://svc.example", "0x1234" as Address)).toThrow(
+      /Address "0x1234" is invalid/,
+    );
+  });
+
+  it("names the service hosts that answer without a redirect", () => {
+    // safe-transaction-sepolia.safe.global and safe-transaction-mainnet.safe.global answered
+    // HTTP 308 to these on 10 December 2026, and a redirect across origins drops the API key.
+    expect(defaultTxServices).toEqual({
+      1: "https://api.safe.global/tx-service/eth",
+      11155111: "https://api.safe.global/tx-service/sep",
+    });
   });
 });

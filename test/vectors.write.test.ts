@@ -9,6 +9,7 @@ import { it } from "vitest";
 import { bytesToHex, hexToBytes, keccak256, sha256, toHex, zeroAddress, type Hex } from "viem";
 import { encodeAction, literalId, type Action, type RecordInput } from "../src/actions.js";
 import {
+  arweaveIdToString,
   base32Encode,
   cidCoversBytes,
   cidProblem,
@@ -206,7 +207,7 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
   });
   write("cid.json", {
     description:
-      "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else. text: CIDs as a release manifest row or a records file gives them, read to the binary CIDv1 the registry would hold (parseCidV1). A CIDv0 reads as the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare equal. The text's form and the CID's version agree: base32 text (b or B) decodes to a CIDv1, whose first byte is 0x01, and Qm text to a CIDv0, the 34-byte SHA-256 multihash; 0x hex is the binary form of either. Each invalid text must be refused, whatever the version it is compared with.",
+      "cases: the raw CIDv1 (0x01 0x55 0x12 0x20 ‖ SHA-256) of bytes, in binary and base32 text. decode: binary CIDs and their parts, and checkableFromBytes: true for a CIDv1 of a single-block codec (raw 0x55, dag-cbor 0x71, dag-json 0x0129, json 0x0200) with a sha2-256 (0x12), keccak-256 (0x1b) or identity (0x00) multihash, whose block is the content bytes. invalid: binary CIDs that must be rejected: varints are minimal, and a sha2-256 or keccak-256 digest is 32 bytes. registry: CID bytes against the registry's rule CID-1, which accepts no CID (empty) or 34 to 64 bytes starting with 0x01 and checks nothing else. text: CIDs as a release manifest row or a records file gives them, read to the binary CIDv1 the registry would hold (parseCidV1). A CIDv0 reads as the dag-pb CIDv1 with the same multihash, so the two forms of one CID compare equal. The text's form and the CID's version agree: base32 text (b or B) decodes to a CIDv1, whose first byte is 0x01, and Qm text to a CIDv0, the 34-byte SHA-256 multihash; 0x hex is the binary form of either. Each invalid text must be refused, whatever the version it is compared with. arweave: the 32 bytes of an Arweave transaction ID and its text, 43 base64url characters without padding, read by arweaveIdFromString. The 43 characters carry 258 bits, and the last 2 are zero, so the last character is one of AEIMQUYcgkosw048. Each invalid text must be refused: another last character, which atob reads as the same bytes as one of those, standard base64's + and /, padding, whitespace and any other length.",
     unixfs: {
       description:
         "The CID of a file added to IPFS with CIDv1, raw leaves, a fixed 1 MiB chunker and the balanced layout. Byte k of the file is k mod 251. Up to 1 MiB the file is one raw block; above it, a dag-pb root whose links name the raw leaves in order, each with an empty name and the leaf's size, and whose UnixFS data is a File with the total size and each leaf's size.",
@@ -258,6 +259,24 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
           text: "zb2rhe5P4gXftAwvA4eXQ5HJwsER2owDyS9sKaQRRVQPn93bA",
         },
         { name: "hex with an odd number of digits", text: "0x015" },
+      ],
+    },
+    arweave: {
+      valid: [
+        { name: "32 bytes", id: "0xfbffbf000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c" as Hex },
+        { name: "text that starts with 0x", id: `0xd317${"07".repeat(30)}` as Hex },
+        { name: "a last byte whose low 4 bits are set", id: `0x${"00".repeat(31)}0f` as Hex },
+      ].map((c) => ({ ...c, text: arweaveIdToString(c.id) })),
+      invalid: [
+        { name: "the last character sets the lower bit past the 32 bytes", text: `${"A".repeat(42)}B` },
+        { name: "the last character sets the upper bit past the 32 bytes", text: `${"A".repeat(42)}C` },
+        { name: "standard base64 +", text: `+${"A".repeat(42)}` },
+        { name: "standard base64 /", text: `/${"A".repeat(42)}` },
+        { name: "padded to 44 characters", text: `${"A".repeat(43)}=` },
+        { name: "whitespace inside", text: `${"A".repeat(10)}\n\t  ${"A".repeat(33)}` },
+        { name: "a space before it", text: ` ${"A".repeat(43)}` },
+        { name: "42 characters", text: "A".repeat(42) },
+        { name: "44 characters", text: "A".repeat(44) },
       ],
     },
   });

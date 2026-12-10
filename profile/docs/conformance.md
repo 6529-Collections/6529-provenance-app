@@ -301,7 +301,7 @@ before using it, and takes its values as given:
 | `subjectId` | no | Checked against the subject's derivation when present |
 | `contentHash` | no | `keccak256:` or `sha256:` and the payload's hash, checked when present |
 | `publisher`, `owner` | no | The account that published the version, and the registry's owner at the version's `RecordPublished` event, as CAIP-10 IDs; a registry declaration's trust policy is compared when both are present |
-| `label` | no | The on-chain label, at most 128 bytes |
+| `label` | no | The on-chain label, at most 256 bytes of UTF-8: the limit from `v1.0.0-beta.2`, and 128 in earlier builds |
 
 `files` maps a content reference's SHA-256 to a path, relative to the record file, of a local copy
 of its bytes. A disclosed payload's content references use the same map. `disclosed`, for a sealed

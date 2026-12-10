@@ -35,10 +35,14 @@ export const publicRpc: Record<SupportedChainId, string> = {
   31337: "http://127.0.0.1:8545",
 };
 
-/** Safe Transaction Service base URLs. Some hosts need an API key, which the caller supplies. */
+/**
+ * Safe Transaction Service base URLs. Some hosts need an API key, which the caller supplies. The
+ * earlier hosts, `safe-transaction-sepolia.safe.global` and `safe-transaction-mainnet.safe.global`,
+ * answer with a 308 redirect to these, and `proposeToTxService` refuses a redirect.
+ */
 export const defaultTxServices: Partial<Record<SupportedChainId, string>> = {
-  11155111: "https://safe-transaction-sepolia.safe.global",
-  1: "https://safe-transaction-mainnet.safe.global",
+  11155111: "https://api.safe.global/tx-service/sep",
+  1: "https://api.safe.global/tx-service/eth",
 };
 
 /**
