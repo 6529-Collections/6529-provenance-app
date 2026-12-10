@@ -417,8 +417,10 @@ describe("signing", () => {
     await expect(propose(answering(opaque))).rejects.toThrow(
       `The Safe Transaction Service at ${from} answered with a redirect that does not show its target. Nothing was sent past the redirect, and nothing was proposed.`,
     );
+    // A fetchImpl that follows and leaves redirected false could have sent it on, so the error says
+    // only what the response shows.
     await expect(propose(answering(new Response(null, { status: 307 })))).rejects.toThrow(
-      `The Safe Transaction Service at ${from} answered with a redirect (HTTP 307) that does not show its target.`,
+      `The Safe Transaction Service at ${from} answered with a redirect (HTTP 307) that does not show its target. The fetch in use does not report following a redirect, but a fetchImpl that ignores redirect: "manual" can follow one without saying so. Pass the service's current URL as serviceUrl.`,
     );
     expect(inits.map((i) => i.redirect)).toEqual(["manual", "manual", "manual"]);
   });

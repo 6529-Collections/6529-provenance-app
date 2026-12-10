@@ -809,9 +809,9 @@ export interface ProposeInput {
  * and nothing is posted. The service gets the signature with v as 27 or 28, and every address in
  * EIP-55 checksum form (`proposalUrl`, `proposalBody`). The request asks fetch not to follow a
  * redirect, and a redirect throws: outside a browser the error names the target, and in a browser,
- * which hides it, it does not. A `fetchImpl` that follows a redirect anyway has already sent the
- * proposal and the API key on: the call throws if the response says it was redirected, and cannot
- * tell otherwise.
+ * which hides it, it does not. A `fetchImpl` that follows a redirect anyway can send the proposal
+ * and the API key on before the package sees the answer: the call throws if the response says it
+ * was redirected, and cannot tell otherwise.
  */
 export async function proposeToTxService(input: ProposeInput): Promise<void> {
   // Copied before the first await, so the SafeTx checked is the SafeTx posted.
@@ -844,13 +844,17 @@ export async function proposeToTxService(input: ProposeInput): Promise<void> {
         (res.url ? ` to ${res.url}` : "") +
         `, so the fetch in use does not honor redirect: "manual". The proposal and any API key may have reached that URL; check the queue there before proposing again.`,
     );
-  // A browser gives a manual redirect as type "opaqueredirect", with status 0 and no headers.
-  const to = res.type === "opaqueredirect" ? null : res.headers.get("location");
-  if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400 && !to))
+  // A browser gives a manual redirect as type "opaqueredirect", with status 0 and no headers, and
+  // does not follow it.
+  if (res.type === "opaqueredirect")
     throw new Error(
-      `The Safe Transaction Service at ${url} answered with a redirect` +
-        (res.status ? ` (HTTP ${res.status})` : "") +
-        " that does not show its target. Nothing was sent past the redirect, and nothing was proposed. Pass the service's current URL as serviceUrl.",
+      `The Safe Transaction Service at ${url} answered with a redirect that does not show its target. Nothing was sent past the redirect, and nothing was proposed. Pass the service's current URL as serviceUrl.`,
+    );
+  // Here the package knows only that the response does not say it was redirected.
+  const to = res.headers.get("location");
+  if (res.status >= 300 && res.status < 400 && !to)
+    throw new Error(
+      `The Safe Transaction Service at ${url} answered with a redirect (HTTP ${res.status}) that does not show its target. The fetch in use does not report following a redirect, but a fetchImpl that ignores redirect: "manual" can follow one without saying so. Pass the service's current URL as serviceUrl.`,
     );
   if (res.status >= 300 && res.status < 400)
     throw new Error(

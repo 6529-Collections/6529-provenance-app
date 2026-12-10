@@ -170,8 +170,8 @@ package's are these:
 - A Safe Transaction Service API key passed to `proposeToTxService` is sent only to the service URL
   passed with it. The package asks `fetch` not to follow a redirect from that URL and throws on
   one, so with the platform's `fetch` neither the key nor the proposal goes to another URL. A
-  `fetchImpl` that follows a redirect anyway sends both on before the package sees the answer. The
-  package then throws if the response says it was redirected, and cannot tell otherwise.
+  `fetchImpl` that follows a redirect anyway can send both on before the package sees the answer.
+  The package then throws if the response says it was redirected, and cannot tell otherwise.
 - `safeExecutionGas` takes its estimate and its check from the RPC endpoint, at one block. An
   endpoint that answers wrongly, or state that changes before the transaction runs, can leave the
   limit too low, and the transaction then reverts and spends its gas. It refuses to estimate while

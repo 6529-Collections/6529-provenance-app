@@ -116,8 +116,8 @@ each registry call. A signer's screen shows those calls, never the hex data.
    address in lower case, which an EIP-1193 wallet can give. A redirect from the service throws,
    and nothing is proposed: following it would post to another URL, and `fetch` drops the bearer
    token when a redirect crosses origins. Outside a browser the error names the redirect's target,
-   which a browser hides. A `fetchImpl` that follows a redirect despite `redirect: "manual"` has
-   sent the proposal and the token on before the package sees the answer. The call then throws if
+   which a browser hides. A `fetchImpl` that follows a redirect despite `redirect: "manual"` can
+   send the proposal and the token on before the package sees the answer. The call then throws if
    the response says it was redirected. `defaultTxServices` gives the service URLs for mainnet
    and Sepolia, `https://api.safe.global/tx-service/eth` and
    `https://api.safe.global/tx-service/sep`. On 10 December 2026 the earlier hosts,
@@ -316,7 +316,8 @@ again. Then:
   release holds. A record already published that is left in with the `expectedVersion` it was first
   planned with fails its simulation (the contract's rule PUB-5), so planning stops. With
   `expectedVersion` set from the new counts, by `assignExpectedVersions` or by hand, only rule PUB-7
-  refuses a record identical to its subject's latest version. A subject listed twice in the release has
+  refuses a record identical to its subject's latest version. From `v1.0.0-beta.2` the comparison
+  includes `effectiveAt`; in `v1.0.0-beta.1` it does not. A subject listed twice in the release has
   another version after it, so its first record would be published again: leave out every record
   already published.
 - To close the release with the records it holds, plan with no records and `seal: true`. The plan
