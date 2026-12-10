@@ -22,8 +22,9 @@
 //
 // Every file is fetched once from its publisher, the JSON schemas and the context from GitHub at the
 // pinned commits, checked against its SHA-256 and kept in node_modules/.cache/standards-schemas. Each
-// load checks the hash again. None is copied into this repository; the IIIF validator's repository
-// states no licence.
+// load checks the hash again. When the LIDO schema's publisher does not answer, the same bytes are
+// fetched from a copy at a pinned commit on GitHub, and the same SHA-256 decides. None is copied
+// into this repository; the IIIF validator's repository states no licence.
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve } from "node:path";
@@ -111,6 +112,10 @@ export const PINNED = {
   lido: {
     url: "https://lido-schema.org/schema/v1.1/lido-v1.1.xsd",
     sha256: "dfa51da6d50dc18d0dd4454a238808bf3051b92547b14eafdd4a2fa855750db6",
+    // The same bytes in this organization's backend repository, at a fixed commit, for when
+    // lido-schema.org does not answer.
+    mirror:
+      "https://raw.githubusercontent.com/6529-Collections/6529seize-backend/eb35f0ee3caac5498cbcf72f923b7ab5783aea38/src/artwork-documentation/museum/export/schemas/lido-v1.1.xsd",
   },
   premis: {
     url: "https://www.loc.gov/standards/premis/v3/premis-v3-0.xsd",
@@ -276,19 +281,60 @@ const CLASS_SCHEMA = {
   Period: "event",
 };
 
-// Fetches a pinned file, trying three times: a publisher's server can refuse a burst of requests,
-// such as the first run of the test files in parallel workers.
-async function fetchPinned(url) {
+const sha256Hex = (b) => createHash("sha256").update(b).digest("hex");
+const messageOf = (e) => (e instanceof Error ? e.message : String(e));
+
+// Fetches a URL, trying three times: a publisher's server can refuse a burst of requests, such as
+// the first run of the test files in parallel workers. Each try ends after `tryTimeoutMs`, so a
+// server that accepts the connection and then stalls fails in time for the mirror. Three tries and
+// their waits take at most 48 seconds; with a healthy mirror, a stalled publisher brings the golden
+// LIDO test to about 51 of its 60 seconds.
+async function fetchWithRetries(url, fetch, retryDelayMs, tryTimeoutMs) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await globalThis.fetch(url);
+      const res = await fetch(url, { signal: globalThis.AbortSignal.timeout(tryTimeoutMs) });
       if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
       return new Uint8Array(await res.arrayBuffer());
     } catch (e) {
       if (attempt === 3) throw e;
-      await sleep(1000 * attempt);
+      await sleep(retryDelayMs * attempt);
     }
   }
+}
+
+/**
+ * A pinned file's bytes from its publisher. When the publisher fails, by a network error, an HTTP
+ * error or a try that takes longer than `tryTimeoutMs`, and the pin names a `mirror`, the bytes come
+ * from the mirror instead, and `warn` is told. The bytes must have the pinned SHA-256 either way;
+ * any others throw. Wrong bytes from the publisher throw without trying the mirror.
+ */
+export async function fetchPinnedBytes(
+  pin,
+  { fetch = globalThis.fetch, retryDelayMs = 1000, tryTimeoutMs = 15_000, warn = console.warn } = {},
+) {
+  let bytes;
+  let from = pin.url;
+  let publisherError;
+  try {
+    bytes = await fetchWithRetries(pin.url, fetch, retryDelayMs, tryTimeoutMs);
+  } catch (e) {
+    if (!pin.mirror) throw e;
+    publisherError = e;
+    from = pin.mirror;
+    try {
+      bytes = await fetchWithRetries(pin.mirror, fetch, retryDelayMs, tryTimeoutMs);
+    } catch (fromMirror) {
+      const both = `${pin.url} failed (${messageOf(e)}), and so did its mirror (${messageOf(fromMirror)})`;
+      throw new Error(both, { cause: fromMirror });
+    }
+  }
+  const sha = sha256Hex(bytes);
+  if (sha !== pin.sha256) throw new Error(`${from}: SHA-256 ${sha}, pinned ${pin.sha256}`);
+  if (publisherError)
+    warn(
+      `${pin.url} failed (${messageOf(publisherError)}); its pinned bytes came from the mirror ${pin.mirror}`,
+    );
+  return bytes;
 }
 
 // Reads a pinned file's bytes from the cache, or fetches them, and checks their SHA-256 either way.
@@ -298,12 +344,9 @@ async function fetchPinned(url) {
 async function pinnedBytes(name) {
   const pin = PINNED[name];
   const file = join(CACHE, `${pin.sha256}${extname(new URL(pin.url).pathname)}`);
-  const hash = (b) => createHash("sha256").update(b).digest("hex");
   let bytes = await readFile(file).catch(() => undefined);
-  if (bytes === undefined || hash(bytes) !== pin.sha256) {
-    bytes = await fetchPinned(pin.url);
-    const sha = hash(bytes);
-    if (sha !== pin.sha256) throw new Error(`${pin.url}: SHA-256 ${sha}, pinned ${pin.sha256}`);
+  if (bytes === undefined || sha256Hex(bytes) !== pin.sha256) {
+    bytes = await fetchPinnedBytes(pin);
     await mkdir(CACHE, { recursive: true });
     const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
     await writeFile(tmp, bytes);
