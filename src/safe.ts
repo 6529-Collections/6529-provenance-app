@@ -3,6 +3,7 @@ import {
   concat,
   encodeFunctionData,
   encodePacked,
+  getAddress,
   hashTypedData,
   keccak256,
   pad,
@@ -251,6 +252,11 @@ export interface ProposalBody {
   origin: string;
 }
 
+/**
+ * The JSON body the Safe Transaction Service takes for a proposal, with every address in EIP-55
+ * checksum form, as `proposalUrl` writes the Safe's. `getAddress` throws for text that is not an
+ * address.
+ */
 export function proposalBody(
   tx: SafeTx,
   hash: Hex,
@@ -259,25 +265,29 @@ export function proposalBody(
   origin: string,
 ): ProposalBody {
   return {
-    to: tx.to,
+    to: getAddress(tx.to),
     value: tx.value.toString(),
     data: tx.data,
     operation: tx.operation,
     safeTxGas: tx.safeTxGas.toString(),
     baseGas: tx.baseGas.toString(),
     gasPrice: tx.gasPrice.toString(),
-    gasToken: tx.gasToken,
-    refundReceiver: tx.refundReceiver,
+    gasToken: getAddress(tx.gasToken),
+    refundReceiver: getAddress(tx.refundReceiver),
     nonce: tx.nonce.toString(),
     contractTransactionHash: hash,
-    sender,
+    sender: getAddress(sender),
     signature,
     origin,
   };
 }
 
+/**
+ * The service's proposal endpoint for `safe`, with the address in EIP-55 checksum form. On
+ * 10 December 2026 the Sepolia service answered HTTP 422 to a Safe address in lower case.
+ */
 export function proposalUrl(serviceBase: string, safe: Address): string {
-  return `${serviceBase.replace(/\/+$/, "")}/api/v1/safes/${safe}/multisig-transactions/`;
+  return `${serviceBase.replace(/\/+$/, "")}/api/v1/safes/${getAddress(safe)}/multisig-transactions/`;
 }
 
 /** Splits MultiSend's packed transactions back into calls, for display and for checking a batch. */

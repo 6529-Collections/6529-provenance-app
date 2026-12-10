@@ -111,7 +111,15 @@ each registry call. A signer's screen shows those calls, never the hex data.
    again, recomputes its hash, and checks that `signature` recovers to `sender`. Only then does it
    post the SafeTx to the Safe Transaction Service, where the other signers find it in
    Safe{Wallet}'s queue. Some service hosts need an API key, which the package sends only to the
-   service URL, as a bearer token.
+   service URL, as a bearer token. It writes the Safe, the sender and the SafeTx's addresses in
+   EIP-55 checksum form. On 10 December 2026 the Sepolia service answered HTTP 422 to a Safe
+   address in lower case, which an EIP-1193 wallet can give. A redirect from the service throws,
+   with the URL it names: following it would post to another URL, and `fetch` drops the bearer
+   token when a redirect crosses origins. `defaultTxServices` gives the service URLs for mainnet
+   and Sepolia, `https://api.safe.global/tx-service/eth` and
+   `https://api.safe.global/tx-service/sep`. On 10 December 2026 the earlier hosts,
+   `safe-transaction-mainnet.safe.global` and `safe-transaction-sepolia.safe.global`, answered
+   with an HTTP 308 redirect to these.
 
 ### Gas to execute a SafeTx
 
@@ -323,7 +331,8 @@ with 60,000,000. The planner therefore sizes calls by success at the limit, neve
 never sizes them from a local simulation, which runs older rules.
 
 The planner's checks run each transaction after a compact prefix: every earlier call that is not a
-publish, and earlier versions of the subjects it touches. Each earlier transaction keeps its own
+publish, and earlier versions of the subjects it touches or an earlier deletion names. A deletion
+reverts without the versions it deletes, so those stay. Each earlier transaction keeps its own
 boundary, so a publisher key's plan, one call per transaction, stays one call per transaction when
 a subject's versions span two batches. Some servers behind the public Sepolia
 endpoint cap one `eth_simulateV1` request at 50,000,000 gas in total, and a whole release in one
@@ -346,13 +355,26 @@ named twice, which `JSON.parse` would read as the last one, and a lone surrogate
 refused. A `subjectId` is exactly 32 bytes of hex, and `subject` is the text a subject ID is the
 keccak256 of; a row gives both only when they agree. So it is for `schemaId` and `schema`, and for
 `canonicalizationId` and `canonicalization`. A record type, schema or canonicalization that
-starts with `0x` must be the full 32 bytes. An `arweaveId` is 32 bytes of hex or Arweave's text
-form, 43 base64url characters, which can itself start with `0x`. An effective time is Unix seconds,
-or an RFC 3339 date-time with a time zone. Every field has one JSON type and nothing is converted: a text field is
-a string, and `algorithm` and `expectedVersion` are numbers, so `"5"` or `true` is refused, never
-read as 5 or 1. An optional field can be `null`, which counts as left out. A label is refused over
+starts with `0x` must be the full 32 bytes. A digest of 32 zero bytes is refused, as the registry
+refuses it. Every field has one JSON type and nothing is converted: a text field is a string, and
+`algorithm` and `expectedVersion` are numbers, so `"5"` or `true` is refused, never read as 5 or 1.
+An optional field can be `null`, which counts as left out. A label is refused over
 `maxLabelBytes`, the build's limit, which defaults to `DEFAULT_MAX_LABEL_BYTES`; `recordFromFile`
-cuts a label to the same limit at a code point. Each error names its row.
+cuts a label to the same limit at a code point. Each error names its row, and each row returned
+also passes `recordProblem`.
+
+An `arweaveId` is 32 bytes of hex or Arweave's text form, 43 base64url characters without padding
+or whitespace, which can itself start with `0x`. The last of the 43 characters leaves the 2 bits
+past the 32 bytes at zero, so it is one of `AEIMQUYcgkosw048`. Any other last character is
+refused, since `atob` would read it as the same bytes as one of those, and so are standard
+base64's `+` and `/`.
+
+An effective time is Unix seconds, from 1 to 2^40 - 1 (`MAX_EFFECTIVE_AT`), or an RFC 3339
+date-time with a time zone. From `v1.0.0-beta.2` the registry reverts above that bound, and a time
+in milliseconds is above it. Earlier builds take any non-zero uint64, but there a version whose
+only change is its `effectiveAt` reverts with `UnchangedRecord`, so a wrong time cannot be
+corrected on its own. The package holds every build to the bound, in `recordProblem` and so in
+`planPublish`.
 
 `recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
 are text, so two names never give one subject ID. It refuses a template without `{name}`, such as

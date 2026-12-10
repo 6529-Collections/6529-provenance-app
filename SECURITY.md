@@ -2,7 +2,7 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.7.3. It has not been audited, and no audit is
+signer means to approve. The package is version 0.7.4. It has not been audited, and no audit is
 planned.
 
 ## Report a vulnerability
@@ -168,7 +168,8 @@ package's are these:
   owner that is a contract, such as a nested Safe, signs under EIP-1271, which these functions do
   not accept; `signSafeTx` does not check the signature at all.
 - A Safe Transaction Service API key passed to `proposeToTxService` is sent only to the service URL
-  passed with it.
+  passed with it. The package does not follow a redirect from that URL: it throws, and neither the
+  key nor the proposal goes to another URL.
 - `safeExecutionGas` takes its estimate and its check from the RPC endpoint, at one block. An
   endpoint that answers wrongly, or state that changes before the transaction runs, can leave the
   limit too low, and the transaction then reverts and spends its gas. It refuses to estimate while

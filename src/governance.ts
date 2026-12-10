@@ -806,7 +806,9 @@ export interface ProposeInput {
  * Posts a signed governance SafeTx to the Safe Transaction Service, where the other signers find
  * it. Before anything is sent, it checks the SafeTx's shape and hash, and checks with
  * `checkSafeTxSignature` that `signature` is `sender`'s signature of that hash; a failure throws
- * and nothing is posted. The service gets the signature with v as 27 or 28.
+ * and nothing is posted. The service gets the signature with v as 27 or 28, and every address in
+ * EIP-55 checksum form (`proposalUrl`, `proposalBody`). A redirect from the service throws, and
+ * nothing is sent to the URL it names.
  */
 export async function proposeToTxService(input: ProposeInput): Promise<void> {
   // Copied before the first await, so the SafeTx checked is the SafeTx posted.
@@ -819,14 +821,28 @@ export async function proposeToTxService(input: ProposeInput): Promise<void> {
   if (problems.length) throw new Error(`Not a valid governance SafeTx: ${problems.join("; ")}`);
   const signature = await checkSafeTxSignature(p.pin.chainId, p.pin.safe, p.g.tx, p.sender, input.signature);
   const f = p.fetchImpl ?? fetch;
-  const res = await f(proposalUrl(p.serviceUrl, p.pin.safe), {
+  const url = proposalUrl(p.serviceUrl, p.pin.safe);
+  const res = await f(url, {
     method: "POST",
+    // A followed redirect would post to a URL the caller did not name, and fetch drops the
+    // authorization header when the redirect crosses origins.
+    redirect: "manual",
     headers: {
       "content-type": "application/json",
       ...(p.apiKey ? { authorization: `Bearer ${p.apiKey}` } : {}),
     },
     body: JSON.stringify(proposalBody(p.g.tx, hash, p.sender, signature, p.origin ?? "6529 Provenance")),
   });
+  // A browser gives a manual redirect as type "opaqueredirect" with status 0 and no headers.
+  if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+    const to = res.headers.get("location");
+    throw new Error(
+      `The Safe Transaction Service at ${url} answered with a redirect` +
+        (res.status ? ` (HTTP ${res.status})` : "") +
+        (to ? ` to ${to}` : "") +
+        "; the package does not follow it, so nothing was proposed. Pass the service's current URL as serviceUrl.",
+    );
+  }
   if (!res.ok)
     throw new Error(
       `The Safe Transaction Service answered HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
 import { bytesToHex, hexToBytes, keccak256, sha256, toHex, type Hex } from "viem";
-import { literalId } from "../src/actions.js";
+import { literalId, MAX_EFFECTIVE_AT } from "../src/actions.js";
 import { ZERO32 } from "../src/cid.js";
 import { assignExpectedVersions, parseRecordRows, recordFromFile } from "../src/recordsImport.js";
 import vectors from "./fixtures/museum-vectors.json" with { type: "json" };
@@ -83,6 +83,15 @@ describe("parseRecordRows", () => {
     [{ ...row, effectiveAt: "2026-12-31T24:00:00Z" }, /not a date and time that exists/],
     [{ ...row, effectiveAt: "2026-04-31T00:00:00+09:00" }, /not a date and time that exists/],
     [{ ...row, effectiveAt: 1.5 }, /effectiveAt 1.5/],
+    // From v1.0.0-beta.2 the registry reverts above 2^40 - 1 (rule PUB-2), which a time in
+    // milliseconds passes.
+    [
+      { ...row, effectiveAt: 1764000000000 },
+      /^Row 1: effectiveAt is 1764000000000; the package takes 1 to 2\^40 - 1/,
+    ],
+    [{ ...row, effectiveAt: "1099511627776" }, /^Row 1: effectiveAt is 1099511627776; the package takes/],
+    // The registry reverts with InvalidHash on a zero digest.
+    [{ ...row, digest: ZERO32 }, /^Row 1: the digest is zero\.$/],
     // A shortened ID must not become another subject by hashing it as text.
     [{ ...row, subject: undefined, subjectId: "0x1234" }, /subjectId "0x1234" is not 32 bytes of hex/],
     [{ ...row, subject: "a", subjectId: `0x${"11".repeat(32)}` }, /is not the keccak256 of subject "a"/],
@@ -98,6 +107,13 @@ describe("parseRecordRows", () => {
     [{ ...row, cid: `0x01551220${"ab".repeat(16)}` }, /digest length 32/],
     [{ ...row, cid: "0x123" }, /odd number of digits/],
     [{ ...row, arweaveId: "0x12" }, /Arweave ID 0x12 is not 32 bytes/],
+    // Text atob reads but no Arweave ID has: the last character sets the 2 bits past the 32 bytes,
+    // standard base64, padding, whitespace. The first reads as the zero ID, which is no ID at all.
+    [{ ...row, arweaveId: `${"A".repeat(42)}B` }, /sets bits past its 32 bytes in its last character/],
+    [{ ...row, arweaveId: `B${"A".repeat(41)}B` }, /sets bits past its 32 bytes in its last character/],
+    [{ ...row, arweaveId: `+${"A".repeat(42)}` }, /holds a character outside base64url/],
+    [{ ...row, arweaveId: `B${"A".repeat(42)}=` }, /44 characters, expected 43/],
+    [{ ...row, arweaveId: `BAAAAAAAAA\n\t  ${"A".repeat(33)}` }, /47 characters, expected 43/],
     // Each field has one JSON type: nothing is converted, so "5" never becomes 5, nor 1 a label.
     [{ ...row, expectedVersion: "5" }, /expectedVersion "5" is not a whole number from 0/],
     [{ ...row, expectedVersion: true }, /expectedVersion true is not a whole number from 0/],
@@ -151,8 +167,15 @@ describe("parseRecordRows", () => {
 
   it("names the row of an Arweave ID that is not 32 bytes of base64url", () => {
     expect(() => parseRecordRows(JSON.stringify([{ ...row, arweaveId: "abc" }]))).toThrow(
-      /^Row 1: the Arweave ID abc is not 32 bytes of hex or base64url \(Arweave ID: 2 bytes, expected 32\)\.$/,
+      /^Row 1: the Arweave ID abc is not 32 bytes of hex or base64url \(Arweave ID: 3 characters, expected 43 base64url characters without padding\)\.$/,
     );
+  });
+
+  it("takes effectiveAt up to 2^40 - 1 Unix seconds, as a number or digits", () => {
+    for (const effectiveAt of [1099511627775, "1099511627775"]) {
+      const [r] = parseRecordRows(JSON.stringify([{ ...row, effectiveAt }]));
+      expect(r!.input.effectiveAt).toBe(MAX_EFFECTIVE_AT);
+    }
   });
 
   it("refuses a row that is not an object", () => {
@@ -192,7 +215,7 @@ describe("assignExpectedVersions", () => {
           recordType: "T",
           schema: "S",
           algorithm: 1,
-          digest: ZERO32,
+          digest: `0x${"11".repeat(32)}`,
           canonicalization: "C",
           effectiveAt: 1,
           cid: v.cidText,
@@ -202,7 +225,7 @@ describe("assignExpectedVersions", () => {
           recordType: "T",
           schema: "S",
           algorithm: 1,
-          digest: ZERO32,
+          digest: `0x${"11".repeat(32)}`,
           canonicalization: "C",
           effectiveAt: 1,
           cid: v.cidText,
@@ -212,7 +235,7 @@ describe("assignExpectedVersions", () => {
           recordType: "T",
           schema: "S",
           algorithm: 1,
-          digest: ZERO32,
+          digest: `0x${"11".repeat(32)}`,
           canonicalization: "C",
           effectiveAt: 1,
           cid: v.cidText,

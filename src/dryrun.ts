@@ -19,9 +19,10 @@ import {
  * eth_simulateV1 request, and some public endpoints cap a request at 50 million gas in total.
  * Publish calls depend on each other only through their subjects (expectedVersion, record type,
  * the unchanged-record rule), so the prefix keeps every call that is not a publish, and from the
- * publish calls only the records of subjects the candidate touches. Each prefix transaction keeps
- * its own boundary, minus the calls it drops: a publisher key sends one call per transaction, so
- * merging calls would make a plan the key cannot send.
+ * publish calls only the records of subjects the candidate touches or a kept deletion names: a
+ * deletion reverts with `UnknownSubject` or `UnknownVersion` without the versions it deletes. Each
+ * prefix transaction keeps its own boundary, minus the calls it drops: a publisher key sends one
+ * call per transaction, so merging calls would make a plan the key cannot send.
  *
  * One rule depends on every record: sealRelease checks the release's record count (REL-6). In a
  * compact run the seal's expected count is replaced with the count that run produces: the records
@@ -37,9 +38,11 @@ export function compactPrefix(
   const touched = new Set<string>();
   for (const a of candidate.actions) {
     if (a.kind === "publish") for (const r of a.records) touched.add(r.subjectId.toLowerCase());
-    if (a.kind === "deleteVersion" || a.kind === "deleteVersions" || a.kind === "deleteSubject")
-      touched.add(a.subjectId.toLowerCase());
+    if (isDeletion(a)) touched.add(a.subjectId.toLowerCase());
   }
+  // The prefix keeps every deletion, so it keeps the publish calls each one depends on as well.
+  for (const t of prefix)
+    for (const a of t.actions) if (isDeletion(a)) touched.add(a.subjectId.toLowerCase());
   const perRelease = new Map<number, number>(recordsSoFar);
   const fixSeal = (a: Action, extra = 0): Action => {
     if (a.kind !== "sealRelease") return a;
@@ -70,6 +73,12 @@ export function compactPrefix(
     return a.kind === "sealRelease" ? fixSeal(a, candidateCount) : a;
   });
   return { prefix: keptTxs, candidate: { actions } };
+}
+
+function isDeletion(
+  a: Action,
+): a is Extract<Action, { kind: "deleteVersion" | "deleteVersions" | "deleteSubject" }> {
+  return a.kind === "deleteVersion" || a.kind === "deleteVersions" || a.kind === "deleteSubject";
 }
 
 /**

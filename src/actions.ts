@@ -186,6 +186,15 @@ export function literalProblem(literal: string): string | undefined {
 
 const ZERO_BYTES32 = `0x${"00".repeat(32)}`;
 
+/**
+ * The latest `effectiveAt` the package publishes: 2^40 - 1 Unix seconds, in the year 36812. From
+ * `v1.0.0-beta.2` the registry reverts with `InvalidEffectiveAt` above it (rule PUB-2), so a time
+ * in milliseconds is refused. Earlier builds take any non-zero uint64, and there a version whose
+ * only change is its `effectiveAt` reverts with `UnchangedRecord`, so a wrong time cannot be
+ * corrected on its own. The package holds every build to this bound.
+ */
+export const MAX_EFFECTIVE_AT: bigint = 2n ** 40n - 1n;
+
 /** The label limit a record or release header is checked against: the registry's build's. */
 export interface LabelLimit {
   /**
@@ -211,9 +220,9 @@ function labelProblem(label: string, o: LabelLimit): string | undefined {
 /**
  * Why the registry would refuse a record in a publish call, for the rules the package can check
  * without reading state: a non-zero subject ID, algorithm 1 or 2, a non-zero digest, effectiveAt
- * after 0, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID, and a label within the
- * build's limit in UTF-8 bytes (`o.maxLabelBytes`: 128 up to beta.1, 256 from beta.2). Undefined when none
- * applies; the chain simulation checks the rest.
+ * from 1 to `MAX_EFFECTIVE_AT`, CID-1 for the CID, a 32-byte Arweave ID, a CID or an Arweave ID,
+ * and a label within the build's limit in UTF-8 bytes (`o.maxLabelBytes`: 128 up to beta.1, 256
+ * from beta.2). Undefined when none applies; the chain simulation checks the rest.
  */
 export function recordProblem(r: RecordInput, o: LabelLimit = {}): string | undefined {
   if (!isBytes32(r.subjectId) || r.subjectId.toLowerCase() === ZERO_BYTES32)
@@ -222,7 +231,8 @@ export function recordProblem(r: RecordInput, o: LabelLimit = {}): string | unde
     return `Hash algorithm ${r.contentHash.algorithm} is not 1 (Keccak-256) or 2 (SHA-256).`;
   if (!isBytes32(r.contentHash.digest) || r.contentHash.digest.toLowerCase() === ZERO_BYTES32)
     return "The digest is zero or not 32 bytes.";
-  if (r.effectiveAt <= 0n) return "effectiveAt is 0.";
+  if (r.effectiveAt <= 0n || r.effectiveAt > MAX_EFFECTIVE_AT)
+    return `effectiveAt is ${r.effectiveAt}; the package takes 1 to 2^40 - 1 Unix seconds, so a time in milliseconds is refused.`;
   const cid = cidProblem(r.cid);
   if (cid) return cid;
   if (!isBytes32(r.arweaveId)) return `The Arweave ID ${r.arweaveId as string} is not 32 bytes.`;

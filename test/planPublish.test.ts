@@ -268,6 +268,41 @@ describe("compactPrefix", () => {
     expect(simulated.every((sim) => sim.length >= 1)).toBe(true);
   });
 
+  it("keeps the earlier publish calls of a subject that a kept deletion names", () => {
+    // Without version 1 of subject a, the simulated deleteVersion reverts with UnknownSubject and
+    // the dry run fails the candidate, though the plan runs in sequence.
+    const a = record(0);
+    const open: Action = {
+      kind: "openRelease",
+      header: {
+        manifestCid: `0x01551220${"66".repeat(32)}` as Hex,
+        manifestHash: { algorithm: 1, digest: `0x${"77".repeat(32)}` as Hex, canonicalizationId: Z },
+        rootCid: "0x" as Hex,
+        arweaveId: Z,
+        sourceCommit: `0x${"00".repeat(20)}` as Hex,
+        label: "r",
+      },
+    };
+    const remove: Action = { kind: "deleteVersion", subjectId: a.subjectId, version: 1, reasonDigest: Z };
+    const plan = [
+      { actions: [open, { kind: "publish", releaseId: 5, records: [a, record(2)] } as Action] },
+      { actions: [remove] },
+      {
+        actions: [
+          { kind: "publish", releaseId: 5, records: [record(1)] } as Action,
+          { kind: "sealRelease", releaseId: 5, expectedRecordCount: 3 } as Action,
+        ],
+      },
+    ];
+    const c = compactPrefix(plan.slice(0, 2), plan[2]!);
+    // Record 2 names a subject that neither the candidate nor a deletion touches, so it drops.
+    expect(c.prefix).toEqual([
+      { actions: [open, { kind: "publish", releaseId: 5, records: [a] }] },
+      { actions: [remove] },
+    ]);
+    expect(c.candidate.actions[1]).toEqual({ kind: "sealRelease", releaseId: 5, expectedRecordCount: 2 });
+  });
+
   it("counts the records a release already holds in the simulated seal", () => {
     const publish: Action = { kind: "publish", releaseId: 4, records: [record(0), record(1)] };
     const seal: Action = { kind: "sealRelease", releaseId: 4, expectedRecordCount: 7 };

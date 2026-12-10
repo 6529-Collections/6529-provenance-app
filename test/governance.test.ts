@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   concat,
+  getAddress,
   hashTypedData,
   hexToNumber,
   keccak256,
@@ -363,6 +364,59 @@ describe("signing", () => {
     await expect(propose(signature)).rejects.toThrow(`by ${other.address}, not by ${owner.address}`);
     await expect(propose("0x01")).rejects.toThrow(/not a 65-byte signature/);
     expect(posted).toBe(false);
+  });
+
+  it("posts the Safe and the sender in checksum form when the caller gives them in lower case", async () => {
+    const owner = privateKeyToAccount(generatePrivateKey());
+    const signature = await owner.signTypedData(safeTypedData(pin.chainId, pin.safe, g!.tx));
+    let seen: { url: string; init: RequestInit } | undefined;
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      seen = { url, init };
+      return new Response("", { status: 201 });
+    }) as unknown as typeof fetch;
+    await proposeToTxService({
+      serviceUrl: "https://svc.example",
+      pin: { ...pin, safe: pin.safe.toLowerCase() as Address },
+      g: g!,
+      sender: owner.address.toLowerCase() as Address,
+      signature,
+      fetchImpl,
+    });
+    expect(seen!.url).toBe(`https://svc.example/api/v1/safes/${getAddress(pin.safe)}/multisig-transactions/`);
+    expect(JSON.parse(seen!.init.body as string)).toMatchObject({
+      sender: owner.address,
+      to: getAddress(g!.tx.to),
+    });
+  });
+
+  it("refuses a redirect, which would carry the proposal to a URL the caller did not name", async () => {
+    const owner = privateKeyToAccount(generatePrivateKey());
+    const signature = await owner.signTypedData(safeTypedData(pin.chainId, pin.safe, g!.tx));
+    const inits: RequestInit[] = [];
+    const answering = (res: Response) =>
+      (async (_url: string, init: RequestInit) => (inits.push(init), res)) as unknown as typeof fetch;
+    const propose = (fetchImpl: typeof fetch) =>
+      proposeToTxService({
+        serviceUrl: "https://safe-transaction-sepolia.safe.global",
+        pin,
+        g: g!,
+        sender: owner.address,
+        signature,
+        apiKey: "k",
+        fetchImpl,
+      });
+    const to = `https://api.safe.global/tx-service/sep/api/v1/safes/${pin.safe}/multisig-transactions/`;
+    await expect(
+      propose(answering(new Response(null, { status: 308, headers: { location: to } }))),
+    ).rejects.toThrow(
+      `The Safe Transaction Service at https://safe-transaction-sepolia.safe.global/api/v1/safes/${pin.safe}/multisig-transactions/ answered with a redirect (HTTP 308) to ${to}; the package does not follow it, so nothing was proposed.`,
+    );
+    // A browser gives a manual redirect as an opaque response, with status 0 and no headers.
+    const opaque = { type: "opaqueredirect", status: 0, ok: false, headers: new Headers() } as Response;
+    await expect(propose(answering(opaque))).rejects.toThrow(
+      /answered with a redirect; the package does not follow it/,
+    );
+    expect(inits.map((i) => i.redirect)).toEqual(["manual", "manual"]);
   });
 });
 

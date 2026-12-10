@@ -9,6 +9,7 @@ import {
   encodeAction,
   literalId,
   literalProblem,
+  MAX_EFFECTIVE_AT,
   recordProblem,
   releaseHeaderProblem,
   requiresOwner,
@@ -191,5 +192,29 @@ describe("labels against the build's limit", () => {
     expect(releaseHeaderProblem({ ...header, label: "x\ud83d" })).toMatch(lone);
     // A surrogate pair is one character, and well formed.
     expect(recordProblem({ ...record, label: "😀" })).toBeUndefined();
+  });
+});
+
+describe("recordProblem's effectiveAt", () => {
+  const record: RecordInput = {
+    subjectId: `0x${"01".repeat(32)}`,
+    recordType: `0x${"11".repeat(32)}`,
+    schemaId: `0x${"22".repeat(32)}`,
+    contentHash: { algorithm: 2, digest: `0x${"33".repeat(32)}`, canonicalizationId: `0x${"44".repeat(32)}` },
+    effectiveAt: 1n,
+    cid: `0x01551220${"55".repeat(32)}`,
+    arweaveId: `0x${"00".repeat(32)}`,
+    label: "",
+    expectedVersion: 0,
+  };
+
+  it("takes 1 to 2^40 - 1 Unix seconds, the bound from v1.0.0-beta.2", () => {
+    expect(MAX_EFFECTIVE_AT).toBe(1_099_511_627_775n);
+    expect(recordProblem({ ...record, effectiveAt: MAX_EFFECTIVE_AT })).toBeUndefined();
+    // A time in milliseconds, and 2^64, which encodeAction cannot encode as a uint64.
+    for (const effectiveAt of [0n, MAX_EFFECTIVE_AT + 1n, 1_764_000_000_000n, 2n ** 64n])
+      expect(recordProblem({ ...record, effectiveAt })).toBe(
+        `effectiveAt is ${effectiveAt}; the package takes 1 to 2^40 - 1 Unix seconds, so a time in milliseconds is refused.`,
+      );
   });
 });
