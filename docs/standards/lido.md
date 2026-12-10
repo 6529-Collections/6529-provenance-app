@@ -192,9 +192,12 @@ scope: attribution`. A `cultural_protocol` record's term adds the protocol it ci
 [`lido-v1.1.xsd`](https://lido-schema.org/schema/v1.1/lido-v1.1.xsd). The schema imports 34 files:
 the W3C schemas of the XML namespace and XLink, and GML 3.1.1 with its SMIL 2.0 schemas from
 schemas.opengis.net. [`scripts/standards-schemas.mjs`](../../scripts/standards-schemas.mjs) pins
-each file by its address and SHA-256 and fetches it on the first run. It points every
-`schemaLocation` at a pinned file, so the check reads no other schema. The validator is libxml2's
-xmllint compiled to WebAssembly, from the dev dependency `xmllint-wasm`.
+each file by its address and SHA-256 and fetches it on the first run. When lido-schema.org does
+not answer within 15 seconds on each of three tries, it fetches the same bytes from a copy at a
+pinned commit of [6529seize-backend](https://github.com/6529-Collections/6529seize-backend), and
+the same SHA-256 decides. It points every `schemaLocation` at a pinned file, so the check reads no
+other schema. The validator is libxml2's xmllint compiled to WebAssembly, from the dev dependency
+`xmllint-wasm`.
 
 [`test/lido.test.ts`](../../test/lido.test.ts) checks well-formed XML, the expected output for 15
 Museum records, and each mapping above. It then checks every distinct document its tests write

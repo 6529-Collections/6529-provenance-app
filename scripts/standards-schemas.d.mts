@@ -16,6 +16,28 @@ export interface StandardsChecks {
   checkPremis(xml: string): Promise<string[]>;
 }
 
-export const PINNED: Record<string, { url: string; sha256: string }>;
+/** A pinned file: its publisher's address, the SHA-256 of its bytes and, for some, a mirror. */
+export interface Pin {
+  url: string;
+  sha256: string;
+  /** A fixed address of the same bytes, fetched when the publisher fails. */
+  mirror?: string;
+}
+
+export const PINNED: Record<string, Pin>;
+/**
+ * A pinned file's bytes from its publisher, or from its `mirror` when the publisher fails, which is
+ * reported to `warn`. Each try ends after `tryTimeoutMs`, 15 seconds by default. The bytes must have
+ * the pinned SHA-256 either way.
+ */
+export function fetchPinnedBytes(
+  pin: Pin,
+  options?: {
+    fetch?: typeof globalThis.fetch;
+    retryDelayMs?: number;
+    tryTimeoutMs?: number;
+    warn?: (message: string) => void;
+  },
+): Promise<Uint8Array>;
 export const LINKED_ART_CONTEXT_URL: string;
 export function loadStandardsChecks(): Promise<StandardsChecks>;
