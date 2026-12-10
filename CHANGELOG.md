@@ -13,11 +13,13 @@ gains `arweave`, the text form of Arweave IDs.
 
 - `recordProblem`, and so `planPublish` and `validatePublishPlan`, refuse an `effectiveAt` above
   2^40 - 1 Unix seconds, the new `MAX_EFFECTIVE_AT` (#48). From `v1.0.0-beta.2` the registry
-  reverts above it (rule PUB-2), so a time in milliseconds failed only in the simulation, and a
-  value of 2^64 or more threw viem's `IntegerOutOfRangeError` from `encodeAction`. Earlier builds
-  take any non-zero uint64, and the package holds them to the same bound: there a version whose
-  only change is its `effectiveAt` reverts with `UnchangedRecord`, so a wrong time cannot be
-  corrected on its own.
+  reverts above it (rule PUB-2), so a time in milliseconds from November 2004 on failed only in the
+  simulation, and a value of 2^64 or more threw viem's `IntegerOutOfRangeError` from
+  `encodeAction`. An earlier time in milliseconds is below the bound and is not caught. Earlier
+  builds take any non-zero uint64, and the package holds them to the same bound: there rule PUB-7
+  leaves `effectiveAt` out, so a version whose only change is its `effectiveAt` reverts with
+  `UnchangedRecord`, and a wrong time cannot be corrected on its own. A time of 0 or before 1970
+  gets its own message.
 - `parseRecordRows` refuses that `effectiveAt` too, where it took up to 2^64 - 1, and refuses a
   digest of 32 zero bytes, which the registry refuses with `InvalidHash` (#48). Each row it returns
   also passes `recordProblem` with the same label limit.
@@ -25,8 +27,10 @@ gains `arweave`, the text form of Arweave IDs.
   `https://api.safe.global/tx-service/eth` for mainnet (#49). The earlier hosts answer with an HTTP
   308 redirect to these, and `fetch` drops the API key when it follows a redirect to another
   origin.
-- `proposeToTxService` does not follow a redirect: it throws, with the URL the service names, and
-  nothing is proposed (#49).
+- `proposeToTxService` asks `fetch` not to follow a redirect, and throws on one, so nothing is
+  proposed (#49). Outside a browser the error names the redirect's target, which a browser hides.
+  A `fetchImpl` that follows the redirect anyway has already sent the proposal and the API key on;
+  the call throws if the response says it was redirected.
 - `proposalUrl` and `proposalBody` write every address in EIP-55 checksum form, and so does
   `proposeToTxService` (#50). The Safe Transaction Service answers HTTP 422 to a Safe address in
   lower case, which an EIP-1193 wallet can give. Text that is not an address throws.

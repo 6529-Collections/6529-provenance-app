@@ -4,7 +4,9 @@
 // v1.0.0-beta.3 is deployed there from test/fixtures by an Anvil dev account, which publishes one
 // record with a label over beta.1's 128-byte limit. The package reads it with makeClient's chain ID
 // and RPC URL alone, first at the finalized block and then at the latest. The owner then deletes the
-// version and publishes another of a new record type. Nothing reaches a public network.
+// version and publishes another of a new record type. The chain's effectiveAt bound is checked
+// against MAX_EFFECTIVE_AT, and the dry run runs plans that delete a version published earlier in
+// the plan. Nothing reaches a public network.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -19,11 +21,19 @@ import {
   type PublicClient,
 } from "viem";
 import { provenanceRegistryAbi as abi } from "../../src/abi/provenanceRegistry.js";
-import { encodeAction, literalId, type Action } from "../../src/actions.js";
+import {
+  encodeAction,
+  literalId,
+  MAX_EFFECTIVE_AT,
+  type Action,
+  type RecordInput,
+} from "../../src/actions.js";
 import { rawCidV1 } from "../../src/cid.js";
 import { makeClient, readBlockNumber } from "../../src/client.js";
 import { readCurrentVersion } from "../../src/current.js";
+import { dryRun } from "../../src/dryrun.js";
 import { checkRegistry, iterateAllVersions, readOverview, readReleases } from "../../src/registry.js";
+import { simulateSequence } from "../../src/simulate.js";
 import { PROFILE_CANONICALIZATIONS } from "../../src/verify.js";
 import { startLocalChain } from "../fork-helpers.js";
 
@@ -231,4 +241,97 @@ run("a registry on a chain the package does not list", () => {
     });
     expect(first?.args.recordType).toBe(literalId("ANY_DOCUMENT"));
   }, 120_000);
+
+  const text = (t: string) => new TextEncoder().encode(t);
+  const versionOf = (subjectId: Hex, effectiveAt: bigint): RecordInput => {
+    const doc = text(`{"subject":"${subjectId}"}`);
+    return {
+      subjectId,
+      recordType: literalId("ANY_DOCUMENT"),
+      schemaId: literalId("ANY_DOCUMENT_V1"),
+      contentHash: { algorithm: 1, digest: keccak256(doc), canonicalizationId: literalId("RFC8785_JCS") },
+      effectiveAt,
+      cid: bytesToHex(rawCidV1(doc)),
+      arweaveId: Z,
+      label: "",
+      expectedVersion: 0,
+    };
+  };
+
+  it("publishes effectiveAt MAX_EFFECTIVE_AT and reverts one second later", async () => {
+    // Release 2 is still open.
+    const subject = keccak256(text("any-chain:latest-time"));
+    const above: Action = {
+      kind: "publish",
+      releaseId: 2,
+      records: [versionOf(subject, MAX_EFFECTIVE_AT + 1n)],
+    };
+    const { results } = await simulateSequence(latest, [
+      { from: KEY, to: registry, data: encodeAction(above) },
+    ]);
+    expect(results.map((r) => [r.ok, r.error])).toEqual([[false, "InvalidEffectiveAt(1099511627776)"]]);
+    await send({ kind: "publish", releaseId: 2, records: [versionOf(subject, MAX_EFFECTIVE_AT)] });
+    const [published] = await latest.getContractEvents({
+      address: registry,
+      abi,
+      eventName: "RecordPublished",
+      args: { subjectId: subject },
+      fromBlock: 0n,
+      toBlock: "latest",
+    });
+    expect(published?.args.record?.effectiveAt).toBe(MAX_EFFECTIVE_AT);
+    // The registry holds one open release at a time; the dry runs below open the next.
+    await send({ kind: "sealRelease", releaseId: 2, expectedRecordCount: 2 });
+  }, 60_000);
+
+  // Issue #51: the compact run of a later transaction dropped the publish call a kept deletion
+  // needs, so the deletion reverted with UnknownSubject and the dry run failed a valid plan.
+  it.each([
+    (s: Hex): Action => ({ kind: "deleteVersion", subjectId: s, version: 1, reasonDigest: keccak256(s) }),
+    (s: Hex): Action => ({
+      kind: "deleteVersions",
+      subjectId: s,
+      fromVersion: 1,
+      toVersion: 1,
+      reasonDigest: keccak256(s),
+    }),
+    (s: Hex): Action => ({ kind: "deleteSubject", subjectId: s, reasonDigest: keccak256(s) }),
+  ])(
+    "dry-runs a plan that deletes a version it publishes, then publishes another subject (%#)",
+    async (deletion) => {
+      const releaseId = (await readOverview(latest, registry, { chainId: CHAIN_ID })).releaseCount + 1;
+      const header = text("{}");
+      const deleted = keccak256(text(`any-chain:deleted:${deletion(Z).kind}`));
+      const other = keccak256(text(`any-chain:other:${deletion(Z).kind}`));
+      const actions: Action[] = [
+        {
+          kind: "openRelease",
+          header: {
+            manifestCid: bytesToHex(rawCidV1(header)),
+            manifestHash: {
+              algorithm: 1,
+              digest: keccak256(header),
+              canonicalizationId: literalId("RFC8785_JCS"),
+            },
+            rootCid: "0x",
+            arweaveId: Z,
+            sourceCommit: `0x${"00".repeat(20)}`,
+            label: "Dry run",
+          },
+        },
+        { kind: "publish", releaseId, records: [versionOf(deleted, 1795353446n)] },
+        deletion(deleted),
+        { kind: "publish", releaseId, records: [versionOf(other, 1795353447n)] },
+        // A deleted version stays in its release's count (rule REL-6).
+        { kind: "sealRelease", releaseId, expectedRecordCount: 2 },
+      ];
+      // A key sends one call per transaction.
+      const plan = actions.map((a) => ({ actions: [a] }));
+      const run = await dryRun(latest, registry, { kind: "key", account: KEY }, plan, 10_000_000n);
+      expect(run.txs.map((t) => [t.index, t.ok, t.error])).toEqual(plan.map((_, k) => [k, true, undefined]));
+      expect(run.sequence?.ok).toBe(true);
+      expect(run.sealProblems).toEqual([]);
+    },
+    120_000,
+  );
 });

@@ -807,8 +807,11 @@ export interface ProposeInput {
  * it. Before anything is sent, it checks the SafeTx's shape and hash, and checks with
  * `checkSafeTxSignature` that `signature` is `sender`'s signature of that hash; a failure throws
  * and nothing is posted. The service gets the signature with v as 27 or 28, and every address in
- * EIP-55 checksum form (`proposalUrl`, `proposalBody`). A redirect from the service throws, and
- * nothing is sent to the URL it names.
+ * EIP-55 checksum form (`proposalUrl`, `proposalBody`). The request asks fetch not to follow a
+ * redirect, and a redirect throws: outside a browser the error names the target, and in a browser,
+ * which hides it, it does not. A `fetchImpl` that follows a redirect anyway has already sent the
+ * proposal and the API key on: the call throws if the response says it was redirected, and cannot
+ * tell otherwise.
  */
 export async function proposeToTxService(input: ProposeInput): Promise<void> {
   // Copied before the first await, so the SafeTx checked is the SafeTx posted.
@@ -833,16 +836,26 @@ export async function proposeToTxService(input: ProposeInput): Promise<void> {
     },
     body: JSON.stringify(proposalBody(p.g.tx, hash, p.sender, signature, p.origin ?? "6529 Provenance")),
   });
-  // A browser gives a manual redirect as type "opaqueredirect" with status 0 and no headers.
-  if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
-    const to = res.headers.get("location");
+  // A fetchImpl that ignores redirect: "manual" has already sent the request on, so this can only
+  // report it.
+  if (res.redirected)
+    throw new Error(
+      `The request to the Safe Transaction Service at ${url} followed a redirect` +
+        (res.url ? ` to ${res.url}` : "") +
+        `, so the fetch in use does not honor redirect: "manual". The proposal and any API key may have reached that URL; check the queue there before proposing again.`,
+    );
+  // A browser gives a manual redirect as type "opaqueredirect", with status 0 and no headers.
+  const to = res.type === "opaqueredirect" ? null : res.headers.get("location");
+  if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400 && !to))
     throw new Error(
       `The Safe Transaction Service at ${url} answered with a redirect` +
         (res.status ? ` (HTTP ${res.status})` : "") +
-        (to ? ` to ${to}` : "") +
-        "; the package does not follow it, so nothing was proposed. Pass the service's current URL as serviceUrl.",
+        " that does not show its target. Nothing was sent past the redirect, and nothing was proposed. Pass the service's current URL as serviceUrl.",
     );
-  }
+  if (res.status >= 300 && res.status < 400)
+    throw new Error(
+      `The Safe Transaction Service at ${url} answered with a redirect (HTTP ${res.status}) to ${to}. The package does not follow it, so nothing was proposed. Pass the service's current URL as serviceUrl.`,
+    );
   if (!res.ok)
     throw new Error(
       `The Safe Transaction Service answered HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`,

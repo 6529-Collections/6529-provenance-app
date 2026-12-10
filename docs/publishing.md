@@ -114,8 +114,11 @@ each registry call. A signer's screen shows those calls, never the hex data.
    service URL, as a bearer token. It writes the Safe, the sender and the SafeTx's addresses in
    EIP-55 checksum form. On 10 December 2026 the Sepolia service answered HTTP 422 to a Safe
    address in lower case, which an EIP-1193 wallet can give. A redirect from the service throws,
-   with the URL it names: following it would post to another URL, and `fetch` drops the bearer
-   token when a redirect crosses origins. `defaultTxServices` gives the service URLs for mainnet
+   and nothing is proposed: following it would post to another URL, and `fetch` drops the bearer
+   token when a redirect crosses origins. Outside a browser the error names the redirect's target,
+   which a browser hides. A `fetchImpl` that follows a redirect despite `redirect: "manual"` has
+   sent the proposal and the token on before the package sees the answer. The call then throws if
+   the response says it was redirected. `defaultTxServices` gives the service URLs for mainnet
    and Sepolia, `https://api.safe.global/tx-service/eth` and
    `https://api.safe.global/tx-service/sep`. On 10 December 2026 the earlier hosts,
    `safe-transaction-mainnet.safe.global` and `safe-transaction-sepolia.safe.global`, answered
@@ -370,11 +373,14 @@ refused, since `atob` would read it as the same bytes as one of those, and so ar
 base64's `+` and `/`.
 
 An effective time is Unix seconds, from 1 to 2^40 - 1 (`MAX_EFFECTIVE_AT`), or an RFC 3339
-date-time with a time zone. From `v1.0.0-beta.2` the registry reverts above that bound, and a time
-in milliseconds is above it. Earlier builds take any non-zero uint64, but there a version whose
-only change is its `effectiveAt` reverts with `UnchangedRecord`, so a wrong time cannot be
-corrected on its own. The package holds every build to the bound, in `recordProblem` and so in
-`planPublish`.
+date-time with a time zone; 0 and times before 1970 are refused. From `v1.0.0-beta.2` the registry
+reverts above the bound (rule PUB-2). A time in milliseconds from 2004-11-03T19:53:47.776Z on is
+above it, so it is refused. An earlier time in milliseconds is below the bound and reads as a time
+in seconds far in the future, which the package cannot tell from an intended time. Earlier builds
+take any non-zero uint64, but there rule PUB-7 leaves `effectiveAt` out when it compares a version
+with the latest. A version whose only change is its `effectiveAt` reverts with `UnchangedRecord`, so a wrong
+time cannot be corrected on its own. The package holds every build to the bound, in
+`recordProblem` and so in `planPublish`.
 
 `recordFromFile` puts the file name into `subjectTemplate` as it is: `$'`, `$&` and `$$` in a name
 are text, so two names never give one subject ID. It refuses a template without `{name}`, such as

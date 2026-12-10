@@ -143,9 +143,13 @@ function effectiveSeconds(v: unknown, row: number): bigint {
   } else {
     throw bad();
   }
-  if (seconds <= 0n || seconds > MAX_EFFECTIVE_AT)
+  if (seconds <= 0n)
     throw new Error(
-      `Row ${row}: effectiveAt is ${seconds}; the package takes 1 to 2^40 - 1 Unix seconds, so a time in milliseconds is refused.`,
+      `Row ${row}: effectiveAt ${JSON.stringify(v)} is ${seconds} Unix seconds; the registry takes Unix seconds from 1, so 0 and times before 1970 cannot be published.`,
+    );
+  if (seconds > MAX_EFFECTIVE_AT)
+    throw new Error(
+      `Row ${row}: effectiveAt ${JSON.stringify(v)} is above 2^40 - 1 Unix seconds (MAX_EFFECTIVE_AT), the latest the package publishes; a time in milliseconds from November 2004 on is this large.`,
     );
   return seconds;
 }

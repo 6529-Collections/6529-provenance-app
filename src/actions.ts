@@ -188,10 +188,12 @@ const ZERO_BYTES32 = `0x${"00".repeat(32)}`;
 
 /**
  * The latest `effectiveAt` the package publishes: 2^40 - 1 Unix seconds, in the year 36812. From
- * `v1.0.0-beta.2` the registry reverts with `InvalidEffectiveAt` above it (rule PUB-2), so a time
- * in milliseconds is refused. Earlier builds take any non-zero uint64, and there a version whose
- * only change is its `effectiveAt` reverts with `UnchangedRecord`, so a wrong time cannot be
- * corrected on its own. The package holds every build to this bound.
+ * `v1.0.0-beta.2` the registry reverts with `InvalidEffectiveAt` above it (rule PUB-2). A time in
+ * milliseconds from 2004-11-03T19:53:47.776Z on is above it, so the bound catches one given in
+ * place of seconds; an earlier time in milliseconds is below it and reads as a time in seconds.
+ * Earlier builds take any non-zero uint64, and there rule PUB-7 leaves `effectiveAt` out, so a
+ * version whose only change is its `effectiveAt` reverts with `UnchangedRecord` and a wrong time
+ * cannot be corrected on its own. The package holds every build to this bound.
  */
 export const MAX_EFFECTIVE_AT: bigint = 2n ** 40n - 1n;
 
@@ -231,8 +233,10 @@ export function recordProblem(r: RecordInput, o: LabelLimit = {}): string | unde
     return `Hash algorithm ${r.contentHash.algorithm} is not 1 (Keccak-256) or 2 (SHA-256).`;
   if (!isBytes32(r.contentHash.digest) || r.contentHash.digest.toLowerCase() === ZERO_BYTES32)
     return "The digest is zero or not 32 bytes.";
-  if (r.effectiveAt <= 0n || r.effectiveAt > MAX_EFFECTIVE_AT)
-    return `effectiveAt is ${r.effectiveAt}; the package takes 1 to 2^40 - 1 Unix seconds, so a time in milliseconds is refused.`;
+  if (r.effectiveAt <= 0n)
+    return `effectiveAt is ${r.effectiveAt}; the registry takes Unix seconds from 1, so 0 and times before 1970 cannot be published.`;
+  if (r.effectiveAt > MAX_EFFECTIVE_AT)
+    return `effectiveAt is ${r.effectiveAt}, above 2^40 - 1 Unix seconds (MAX_EFFECTIVE_AT), the latest the package publishes; a time in milliseconds from November 2004 on is this large.`;
   const cid = cidProblem(r.cid);
   if (cid) return cid;
   if (!isBytes32(r.arweaveId)) return `The Arweave ID ${r.arweaveId as string} is not 32 bytes.`;

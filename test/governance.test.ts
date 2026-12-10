@@ -405,18 +405,49 @@ describe("signing", () => {
         apiKey: "k",
         fetchImpl,
       });
+    const from = `https://safe-transaction-sepolia.safe.global/api/v1/safes/${pin.safe}/multisig-transactions/`;
     const to = `https://api.safe.global/tx-service/sep/api/v1/safes/${pin.safe}/multisig-transactions/`;
     await expect(
       propose(answering(new Response(null, { status: 308, headers: { location: to } }))),
     ).rejects.toThrow(
-      `The Safe Transaction Service at https://safe-transaction-sepolia.safe.global/api/v1/safes/${pin.safe}/multisig-transactions/ answered with a redirect (HTTP 308) to ${to}; the package does not follow it, so nothing was proposed.`,
+      `The Safe Transaction Service at ${from} answered with a redirect (HTTP 308) to ${to}. The package does not follow it, so nothing was proposed.`,
     );
     // A browser gives a manual redirect as an opaque response, with status 0 and no headers.
     const opaque = { type: "opaqueredirect", status: 0, ok: false, headers: new Headers() } as Response;
     await expect(propose(answering(opaque))).rejects.toThrow(
-      /answered with a redirect; the package does not follow it/,
+      `The Safe Transaction Service at ${from} answered with a redirect that does not show its target. Nothing was sent past the redirect, and nothing was proposed.`,
     );
-    expect(inits.map((i) => i.redirect)).toEqual(["manual", "manual"]);
+    await expect(propose(answering(new Response(null, { status: 307 })))).rejects.toThrow(
+      `The Safe Transaction Service at ${from} answered with a redirect (HTTP 307) that does not show its target.`,
+    );
+    expect(inits.map((i) => i.redirect)).toEqual(["manual", "manual", "manual"]);
+  });
+
+  it("throws when a fetchImpl followed a redirect despite redirect: manual", async () => {
+    const owner = privateKeyToAccount(generatePrivateKey());
+    const signature = await owner.signTypedData(safeTypedData(pin.chainId, pin.safe, g!.tx));
+    const to = `https://other.example/api/v1/safes/${pin.safe}/multisig-transactions/`;
+    // The service's answer after the hop: a 201, so only `redirected` shows what happened.
+    const followed = {
+      type: "basic",
+      redirected: true,
+      url: to,
+      status: 201,
+      ok: true,
+      headers: new Headers(),
+    } as Response;
+    await expect(
+      proposeToTxService({
+        serviceUrl: "https://svc.example",
+        pin,
+        g: g!,
+        sender: owner.address,
+        signature,
+        fetchImpl: (async () => followed) as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow(
+      `The request to the Safe Transaction Service at https://svc.example/api/v1/safes/${pin.safe}/multisig-transactions/ followed a redirect to ${to}, so the fetch in use does not honor redirect: "manual". The proposal and any API key may have reached that URL`,
+    );
   });
 });
 
