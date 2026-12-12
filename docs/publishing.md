@@ -23,10 +23,10 @@ nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns
 threshold of 1, so one signer controls that registry. The Sepolia test Safe, 2 of 3, owns the other
 two: the Sepolia Museum registry (`v1.0.0`, deployed from tag `v1.0.0-beta.3`) and the earlier
 Museum registry (`v1.0.0-beta.1`), which keeps the Sepolia catalog's releases 1 to 3. `findPin`
-returns only these three. The earlier Sepolia test registries are in `legacyRegistries`, which the
-package reads but builds no SafeTx for; the contract repository's
-[deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
-and the pages it links list them.
+returns only these three. `legacyRegistries` holds the earlier Sepolia test registries: the
+package reads them and builds no SafeTx for them. The contract repository's
+[sepolia-registries.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/sepolia-registries.md#earlier-test-registries)
+lists them.
 
 | Call                                                                  | Risk   | Batchable |
 | --------------------------------------------------------------------- | ------ | --------- |

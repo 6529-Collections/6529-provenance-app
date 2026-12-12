@@ -19,8 +19,8 @@ whose reader names the Sepolia registry `0xD21b24aE64D82685B0752db11Fe6af473999A
 mainnet one.
 
 **Status:** version 0.8.0 is not on npm and has not been audited, with no audit planned. The
-record profile in [profile/](profile/README.md) is draft V1.2, with draft V1.3 beside it
-([V1.3](profile/docs/README.md#v13)), and the package's exports read records of both. The Museum's
+record profile in [profile/](profile/README.md) is draft V1.3
+([V1.3](profile/docs/README.md#v13)), and the package's exports read V1.2 records as well. The Museum's
 registry on Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, runs contract `v1.0.0`
 and holds the catalog under V1.3. Its Sepolia registry, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`,
 runs the same code, deployed from tag `v1.0.0-beta.3`, and holds the catalog under V1.2. The earlier

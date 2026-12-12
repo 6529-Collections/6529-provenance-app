@@ -138,8 +138,8 @@ on the beta.1 registry and on the earlier catalog registry and compares each wit
 runs the README's fetch-then-verify example and reads a release label's bytes. It
 sends nothing. `SEPOLIA_RPC_URL` replaces the endpoint. One file, `mainnetPin.live.test.ts`, reads
 Ethereum mainnet instead: the first pin's registry runs build `v1.0.0`, its `owner()` is
-`MAINNET_MUSEUM_REGISTRY_SAFE`, and that Safe's `VERSION()` is 1.5.0. `MAINNET_RPC_URL` replaces
-its endpoint.
+`MAINNET_MUSEUM_REGISTRY_SAFE`, and that Safe's `VERSION()` is 1.5.0, with one owner and a threshold
+of 1. `MAINNET_RPC_URL` replaces its endpoint.
 
 ## Fork tests
 

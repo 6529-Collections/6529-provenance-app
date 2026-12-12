@@ -26,8 +26,15 @@ live("the mainnet registry pin", () => {
     expect(pin.safe).toBe(MAINNET_MUSEUM_REGISTRY_SAFE);
   }, 60_000);
 
-  it("names a Safe of 1.3.0 or later, which the typed data needs", async () => {
+  it("names a 1-of-1 Safe v1.5.0, as the docs say", async () => {
     const version = await client.readContract({ address: pin.safe, abi: safeAbi, functionName: "VERSION" });
     expect(version).toBe("1.5.0");
+    const threshold = await client.readContract({
+      address: pin.safe,
+      abi: safeAbi,
+      functionName: "getThreshold",
+    });
+    const owners = await client.readContract({ address: pin.safe, abi: safeAbi, functionName: "getOwners" });
+    expect([threshold, owners.length]).toEqual([1n, 1]);
   }, 60_000);
 });

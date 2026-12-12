@@ -48,7 +48,7 @@ export function networkSettings(env, { registryPins, legacyRegistries, publicRpc
   try {
     host = new URL(rpc).host;
   } catch {
-    throw new Error(`The RPC endpoint is not a URL: ${rpc}`);
+    throw new Error("The RPC endpoint is not a URL: check RPC_URL, or SEPOLIA_RPC_URL on Sepolia");
   }
   const registry = get("REGISTRY") ?? registryPins.find((p) => p.chainId === chainId)?.registry;
   if (!registry) throw new Error(`The package pins no registry on chain ${chainId}; set REGISTRY`);

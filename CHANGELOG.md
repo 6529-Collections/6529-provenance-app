@@ -33,10 +33,11 @@ unchanged.
   `CHAIN_ID=11155111` reads the Sepolia Museum registry, and a `REGISTRY` the package pins or lists
   brings its own chain ID. `SEPOLIA_RPC_URL` is read only on Sepolia, where 0.7.4 read it on any
   chain when `RPC_URL` was not set; set on another chain, it is not used, and the run says so on
-  stderr. A setting set to the empty string counts as not set. The shared rules are
-  `networkSettings` in `examples/network.mjs`, which takes the package's tables as an argument so
-  the tests can call it without a build. `read-records.mjs` searches events from the default
-  registry's deployment block, 26,609,074 on mainnet and 12,271,232 on Sepolia.
+  stderr. A setting set to the empty string counts as not set. An endpoint that is not a URL stops
+  the run with a message that names the setting, not its value, which can hold a key. The shared
+  rules are `networkSettings` in `examples/network.mjs`, which takes the package's tables as an
+  argument so the tests can call it without a build. `read-records.mjs` searches events from the
+  default registry's deployment block, 26,609,074 on mainnet and 12,271,232 on Sepolia.
 - On 12 December 2026, `node examples/verify-release.mjs --files` checked the mainnet registry at
   the finalized block 26,613,824: 3,676 of 3,676 versions and 6,805 of 6,805 files (420,076,622
   bytes) matched, and it ended `OK`. `node examples/export-linked-art.mjs` read the same catalog,
@@ -46,18 +47,25 @@ unchanged.
   and without `SEPOLIA_RPC_URL`, a pinned or listed `REGISTRY`, the note for `SEPOLIA_RPC_URL` off
   Sepolia, empty settings, and the errors. With `LIVE=1`, `test/live/mainnetPin.live.test.ts`
   checks that the first pin runs build `v1.0.0` on mainnet, that `owner()` is
-  `MAINNET_MUSEUM_REGISTRY_SAFE`, and that the Safe reports version 1.5.0.
+  `MAINNET_MUSEUM_REGISTRY_SAFE`, and that the Safe reports version 1.5.0, one owner and a
+  threshold of 1.
 - The README names the registry 6529.io/museum/network reads: on 12 December 2026, the Sepolia
   registry. `profile/README.md` drops "Do not use the profile for a public record", since the
   Museum's mainnet registry registered V1.3 and publishes its catalog under it; the profile is
   still a draft. The profile's open question 2, aliases or profile families on mainnet, is closed:
   the mainnet release published profile families.
-- `profile/profile.json`, from `profile/tools/build.py`, no longer says "Sepolia test deployments
-  only", and gives each V1.3 schema the status "next draft; frozen: registered on the beta.3
-  Sepolia registry and the Ethereum mainnet Museum registry". On 12 December 2026 the mainnet
-  registry held the nine V1.3 schemas with the document hashes `profile.json` lists. Literals,
-  IDs, hashes and CIDs are unchanged. `profile/docs/museum-standards.md` names V1.3 beside V1.2
-  for AAT terms and JSON-LD contexts.
+- V1.3 is now the profile's current version, since the Museum's mainnet registry registered its
+  nine schemas and holds the catalog under it. On 12 December 2026 that registry held the nine
+  V1.3 schemas with the document hashes `profile/profile.json` lists. `profile.json`, from
+  `profile/tools/build.py`, now gives `profile` `PRV_PROFILE_V1.3` and `previousProfile`
+  `PRV_PROFILE_V1.2`, and drops `nextProfile`. Each V1.3 schema's status is "current draft;
+  frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
+  each V1.2 schema's is "frozen: registered on the beta.1 Sepolia registry", and the top status
+  no longer says "Sepolia test deployments only". Literals, IDs, hashes, CIDs and schema files are
+  unchanged. `profile/tools/bootstrap.py` prints the V1.3 calls by default, where it printed
+  V1.2's; `--schema-version 1.2` gives the old output. The profile pages say V1.3 is current, and
+  `profile/docs/museum-standards.md` names V1.3 beside V1.2 for AAT terms and JSON-LD contexts.
+- Links to the contract repository's Sepolia registries go to its new `docs/sepolia-registries.md`.
 
 ## 0.7.4 (2026-12-10)
 

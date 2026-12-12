@@ -18,7 +18,7 @@ import { entityTokens } from "../src/tokenKeys.js";
 const profile = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "profile", "profile.json"), "utf8"),
 ) as {
-  nextProfile: string;
+  profile: string;
   recordTypes: { literal: string; id: string }[];
   schemas: { literal: string; id: string; recordType: string; profile: string }[];
 };
@@ -29,7 +29,7 @@ describe("profile versions", () => {
       [...new Set(profile.schemas.map((s) => s.profile))].sort(),
     );
     expect([...PROFILE_RECORD_TYPES].sort()).toEqual(profile.recordTypes.map((r) => r.literal).sort());
-    expect(Object.keys(PROFILE_VERSIONS)).toContain(profile.nextProfile);
+    expect(Object.keys(PROFILE_VERSIONS)).toContain(profile.profile);
   });
 
   it("name each schema profile.json lists, with its ID", () => {

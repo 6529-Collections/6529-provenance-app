@@ -87,7 +87,7 @@ describe("the examples' network settings", () => {
       networkSettings({ CHAIN_ID: "10", RPC_URL: "https://optimism.example.org" }, tables),
     ).toThrow("The package pins no registry on chain 10; set REGISTRY");
     expect(() => networkSettings({ RPC_URL: "not a url" }, tables)).toThrow(
-      "The RPC endpoint is not a URL: not a url",
+      "The RPC endpoint is not a URL: check RPC_URL, or SEPOLIA_RPC_URL on Sepolia",
     );
   });
 

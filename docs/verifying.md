@@ -210,8 +210,7 @@ copy.
 The Sepolia Museum registry's records are pinned on 6529's IPFS, so the Museum needs no locations
 file. On 28 November 2026 the 589 record CIDs of its release 1, the release's manifest and its file
 index were each fetched from `media.6529.io`, and every one matched its CID. The contract
-repository's
-[deployments page](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
+repository's [Sepolia registries page](https://github.com/6529-Collections/6529-provenance/blob/main/docs/sepolia-registries.md#earlier-test-registries)
 records the release.
 An earlier Sepolia test registry holds the catalog as 588 subjects in the Museum's own record
 types. [examples/museum-sepolia-locations.json](../examples/museum-sepolia-locations.json) maps

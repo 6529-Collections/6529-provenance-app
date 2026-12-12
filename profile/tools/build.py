@@ -41,11 +41,11 @@ import rfc8785  # noqa: E402
 from prv.crypto import hex0x, keccak256, raw_cid_bytes, raw_cid_string, sha256  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROFILE = "PRV_PROFILE_V1.2"
-PREVIOUS_PROFILE = "PRV_PROFILE_V1.1"
-CURRENT = "1.2"
-# The next version, built from schemas/src/. CURRENT stays the version the profile's pages call
-# current, V1.2, which the Museum's catalog follows.
+PROFILE = "PRV_PROFILE_V1.3"
+PREVIOUS_PROFILE = "PRV_PROFILE_V1.2"
+CURRENT = "1.3"
+# The version built from schemas/src/. It is the current one, V1.3, which the Museum's mainnet
+# catalog follows; its documents are registered, so a change to a source gets the literal _V1.4.
 NEXT_PROFILE = "PRV_PROFILE_V1.3"
 NEXT = "1.3"
 # The Keccak-256 of each V1.0 schema document's RFC 8785 bytes, as the Sepolia Museum profile
@@ -162,9 +162,9 @@ FROZEN_PROFILE = {**{lit: "PRV_PROFILE_V1.0" for lit in REGISTERED_V1_0},
                   **{lit: "PRV_PROFILE_V1.3" for lit in REGISTERED_V1_3}}
 FROZEN_STATUS = {**{lit: "frozen: registered on the Sepolia Museum profile registry" for lit in REGISTERED_V1_0},
                  **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_1},
-                 **{lit: "current draft; frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_2},
-                 **{lit: "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet "
-                          "Museum registry" for lit in REGISTERED_V1_3}}
+                 **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_2},
+                 **{lit: "current draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum "
+                          "mainnet Museum registry" for lit in REGISTERED_V1_3}}
 CANONICALIZATIONS = {
     "RFC8785_JCS": "docs/canonicalization/RFC8785_JCS.md",
     "RAW_BYTES_LF": "docs/canonicalization/RAW_BYTES_LF.md",
@@ -272,7 +272,6 @@ def build_profile(schemas: dict[str, dict]) -> dict:
     return {
         "profile": PROFILE,
         "previousProfile": PREVIOUS_PROFILE,
-        "nextProfile": NEXT_PROFILE,
         "status": "draft for review; registry not audited; the Museum's Ethereum mainnet registry holds its "
                   "catalog under V1.3, and its test registries are on Sepolia",
         "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
