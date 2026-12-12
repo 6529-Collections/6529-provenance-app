@@ -2,7 +2,7 @@
   "profile": "PRV_PROFILE_V1.2",
   "previousProfile": "PRV_PROFILE_V1.1",
   "nextProfile": "PRV_PROFILE_V1.3",
-  "status": "draft for review; registry not audited; Sepolia test deployments only",
+  "status": "draft for review; registry not audited; the Museum's Ethereum mainnet registry holds its catalog under V1.3, and its test registries are on Sepolia",
   "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
   "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). Its CID is the raw CIDv1 of the same bytes.",
   "specPages": "A canonicalization's spec page is hashed as RAW_BYTES_LF; specCid is the raw CIDv1 of its bytes. hashAlgorithm is the registry hash algorithm the page names for content under the literal: 1 Keccak-256, 2 SHA-256. The pages are frozen; corrections are in docs/canonicalization-errata.md.",
@@ -645,7 +645,7 @@
       "id": "0x9f29fa567d744ed8e84332447566ef08c0b429d43f7ec04d180d85ecb35d3e15",
       "recordType": "PRV_REGISTRY",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_REGISTRY_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -662,7 +662,7 @@
       "id": "0x6eebd4724af9fedfa08f8623a3dbc0733f6977c4575aa460e8ce8eceedaf91a5",
       "recordType": "PRV_ENTITY",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_ENTITY_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -679,7 +679,7 @@
       "id": "0xcdcd4dbc40b1dff021be0d2033351244b106252e3891752636cea2eb3b3ebc79",
       "recordType": "PRV_RELATION",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_RELATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -696,7 +696,7 @@
       "id": "0xb299e7724151e108f69bc3dbe5425d97492ba3b471adba737bf0107b7c89e625",
       "recordType": "PRV_EVENT",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_EVENT_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -713,7 +713,7 @@
       "id": "0x8f539b4f5e5bf76e122d2ef5bdb49767cb113e5a6edcd70f07dc0820da7590a0",
       "recordType": "PRV_DECISION",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_DECISION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -730,7 +730,7 @@
       "id": "0x3917836e8fb671bccf3754b7c8a67997b8abdbf708abc377d14bd539c56f025e",
       "recordType": "PRV_OBSERVATION",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_OBSERVATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -747,7 +747,7 @@
       "id": "0x25ecc7a1aee26dc6274705ce33b077606026954f80825d66f5c28b0ddfee614a",
       "recordType": "PRV_RIGHTS",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_RIGHTS_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -764,7 +764,7 @@
       "id": "0xb52bb03e8d2a5505a7621f3bd989d73be74c659b80c7e39d302107cfcdcf390a",
       "recordType": "PRV_DOCUMENT",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_DOCUMENT_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,
@@ -781,7 +781,7 @@
       "id": "0x7b82608d4a8f3c620bf71a84e1bd040bc64c153393a5575e809de5a4300e4fcd",
       "recordType": "PRV_ATTESTATION",
       "profile": "PRV_PROFILE_V1.3",
-      "status": "next draft; frozen: registered on the beta.3 Sepolia registry",
+      "status": "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
       "file": "schemas/PRV_ATTESTATION_V1.3.schema.json",
       "documentHash": {
         "algorithm": 1,

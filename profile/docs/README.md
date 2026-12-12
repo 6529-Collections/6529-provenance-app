@@ -60,10 +60,13 @@ departs from the proposal at nine points:
 
 V1.3 is the next version. Its nine schemas, `PRV_*_V1.3`, are built from
 [`schemas/src/`](../schemas/src), and [`profile.json`](../profile.json) lists them with the status
-"next draft; frozen: registered on the beta.3 Sepolia registry". The Museum's Sepolia registry
+"next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum
+registry". The Museum's Sepolia registry
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, of contract `v1.0.0-beta.3`, registered the nine on
 5 December 2026 in one Safe transaction, [`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), at block 12,277,164
-([Decisions](#decisions), 1). `tools/build.py` pins their hashes and bytes as it pins V1.2's, so a
+([Decisions](#decisions), 1). The Museum's Ethereum mainnet registry registered the same nine
+documents, by document hash, on 11 December 2026
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)). `tools/build.py` pins their hashes and bytes as it pins V1.2's, so a
 change to V1.3 gets the literal `_V1.4`. The V1.0, V1.1 and V1.2 schema files stay byte for byte
 as registered, and every earlier record keeps its schema and its verdict. Every new field is
 optional:

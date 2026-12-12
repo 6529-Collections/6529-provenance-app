@@ -13,13 +13,13 @@ registry's records as Linked Art, LIDO, PREMIS or IIIF.
 | --- | --- |
 | [CIDOC CRM](#cidoc-crm) | A table of each family and kind against the CRM class that fits, and where none does ([Families and CIDOC CRM classes](#families-and-cidoc-crm-classes)). The optional [JSON-LD context](json-ld.md) reads a payload as CRM-based linked data. |
 | [Linked Art](#linked-art) | An optional export, `exportLinkedArt`, from `@6529-collections/provenance-core/linked-art` ([linked-art.md](../../docs/standards/linked-art.md)), whose output is checked against the official Linked Art schemas ([validation](../../docs/standards/linked-art.md#validation)) |
-| [Getty AAT, ULAN and TGN](#getty-vocabularies) | ULAN and TGN IDs and URIs in identifier and reference fields, and AAT terms in V1.2's `classified_as`, `materials`, `techniques` and `role_classified_as`. Optional checks against a vocabulary policy, `check.py --vocabulary POLICY` ([vocabularies.md](vocabularies.md)). |
+| [Getty AAT, ULAN and TGN](#getty-vocabularies) | ULAN and TGN IDs and URIs in identifier and reference fields, and AAT terms in the `classified_as`, `materials`, `techniques` and `role_classified_as` of V1.2 and V1.3. Optional checks against a vocabulary policy, `check.py --vocabulary POLICY` ([vocabularies.md](vocabularies.md)). |
 | [Wikidata](#wikidata) | IDs and URIs in identifier and reference fields, which the optional [vocabulary checks](vocabularies.md) recognize |
 | [LIDO](#lido) | An optional LIDO 1.1 export, `toLido`, from `@6529-collections/provenance-core/lido` ([lido.md](../../docs/standards/lido.md)) |
 | [Spectrum](#spectrum) | A guide from each Spectrum 5.1 procedure to the family that records its outcome ([spectrum.md](spectrum.md)) |
 | [PREMIS](#premis) | An optional PREMIS 3 export, `toPremis`, from `@6529-collections/provenance-core/premis` ([premis.md](../../docs/standards/premis.md)) |
 | [IIIF](#iiif) | Optional Presentation 3.0 manifests and collections, `buildIiif`, from `@6529-collections/provenance-core/iiif` ([iiif.md](../../docs/standards/iiif.md)), whose output is checked against the official IIIF schema ([validation](../../docs/standards/iiif.md#validation)) |
-| JSON-LD | Optional contexts for V1.1 and V1.2 payloads, which read a payload as linked data without changing its bytes ([json-ld.md](json-ld.md)) |
+| JSON-LD | Optional contexts for V1.1 to V1.3 payloads, which read a payload as linked data without changing its bytes ([json-ld.md](json-ld.md)) |
 | [EDTF](#edtf) | The schemas check the form of every date against the profile's subset of EDTF, and V1.2 adds seasons ([core.md](core.md#the-edtf-forms-v12-accepts)) |
 | [BCP 47](#language-tags) | The schemas check the form of every language tag against the profile's subset of BCP 47 ([core.md](core.md#language-tags)) |
 | [Dublin Core](#dublin-core) | The JSON-LD context maps a document's title, language and format to Dublin Core terms ([json-ld.md](json-ld.md)) |

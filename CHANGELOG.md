@@ -52,6 +52,12 @@ unchanged.
   Museum's mainnet registry registered V1.3 and publishes its catalog under it; the profile is
   still a draft. The profile's open question 2, aliases or profile families on mainnet, is closed:
   the mainnet release published profile families.
+- `profile/profile.json`, from `profile/tools/build.py`, no longer says "Sepolia test deployments
+  only", and gives each V1.3 schema the status "next draft; frozen: registered on the beta.3
+  Sepolia registry and the Ethereum mainnet Museum registry". On 12 December 2026 the mainnet
+  registry held the nine V1.3 schemas with the document hashes `profile.json` lists. Literals,
+  IDs, hashes and CIDs are unchanged. `profile/docs/museum-standards.md` names V1.3 beside V1.2
+  for AAT terms and JSON-LD contexts.
 
 ## 0.7.4 (2026-12-10)
 

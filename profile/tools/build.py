@@ -163,7 +163,8 @@ FROZEN_PROFILE = {**{lit: "PRV_PROFILE_V1.0" for lit in REGISTERED_V1_0},
 FROZEN_STATUS = {**{lit: "frozen: registered on the Sepolia Museum profile registry" for lit in REGISTERED_V1_0},
                  **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_1},
                  **{lit: "current draft; frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_2},
-                 **{lit: "next draft; frozen: registered on the beta.3 Sepolia registry" for lit in REGISTERED_V1_3}}
+                 **{lit: "next draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet "
+                          "Museum registry" for lit in REGISTERED_V1_3}}
 CANONICALIZATIONS = {
     "RFC8785_JCS": "docs/canonicalization/RFC8785_JCS.md",
     "RAW_BYTES_LF": "docs/canonicalization/RAW_BYTES_LF.md",
@@ -272,7 +273,8 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         "profile": PROFILE,
         "previousProfile": PREVIOUS_PROFILE,
         "nextProfile": NEXT_PROFILE,
-        "status": "draft for review; registry not audited; Sepolia test deployments only",
+        "status": "draft for review; registry not audited; the Museum's Ethereum mainnet registry holds its "
+                  "catalog under V1.3, and its test registries are on Sepolia",
         "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
         "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). "
                            "Its CID is the raw CIDv1 of the same bytes.",
