@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   writing:
-    # The reusable workflow at the v0.10.0 tag's commit. It runs 6529 Writer's action at v0.10.0.
+    # The reusable workflow at the v0.10.2 tag's commit. It runs 6529 Writer's action at v0.10.2.
     uses: 6529-Collections/6529-writer/.github/workflows/writing.yml@c4367d585cea663be630b97356a8654455a3b3ab # v0.10.2
     with:
       mode: changed

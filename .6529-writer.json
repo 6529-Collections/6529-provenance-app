@@ -1,5 +1,5 @@
 {
-  "writer": "0.10.0",
+  "writer": "0.10.2",
   "default_voice": "technical",
   "voices": {
     "AGENTS.md": "developer",
