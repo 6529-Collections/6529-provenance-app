@@ -32,8 +32,9 @@ label; the version's hashes and lineage stay, marked deleted, and the transactio
 stays in Ethereum's history. Content on IPFS can be fetched while someone pins it. A copy on Arweave
 stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves open.
 
-**Status: draft v1.2, for review.** Nothing here is ratified. The registry itself is not audited and
-runs only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+**Status: draft v1.2, for review.** Nothing here is ratified. The registry itself is not audited.
+The 6529 Network Museum's registry runs on Ethereum mainnet, and its test registries on Sepolia
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and other vocabulary
 terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The nine `PRV_*_V1.3`
@@ -54,9 +55,10 @@ An earlier Sepolia test registry, the Sepolia Museum profile registry
 `PRV_*_V1.0` schemas. A registration cannot change, so the nine V1.0 schema files stay byte for
 byte as that registry registered them, and the checker fails if one changes. The V1.1 and V1.2
 files are pinned the same way. V1.1 signs a statement's referent and claim, lets a sealed record publish only
-the fields it lists, and bounds integers ([changes](docs/README.md#v11)). No registry on mainnet has
-registered any version. Do not use
-the profile for a public record.
+the fields it lists, and bounds integers ([changes](docs/README.md#v11)). The Museum's registry on
+Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707` of contract `v1.0.0`, registered the
+nine `PRV_*_V1.3` on 11 December 2026 and holds the Museum's catalog under V1.3
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 ## Families
 

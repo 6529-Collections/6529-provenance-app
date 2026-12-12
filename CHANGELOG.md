@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.8.0 (2026-12-12)
+
+The 6529 Network Museum's catalog is on Ethereum mainnet, and the package and its examples read it
+by default. The git tag `v0.8.0` is the release. One build changes its name and the examples change
+their default network, so it is a minor release. The contract code, the ABI, the governance rules
+and the registered profile schemas are unchanged.
+
+- `registryPins` puts the Museum's registry on Ethereum mainnet,
+  `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, first, owned by the new constant
+  `MAINNET_MUSEUM_SAFE`, `0x10edE0205ce1b09271a269cD562722c513CB1e6F`. It was deployed in block
+  26,609,074 and sealed release 1, 3,676 records, in block 26,610,016. `findPin` returns it, so
+  `buildGovernanceSafeTxs` and `checkBeforeSigning` take it. The two Sepolia pins follow, unchanged.
+- `knownBuilds` names the build with runtime code hash
+  `0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958` `v1.0.0`, where 0.7.4
+  named it `v1.0.0-beta.3`. Contract tags `v1.0.0` and `v1.0.0-beta.3` have the same bytes. Code
+  that compares `build.name` with `"v1.0.0-beta.3"` needs the new name, and `checkBeforeSigning`'s
+  description of a successor says "runs v1.0.0".
+- The ABI pin moves to contract tag `v1.0.0`, commit `9874d94d23e221c0d42baa84f4059ee43f90a1fc`.
+  Its two snapshot files are byte for byte those of `v1.0.0-beta.3`, so their SHA-256 in
+  `src/abi/pin.json` and the generated ABI are unchanged.
+- The examples default to Ethereum mainnet and the Museum's mainnet registry, through PublicNode's
+  public endpoint. `CHAIN_ID=11155111` reads the Sepolia Museum registry, and a `REGISTRY` the
+  package pins or lists brings its own chain ID. `SEPOLIA_RPC_URL` is read only on Sepolia, where
+  0.7.4 read it on any chain when `RPC_URL` was not set. The shared rules are in
+  `examples/network.mjs`. `read-records.mjs` searches events from the default registry's deployment
+  block, 26,609,074 on mainnet and 12,271,232 on Sepolia.
+- On 12 December 2026, `node examples/verify-release.mjs --files` checked the mainnet registry at
+  the finalized block 26,613,664: 3,676 of 3,676 versions and 6,805 of 6,805 files (420,076,622
+  bytes) matched, and it ended `OK`. `node examples/export-linked-art.mjs` read the same catalog,
+  3,676 versions that match, and wrote 2,120 documents.
+- `test/registries.test.ts` checks the pins: their order, owners, EIP-55 form and `findPin`.
+
 ## 0.7.4 (2026-12-10)
 
 Fixes for community reports of 6 December 2026 on toolkit 0.7.1, issues #48 to #53

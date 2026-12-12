@@ -154,7 +154,8 @@ run("a registry on a chain the package does not list", () => {
     expect(await readBlockNumber(finalized)).toBe(0n);
     expect(await readBlockNumber(latest)).toBeGreaterThan(0n);
     expect((await checkRegistry(finalized, registry, { chainId: CHAIN_ID })).hasCode).toBe(false);
-    expect((await checkRegistry(latest, registry, { chainId: CHAIN_ID })).build?.name).toBe("v1.0.0-beta.3");
+    // Tag v1.0.0-beta.3's code is v1.0.0's, byte for byte.
+    expect((await checkRegistry(latest, registry, { chainId: CHAIN_ID })).build?.name).toBe("v1.0.0");
   }, 60_000);
 
   it("reads the registry at the finalized block once its blocks are final", async () => {
@@ -162,7 +163,7 @@ run("a registry on a chain the package does not list", () => {
     const block = await readBlockNumber(finalized);
     expect(block).toBeGreaterThan(0n);
     const check = await checkRegistry(finalized, registry, { chainId: CHAIN_ID });
-    expect(check.build?.name).toBe("v1.0.0-beta.3");
+    expect(check.build?.name).toBe("v1.0.0");
     const overview = await readOverview(finalized, registry, { chainId: CHAIN_ID });
     expect(overview).toMatchObject({
       owner: KEY,

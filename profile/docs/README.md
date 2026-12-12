@@ -2,8 +2,8 @@
 
 Profile v1 gives every record in a `ProvenanceRegistry` a family, a JSON payload a reader can
 check against the registry's version, and a subject ID anyone can derive. Its current schemas are
-the nine `PRV_*_V1.2`. It is a draft for review. The registry it builds on is not audited and
-runs only on Sepolia as a test.
+the nine `PRV_*_V1.2`. It is a draft for review. The registry it builds on is not audited. The
+6529 Network Museum's registry on Ethereum mainnet holds the Museum's catalog under V1.3.
 
 ## Pages
 

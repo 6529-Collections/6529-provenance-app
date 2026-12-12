@@ -18,11 +18,12 @@ Safe in the registry declaration's `keys`, published from the owner
 `buildGovernanceSafeTxs(pin, actions, nonce)` turns governance calls into SafeTxs for one pinned
 registry, in order, with consecutive nonces. It refuses a first nonce below 0 and a run whose last
 nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it.
-`registryPins` holds two pins, both owned by the Sepolia test Safe: the Sepolia Museum registry
-(`v1.0.0-beta.3`), first, and the earlier Museum registry (`v1.0.0-beta.1`), which keeps the
-catalog's releases 1 to 3. `findPin` returns only these two. The earlier Sepolia test registries
-are in `legacyRegistries`, which the package reads but builds no SafeTx for; the contract
-repository's
+`registryPins` holds three pins. The first is the Museum's registry on Ethereum mainnet
+(`v1.0.0`), owned by the Museum's Safe `MAINNET_MUSEUM_SAFE`. The Sepolia test Safe owns the other
+two: the Sepolia Museum registry (`v1.0.0`, deployed from tag `v1.0.0-beta.3`) and the earlier
+Museum registry (`v1.0.0-beta.1`), which keeps the Sepolia catalog's releases 1 to 3. `findPin`
+returns only these three. The earlier Sepolia test registries are in `legacyRegistries`, which the
+package reads but builds no SafeTx for; the contract repository's
 [deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#earlier-test-registries)
 lists them.
 
@@ -86,7 +87,7 @@ each registry call. A signer's screen shows those calls, never the hex data.
      `owner()` cannot be read or is not the pinned Safe, and when `frozen()` is true or cannot be
      read. Anyone can deploy a known build and own it, so the owner check is the one that ties the
      successor to the institution. The decoded call's description ends with the successor's build
-     and owner, such as "Declare successor 0x… and freeze; the successor runs v1.0.0-beta.3, and its
+     and owner, such as "Declare successor 0x… and freeze; the successor runs v1.0.0, and its
      owner is 0x…", or with "the successor has no code".
    - For `transferOwnership` to an address other than zero, the new owner's code and `VERSION()`,
      returned in `newOwner`. `checkBeforeSigning` lists a problem when the new owner is already

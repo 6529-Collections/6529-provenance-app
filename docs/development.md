@@ -45,9 +45,10 @@ pnpm install --frozen-lockfile
 ## The ABI pin
 
 `src/abi/` holds `ProvenanceRegistry.abi.json` and `ProvenanceRegistry.code.json`, byte for byte
-from the contract repository's `test/snapshots/` at tag `v1.0.0-beta.3`, and `pin.json` with the tag,
-its commit and the SHA-256 of both files. `src/abi/provenanceRegistry.ts` is generated from the
-snapshot, so viem types every read and write from it.
+from the contract repository's `test/snapshots/` at tag `v1.0.0`, and `pin.json` with the tag, its
+commit and the SHA-256 of both files. Tag `v1.0.0-beta.3` has the same snapshot files, byte for
+byte. `src/abi/provenanceRegistry.ts` is generated from the snapshot, so viem types every read and
+write from it.
 
 The package also reads `v1.0.0-beta.1` and `v1.0.0-beta.2`, and three earlier test builds from
 before `v1.0.0-beta.1`, listed by code hash in [src/config/builds.ts](../src/config/builds.ts).

@@ -18,14 +18,15 @@
 // The file index comes from the release read, or for the catalog from the newest sealed release
 // that names one in rootCid.
 //
-// Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
-// endpoint), CHAIN_ID (default 11155111), REGISTRY (default: the package's registry pin), RELEASE
-// (default: the current catalog), BLOCK (default: the finalized block), IPFS_GATEWAYS (a
-// comma-separated list of gateway URLs, such as http://127.0.0.1:8080 for your own IPFS node, in
-// place of the package's default gateways) and FROM_BLOCK, the first block searched for publish and
-// seal events, which give the transaction hashes. FROM_BLOCK defaults to 12271232, the block that
-// deployed the pinned registry, when REGISTRY is not set; otherwise transaction hashes are left out
-// unless FROM_BLOCK is set.
+// Settings, all optional: CHAIN_ID, RPC_URL and REGISTRY (default: the 6529 Network Museum's
+// registry on Ethereum mainnet, through PublicNode's public endpoint; CHAIN_ID=11155111 reads the
+// Sepolia Museum registry; network.mjs gives the rules), RELEASE (default: the current catalog),
+// BLOCK (default: the finalized block), IPFS_GATEWAYS (a comma-separated list of gateway URLs, such
+// as http://127.0.0.1:8080 for your own IPFS node, in place of the package's default gateways) and
+// FROM_BLOCK, the first block searched for publish and seal events, which give the transaction
+// hashes. When REGISTRY is not set, FROM_BLOCK defaults to the block that deployed the network's
+// default registry: 26609074 on mainnet, 12271232 on Sepolia. Otherwise transaction hashes are left
+// out unless FROM_BLOCK is set.
 import {
   acceptVerified,
   catalogVersions,
@@ -46,10 +47,10 @@ import {
   readOverview,
   readRegistrations,
   readReleases,
-  registryPins,
   releaseHasSealedBy,
   verifyBytes,
 } from "../dist/index.js";
+import { networkSettings } from "./network.mjs";
 
 // ReleaseSealed as test builds 1 and 2 emit it, with no sealedBy, so under another topic.
 const LEGACY_RELEASE_SEALED = [
@@ -64,7 +65,7 @@ const LEGACY_RELEASE_SEALED = [
   },
 ];
 
-const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
+const { chainId: CHAIN_ID, rpc, registry, deployBlock } = networkSettings();
 
 /** Runs `work` on each item, `width` at a time. */
 async function eachLimited(items, width, work) {
@@ -77,15 +78,9 @@ async function eachLimited(items, width, work) {
 }
 
 export async function readRecords() {
-  const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
-  const registry = process.env.REGISTRY ?? registryPins[0].registry;
   const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
   const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
-  const fromBlock = process.env.FROM_BLOCK
-    ? BigInt(process.env.FROM_BLOCK)
-    : process.env.REGISTRY
-      ? undefined
-      : 12271232n;
+  const fromBlock = process.env.FROM_BLOCK ? BigInt(process.env.FROM_BLOCK) : deployBlock;
   const client = makeClient(CHAIN_ID, rpc);
   const blockNumber = process.env.BLOCK ? BigInt(process.env.BLOCK) : await readBlockNumber(client);
   const read = (functionName, args = []) =>

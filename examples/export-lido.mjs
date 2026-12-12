@@ -3,9 +3,9 @@
 // and IPFS alone, with the built package.
 //
 //   pnpm build
-//   node examples/export-lido.mjs                 # the Sepolia Museum registry's catalog, to lido.xml
+//   node examples/export-lido.mjs                 # the Museum's mainnet catalog, to lido.xml
 //   node examples/export-lido.mjs museum.xml      # to another file
-//   RELEASE=2 node examples/export-lido.mjs       # only the versions release 2 published
+//   RELEASE=1 node examples/export-lido.mjs       # only the versions release 1 published
 //
 // It reads each subject's current version, or with RELEASE the release's versions, and checks each
 // against the registry (read-records.mjs lists the settings), then writes one lido:lido record per

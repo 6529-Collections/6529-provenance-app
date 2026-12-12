@@ -27,18 +27,18 @@ import { releaseHasSealedBy } from "../src/registry.js";
 import { decodeRevert } from "../src/simulate.js";
 
 describe("known builds", () => {
-  it("lists the three test builds and the beta releases, and only test builds 1 and 2 lack sealedBy", () => {
+  it("lists the three test builds and the releases, and only test builds 1 and 2 lack sealedBy", () => {
     expect(knownBuilds.map((b) => [b.name, b.sealedBy])).toEqual([
       ["test build 1", false],
       ["test build 2", false],
       ["test build 3", true],
       ["v1.0.0-beta.1", true],
       ["v1.0.0-beta.2", true],
-      ["v1.0.0-beta.3", true],
+      ["v1.0.0", true],
     ]);
-    // The pinned snapshot is beta.3's.
+    // The pinned snapshot is v1.0.0's, the same bytes as v1.0.0-beta.3's.
     expect(buildForCodeHash("0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958")?.name).toBe(
-      "v1.0.0-beta.3",
+      "v1.0.0",
     );
     const testBuild2 = buildForCodeHash("0xcda6420e706dcdcea09342b20168921b35f50ca3d87413665b700370f9fc50a9");
     const testBuild3 = buildForCodeHash("0x289d0f912d04c9f31bc285e1a8683dd03a4de46e4ab649d906309722aa78e957");
@@ -128,7 +128,7 @@ describe("label limits", () => {
       ["test build 3", 128],
       ["v1.0.0-beta.1", 128],
       ["v1.0.0-beta.2", 256],
-      ["v1.0.0-beta.3", 256],
+      ["v1.0.0", 256],
     ]);
     // Code that matches no known build gets the smallest limit, which fits every build.
     expect(DEFAULT_MAX_LABEL_BYTES).toBe(128);

@@ -3,8 +3,8 @@
 // release, from the chain and IPFS alone, with the built package.
 //
 //   pnpm build
-//   node examples/export-iiif.mjs                      # the Sepolia Museum registry's catalog
-//   RELEASE=2 node examples/export-iiif.mjs            # only the versions release 2 published
+//   node examples/export-iiif.mjs                      # the Museum's mainnet catalog
+//   RELEASE=1 node examples/export-iiif.mjs            # only the versions release 1 published
 //   node examples/export-iiif.mjs --out ./iiif         # write somewhere else (default ./iiif-out)
 //   node examples/export-iiif.mjs --provider-id https://example.org/   # name the provider Agent
 //
@@ -14,8 +14,9 @@
 // http://127.0.0.1:8080 for your own IPFS node, in place of the package's default gateways),
 // GATEWAY (the prefix of image links in the manifests; default the first IPFS_GATEWAYS entry
 // followed by /ipfs/, or https://media.6529.io/ipfs/ without IPFS_GATEWAYS),
-// RPC_URL or SEPOLIA_RPC_URL, CHAIN_ID (default 11155111), REGISTRY (default: the package's registry
-// pin), RELEASE (default: the current catalog), BLOCK (default: the finalized block) and
+// CHAIN_ID, RPC_URL and REGISTRY (default: the 6529 Network Museum's registry on Ethereum mainnet;
+// network.mjs gives the rules), RELEASE (default: the current catalog), BLOCK (default: the
+// finalized block) and
 // IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which --provider-id overrides.
 // Without one the files carry no `provider`: the registry names the institution but gives no such
 // URI.
@@ -49,14 +50,12 @@ import {
   readBlockNumber,
   readOverview,
   readRegistrations,
-  registryPins,
   verifyBytes,
 } from "../dist/index.js";
 import { buildIiif, iiifImageNeeds, imageSize } from "../dist/iiif.js";
+import { networkSettings } from "./network.mjs";
 
-const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
-const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
-const registry = process.env.REGISTRY ?? registryPins[0].registry;
+const { chainId: CHAIN_ID, rpc, registry } = networkSettings();
 const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";

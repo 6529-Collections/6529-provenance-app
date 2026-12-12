@@ -3,9 +3,9 @@
 // alone, with the built package.
 //
 //   pnpm build
-//   node examples/export-premis.mjs               # the Sepolia Museum registry's catalog, to premis.xml
+//   node examples/export-premis.mjs               # the Museum's mainnet catalog, to premis.xml
 //   node examples/export-premis.mjs museum.xml    # to another file
-//   RELEASE=2 node examples/export-premis.mjs     # only the versions release 2 published
+//   RELEASE=1 node examples/export-premis.mjs     # only the versions release 1 published
 //
 // It reads each subject's current version, or with RELEASE the release's versions, checks each
 // against the registry, and fetches the file index of the release read, or for the catalog of the
