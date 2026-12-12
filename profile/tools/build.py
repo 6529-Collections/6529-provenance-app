@@ -43,11 +43,9 @@ from prv.crypto import hex0x, keccak256, raw_cid_bytes, raw_cid_string, sha256  
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROFILE = "PRV_PROFILE_V1.3"
 PREVIOUS_PROFILE = "PRV_PROFILE_V1.2"
+# The current version, built from schemas/src/, which the Museum's mainnet catalog follows. Its
+# documents are registered, so a change to a source gets the literal _V1.4.
 CURRENT = "1.3"
-# The version built from schemas/src/. It is the current one, V1.3, which the Museum's mainnet
-# catalog follows; its documents are registered, so a change to a source gets the literal _V1.4.
-NEXT_PROFILE = "PRV_PROFILE_V1.3"
-NEXT = "1.3"
 # The Keccak-256 of each V1.0 schema document's RFC 8785 bytes, as the Sepolia Museum profile
 # registry (eip155:11155111:0xff4d580292e85a9532e7653fadfd53f97cda6b5e) registered it.
 REGISTERED_V1_0 = {
@@ -181,7 +179,7 @@ FROZEN_CANONICALIZATION_PAGES = {
 HASH_ALGORITHMS = {1: "keccak256", 2: "sha256"}
 
 
-def schema_literal(family: str, version: str = NEXT) -> str:
+def schema_literal(family: str, version: str = CURRENT) -> str:
     return f"{family}_V{version}"
 
 
@@ -202,7 +200,7 @@ def build_schemas() -> dict[str, dict]:
             "$id": f"urn:6529-provenance-profile:schema:{lit}",
             "title": lit,
             # A registered schema keeps these bytes, so its description does not say whether a registry holds it.
-            "description": f["description"] + f" Draft of the 6529 provenance profile v{NEXT}; not a ratified standard.",
+            "description": f["description"] + f" Draft of the 6529 provenance profile v{CURRENT}; not a ratified standard.",
             "type": "object",
             "properties": props,
             "required": core["required"],
@@ -262,7 +260,7 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         frozen = lit in REGISTERED
         schema_rows.append({
             "literal": lit, "id": hex0x(keccak256(lit.encode())), "recordType": doc["properties"]["record_type"]["const"],
-            "profile": FROZEN_PROFILE[lit] if frozen else NEXT_PROFILE,
+            "profile": FROZEN_PROFILE[lit] if frozen else PROFILE,
             "status": FROZEN_STATUS[lit] if frozen else "draft: not registered on any registry",
             "file": f"schemas/{lit}.schema.json",
             "documentHash": {"algorithm": 1, "digest": hex0x(keccak256(b)), "canonicalization": "RFC8785_JCS",
