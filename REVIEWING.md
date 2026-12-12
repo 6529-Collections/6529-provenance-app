@@ -2,10 +2,10 @@
 
 6529 provenance keeps an institution's curatorial record on Ethereum, where any front end can read
 and check it without a 6529 server. Its off-chain half has two parts: the TypeScript package that
-a front end can use to read, verify, govern and publish a `ProvenanceRegistry`, and the draft record
+a front end can use to read, verify, govern and publish a `ProvenanceRegistry`, and the record
 profile in `profile/`.
 The contract runs on Ethereum mainnet and Sepolia and has not been audited, with no audit planned.
-The package is not on npm, and the profile is a draft. The contract has its own reading order in
+The package is not on npm. The contract has its own reading order in
 [6529-provenance](https://github.com/6529-Collections/6529-provenance/blob/main/REVIEWING.md).
 
 Read the rows below in order. Each one names the page or file that owns a fact.

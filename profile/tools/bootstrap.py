@@ -8,7 +8,7 @@ MultiSend. It sends nothing, reads no chain and holds no key.
     python tools/bootstrap.py --skip RFC8785_JCS
     python tools/bootstrap.py --schema-version 1.2   # the frozen V1.2 schemas instead of V1.3
 
-By default it registers the current draft's schemas, PRV_*_V1.3, which the beta.3 Sepolia
+By default it registers the current version's schemas, PRV_*_V1.3, which the beta.3 Sepolia
 registry registered at block 12,277,164 and the Museum's Ethereum mainnet registry on 11 December
 2026. The frozen V1.0, V1.1 and V1.2 schemas are the ones earlier registrations used: V1.0 the
 earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry. A registry
@@ -85,7 +85,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--documents", action="store_true", help="store each schema document's bytes on-chain")
     ap.add_argument("--skip", action="append", default=[], metavar="LITERAL", help="leave out a literal already registered")
     ap.add_argument("--schema-version", choices=["1.0", "1.1", "1.2", "1.3"], default="1.3",
-                    help="which schemas to register: the current draft (1.3, the default), or a frozen 1.0, "
+                    help="which schemas to register: the current version (1.3, the default), or a frozen 1.0, "
                          "1.1 or 1.2")
     a = ap.parse_args(argv)
     print(json.dumps(calls(a.documents, set(a.skip), a.schema_version), indent=2))

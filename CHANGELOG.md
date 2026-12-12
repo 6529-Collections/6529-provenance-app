@@ -51,20 +51,25 @@ unchanged.
   threshold of 1.
 - The README names the registry 6529.io/museum/network reads: on 12 December 2026, the Sepolia
   registry. `profile/README.md` drops "Do not use the profile for a public record", since the
-  Museum's mainnet registry registered V1.3 and publishes its catalog under it; the profile is
-  still a draft. The profile's open question 2, aliases or profile families on mainnet, is closed:
+  Museum's mainnet registry registered V1.3 and publishes its catalog under it. The profile's open
+  question 2, aliases or profile families on mainnet, is closed:
   the mainnet release published profile families.
 - V1.3 is now the profile's current version, since the Museum's mainnet registry registered its
   nine schemas and holds the catalog under it. On 12 December 2026 that registry held the nine
   V1.3 schemas with the document hashes `profile/profile.json` lists. `profile.json`, from
   `profile/tools/build.py`, now gives `profile` `PRV_PROFILE_V1.3` and `previousProfile`
-  `PRV_PROFILE_V1.2`, and drops `nextProfile`. Each V1.3 schema's status is "current draft;
-  frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry",
-  each V1.2 schema's is "frozen: registered on the beta.1 Sepolia registry", and the top status
-  no longer says "Sepolia test deployments only". Literals, IDs, hashes, CIDs and schema files are
+  `PRV_PROFILE_V1.2`, and drops `nextProfile`. Each V1.3 schema's status is "current; frozen:
+  registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry", each V1.2
+  schema's is "frozen: registered on the beta.1 Sepolia registry", and the top status says the
+  profile is in use, where it said "draft for review" and "Sepolia test deployments only". Literals, IDs, hashes, CIDs and schema files are
   unchanged. `profile/tools/bootstrap.py` prints the V1.3 calls by default, where it printed
   V1.2's; `--schema-version 1.2` gives the old output. The profile pages say V1.3 is current, and
   `profile/docs/museum-standards.md` names V1.3 beside V1.2 for AAT terms and JSON-LD contexts.
+- The profile is no longer called a draft: V1.3 is in use on the Museum's mainnet registry, contract
+  release `v1.0.0`. The README, AGENTS.md, CONTRIBUTING.md, REVIEWING.md, the glossary, the profile
+  pages, the profile issue template and a comment in `src/verify.ts` drop the word. The registered
+  schema documents, V1.0 to V1.3, keep "Draft of the 6529 provenance profile" in their
+  `description`, since a registration fixes their bytes.
 - Links to the contract repository's Sepolia registries go to its new `docs/sepolia-registries.md`.
 
 ## 0.7.4 (2026-12-10)

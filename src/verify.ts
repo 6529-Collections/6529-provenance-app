@@ -41,8 +41,8 @@ export type CanonicalizationAliases = Readonly<
 >;
 
 /**
- * The profile's three canonicalization literals, by the meaning the draft provenance profile
- * gives them, with the raw CIDv1 of each one's specification page and the hash algorithm the page
+ * The profile's three canonicalization literals, by the meaning the provenance profile gives
+ * them, with the raw CIDv1 of each one's specification page and the hash algorithm the page
  * names, as `profile/profile.json` lists them. A registry that registered a literal with that CID
  * registered the profile's meaning. The pages are frozen, so the CIDs do not change.
  */

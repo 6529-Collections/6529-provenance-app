@@ -3,7 +3,7 @@
 Profile v1 gives every record in a `ProvenanceRegistry` a family, a JSON payload a reader can
 check against the registry's version, and a subject ID anyone can derive. Its current schemas are
 the nine `PRV_*_V1.3`, under which the 6529 Network Museum's registry on Ethereum mainnet holds the
-Museum's catalog. It is a draft for review. The registry it builds on is not audited.
+Museum's catalog. The registry it builds on is not audited.
 
 ## Pages
 
@@ -60,8 +60,9 @@ departs from the proposal at nine points:
 
 V1.3 is the current version. Its nine schemas, `PRV_*_V1.3`, are built from
 [`schemas/src/`](../schemas/src), and [`profile.json`](../profile.json) lists them with the status
-"current draft; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet
-Museum registry". The Museum's Sepolia registry
+"current; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum
+registry". Each registered schema document, V1.0 to V1.3, still calls itself a draft in its
+`description`: a registration fixes the document's bytes, so that text stays. The Museum's Sepolia registry
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, of contract `v1.0.0-beta.3`, registered the nine on
 5 December 2026 in one Safe transaction, [`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), at block 12,277,164
 ([Decisions](#decisions), 1). The Museum's Ethereum mainnet registry registered the same nine

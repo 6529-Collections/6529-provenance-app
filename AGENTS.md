@@ -6,7 +6,7 @@ contributor, and the rules below as well.
 ## Scope
 
 - The repository holds the framework-agnostic core package, `@6529-collections/provenance-core`,
-  and the draft provenance profile in `profile/`: schemas, specification pages, examples and its
+  and the provenance profile in `profile/`: schemas, specification pages, examples and its
   Python checker, which uses the standard library plus `rfc8785` only. The package never imports
   the profile.
 - The package's optional exports are part of it: Linked Art (`src/linkedArt/`, entry point

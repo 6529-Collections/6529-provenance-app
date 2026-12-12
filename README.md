@@ -19,7 +19,7 @@ whose reader names the Sepolia registry `0xD21b24aE64D82685B0752db11Fe6af473999A
 mainnet one.
 
 **Status:** version 0.8.0 is not on npm and has not been audited, with no audit planned. The
-record profile in [profile/](profile/README.md) is draft V1.3
+record profile in [profile/](profile/README.md) is V1.3
 ([V1.3](profile/docs/README.md#v13)), and the package's exports read V1.2 records as well. The Museum's
 registry on Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, runs contract `v1.0.0`
 and holds the catalog under V1.3. Its Sepolia registry, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`,
@@ -148,7 +148,7 @@ give any other implementation the cases to check against this one. On each case,
 shows as matching matches in the other, and a SafeTx decodes to the same calls on every signing
 screen.
 
-The repository also holds the draft [6529 provenance profile](profile/README.md): the record types,
+The repository also holds the [6529 provenance profile](profile/README.md): the record types,
 JSON Schemas, subject-ID rule and canonicalizations an institution registers on a registry, with
 examples and a Python conformance checker. The package does not read the profile. Publishers and
 viewers use both.
@@ -315,7 +315,7 @@ deployment and release 1.
 | `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |
 | `docs/standards/`                             | One page per optional export                                                                                        |
 | `scripts/`                                    | The ABI check and sync                                                                                              |
-| `profile/`                                    | The draft provenance profile: specification, schemas, examples, checker                                             |
+| `profile/`                                    | The provenance profile: specification, schemas, examples, checker                                                   |
 | [`REVIEWING.md`](REVIEWING.md)                | A reading order through the package and the profile for a reviewer                                                  |
 
 ## License

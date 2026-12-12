@@ -32,9 +32,9 @@ label; the version's hashes and lineage stay, marked deleted, and the transactio
 stays in Ethereum's history. Content on IPFS can be fetched while someone pins it. A copy on Arweave
 stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves open.
 
-**Status: draft v1.3, for review.** Nothing here is ratified. The registry itself is not audited.
-The 6529 Network Museum's registry runs on Ethereum mainnet, and its test registries on Sepolia
-([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)).
+**Status: V1.3, in use.** The 6529 Network Museum's registry on Ethereum mainnet, contract release
+`v1.0.0`, holds its catalog under V1.3, and its test registries run on Sepolia
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)). The registry itself is not audited.
 
 The current schemas are the nine `PRV_*_V1.3`. They date decisions and observations older than
 1970, keep dates as their sources wrote them, take signers and tokens on any chain, give a sale its

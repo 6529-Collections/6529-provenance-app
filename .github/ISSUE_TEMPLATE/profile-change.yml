@@ -1,12 +1,12 @@
 name: Profile change
-description: Propose a change to the draft provenance profile's families, fields, schemas or rules.
+description: Propose a change to the provenance profile's families, fields, schemas or rules.
 labels: [enhancement]
 body:
   - type: markdown
     attributes:
       value: >
-        The profile is a draft. Once a registry registers a schema, its document hash is fixed,
-        so a change after that is a new schema version.
+        Once a registry registers a schema, its document hash is fixed, so a change after that is
+        a new schema version.
   - type: input
     id: pages
     attributes:
