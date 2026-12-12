@@ -311,7 +311,7 @@ deployment and release 1.
 | `src/iiif.ts`, `src/lido.ts`, `src/premis.ts` | The IIIF, LIDO and PREMIS exports, entry points `/iiif`, `/lido` and `/premis`                                      |
 | `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0`, with `pin.json`                                               |
 | `vectors/`                                    | Shared test vectors, plain JSON                                                                                     |
-| `test/`                                       | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                                        |
+| `test/`                                       | Unit tests. `test/live/` runs against Sepolia and mainnet, `test/fork/` on an Anvil fork                            |
 | `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |
 | `docs/standards/`                             | One page per optional export                                                                                        |
 | `scripts/`                                    | The ABI check and sync                                                                                              |

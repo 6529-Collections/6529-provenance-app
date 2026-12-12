@@ -6,9 +6,9 @@
 // REGISTRY defaults to the package's first registry pin on that network: on mainnet the 6529
 // Network Museum's registry, and on Sepolia (CHAIN_ID=11155111) the Sepolia Museum registry.
 // RPC_URL defaults to PublicNode's public endpoint for a network the package carries (publicRpc);
-// on Sepolia, SEPOLIA_RPC_URL is read first. SEPOLIA_RPC_URL set on another network is not used,
-// and the examples say so on stderr. For a registry on any other EVM chain, set CHAIN_ID, RPC_URL
-// and REGISTRY. A setting set to the empty string counts as not set.
+// on Sepolia, SEPOLIA_RPC_URL comes between the two. SEPOLIA_RPC_URL set on another network is
+// not used, and the examples say so on stderr. For a registry on any other EVM chain, set
+// CHAIN_ID, RPC_URL and REGISTRY. A setting set to the empty string counts as not set.
 //
 // This file imports nothing, so the tests can load it without a build: the examples pass in the
 // package's registryPins, legacyRegistries and publicRpc.
