@@ -2,7 +2,7 @@
 
 `@6529-collections/provenance-core` holds no key and stores nothing. What it can get wrong is an
 answer: a match for content that does not match, or a SafeTx or transaction that differs from what a
-signer means to approve. The package is version 0.7.4. It has not been audited, and no audit is
+signer means to approve. The package is version 0.8.0. It has not been audited, and no audit is
 planned.
 
 ## Report a vulnerability
@@ -86,7 +86,12 @@ package's are these:
   `canonicalizationAliases` are the maintainers' reading of two earlier Sepolia test registries,
   each with its evidence; a caller that passes its own map trusts whoever wrote it.
 - The code-hash and ERC-165 checks confirm a registry's code. They do not show who deployed it. The
-  pins in `src/config/registries.ts` say only that the maintainers deployed those test addresses.
+  pins in `src/config/registries.ts` say only that the maintainers deployed those addresses: the
+  Museum's mainnet registry and its Sepolia test registries. A 1-of-1 Safe v1.5.0,
+  `MAINNET_MUSEUM_REGISTRY_SAFE`, owns the mainnet registry: it has one owner and a threshold of 1,
+  so one signer's key controls the registry's registrations, publisher keys, deletions, successor
+  and ownership. `checkBeforeSigning` checks a SafeTx before that signer signs it, and adds no
+  second approver.
 - With `pointer` or `tryMembers`, `verifyBytes` checks one JSON member of a file and reports
   `member-match`. That covers the member only. An envelope around a published payload can be forged
   and still give `member-match`, so its fields are unchecked

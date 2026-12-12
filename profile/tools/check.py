@@ -1038,7 +1038,7 @@ def check_generated() -> list[str]:
         bad = check_keywords(load(f))
         if bad:
             out.append(f"{f.name} uses keywords this checker does not enforce: {bad}")
-    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{build.NEXT}.schema.json")):
+    for f in sorted((ROOT / "schemas").glob(f"PRV_*_V{build.CURRENT}.schema.json")):
         for p in build.lookaround_patterns(load(f)):
             out.append(f"{f.name}: a pattern uses lookahead or lookbehind, which RE2-based validators cannot compile: {p}")
     if not build.lookaround_patterns({"pattern": "^a(?=b)"}) or build.lookaround_patterns({"pattern": "^(?:ab)$"}):

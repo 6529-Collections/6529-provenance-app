@@ -2,7 +2,7 @@
 
 This repository holds `@6529-collections/provenance-core`, the TypeScript package a
 `ProvenanceRegistry` front end can use for reads, verification, governance SafeTxs and publishing
-transactions, and the draft provenance profile in `profile/`. Changes to the contract, its
+transactions, and the provenance profile in `profile/`. Changes to the contract, its
 specification or its tests go to [6529-provenance](https://github.com/6529-Collections/6529-provenance).
 
 ## Reporting a bug

@@ -2,10 +2,10 @@
 
 6529 provenance keeps an institution's curatorial record on Ethereum, where any front end can read
 and check it without a 6529 server. Its off-chain half has two parts: the TypeScript package that
-a front end can use to read, verify, govern and publish a `ProvenanceRegistry`, and the draft record
+a front end can use to read, verify, govern and publish a `ProvenanceRegistry`, and the record
 profile in `profile/`.
-The contract runs only on Sepolia and has not been audited, with no audit planned. The package is
-not on npm, and the profile is a draft. The contract has its own reading order in
+The contract runs on Ethereum mainnet and Sepolia and has not been audited, with no audit planned.
+The package is not on npm. The contract has its own reading order in
 [6529-provenance](https://github.com/6529-Collections/6529-provenance/blob/main/REVIEWING.md).
 
 Read the rows below in order. Each one names the page or file that owns a fact.
@@ -41,16 +41,22 @@ Read the rows below in order. Each one names the page or file that owns a fact.
 | [profile/docs/vocabularies.md](profile/docs/vocabularies.md), [json-ld.md](profile/docs/json-ld.md), [spectrum.md](profile/docs/spectrum.md) | The optional vocabulary checks, the JSON-LD contexts and the Spectrum guide                                                  |
 | [profile/docs/README.md](profile/docs/README.md#open-questions)                                                                              | The open questions                                                                                                           |
 
-The 6529 Network Museum's registry on Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, runs
-contract `v1.0.0-beta.3` and holds the Museum's catalog under profile V1.2. The earlier Museum
-registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of `v1.0.0-beta.1`, keeps releases 1 to 3
-as history: release 1 holds 589 records under profile V1.1, and release 2 holds version 2 of each
-under profile V1.2
-([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+The 6529 Network Museum's registry on Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`,
+runs contract `v1.0.0` and holds the Museum's catalog under profile V1.3, in release 1
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)).
+Its registry on Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, runs the same code,
+deployed from tag `v1.0.0-beta.3`, and holds the catalog under profile V1.2. The earlier Sepolia
+Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of `v1.0.0-beta.1`, keeps releases 1
+to 3 as history. Its release 1 holds 589 records under profile V1.1, and release 2 holds version 2
+of each under profile V1.2
+([Sepolia registries](https://github.com/6529-Collections/6529-provenance/blob/main/docs/sepolia-registries.md#earlier-test-registries)).
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of
-every sealed release of the Museum's registry from the chain and IPFS. `REGISTRY` picks another
-registry, and `RELEASE` one release ([README](README.md#check-the-live-release-yourself)). The Museum at
-[6529.io/museum/network](https://6529.io/museum/network) reads the beta.3 registry. Its server
+every sealed release of the Museum's mainnet registry from the chain and IPFS. `CHAIN_ID=11155111`
+checks the Sepolia registry, `REGISTRY` picks another registry, and `RELEASE` one release
+([README](README.md#check-the-live-release-yourself)). The Museum at
+[6529.io/museum/network](https://6529.io/museum/network) reads the Sepolia registry
+`0xD21b24aE64D82685B0752db11Fe6af473999A55C`, not the mainnet one, as its `version` meta tag
+showed on 12 December 2026 ([README](README.md)). Its server
 checks each record against the chain and builds the pages from the records that match. The browser
 checks each still image against the release's file index before showing it, and checks every
 record again when you press Verify. Its registry reader and record verifier are its

@@ -365,11 +365,11 @@ with `PARSE`.
 
 `tools/bootstrap.py` prints the 21 registration calls as JSON: three `registerCanonicalization`,
 nine `registerRecordType` and nine `registerSchema`, each with its literal, ID and calldata. It
-registers the V1.2 schemas by default. `--schema-version 1.1` gives the V1.1 calls instead, which
-the beta.1 Sepolia registry received, and `--schema-version 1.0` the V1.0 calls, which match byte
-for byte the calls the earlier Sepolia Museum profile registry received. `--schema-version 1.3`
-gives the calls that register the V1.3 schemas, which the beta.3 Sepolia registry received at
-block 12,277,164. A schema is
+registers the V1.3 schemas by default, which the beta.3 Sepolia registry received at block
+12,277,164 and the Museum's Ethereum mainnet registry on 11 December 2026. `--schema-version 1.2`
+gives the V1.2 calls instead, and `--schema-version 1.1` the V1.1 calls, both of which the beta.1
+Sepolia registry received. `--schema-version 1.0` gives the V1.0 calls, which match byte for byte
+the calls the earlier Sepolia Museum profile registry received. A schema is
 registered by hash and CID, with no document bytes. `--documents` stores each document on-chain
 too. On 5 December 2026 `bootstrap.py --documents` gave 74,522 bytes of documents for the nine V1.2
 schemas, 70,179 for the V1.1 ones and 95,717 for the V1.3 ones. `--skip LITERAL` leaves out a

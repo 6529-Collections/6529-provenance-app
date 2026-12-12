@@ -82,9 +82,10 @@ run("governance by the Safe, publishing by a key, on a fork", () => {
       return checkBeforeSigning(client, forkPin, signer, g!);
     };
     const nobody = privateKeyToAccount(generatePrivateKey()).address;
-    // The Sepolia Museum registry runs v1.0.0-beta.3, and the test Safe owns it.
-    const next = await check({ kind: "declareSuccessor", successor: registryPins[0]!.registry });
-    expect(next.successor).toMatchObject({ hasCode: true, build: "v1.0.0-beta.3", owner: pin.safe });
+    // The Sepolia Museum registry runs v1.0.0, deployed from tag v1.0.0-beta.3, and the test Safe owns it.
+    const sepoliaMuseum = registryPins.find((p) => p.chainId === 11155111)!;
+    const next = await check({ kind: "declareSuccessor", successor: sepoliaMuseum.registry });
+    expect(next.successor).toMatchObject({ hasCode: true, build: "v1.0.0", owner: pin.safe });
     expect(next.problems).toEqual(
       next.successor!.frozen ? ["The successor registry is frozen, so it cannot publish."] : [],
     );

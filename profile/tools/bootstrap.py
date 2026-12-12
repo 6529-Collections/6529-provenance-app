@@ -6,14 +6,13 @@ MultiSend. It sends nothing, reads no chain and holds no key.
     python tools/bootstrap.py                 # schema documents by hash and CID only
     python tools/bootstrap.py --documents     # also store each schema document on-chain
     python tools/bootstrap.py --skip RFC8785_JCS
-    python tools/bootstrap.py --schema-version 1.1   # the frozen V1.1 schemas instead of V1.2
-    python tools/bootstrap.py --schema-version 1.3   # the V1.3 schemas, which the beta.3 registry holds
+    python tools/bootstrap.py --schema-version 1.2   # the frozen V1.2 schemas instead of V1.3
 
-By default it registers the current draft's schemas, PRV_*_V1.2, which the beta.1 Sepolia
-registry has registered. The frozen V1.0 and V1.1 schemas are the ones earlier registrations used:
-V1.0 the earlier Sepolia Museum profile registry, V1.1 the beta.1 Sepolia registry. A registry needs
-them only to hold records of those versions. The beta.3 Sepolia registry registered the V1.3
-schemas at block 12,277,164; their calls register them on another registry.
+By default it registers the current version's schemas, PRV_*_V1.3, which the beta.3 Sepolia
+registry registered at block 12,277,164 and the Museum's Ethereum mainnet registry on 11 December
+2026. The frozen V1.0, V1.1 and V1.2 schemas are the ones earlier registrations used: V1.0 the
+earlier Sepolia Museum profile registry, V1.1 and V1.2 the beta.1 Sepolia registry. A registry
+needs them only to hold records of those versions.
 
 A literal already registered on the target registry makes its call revert, and the whole Safe
 transaction with it (rule REG-3), so pass `--skip` for each literal the registry holds. Read the
@@ -53,7 +52,7 @@ def mismatch(what: str, field: str, recorded: str, computed: str) -> None:
                          f"run tools/build.py and tools/check.py before registering anything")
 
 
-def calls(documents: bool, skip: set[str], schema_version: str = "1.2") -> list[dict]:
+def calls(documents: bool, skip: set[str], schema_version: str = "1.3") -> list[dict]:
     profile = json.loads((ROOT / "profile.json").read_text(encoding="utf-8"))
     out = []
     for c in profile["canonicalizations"]:
@@ -85,9 +84,9 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--documents", action="store_true", help="store each schema document's bytes on-chain")
     ap.add_argument("--skip", action="append", default=[], metavar="LITERAL", help="leave out a literal already registered")
-    ap.add_argument("--schema-version", choices=["1.0", "1.1", "1.2", "1.3"], default="1.2",
-                    help="which schemas to register: the current draft (1.2, the default), a frozen 1.0 or 1.1, "
-                         "or 1.3, which the beta.3 Sepolia registry holds")
+    ap.add_argument("--schema-version", choices=["1.0", "1.1", "1.2", "1.3"], default="1.3",
+                    help="which schemas to register: the current version (1.3, the default), or a frozen 1.0, "
+                         "1.1 or 1.2")
     a = ap.parse_args(argv)
     print(json.dumps(calls(a.documents, set(a.skip), a.schema_version), indent=2))
     return 0

@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.8.0 (2026-12-12)
+
+The 6529 Network Museum's catalog is on Ethereum mainnet. `registryPins` lists its registry first,
+and the examples read it by default. The git tag `v0.8.0` is the release. One build changes its
+name, the first pin changes, and the examples change their default network, so it is a minor
+release. The contract code, the ABI, the governance rules and the registered profile schemas are
+unchanged.
+
+- `registryPins` puts the Museum's registry on Ethereum mainnet,
+  `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, first, owned by the new constant
+  `MAINNET_MUSEUM_REGISTRY_SAFE`, `0x10edE0205ce1b09271a269cD562722c513CB1e6F`. That Safe is a
+  1-of-1 Safe v1.5.0: one owner and a threshold of 1, so one signer controls the registry. The
+  registry was deployed in block 26,609,074 and sealed release 1, 3,676 records, in block
+  26,610,016. `findPin` returns it, so `buildGovernanceSafeTxs` and `checkBeforeSigning` take it.
+  The two Sepolia pins follow, unchanged. Code that read `registryPins[0]` as the Sepolia Museum
+  registry now gets the mainnet registry on chain 1; it can use
+  `registryPins.find((p) => p.chainId === 11155111)`, as the fork tests now do.
+- `knownBuilds` names the build with runtime code hash
+  `0x8db79d74b0818f766048928187d7d186a7688f0e1c3494bc6db122830207b958` `v1.0.0`, where 0.7.4
+  named it `v1.0.0-beta.3`. Contract tags `v1.0.0` and `v1.0.0-beta.3` have the same bytes. Code
+  that compares `build.name` with `"v1.0.0-beta.3"` needs the new name, and `checkBeforeSigning`'s
+  description of a successor says "runs v1.0.0".
+- The ABI pin moves to contract tag `v1.0.0`, commit `9874d94d23e221c0d42baa84f4059ee43f90a1fc`.
+  Its two snapshot files are byte for byte those of `v1.0.0-beta.3`, so their SHA-256 in
+  `src/abi/pin.json` and the generated ABI are unchanged.
+- The comment on `SAFE_THRESHOLD_SLOT` in `src/safe.ts` covers Safe v1.5.0 as well, whose storage
+  holds the threshold in slot 4, as v1.3.0 and v1.4.1 do. The dry run and `safeExecutionGas`
+  override that slot.
+- The examples default to Ethereum mainnet and the Museum's mainnet registry, through PublicNode's
+  public endpoint. Their first line names the registry, the chain ID and the endpoint's host.
+  `CHAIN_ID=11155111` reads the Sepolia Museum registry, and a `REGISTRY` the package pins or lists
+  brings its own chain ID. `SEPOLIA_RPC_URL` is read only on Sepolia, where 0.7.4 read it on any
+  chain when `RPC_URL` was not set; set on another chain, it is not used, and the run says so on
+  stderr. A setting set to the empty string counts as not set. An endpoint that is not a URL stops
+  the run with a message that names the setting, not its value, which can hold a key. The shared
+  rules are `networkSettings` in `examples/network.mjs`, which takes the package's tables as an
+  argument so the tests can call it without a build. `read-records.mjs` searches events from the
+  default registry's deployment block, 26,609,074 on mainnet and 12,271,232 on Sepolia.
+- On 12 December 2026, `node examples/verify-release.mjs --files` checked the mainnet registry at
+  the finalized block 26,613,824: 3,676 of 3,676 versions and 6,805 of 6,805 files (420,076,622
+  bytes) matched, and it ended `OK`. `node examples/export-linked-art.mjs` read the same catalog,
+  3,676 versions that match, and wrote 2,120 documents.
+- New tests: `test/registries.test.ts` checks the pins: their order, owners, EIP-55 form and
+  `findPin`. `test/network.test.ts` checks `networkSettings`: the default, the Sepolia path with
+  and without `SEPOLIA_RPC_URL`, a pinned or listed `REGISTRY`, the note for `SEPOLIA_RPC_URL` off
+  Sepolia, empty settings, and the errors. With `LIVE=1`, `test/live/mainnetPin.live.test.ts`
+  checks that the first pin runs build `v1.0.0` on mainnet, that `owner()` is
+  `MAINNET_MUSEUM_REGISTRY_SAFE`, and that the Safe reports version 1.5.0, one owner and a
+  threshold of 1.
+- The README names the registry 6529.io/museum/network reads: on 12 December 2026, the Sepolia
+  registry. `profile/README.md` drops "Do not use the profile for a public record", since the
+  Museum's mainnet registry registered V1.3 and publishes its catalog under it. The profile's open
+  question 2, aliases or profile families on mainnet, is closed:
+  the mainnet release published profile families.
+- V1.3 is now the profile's current version, since the Museum's mainnet registry registered its
+  nine schemas and holds the catalog under it. On 12 December 2026 that registry held the nine
+  V1.3 schemas with the document hashes `profile/profile.json` lists. `profile.json`, from
+  `profile/tools/build.py`, now gives `profile` `PRV_PROFILE_V1.3` and `previousProfile`
+  `PRV_PROFILE_V1.2`, and drops `nextProfile`. Each V1.3 schema's status is "current; frozen:
+  registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum registry", each V1.2
+  schema's is "frozen: registered on the beta.1 Sepolia registry", and the top status says the
+  profile is in use, where it said "draft for review" and "Sepolia test deployments only". Literals, IDs, hashes, CIDs and schema files are
+  unchanged. `profile/tools/bootstrap.py` prints the V1.3 calls by default, where it printed
+  V1.2's; `--schema-version 1.2` gives the old output. The profile pages say V1.3 is current, and
+  `profile/docs/museum-standards.md` names V1.3 beside V1.2 for AAT terms and JSON-LD contexts.
+- The profile is no longer called a draft: V1.3 is in use on the Museum's mainnet registry, contract
+  release `v1.0.0`. The README, AGENTS.md, CONTRIBUTING.md, REVIEWING.md, the glossary, the profile
+  pages, the profile issue template and a comment in `src/verify.ts` drop the word. The registered
+  schema documents, V1.0 to V1.3, keep "Draft of the 6529 provenance profile" in their
+  `description`, since a registration fixes their bytes.
+- Links to the contract repository's Sepolia registries go to its new `docs/sepolia-registries.md`.
+
 ## 0.7.4 (2026-12-10)
 
 Fixes for community reports of 6 December 2026 on toolkit 0.7.1, issues #48 to #53

@@ -49,7 +49,7 @@ Terms for the registry follow the contract repository's
 
 | Term              | Meaning                                                                                                                                             |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Profile           | The draft set of record types, schemas, canonicalizations and rules in `profile/`.                                                                  |
+| Profile           | The set of record types, schemas, canonicalizations and rules in `profile/`.                                                                        |
 | Family            | One of the profile's nine record types, such as `PRV_ENTITY`, with its schema and its list of kinds.                                                |
 | Kind              | A value from a family's list, such as `work` or `condition`. A subject's kind does not change.                                                      |
 | Payload           | The JSON a profile record hashes and publishes.                                                                                                     |

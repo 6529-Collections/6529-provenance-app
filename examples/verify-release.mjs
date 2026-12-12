@@ -2,19 +2,20 @@
 // Checks a registry's releases end to end, from the chain and IPFS alone, with the built package.
 //
 //   pnpm build
-//   node examples/verify-release.mjs                  # every sealed release of the Sepolia Museum registry
-//   RELEASE=4 node examples/verify-release.mjs        # release 4 only
+//   node examples/verify-release.mjs                  # every sealed release of the Museum's mainnet registry
+//   RELEASE=1 node examples/verify-release.mjs        # release 1 only
 //   node examples/verify-release.mjs --files          # and every file each release's rootCid index lists
+//   CHAIN_ID=11155111 node examples/verify-release.mjs  # the Sepolia Museum registry
 //
-// Settings, all optional: RPC_URL or SEPOLIA_RPC_URL (default: PublicNode's public Sepolia
-// endpoint), CHAIN_ID (default 11155111, Sepolia), REGISTRY (default: the package's registry pin),
+// Settings, all optional: CHAIN_ID, RPC_URL and REGISTRY (default: the 6529 Network Museum's
+// registry on Ethereum mainnet, through PublicNode's public endpoint; network.mjs gives the rules),
 // RELEASE (default: every release) and BLOCK (default: the finalized block; a past block needs an
-// endpoint that serves its state). Every read uses one block. For a registry on another EVM chain,
-// set CHAIN_ID, RPC_URL and REGISTRY. IPFS_GATEWAYS, a comma-separated list of gateway URLs such as
-// http://127.0.0.1:8080 for your own IPFS node, replaces the package's default gateways, in the
-// order given.
+// endpoint that serves its state). Every read uses one block. IPFS_GATEWAYS, a comma-separated list
+// of gateway URLs such as http://127.0.0.1:8080 for your own IPFS node, replaces the package's
+// default gateways, in the order given.
 //
-// It prints the registry's build and how many releases it has. A registry whose code matches no build
+// Its first line names the registry, the chain ID, the RPC endpoint's host, the block and the build.
+// Then it prints how many releases the registry has. A registry whose code matches no build
 // the package knows ends NOT OK, since the reads assume a known build. For each release it checks, it
 // prints the release, the manifest reconciliation, and whether the bytes of every version in the
 // release, fetched by the version's own CID, match the digest, the canonical form and the CID. A
@@ -42,9 +43,11 @@ import {
   fetchFileIndex,
   hex,
   iterateReleases,
+  legacyRegistries,
   makeClient,
   parseCidV1,
   parseIpfsGateways,
+  publicRpc,
   readAllVersions,
   readBlockNumber,
   readOverview,
@@ -54,10 +57,14 @@ import {
   unixfsFileCidV1,
   verifyBytes,
 } from "../dist/index.js";
+import { networkSettingsOrExit } from "./network.mjs";
 
-const CHAIN_ID = Number(process.env.CHAIN_ID ?? 11155111);
-const rpc = process.env.RPC_URL ?? process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
-const registry = process.env.REGISTRY ?? registryPins[0].registry;
+const {
+  chainId: CHAIN_ID,
+  rpc,
+  host,
+  registry,
+} = networkSettingsOrExit(process.env, { registryPins, legacyRegistries, publicRpc });
 const only = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 if (only !== undefined && !(Number.isSafeInteger(only) && only >= 1)) {
   console.error(`RELEASE=${process.env.RELEASE}: a release number is a whole number from 1`);
@@ -88,7 +95,9 @@ async function eachLimited(items, width, work) {
 }
 
 const build = await checkRegistry(client, registry, at);
-console.log(`registry ${registry} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`);
+console.log(
+  `registry ${registry} on chain ${CHAIN_ID} through ${host} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`,
+);
 const knownBuild = build.build !== undefined;
 const buildIssue = knownBuild
   ? undefined

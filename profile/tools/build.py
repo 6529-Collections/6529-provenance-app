@@ -41,13 +41,11 @@ import rfc8785  # noqa: E402
 from prv.crypto import hex0x, keccak256, raw_cid_bytes, raw_cid_string, sha256  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROFILE = "PRV_PROFILE_V1.2"
-PREVIOUS_PROFILE = "PRV_PROFILE_V1.1"
-CURRENT = "1.2"
-# The next version, built from schemas/src/. CURRENT stays the version the profile's pages call
-# current, V1.2, which the Museum's catalog follows.
-NEXT_PROFILE = "PRV_PROFILE_V1.3"
-NEXT = "1.3"
+PROFILE = "PRV_PROFILE_V1.3"
+PREVIOUS_PROFILE = "PRV_PROFILE_V1.2"
+# The current version, built from schemas/src/, which the Museum's mainnet catalog follows. Its
+# documents are registered, so a change to a source gets the literal _V1.4.
+CURRENT = "1.3"
 # The Keccak-256 of each V1.0 schema document's RFC 8785 bytes, as the Sepolia Museum profile
 # registry (eip155:11155111:0xff4d580292e85a9532e7653fadfd53f97cda6b5e) registered it.
 REGISTERED_V1_0 = {
@@ -162,8 +160,9 @@ FROZEN_PROFILE = {**{lit: "PRV_PROFILE_V1.0" for lit in REGISTERED_V1_0},
                   **{lit: "PRV_PROFILE_V1.3" for lit in REGISTERED_V1_3}}
 FROZEN_STATUS = {**{lit: "frozen: registered on the Sepolia Museum profile registry" for lit in REGISTERED_V1_0},
                  **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_1},
-                 **{lit: "current draft; frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_2},
-                 **{lit: "next draft; frozen: registered on the beta.3 Sepolia registry" for lit in REGISTERED_V1_3}}
+                 **{lit: "frozen: registered on the beta.1 Sepolia registry" for lit in REGISTERED_V1_2},
+                 **{lit: "current; frozen: registered on the beta.3 Sepolia registry and the Ethereum "
+                          "mainnet Museum registry" for lit in REGISTERED_V1_3}}
 CANONICALIZATIONS = {
     "RFC8785_JCS": "docs/canonicalization/RFC8785_JCS.md",
     "RAW_BYTES_LF": "docs/canonicalization/RAW_BYTES_LF.md",
@@ -180,7 +179,7 @@ FROZEN_CANONICALIZATION_PAGES = {
 HASH_ALGORITHMS = {1: "keccak256", 2: "sha256"}
 
 
-def schema_literal(family: str, version: str = NEXT) -> str:
+def schema_literal(family: str, version: str = CURRENT) -> str:
     return f"{family}_V{version}"
 
 
@@ -201,7 +200,7 @@ def build_schemas() -> dict[str, dict]:
             "$id": f"urn:6529-provenance-profile:schema:{lit}",
             "title": lit,
             # A registered schema keeps these bytes, so its description does not say whether a registry holds it.
-            "description": f["description"] + f" Draft of the 6529 provenance profile v{NEXT}; not a ratified standard.",
+            "description": f["description"] + f" Draft of the 6529 provenance profile v{CURRENT}; not a ratified standard.",
             "type": "object",
             "properties": props,
             "required": core["required"],
@@ -261,8 +260,8 @@ def build_profile(schemas: dict[str, dict]) -> dict:
         frozen = lit in REGISTERED
         schema_rows.append({
             "literal": lit, "id": hex0x(keccak256(lit.encode())), "recordType": doc["properties"]["record_type"]["const"],
-            "profile": FROZEN_PROFILE[lit] if frozen else NEXT_PROFILE,
-            "status": FROZEN_STATUS[lit] if frozen else "draft: not registered on any registry",
+            "profile": FROZEN_PROFILE[lit] if frozen else PROFILE,
+            "status": FROZEN_STATUS[lit] if frozen else "not registered on any registry",
             "file": f"schemas/{lit}.schema.json",
             "documentHash": {"algorithm": 1, "digest": hex0x(keccak256(b)), "canonicalization": "RFC8785_JCS",
                              "canonicalizationId": hex0x(jcs_id)},
@@ -271,8 +270,8 @@ def build_profile(schemas: dict[str, dict]) -> dict:
     return {
         "profile": PROFILE,
         "previousProfile": PREVIOUS_PROFILE,
-        "nextProfile": NEXT_PROFILE,
-        "status": "draft for review; registry not audited; Sepolia test deployments only",
+        "status": "in use: the Museum's Ethereum mainnet registry, contract release v1.0.0, holds its "
+                  "catalog under V1.3, and its test registries are on Sepolia; the registry is not audited",
         "ids": "Every literal's ID is keccak256 of its ASCII bytes, as the registry computes it (rule REG-2).",
         "schemaDocuments": "A schema document's hash is keccak256 of its RFC 8785 bytes (algorithm 1, RFC8785_JCS). "
                            "Its CID is the raw CIDv1 of the same bytes.",

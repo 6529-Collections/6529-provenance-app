@@ -6,7 +6,7 @@ contributor, and the rules below as well.
 ## Scope
 
 - The repository holds the framework-agnostic core package, `@6529-collections/provenance-core`,
-  and the draft provenance profile in `profile/`: schemas, specification pages, examples and its
+  and the provenance profile in `profile/`: schemas, specification pages, examples and its
   Python checker, which uses the standard library plus `rfc8785` only. The package never imports
   the profile.
 - The package's optional exports are part of it: Linked Art (`src/linkedArt/`, entry point
@@ -15,9 +15,9 @@ contributor, and the rules below as well.
   `docs/standards/`, and none adds a dependency.
 - Screens live in `6529seize-frontend` and 6529 Desktop. Do not add React, Next.js, wagmi or other
   UI code here. The contract and its specification live in `6529-Collections/6529-provenance`.
-- **Maturity: not audited, no audit planned.** The registry is deployed only on Sepolia. The
-  contract's SECURITY.md gives why the risk stays small. Never write that the contract or this
-  package is audited or deployed on mainnet, or that an audit is coming. <!-- writing: allow false-claim: the sentence forbids these claims -->
+- **Maturity: not audited, no audit planned.** The 6529 Network Museum's registry runs on Ethereum
+  mainnet, and its test registries on Sepolia. The contract's SECURITY.md gives why the risk stays
+  small. Never write that the contract or this package is audited, or that an audit is coming. <!-- writing: allow false-claim: the sentence forbids these claims -->
 - Record types, schemas and canonicalizations are data read from each registry. Do not hard-code an
   institution's names into the package.
 

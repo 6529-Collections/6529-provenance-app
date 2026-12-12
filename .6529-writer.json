@@ -31,10 +31,6 @@
       "why": "No audit of ProvenanceRegistry or this package is planned."
     },
     {
-      "claim": "\\b(registry|registries|contract|ProvenanceRegistry|package|release|it) (is|was|are|were|has been|have been|now) (deployed|live|running|launched|released|used) (on|to) (ethereum )?mainnet\\b|\\b(registry|registries|contract|ProvenanceRegistry) runs? on (ethereum )?mainnet\\b|\\bdeployed (on|to) (ethereum )?mainnet\\b",
-      "why": "The only registries are Sepolia test deployments; none runs on Ethereum mainnet."
-    },
-    {
       "claim": "\\b(package|provenance-core|toolkit|it) (is|was|has been|are|now) (published|released|available) (on|to|from) npm\\b|\\bon npm as\\b",
       "why": "The package is not published to npm; it is used from a local clone."
     }

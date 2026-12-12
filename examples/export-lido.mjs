@@ -3,9 +3,9 @@
 // and IPFS alone, with the built package.
 //
 //   pnpm build
-//   node examples/export-lido.mjs                 # the Sepolia Museum registry's catalog, to lido.xml
+//   node examples/export-lido.mjs                 # the Museum's mainnet catalog, to lido.xml
 //   node examples/export-lido.mjs museum.xml      # to another file
-//   RELEASE=2 node examples/export-lido.mjs       # only the versions release 2 published
+//   RELEASE=1 node examples/export-lido.mjs       # only the versions release 1 published
 //
 // It reads each subject's current version, or with RELEASE the release's versions, and checks each
 // against the registry (read-records.mjs lists the settings), then writes one lido:lido record per
@@ -23,7 +23,7 @@ const out = process.argv[2] ?? "lido.xml";
 const gateway =
   process.env.GATEWAY ?? `${(parseIpfsGateways(process.env.IPFS_GATEWAYS) ?? DEFAULT_IPFS_GATEWAYS)[0]}/ipfs/`;
 const r = await readRecords();
-console.log(`registry ${r.registry} at block ${r.blockNumber}, ${r.scope}`);
+console.log(`registry ${r.registry} on chain ${r.chainId} through ${r.host} at block ${r.blockNumber}, ${r.scope}`);
 console.log(
   `versions: ${r.records.length} of ${r.versions} match their digest, canonical form and CID` +
     (r.deleted === 0 ? "" : `; ${r.deleted} deleted, not fetched`),

@@ -3,9 +3,9 @@
 // alone, with the built package.
 //
 //   pnpm build
-//   node examples/export-premis.mjs               # the Sepolia Museum registry's catalog, to premis.xml
+//   node examples/export-premis.mjs               # the Museum's mainnet catalog, to premis.xml
 //   node examples/export-premis.mjs museum.xml    # to another file
-//   RELEASE=2 node examples/export-premis.mjs     # only the versions release 2 published
+//   RELEASE=1 node examples/export-premis.mjs     # only the versions release 1 published
 //
 // It reads each subject's current version, or with RELEASE the release's versions, checks each
 // against the registry, and fetches the file index of the release read, or for the catalog of the
@@ -22,7 +22,7 @@ import { readRecords } from "./read-records.mjs";
 const out = process.argv[2] ?? "premis.xml";
 const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const r = await readRecords();
-console.log(`registry ${r.registry} at block ${r.blockNumber}, ${r.scope}`);
+console.log(`registry ${r.registry} on chain ${r.chainId} through ${r.host} at block ${r.blockNumber}, ${r.scope}`);
 console.log(
   `versions: ${r.records.length} of ${r.versions} match their digest, canonical form and CID` +
     (r.deleted === 0 ? "" : `; ${r.deleted} deleted, not fetched`),

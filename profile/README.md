@@ -32,31 +32,34 @@ label; the version's hashes and lineage stay, marked deleted, and the transactio
 stays in Ethereum's history. Content on IPFS can be fetched while someone pins it. A copy on Arweave
 stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves open.
 
-**Status: draft v1.2, for review.** Nothing here is ratified. The registry itself is not audited and
-runs only on Sepolia as a test ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+**Status: V1.3, in use.** The 6529 Network Museum's registry on Ethereum mainnet, contract release
+`v1.0.0`, holds its catalog under V1.3, and its test registries run on Sepolia
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)). The registry itself is not audited.
 
-The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and other vocabulary
-terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The nine `PRV_*_V1.3`
-are the next version, which the Museum's `v1.0.0-beta.3` registry registered on 5 December 2026
-([`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), block 12,277,164). They date decisions and observations
-older than 1970, keep dates as their sources wrote them, take signers and tokens on any chain, give
-a sale its price, and add moral rights and cultural protocols ([V1.3](docs/README.md#v13)). The
-Museum's registry on
-Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C` of contract `v1.0.0-beta.3`, holds the
-Museum's catalog under V1.2. The earlier Sepolia Museum
+The current schemas are the nine `PRV_*_V1.3`. They date decisions and observations older than
+1970, keep dates as their sources wrote them, take signers and tokens on any chain, give a sale its
+price, and add moral rights and cultural protocols ([V1.3](docs/README.md#v13)). The Museum's
+registry on Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707` of contract `v1.0.0`,
+registered them on 11 December 2026 and holds the Museum's catalog under V1.3
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)).
+Its Sepolia registry, `0xD21b24aE64D82685B0752db11Fe6af473999A55C` of contract `v1.0.0-beta.3`,
+registered them on 5 December 2026
+([`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313),
+block 12,277,164) and holds the catalog under V1.2.
+
+The nine `PRV_*_V1.2` before them add optional Getty AAT and other vocabulary terms and exact EDTF
+dates, seasons included ([V1.2](docs/README.md#v12)). The earlier Sepolia Museum
 registry `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of contract `v1.0.0-beta.1`, registered the
 nine `PRV_*_V1.1` and then the nine `PRV_*_V1.2` ([`0x6ef864f3…d7d2f`](https://sepolia.etherscan.io/tx/0x6ef864f3df70dc22d76b76abc61ff769f482347e61959edbaa16db182ffd7d2f)), with the hashes
 and CIDs in [`profile.json`](profile.json). It holds the Museum's catalog as 589 V1.1 records in
 release 1, and as version 2 of each, under V1.2, in release 2
-([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+([Sepolia registries](https://github.com/6529-Collections/6529-provenance/blob/main/docs/sepolia-registries.md#earlier-test-registries)).
 An earlier Sepolia test registry, the Sepolia Museum profile registry
 `0xFF4d580292E85A9532E7653fadFD53F97cdA6B5e`, holds the same catalog under the earlier
 `PRV_*_V1.0` schemas. A registration cannot change, so the nine V1.0 schema files stay byte for
-byte as that registry registered them, and the checker fails if one changes. The V1.1 and V1.2
-files are pinned the same way. V1.1 signs a statement's referent and claim, lets a sealed record publish only
-the fields it lists, and bounds integers ([changes](docs/README.md#v11)). No registry on mainnet has
-registered any version. Do not use
-the profile for a public record.
+byte as that registry registered them, and the checker fails if one changes. The V1.1, V1.2 and
+V1.3 files are pinned the same way. V1.1 signs a statement's referent and claim, lets a sealed record publish only
+the fields it lists, and bounds integers ([changes](docs/README.md#v11)).
 
 ## Families
 

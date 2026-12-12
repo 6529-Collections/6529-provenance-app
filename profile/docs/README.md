@@ -2,8 +2,8 @@
 
 Profile v1 gives every record in a `ProvenanceRegistry` a family, a JSON payload a reader can
 check against the registry's version, and a subject ID anyone can derive. Its current schemas are
-the nine `PRV_*_V1.2`. It is a draft for review. The registry it builds on is not audited and
-runs only on Sepolia as a test.
+the nine `PRV_*_V1.3`, under which the 6529 Network Museum's registry on Ethereum mainnet holds the
+Museum's catalog. The registry it builds on is not audited.
 
 ## Pages
 
@@ -58,12 +58,16 @@ departs from the proposal at nine points:
 
 ## V1.3
 
-V1.3 is the next version. Its nine schemas, `PRV_*_V1.3`, are built from
+V1.3 is the current version. Its nine schemas, `PRV_*_V1.3`, are built from
 [`schemas/src/`](../schemas/src), and [`profile.json`](../profile.json) lists them with the status
-"next draft; frozen: registered on the beta.3 Sepolia registry". The Museum's Sepolia registry
+"current; frozen: registered on the beta.3 Sepolia registry and the Ethereum mainnet Museum
+registry". Each registered schema document, V1.0 to V1.3, still calls itself a draft in its
+`description`: a registration fixes the document's bytes, so that text stays. The Museum's Sepolia registry
 `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, of contract `v1.0.0-beta.3`, registered the nine on
 5 December 2026 in one Safe transaction, [`0x7037db0f…c9313`](https://sepolia.etherscan.io/tx/0x7037db0f9e8dea228e2ad095bc74aa0d2536a22c36ea2cf9cd98c5bdccac9313), at block 12,277,164
-([Decisions](#decisions), 1). `tools/build.py` pins their hashes and bytes as it pins V1.2's, so a
+([Decisions](#decisions), 1). The Museum's Ethereum mainnet registry registered the same nine
+documents, by document hash, on 11 December 2026
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)). `tools/build.py` pins their hashes and bytes as it pins V1.2's, so a
 change to V1.3 gets the literal `_V1.4`. The V1.0, V1.1 and V1.2 schema files stay byte for byte
 as registered, and every earlier record keeps its schema and its verdict. Every new field is
 optional:
@@ -186,7 +190,7 @@ An ERC token ID of 78 digits above 2^256 - 1 passes the V1.3 schema and fails th
 
 ## V1.2
 
-V1.2 is the current draft. Its nine schemas, `PRV_*_V1.2`, add optional vocabulary terms and
+V1.2 is the version before V1.3. Its nine schemas, `PRV_*_V1.2`, add optional vocabulary terms and
 state EDTF dates exactly. A V1.1 record stays valid under its own schema, and every new field is
 optional:
 
@@ -235,12 +239,13 @@ extensions are opaque to the core rules ([core.md](core.md#extensions)).
 
 1. The `PRV_` prefix marks profile literals. The alternative is unprefixed literals checked by
    document hash alone.
-2. The Museum's first mainnet release can alias its existing record types in a declaration, or
-   publish profile families from the start, while no Museum subject exists on mainnet. The second
-   was tested on Sepolia: the
-   [Sepolia Museum registry](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
-   holds the whole catalog as profile records from its first release, V1.1 in release 1 and V1.2 in
-   release 2, and each record names its old record as evidence.
+2. Closed on 11 December 2026. The choice was the Museum's first mainnet release: alias its
+   existing record types in a declaration, or publish profile families from the start. It
+   published profile families: release 1 of the
+   [Museum's registry on Ethereum mainnet](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)
+   holds the whole catalog as 3,676 V1.3 records. The earlier Sepolia Museum registry had tested
+   that path, V1.1 in release 1 and V1.2 in release 2, with each record naming its old record as
+   evidence.
 3. Relations without evidence of their own can be published as subjects or embedded in the
    describing record, which saves a new subject per edge.
 4. `effective_at` for a document is the adoption of the revision in v1. First publication is the

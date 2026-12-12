@@ -8,18 +8,24 @@ straight from the chain and check every file against the hash its owner publishe
 server involved. The owner uses it to run its registry from a Safe and to publish releases. It
 depends only on [viem](https://viem.sh) and has no user interface.
 
-The 6529 Network Museum publishes its catalog on the Sepolia test network; its registries,
-releases and counts are in the
-[deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).
-[6529.io/museum/network](https://6529.io/museum/network) shows them, built with a copy of this
-package, and its Verify button checks every record again in your browser.
+The 6529 Network Museum publishes its catalog on Ethereum mainnet, and keeps a test copy on
+Sepolia. Its registries, releases and counts are in the
+[deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry).
+[6529.io/museum/network](https://6529.io/museum/network) shows the Sepolia copy, built with a copy
+of part of this package, and its Verify button checks every record again in your browser. On 12
+December 2026 the page's `version` meta tag named
+[`6529seize-frontend` commit `2325e41`](https://github.com/6529-Collections/6529seize-frontend/blob/2325e41e1523e9a4bf4c0a027bb0439c43f18265/lib/museum/onchain/constants.ts),
+whose reader names the Sepolia registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, not the
+mainnet one.
 
-**Status:** version 0.7.4 is not on npm and has not been audited, with no audit planned. The
-record profile in [profile/](profile/README.md) is draft V1.2, with draft V1.3 beside it
-([V1.3](profile/docs/README.md#v13)), and the package's exports read records of both. The Museum's registry,
-`0xD21b24aE64D82685B0752db11Fe6af473999A55C` on Sepolia, runs contract `v1.0.0-beta.3`. The earlier
-Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, runs `v1.0.0-beta.1` and keeps the
-catalog's releases 1 to 3 as history
+**Status:** version 0.8.0 is not on npm and has not been audited, with no audit planned. The
+record profile in [profile/](profile/README.md) is V1.3
+([V1.3](profile/docs/README.md#v13)), and the package's exports read V1.2 records as well. The Museum's
+registry on Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`, runs contract `v1.0.0`
+and holds the catalog under V1.3. Its Sepolia registry, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`,
+runs the same code, deployed from tag `v1.0.0-beta.3`, and holds the catalog under V1.2. The earlier
+Sepolia Museum registry, `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, runs `v1.0.0-beta.1` and
+keeps the Sepolia catalog's releases 1 to 3 as history
 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
 
 ## Check the live release yourself
@@ -44,52 +50,44 @@ pnpm build
 node examples/verify-release.mjs --files
 ```
 
-Without `REGISTRY` it checks the Museum's registry, the first in `registryPins`. On 6 December 2026,
-at the finalized Sepolia block 12,280,884, through PublicNode's public Sepolia endpoint, it printed:
+With no settings it checks the Museum's registry on Ethereum mainnet, the first in
+`registryPins`, through PublicNode's public endpoint. On 12 December 2026, at the finalized mainnet
+block 26,613,824, it printed:
 
 ```text
-registry 0xD21b24aE64D82685B0752db11Fe6af473999A55C at block 12280884: build v1.0.0-beta.3
-releases: 4; checking every release that is sealed
-release 1: 3467 records, sealed true, manifest bafkreibkdkrqpa5xx75jsecbeaxfilqqlmqzsfgpbcdqobmjhzw75g3foe
-manifest: committed true, header CID match, reconciled true, 3467 member rows, 3467 matching locators, 0 problems
-versions: 3467 of 3467 match their digest, canonical form and CID
-pairs: 3467 of 3467 use the hash algorithm their canonicalization page names; manifest named
-index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1541483 bytes, RFC 8785)
-files: 6372 of 6372 match their size, SHA-256 and CID (403328091 bytes)
-release 2: 206 records, sealed true, manifest bafkreicd3e5ywelhvh335aygxr3rguk7hhy54dhoigbqxbgzl53vw36yra
-manifest: committed true, header CID match, reconciled true, 206 member rows, 206 matching locators, 0 problems
-versions: 206 of 206 match their digest, canonical form and CID
-pairs: 206 of 206 use the hash algorithm their canonicalization page names; manifest named
-index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1542228 bytes, RFC 8785)
-files: 6375 of 6375 match their size, SHA-256 and CID (405057357 bytes)
-release 3: 728 records, sealed true, manifest bafkreiespbxejp3cavzy57f7xxsfoczurxmqzxkz7ls7axk7ifehlvnp5m
-manifest: committed true, header CID match, reconciled true, 728 member rows, 728 matching locators, 0 problems
-versions: 728 of 728 match their digest, canonical form and CID
-pairs: 728 of 728 use the hash algorithm their canonicalization page names; manifest named
-index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1543549 bytes, RFC 8785)
-files: 6380 of 6380 match their size, SHA-256 and CID (405110382 bytes)
-release 4: 13 records, sealed true, manifest bafkreiap36w64wvbuxg32lwos3a4ayecj6w5iuxew4chb5fqytm7fvoptu
-manifest: committed true, header CID match, reconciled true, 13 member rows, 13 matching locators, 0 problems
-versions: 13 of 13 match their digest, canonical form and CID
-pairs: 13 of 13 use the hash algorithm their canonicalization page names; manifest named
-index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1546898 bytes, RFC 8785)
-files: 6394 of 6394 match their size, SHA-256 and CID (405212537 bytes)
-OK: 4 of the registry's 4 releases checked
+registry 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707 on chain 1 through ethereum-rpc.publicnode.com at block 26613824: build v1.0.0
+releases: 1; checking every release that is sealed
+release 1: 3676 records, sealed true, manifest bafybeia24vcgvvgzfofl7qobout52tq36vd5hbhnvfrfs37raniajbizhy
+manifest: committed true, header CID match, reconciled true, 3676 member rows, 3676 matching locators, 0 problems
+versions: 3676 of 3676 match their digest, canonical form and CID
+pairs: 3676 of 3676 use the hash algorithm their canonicalization page names; manifest named
+index: verified (dag-pb CIDv1, raw leaves, 1 MiB chunks, 1650737 bytes, RFC 8785)
+files: 6805 of 6805 match their size, SHA-256 and CID (420076622 bytes)
+OK: 1 of the registry's 1 releases checked
 ```
 
-A file that several releases list is fetched once. `RELEASE=4 node examples/verify-release.mjs --files`
-printed the release 4 lines above and ended with `OK: release 4 checked, of the registry's 4`.
-Without `RELEASE`, a release that is still open is listed and not checked, and the last line names
-it.
+The build `v1.0.0` has the same code as tag `v1.0.0-beta.3`, which versions up to 0.7.4 named it.
 
-Set `SEPOLIA_RPC_URL` to use your own node, which is the only way to take the RPC endpoint out of
-what you trust. `REGISTRY` and `BLOCK` pick another registry or block.
-`CHAIN_ID` and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain.
-`IPFS_GATEWAYS`, a comma-separated list of gateway URLs such as `http://127.0.0.1:8080` for your
-own IPFS node, replaces the default gateways, so the check can read files the default gateways do
-not serve ([publishing.md](docs/publishing.md#pinning-and-serving-files)). The export examples take
-the same settings, and export a registry's current catalog, each subject's newest version that is
-not deleted, unless `RELEASE` names one release.
+A file that several releases list is fetched once. Without `RELEASE`, a release that is still open
+is listed and not checked, and the last line names it.
+
+`CHAIN_ID=11155111` checks the Museum's Sepolia registry instead, the first pin on Sepolia, through
+PublicNode's public Sepolia endpoint. On 12 December 2026, at the finalized Sepolia block
+12,321,985, `CHAIN_ID=11155111 RELEASE=15 node examples/verify-release.mjs` named build `v1.0.0`
+and ended with `OK: release 15 checked, of the registry's 16`.
+
+The check trusts the RPC endpoint for the chain's state, and its first line names the chain and
+the endpoint's host. Set `RPC_URL` to use your own node and take the public endpoint out of what
+you trust. `SEPOLIA_RPC_URL` is read only when the chain is Sepolia: set alone, as with 0.7.x, it
+is not used, and the run says so on stderr and reads mainnet. `REGISTRY` and `BLOCK` pick another
+registry or block, and a registry the package pins or lists brings its own chain ID. `CHAIN_ID`
+and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain
+([examples/network.mjs](examples/network.mjs) gives the rules). `IPFS_GATEWAYS`, a comma-separated
+list of gateway URLs such as `http://127.0.0.1:8080` for your own IPFS node, replaces the default
+gateways, so the check can read files the default gateways do not serve
+([publishing.md](docs/publishing.md#pinning-and-serving-files)). The export examples take the same
+settings, and export a registry's current catalog, each subject's newest version that is not
+deleted, unless `RELEASE` names one release.
 
 ## What it does
 
@@ -150,7 +148,7 @@ give any other implementation the cases to check against this one. On each case,
 shows as matching matches in the other, and a SafeTx decodes to the same calls on every signing
 screen.
 
-The repository also holds the draft [6529 provenance profile](profile/README.md): the record types,
+The repository also holds the [6529 provenance profile](profile/README.md): the record types,
 JSON Schemas, subject-ID rule and canonicalizations an institution registers on a registry, with
 examples and a Python conformance checker. The package does not read the profile. Publishers and
 viewers use both.
@@ -206,12 +204,15 @@ later is a peer dependency. `package.json` sets `"private": true`, so `npm publi
 
 ## Read and verify
 
+This example reads the Museum's Sepolia registry. For its mainnet registry, pass chain ID 1, the
+endpoint `https://ethereum-rpc.publicnode.com` and `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707`.
+
 ```ts
 import { checkRegistry, makeClient, readOverview, verifyBytes } from "@6529-collections/provenance-core";
 
 const client = makeClient(11155111, "https://ethereum-sepolia-rpc.publicnode.com");
 const registry = "0xD21b24aE64D82685B0752db11Fe6af473999A55C";
-const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0-beta.3"
+const check = await checkRegistry(client, registry, { chainId: 11155111 }); // check.build?.name === "v1.0.0"
 const overview = await readOverview(client, registry, { chainId: 11155111 });
 ```
 
@@ -273,7 +274,9 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
 
 ## What is tested
 
-- `pnpm test:live` reads the earlier Sepolia Museum registry
+- `pnpm test:live` checks the first pin on Ethereum mainnet: the Museum's registry runs build
+  `v1.0.0`, and its owner is the 1-of-1 Safe v1.5.0 `MAINNET_MUSEUM_REGISTRY_SAFE`.
+- `pnpm test:live` also reads the earlier Sepolia Museum registry
   `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of `v1.0.0-beta.1`, and reconciles its release 1
   against the manifest pinned on `media.6529.io`: 589 rows, each in the release with its digest.
   The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68` owns it.
@@ -294,7 +297,9 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
   A third batches registrations for a registry not yet deployed: the batch reverts at the estimate
   made before the deployment plus 30%, and executes at the limit `safeExecutionGas` gives.
 
-Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
+No test of this package has proposed a SafeTx to a live Safe Transaction Service or sent a
+transaction on Sepolia or mainnet. The Museum's own release tool sent the mainnet registry's
+deployment and release 1.
 [docs/development.md](docs/development.md) lists every test and check.
 
 ## Repository layout
@@ -304,13 +309,13 @@ Nothing from this package has been proposed to a live Safe Transaction Service o
 | `src/`                                        | The package. `src/index.ts` exports everything but the optional exports                                             |
 | `src/linkedArt/`                              | The Linked Art export, entry point `/linked-art`                                                                    |
 | `src/iiif.ts`, `src/lido.ts`, `src/premis.ts` | The IIIF, LIDO and PREMIS exports, entry points `/iiif`, `/lido` and `/premis`                                      |
-| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0-beta.3`, with `pin.json`                                        |
+| `src/abi/`                                    | The registry ABI and code snapshot from tag `v1.0.0`, with `pin.json`                                               |
 | `vectors/`                                    | Shared test vectors, plain JSON                                                                                     |
-| `test/`                                       | Unit tests. `test/live/` runs against Sepolia, `test/fork/` on an Anvil fork                                        |
+| `test/`                                       | Unit tests. `test/live/` runs against Sepolia and mainnet, `test/fork/` on an Anvil fork                            |
 | `examples/`                                   | The release check, the Linked Art, IIIF, LIDO and PREMIS exports, and a locations file for an earlier test registry |
 | `docs/standards/`                             | One page per optional export                                                                                        |
 | `scripts/`                                    | The ABI check and sync                                                                                              |
-| `profile/`                                    | The draft provenance profile: specification, schemas, examples, checker                                             |
+| `profile/`                                    | The provenance profile: specification, schemas, examples, checker                                                   |
 | [`REVIEWING.md`](REVIEWING.md)                | A reading order through the package and the profile for a reviewer                                                  |
 
 ## License
