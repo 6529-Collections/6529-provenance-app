@@ -25,7 +25,7 @@ language model, grades the rest. An untrue statement fails a text outright.
 3. If the command is missing, install the release the repository pins, then run step 2 again. The
    install needs Python 3.10 or later, git and pip.
    1. Find the tag. In a workflow under `.github/workflows/`, it follows the `@` in the `uses:`
-      line that names `6529-Collections/6529-writer`, such as `v0.10.0`. A repository that runs
+      line that names `6529-Collections/6529-writer`, such as `v0.10.2`. A repository that runs
       only the pre-commit hooks gives it as `rev:` in `.pre-commit-config.yaml`. A repository that
       pins no release can use the tag of the latest release on the
       [releases page](https://github.com/6529-Collections/6529-writer/releases).

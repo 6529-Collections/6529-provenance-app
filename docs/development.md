@@ -10,8 +10,8 @@ refuses imports of React, Next.js, wagmi and Safe's SDKs in `src/`.
   (`packageManager` pins the version).
 - For the fork tests: Foundry's `anvil` (tested with 1.7.1).
 - For the profile's checker: Python 3.10 or later.
-- For the writing check: 6529 Writer 0.10.0, pinned in `.github/workflows/writing.yml`. Install it
-  with `pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.0"`.
+- For the writing check: 6529 Writer 0.10.2, pinned in `.github/workflows/writing.yml`. Install it
+  with `pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.2"`.
 
 On Windows, some paths under `test/fixtures/` pass Git's default limit of 260 characters when the
 clone sits in a deep folder. Clone to a short path, or turn on long paths for that clone:

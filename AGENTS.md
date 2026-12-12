@@ -63,7 +63,7 @@ Before writing or editing any text, run `6529-writer guide --voice <voice>` and 
 - `technical`: every other page, `profile/` included.
 
 Install the release CI pins with
-`pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.0"`. The
+`pip install "git+https://github.com/6529-Collections/6529-writer@v0.10.2"`. The
 [6529-writer skill](.claude/skills/6529-writer/SKILL.md) gives the same steps.
 
 ## Rules for text
