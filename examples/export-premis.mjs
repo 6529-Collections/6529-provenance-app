@@ -22,7 +22,7 @@ import { readRecords } from "./read-records.mjs";
 const out = process.argv[2] ?? "premis.xml";
 const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const r = await readRecords();
-console.log(`registry ${r.registry} at block ${r.blockNumber}, ${r.scope}`);
+console.log(`registry ${r.registry} on chain ${r.chainId} through ${r.host} at block ${r.blockNumber}, ${r.scope}`);
 console.log(
   `versions: ${r.records.length} of ${r.versions} match their digest, canonical form and CID` +
     (r.deleted === 0 ? "" : `; ${r.deleted} deleted, not fetched`),

@@ -7,8 +7,9 @@
 //   RELEASE=1 node examples/export-linked-art.mjs    # only the versions release 1 published
 //
 // Settings, all optional: CHAIN_ID, RPC_URL and REGISTRY (default: the 6529 Network Museum's
-// registry on Ethereum mainnet; network.mjs gives the rules), RELEASE (default: the current catalog), BLOCK (default: the finalized block), BASE_URI (the URI the
-// documents will be published under; default https://example.org/linked-art/), IPFS_GATEWAYS (a
+// registry on Ethereum mainnet; network.mjs gives the rules), RELEASE (default: the current
+// catalog), BLOCK (default: the finalized block), BASE_URI (the URI the documents will be
+// published under; default https://example.org/linked-art/), IPFS_GATEWAYS (a
 // comma-separated list of gateway URLs to fetch records from, such as http://127.0.0.1:8080 for
 // your own IPFS node, in place of the package's default gateways), GATEWAY (the prefix file links
 // use; default the first IPFS_GATEWAYS entry followed by /ipfs/, or https://media.6529.io/ipfs/
@@ -34,21 +35,29 @@ import {
   cidToString,
   DEFAULT_IPFS_GATEWAYS,
   fetchContent,
+  legacyRegistries,
   makeClient,
   parseCidV1,
   parseIpfsGateways,
   parseProfileJson,
   payloadShapeProblem,
+  publicRpc,
   readAllVersions,
   readBlockNumber,
   readOverview,
   readRegistrations,
+  registryPins,
   verifyBytes,
 } from "../dist/index.js";
 import { exportLinkedArt } from "../dist/linkedArt/index.js";
-import { networkSettings } from "./network.mjs";
+import { networkSettingsOrExit } from "./network.mjs";
 
-const { chainId: CHAIN_ID, rpc, registry } = networkSettings();
+const {
+  chainId: CHAIN_ID,
+  rpc,
+  host,
+  registry,
+} = networkSettingsOrExit(process.env, { registryPins, legacyRegistries, publicRpc });
 const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.BASE_URI ?? "https://example.org/linked-art/";
@@ -159,7 +168,9 @@ writeFileSync(join(out, "report.json"), `${JSON.stringify({ skipped: result.skip
 
 const byType = {};
 for (const d of result.documents) byType[d.type] = (byType[d.type] ?? 0) + 1;
-console.log(`registry ${registry} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}: ${versions.length} versions`);
+console.log(
+  `registry ${registry} on chain ${CHAIN_ID} through ${host} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}: ${versions.length} versions`,
+);
 console.log(`versions that match: ${records.length} of ${versions.length}`);
 console.log(`file links: ${gateway}${process.env.GATEWAY === undefined ? " (set GATEWAY for another prefix)" : ""}`);
 console.log(

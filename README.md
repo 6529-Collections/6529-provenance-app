@@ -10,9 +10,13 @@ depends only on [viem](https://viem.sh) and has no user interface.
 
 The 6529 Network Museum publishes its catalog on Ethereum mainnet, and keeps a test copy on
 Sepolia. Its registries, releases and counts are in the
-[deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md).
-[6529.io/museum/network](https://6529.io/museum/network) shows the catalog, built with a copy of
-this package, and its Verify button checks every record again in your browser.
+[deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry).
+[6529.io/museum/network](https://6529.io/museum/network) shows the Sepolia copy, built with a copy
+of part of this package, and its Verify button checks every record again in your browser. On 12
+December 2026 the page's `version` meta tag named
+[`6529seize-frontend` commit `2325e41`](https://github.com/6529-Collections/6529seize-frontend/blob/2325e41e1523e9a4bf4c0a027bb0439c43f18265/lib/museum/onchain/constants.ts),
+whose reader names the Sepolia registry `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, not the
+mainnet one.
 
 **Status:** version 0.8.0 is not on npm and has not been audited, with no audit planned. The
 record profile in [profile/](profile/README.md) is draft V1.2, with draft V1.3 beside it
@@ -48,10 +52,10 @@ node examples/verify-release.mjs --files
 
 With no settings it checks the Museum's registry on Ethereum mainnet, the first in
 `registryPins`, through PublicNode's public endpoint. On 12 December 2026, at the finalized mainnet
-block 26,613,664, it printed:
+block 26,613,824, it printed:
 
 ```text
-registry 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707 at block 26613664: build v1.0.0
+registry 0x03412407fB9B9c38fFBA1046712a6d8cd9D52707 on chain 1 through ethereum-rpc.publicnode.com at block 26613824: build v1.0.0
 releases: 1; checking every release that is sealed
 release 1: 3676 records, sealed true, manifest bafybeia24vcgvvgzfofl7qobout52tq36vd5hbhnvfrfs37raniajbizhy
 manifest: committed true, header CID match, reconciled true, 3676 member rows, 3676 matching locators, 0 problems
@@ -69,13 +73,15 @@ is listed and not checked, and the last line names it.
 
 `CHAIN_ID=11155111` checks the Museum's Sepolia registry instead, the first pin on Sepolia, through
 PublicNode's public Sepolia endpoint. On 12 December 2026, at the finalized Sepolia block
-12,321,867, `CHAIN_ID=11155111 RELEASE=15 node examples/verify-release.mjs` named build `v1.0.0`
+12,321,985, `CHAIN_ID=11155111 RELEASE=15 node examples/verify-release.mjs` named build `v1.0.0`
 and ended with `OK: release 15 checked, of the registry's 16`.
 
-The check trusts the RPC endpoint for the chain's state. Set `RPC_URL` to use your own node and
-take the public endpoint out of what you trust; on Sepolia, `SEPOLIA_RPC_URL` works too. `REGISTRY` and `BLOCK` pick another registry or
-block, and a registry the package pins or lists brings its own chain ID. `CHAIN_ID` and `RPC_URL`,
-with `REGISTRY`, check a registry on any other EVM chain
+The check trusts the RPC endpoint for the chain's state, and its first line names the chain and
+the endpoint's host. Set `RPC_URL` to use your own node and take the public endpoint out of what
+you trust. `SEPOLIA_RPC_URL` is read only when the chain is Sepolia: set alone, as with 0.7.x, it
+is not used, and the run says so on stderr and reads mainnet. `REGISTRY` and `BLOCK` pick another
+registry or block, and a registry the package pins or lists brings its own chain ID. `CHAIN_ID`
+and `RPC_URL`, with `REGISTRY`, check a registry on any other EVM chain
 ([examples/network.mjs](examples/network.mjs) gives the rules). `IPFS_GATEWAYS`, a comma-separated
 list of gateway URLs such as `http://127.0.0.1:8080` for your own IPFS node, replaces the default
 gateways, so the check can read files the default gateways do not serve
@@ -268,7 +274,9 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
 
 ## What is tested
 
-- `pnpm test:live` reads the earlier Sepolia Museum registry
+- `pnpm test:live` checks the first pin on Ethereum mainnet: the Museum's registry runs build
+  `v1.0.0`, and its owner is the 1-of-1 Safe v1.5.0 `MAINNET_MUSEUM_REGISTRY_SAFE`.
+- `pnpm test:live` also reads the earlier Sepolia Museum registry
   `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03`, of `v1.0.0-beta.1`, and reconciles its release 1
   against the manifest pinned on `media.6529.io`: 589 rows, each in the release with its digest.
   The 2-of-3 test Safe `0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68` owns it.
@@ -289,7 +297,9 @@ splits a release into transactions, and `sendPlan` sends them through a sender y
   A third batches registrations for a registry not yet deployed: the batch reverts at the estimate
   made before the deployment plus 30%, and executes at the limit `safeExecutionGas` gives.
 
-Nothing from this package has been proposed to a live Safe Transaction Service or sent on Sepolia.
+No test of this package has proposed a SafeTx to a live Safe Transaction Service or sent a
+transaction on Sepolia or mainnet. The Museum's own release tool sent the mainnet registry's
+deployment and release 1.
 [docs/development.md](docs/development.md) lists every test and check.
 
 ## Repository layout

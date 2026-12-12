@@ -235,12 +235,13 @@ extensions are opaque to the core rules ([core.md](core.md#extensions)).
 
 1. The `PRV_` prefix marks profile literals. The alternative is unprefixed literals checked by
    document hash alone.
-2. The Museum's first mainnet release can alias its existing record types in a declaration, or
-   publish profile families from the start, while no Museum subject exists on mainnet. The second
-   was tested on Sepolia: the
-   [Sepolia Museum registry](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
-   holds the whole catalog as profile records from its first release, V1.1 in release 1 and V1.2 in
-   release 2, and each record names its old record as evidence.
+2. Closed on 11 December 2026. The choice was the Museum's first mainnet release: alias its
+   existing record types in a declaration, or publish profile families from the start. It
+   published profile families: release 1 of the
+   [Museum's registry on Ethereum mainnet](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)
+   holds the whole catalog as 3,676 V1.3 records. The earlier Sepolia Museum registry had tested
+   that path, V1.1 in release 1 and V1.2 in release 2, with each record naming its old record as
+   evidence.
 3. Relations without evidence of their own can be published as subjects or embedded in the
    describing record, which saves a new subject per edge.
 4. `effective_at` for a document is the adoption of the revision in v1. First publication is the

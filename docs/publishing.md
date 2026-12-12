@@ -19,13 +19,14 @@ Safe in the registry declaration's `keys`, published from the owner
 registry, in order, with consecutive nonces. It refuses a first nonce below 0 and a run whose last
 nonce would pass 2^53 - 1. A pin is a network, a registry and the Safe that owns it.
 `registryPins` holds three pins. The first is the Museum's registry on Ethereum mainnet
-(`v1.0.0`), owned by the Museum's Safe `MAINNET_MUSEUM_SAFE`. The Sepolia test Safe owns the other
+(`v1.0.0`), owned by `MAINNET_MUSEUM_REGISTRY_SAFE`, a 1-of-1 Safe v1.5.0: one owner and a
+threshold of 1, so one signer controls that registry. The Sepolia test Safe, 2 of 3, owns the other
 two: the Sepolia Museum registry (`v1.0.0`, deployed from tag `v1.0.0-beta.3`) and the earlier
 Museum registry (`v1.0.0-beta.1`), which keeps the Sepolia catalog's releases 1 to 3. `findPin`
 returns only these three. The earlier Sepolia test registries are in `legacyRegistries`, which the
 package reads but builds no SafeTx for; the contract repository's
-[deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#earlier-test-registries)
-lists them.
+[deployments.md](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)
+and the pages it links list them.
 
 | Call                                                                  | Risk   | Batchable |
 | --------------------------------------------------------------------- | ------ | --------- |

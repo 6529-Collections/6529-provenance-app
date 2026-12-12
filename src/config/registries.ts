@@ -18,8 +18,12 @@ export interface RegistryPin {
 /** Safe v1.4.1 test Safe, 2 of 3, that owns every Sepolia registry in this file. */
 export const SEPOLIA_TEST_SAFE: Address = "0x87BD1Be4FbDEf9251C318b4870542217AA2AdB68";
 
-/** Safe v1.5.0 that owns the 6529 Network Museum's registry on Ethereum mainnet. */
-export const MAINNET_MUSEUM_SAFE: Address = "0x10edE0205ce1b09271a269cD562722c513CB1e6F";
+/**
+ * Safe v1.5.0, 1 of 1, that owns the 6529 Network Museum's registry on Ethereum mainnet. It has one
+ * owner and a threshold of 1, so one signer controls the registry: its registrations, publisher,
+ * deletions, successor and ownership.
+ */
+export const MAINNET_MUSEUM_REGISTRY_SAFE: Address = "0x10edE0205ce1b09271a269cD562722c513CB1e6F";
 
 /**
  * The registries governance SafeTxs are built for. The first is the 6529 Network Museum's registry
@@ -36,7 +40,7 @@ export const registryPins: readonly RegistryPin[] = [
   {
     chainId: 1,
     registry: "0x03412407fB9B9c38fFBA1046712a6d8cd9D52707",
-    safe: MAINNET_MUSEUM_SAFE,
+    safe: MAINNET_MUSEUM_REGISTRY_SAFE,
     name: "Museum registry (Ethereum mainnet)",
   },
   {

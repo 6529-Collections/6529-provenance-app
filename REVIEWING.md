@@ -47,12 +47,15 @@ on Sepolia, `0xD21b24aE64D82685B0752db11Fe6af473999A55C`, runs the same code, de
 `v1.0.0-beta.3`, and holds the catalog under profile V1.2. The earlier Sepolia Museum registry,
 `0x10e1c00D13c9281d9aed0c8581C41fEA95C2bc03` of `v1.0.0-beta.1`, keeps releases 1 to 3 as history:
 release 1 holds 589 records under profile V1.1, and release 2 holds version 2 of each under profile
-V1.2 ([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+V1.2
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)).
 `node examples/verify-release.mjs --files`, after `pnpm build`, checks every record and file of
 every sealed release of the Museum's mainnet registry from the chain and IPFS. `CHAIN_ID=11155111`
 checks the Sepolia registry, `REGISTRY` picks another registry, and `RELEASE` one release
 ([README](README.md#check-the-live-release-yourself)). The Museum at
-[6529.io/museum/network](https://6529.io/museum/network) reads one of these registries. Its server
+[6529.io/museum/network](https://6529.io/museum/network) reads the Sepolia registry
+`0xD21b24aE64D82685B0752db11Fe6af473999A55C`, not the mainnet one, as its `version` meta tag
+showed on 12 December 2026 ([README](README.md)). Its server
 checks each record against the chain and builds the pages from the records that match. The browser
 checks each still image against the release's file index before showing it, and checks every
 record again when you press Verify. Its registry reader and record verifier are its

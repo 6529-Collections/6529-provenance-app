@@ -32,7 +32,12 @@ export const safeAbi = parseAbi([
 
 export const multiSendAbi = parseAbi(["function multiSend(bytes transactions) payable"]);
 
-/** Storage slot of Safe's threshold in v1.3.0 and v1.4.1 (OwnerManager's third variable). */
+/**
+ * Storage slot of Safe's threshold in v1.3.0, v1.4.1 and v1.5.0 (OwnerManager's third variable).
+ * In v1.5.0's source, Singleton's `singleton` and ModuleManager's `modules` come first, then
+ * OwnerManager's `owners`, `ownerCount` and `threshold`; the module guard and the guard use fixed
+ * hashed slots, not this layout.
+ */
 export const SAFE_THRESHOLD_SLOT: Hex = pad("0x04", { size: 32 });
 
 export interface SafeTx {

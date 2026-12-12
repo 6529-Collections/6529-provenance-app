@@ -14,7 +14,8 @@
 // of gateway URLs such as http://127.0.0.1:8080 for your own IPFS node, replaces the package's
 // default gateways, in the order given.
 //
-// It prints the registry's build and how many releases it has. A registry whose code matches no build
+// Its first line names the registry, the chain ID, the RPC endpoint's host, the block and the build.
+// Then it prints how many releases the registry has. A registry whose code matches no build
 // the package knows ends NOT OK, since the reads assume a known build. For each release it checks, it
 // prints the release, the manifest reconciliation, and whether the bytes of every version in the
 // release, fetched by the version's own CID, match the digest, the canonical form and the CID. A
@@ -42,20 +43,28 @@ import {
   fetchFileIndex,
   hex,
   iterateReleases,
+  legacyRegistries,
   makeClient,
   parseCidV1,
   parseIpfsGateways,
+  publicRpc,
   readAllVersions,
   readBlockNumber,
   readOverview,
   readRegistrations,
   reconcileRelease,
+  registryPins,
   unixfsFileCidV1,
   verifyBytes,
 } from "../dist/index.js";
-import { networkSettings } from "./network.mjs";
+import { networkSettingsOrExit } from "./network.mjs";
 
-const { chainId: CHAIN_ID, rpc, registry } = networkSettings();
+const {
+  chainId: CHAIN_ID,
+  rpc,
+  host,
+  registry,
+} = networkSettingsOrExit(process.env, { registryPins, legacyRegistries, publicRpc });
 const only = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 if (only !== undefined && !(Number.isSafeInteger(only) && only >= 1)) {
   console.error(`RELEASE=${process.env.RELEASE}: a release number is a whole number from 1`);
@@ -86,7 +95,9 @@ async function eachLimited(items, width, work) {
 }
 
 const build = await checkRegistry(client, registry, at);
-console.log(`registry ${registry} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`);
+console.log(
+  `registry ${registry} on chain ${CHAIN_ID} through ${host} at block ${blockNumber}: build ${build.build?.name ?? "unknown"}`,
+);
 const knownBuild = build.build !== undefined;
 const buildIssue = knownBuild
   ? undefined

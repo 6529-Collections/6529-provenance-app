@@ -34,7 +34,7 @@ stays after a deletion. [gaps.md](docs/gaps.md) lists what the profile leaves op
 
 **Status: draft v1.2, for review.** Nothing here is ratified. The registry itself is not audited.
 The 6529 Network Museum's registry runs on Ethereum mainnet, and its test registries on Sepolia
-([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)).
 
 The current schemas are the nine `PRV_*_V1.2`, which add optional Getty AAT and other vocabulary
 terms and exact EDTF dates, seasons included ([V1.2](docs/README.md#v12)). The nine `PRV_*_V1.3`
@@ -58,7 +58,7 @@ files are pinned the same way. V1.1 signs a statement's referent and claim, lets
 the fields it lists, and bounds integers ([changes](docs/README.md#v11)). The Museum's registry on
 Ethereum mainnet, `0x03412407fB9B9c38fFBA1046712a6d8cd9D52707` of contract `v1.0.0`, registered the
 nine `PRV_*_V1.3` on 11 December 2026 and holds the Museum's catalog under V1.3
-([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md)).
+([deployments](https://github.com/6529-Collections/6529-provenance/blob/main/docs/deployments.md#ethereum-mainnet-museum-registry)).
 
 ## Families
 

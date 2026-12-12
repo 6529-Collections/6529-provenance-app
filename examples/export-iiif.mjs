@@ -16,8 +16,8 @@
 // followed by /ipfs/, or https://media.6529.io/ipfs/ without IPFS_GATEWAYS),
 // CHAIN_ID, RPC_URL and REGISTRY (default: the 6529 Network Museum's registry on Ethereum mainnet;
 // network.mjs gives the rules), RELEASE (default: the current catalog), BLOCK (default: the
-// finalized block) and
-// IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which --provider-id overrides.
+// finalized block) and IIIF_PROVIDER_ID, an http(s) URI that identifies the institution, which
+// --provider-id overrides.
 // Without one the files carry no `provider`: the registry names the institution but gives no such
 // URI.
 //
@@ -41,21 +41,29 @@ import {
   DEFAULT_IPFS_GATEWAYS,
   fetchContent,
   hex,
+  legacyRegistries,
   makeClient,
   parseCidV1,
   parseIpfsGateways,
   parseProfileJson,
   payloadShapeProblem,
+  publicRpc,
   readAllVersions,
   readBlockNumber,
   readOverview,
   readRegistrations,
+  registryPins,
   verifyBytes,
 } from "../dist/index.js";
 import { buildIiif, iiifImageNeeds, imageSize } from "../dist/iiif.js";
-import { networkSettings } from "./network.mjs";
+import { networkSettingsOrExit } from "./network.mjs";
 
-const { chainId: CHAIN_ID, rpc, registry } = networkSettings();
+const {
+  chainId: CHAIN_ID,
+  rpc,
+  host,
+  registry,
+} = networkSettingsOrExit(process.env, { registryPins, legacyRegistries, publicRpc });
 const releaseId = process.env.RELEASE ? Number(process.env.RELEASE) : undefined;
 const ipfsGateways = parseIpfsGateways(process.env.IPFS_GATEWAYS);
 const baseUri = process.env.IIIF_BASE_URI ?? "http://localhost:8080/";
@@ -141,7 +149,9 @@ await eachLimited(versions, 8, async (v) => {
     problems.push(`sequence ${v.sequence}: ${e.message}`);
   }
 });
-console.log(`registry ${registry} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}`);
+console.log(
+  `registry ${registry} on chain ${CHAIN_ID} through ${host} at block ${blockNumber}, ${releaseId === undefined ? "the current catalog" : `release ${releaseId}`}`,
+);
 console.log(`image links: ${gateway}${process.env.GATEWAY === undefined ? " (set GATEWAY for another prefix)" : ""}`);
 console.log(`records: ${records.length} of ${versions.length} match their digest, canonical form and CID`);
 

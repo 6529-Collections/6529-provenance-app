@@ -36,21 +36,24 @@ import {
   fetchContent,
   fetchFileIndex,
   iterateReleases,
+  legacyRegistries,
   makeClient,
   parseIpfsGateways,
   parseProfileJson,
   payloadShapeProblem,
   provenanceRegistryAbi,
+  publicRpc,
   readAllVersions,
   readBlockNumber,
   readBuild,
   readOverview,
   readRegistrations,
   readReleases,
+  registryPins,
   releaseHasSealedBy,
   verifyBytes,
 } from "../dist/index.js";
-import { networkSettings } from "./network.mjs";
+import { networkSettingsOrExit } from "./network.mjs";
 
 // ReleaseSealed as test builds 1 and 2 emit it, with no sealedBy, so under another topic.
 const LEGACY_RELEASE_SEALED = [
@@ -65,7 +68,13 @@ const LEGACY_RELEASE_SEALED = [
   },
 ];
 
-const { chainId: CHAIN_ID, rpc, registry, deployBlock } = networkSettings();
+const {
+  chainId: CHAIN_ID,
+  rpc,
+  host,
+  registry,
+  deployBlock,
+} = networkSettingsOrExit(process.env, { registryPins, legacyRegistries, publicRpc });
 
 /** Runs `work` on each item, `width` at a time. */
 async function eachLimited(items, width, work) {
@@ -213,6 +222,8 @@ export async function readRecords() {
 
   return {
     registry,
+    chainId: CHAIN_ID,
+    host,
     caip10: `eip155:${CHAIN_ID}:${registry.toLowerCase()}`,
     blockNumber,
     owners,

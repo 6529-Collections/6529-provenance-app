@@ -5,7 +5,7 @@ import { publicRpc } from "../src/config/chains.js";
 import {
   findPin,
   legacyRegistries,
-  MAINNET_MUSEUM_SAFE,
+  MAINNET_MUSEUM_REGISTRY_SAFE,
   registryPins,
   SEPOLIA_TEST_SAFE,
 } from "../src/config/registries.js";
@@ -18,10 +18,10 @@ describe("registry pins", () => {
     expect(registryPins[0]).toEqual({
       chainId: 1,
       registry: MAINNET_MUSEUM,
-      safe: MAINNET_MUSEUM_SAFE,
+      safe: MAINNET_MUSEUM_REGISTRY_SAFE,
       name: "Museum registry (Ethereum mainnet)",
     });
-    expect(MAINNET_MUSEUM_SAFE).toBe("0x10edE0205ce1b09271a269cD562722c513CB1e6F");
+    expect(MAINNET_MUSEUM_REGISTRY_SAFE).toBe("0x10edE0205ce1b09271a269cD562722c513CB1e6F");
   });
 
   it("keeps the Sepolia Museum registry as the first pin on Sepolia, and the beta.1 registry after it", () => {
@@ -34,7 +34,9 @@ describe("registry pins", () => {
   });
 
   it("finds a pin by chain and address, in any case, and only on its own chain", () => {
-    expect(findPin(1, MAINNET_MUSEUM.toLowerCase() as `0x${string}`)?.safe).toBe(MAINNET_MUSEUM_SAFE);
+    expect(findPin(1, MAINNET_MUSEUM.toLowerCase() as `0x${string}`)?.safe).toBe(
+      MAINNET_MUSEUM_REGISTRY_SAFE,
+    );
     expect(findPin(11155111, MAINNET_MUSEUM)).toBeUndefined();
     expect(findPin(1, SEPOLIA_MUSEUM)).toBeUndefined();
     expect(findPin(11155111, legacyRegistries[0]!.registry)).toBeUndefined();

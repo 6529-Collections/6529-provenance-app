@@ -89,7 +89,7 @@ To move to a new tag, sync from a clone, add the tag's build to
 [src/config/builds.ts](../src/config/builds.ts), and run the checks:
 
 ```bash
-pnpm abi:sync --repo ../6529-provenance --tag v1.0.0-beta.3
+pnpm abi:sync --repo ../6529-provenance --tag <tag>
 ```
 
 ## Unit tests and vectors
@@ -136,7 +136,10 @@ CIDs from 6529's IPFS and verifies them. It reconciles release 1 of the beta.1 M
 of the earlier profile registry with their manifests. It reads a Museum record's current version
 on the beta.1 registry and on the earlier catalog registry and compares each with `current`. It
 runs the README's fetch-then-verify example and reads a release label's bytes. It
-sends nothing. `SEPOLIA_RPC_URL` replaces the endpoint.
+sends nothing. `SEPOLIA_RPC_URL` replaces the endpoint. One file, `mainnetPin.live.test.ts`, reads
+Ethereum mainnet instead: the first pin's registry runs build `v1.0.0`, its `owner()` is
+`MAINNET_MUSEUM_REGISTRY_SAFE`, and that Safe's `VERSION()` is 1.5.0. `MAINNET_RPC_URL` replaces
+its endpoint.
 
 ## Fork tests
 
