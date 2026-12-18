@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  viem>ws@<8.23.2: 8.23.2
+  viem>ws@<8.23.4: 8.23.4
 
 importers:
 
@@ -985,8 +985,8 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1531,9 +1531,9 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isows@1.0.7(ws@8.23.2(bufferutil@4.2.0)(utf-8-validate@5.0.10)):
+  isows@1.0.7(ws@8.23.4(bufferutil@4.2.0)(utf-8-validate@5.0.10)):
     dependencies:
-      ws: 8.23.2(bufferutil@4.2.0)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.2.0)(utf-8-validate@5.0.10)
 
   jiti@2.7.0:
     optional: true
@@ -1791,9 +1791,9 @@ snapshots:
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.23.2(bufferutil@4.2.0)(utf-8-validate@5.0.10))
+      isows: 1.0.7(ws@8.23.4(bufferutil@4.2.0)(utf-8-validate@5.0.10))
       ox: 0.14.67(typescript@6.0.3)(zod@4.6.7)
-      ws: 8.23.2(bufferutil@4.2.0)(utf-8-validate@5.0.10)
+      ws: 8.23.4(bufferutil@4.2.0)(utf-8-validate@5.0.10)
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -1842,7 +1842,7 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  ws@8.23.2(bufferutil@4.2.0)(utf-8-validate@5.0.10):
+  ws@8.23.4(bufferutil@4.2.0)(utf-8-validate@5.0.10):
     optionalDependencies:
       bufferutil: 4.2.0
       utf-8-validate: 5.0.10
