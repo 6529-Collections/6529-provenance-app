@@ -1,0 +1,2 @@
+overrides:
+  "viem>ws@<8.23.2": 8.23.2

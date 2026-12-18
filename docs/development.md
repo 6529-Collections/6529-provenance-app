@@ -6,8 +6,8 @@ refuses imports of React, Next.js, wagmi and Safe's SDKs in `src/`.
 
 ## Toolchain
 
-- Node.js 22.12 or later (`engines` in [package.json](../package.json)) and pnpm 10
-  (`packageManager` pins the version).
+- Use Node.js 22.13 or later for development. [package.json](../package.json) pins pnpm 11.29.1.
+  The package’s `engines` field still allows Node.js 22.12 or later.
 - For the fork tests: Foundry's `anvil` (tested with 1.7.1).
 - For the profile's checker: Python 3.10 or later.
 - For the writing check: 6529 Writer 0.10.2, pinned in `.github/workflows/writing.yml`. Install it
