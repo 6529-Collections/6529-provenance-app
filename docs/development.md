@@ -6,8 +6,8 @@ refuses imports of React, Next.js, wagmi and Safe's SDKs in `src/`.
 
 ## Toolchain
 
-- Node.js 22.12 or later (`engines` in [package.json](../package.json)) and pnpm 10
-  (`packageManager` pins the version).
+- Use Node.js 22.13 or later for development. [package.json](../package.json) pins pnpm 11.29.1.
+  The package’s `engines` field still allows Node.js 22.12 or later.
 - For the fork tests: Foundry's `anvil` (tested with 1.7.1).
 - For the profile's checker: Python 3.10 or later.
 - For the writing check: 6529 Writer 0.10.2, pinned in `.github/workflows/writing.yml`. Install it
@@ -177,9 +177,9 @@ A node you already run is used only when `FORK_SHARED_URL` names it. Each file t
 `evm_snapshot` before its tests and reverts to it afterwards, and it still sets balances,
 impersonates the test Safe's owners and sends transactions on that node in between.
 
-In CI the `fork` job runs on every pull request and is meant to be a required check. When the pull
-request changes nothing under `src/`, `test/`, `vectors/` or `scripts/`, nor `package.json` or the
-lockfile, the job reports success without starting Anvil.
+CI requires the `fork` check on every pull request. It runs the tests for changes under `src/`, `test/`,
+`vectors/` or `scripts/`, or to `package.json`, `pnpm-lock.yaml` or `pnpm-workspace.yaml`. For other
+changes, the job reports success without starting Anvil.
 
 The `test:fork`, `test:live` and `vectors:write` scripts set their environment variable through
 [`scripts/vitest-env.mjs`](../scripts/vitest-env.mjs), which takes `NAME=value` arguments, sets
