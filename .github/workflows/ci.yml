@@ -89,11 +89,11 @@ jobs:
         run: |
           if [ "$EVENT" != "pull_request" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE" HEAD | grep -qE '^(src/|test/|vectors/|scripts/|package\.json$|pnpm-lock\.yaml$)'; then
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(src/|test/|vectors/|scripts/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No file under src/, test/, vectors/ or scripts/, nor package.json or the lockfile, changed; the fork tests do not run."
+            echo "Skipping fork tests. No changes under src/, test/, vectors/ or scripts/. The files package.json, pnpm-lock.yaml and pnpm-workspace.yaml are unchanged."
           fi
 
       - name: Set up pnpm

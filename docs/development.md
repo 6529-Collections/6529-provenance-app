@@ -177,9 +177,9 @@ A node you already run is used only when `FORK_SHARED_URL` names it. Each file t
 `evm_snapshot` before its tests and reverts to it afterwards, and it still sets balances,
 impersonates the test Safe's owners and sends transactions on that node in between.
 
-In CI the `fork` job runs on every pull request and is meant to be a required check. When the pull
-request changes nothing under `src/`, `test/`, `vectors/` or `scripts/`, nor `package.json` or the
-lockfile, the job reports success without starting Anvil.
+CI requires the `fork` check on every pull request. It runs the tests for changes under `src/`, `test/`,
+`vectors/` or `scripts/`, or to `package.json`, `pnpm-lock.yaml` or `pnpm-workspace.yaml`. For other
+changes, the job reports success without starting Anvil.
 
 The `test:fork`, `test:live` and `vectors:write` scripts set their environment variable through
 [`scripts/vitest-env.mjs`](../scripts/vitest-env.mjs), which takes `NAME=value` arguments, sets
