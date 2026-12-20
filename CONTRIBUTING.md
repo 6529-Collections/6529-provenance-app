@@ -90,7 +90,7 @@ that author to sign it off.
   skip them. They
   sit in their own rule set on `main`, "main: required checks, no bypass", which has no bypass
   for anyone, administrators included.
-- Only the `6529provenance-maintainers` team can update `main`, through a
+- Only the `6529-maintainers` team can update `main`, through a
   squash merge. One member can merge their own pull request. A maintainer
   reviews contributions from others before merging them.
 - Resolve all review conversations before merging. GitHub records the
