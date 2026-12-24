@@ -5,6 +5,35 @@ This repository holds `@6529-collections/provenance-core`, the TypeScript packag
 transactions, and the provenance profile in `profile/`. Changes to the contract, its
 specification or its tests go to [6529-provenance](https://github.com/6529-Collections/6529-provenance).
 
+## Contributing inference
+
+Before you start, check the [help wanted
+issues](https://github.com/6529-Collections/6529-provenance-app/labels/help%20wanted).
+If you contribute from outside the team, claim an available issue with that label before
+preparing a pull request. Start with [`test/catalog.test.ts`](test/catalog.test.ts).
+
+### Trace a record from a fixture to the reader
+
+Start with a fictional registry entry. Compare a record that has a readable file with a
+record whose file is unavailable. Then compare both with a missing entry. Use local
+fixtures for each case.
+
+Record what the reader sees, what the application verified and what remains unknown.
+Compare the result with the public API documentation. If the wording obscures a
+difference, show the input and propose text for each state. Do not publish a record or
+contact a live registry.
+
+You can give an AI agent this starting prompt.
+
+> Check whether the application distinguishes a missing record from an unavailable file.
+> Identify the relevant source and one counterexample to try. Give me a plan, the
+> expected result and what remains unverified. Use only public material. Do not post,
+> push or take any live action.
+
+Check each suggestion yourself. Share one reproducible example with the revision you
+checked and what you ruled out. Combine duplicate findings before submitting a report.
+Use [SECURITY.md](SECURITY.md) for sensitive reports.
+
 ## Reporting a bug
 
 Report bugs, ideas and documentation problems as
