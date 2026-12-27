@@ -90,7 +90,7 @@ that author to sign it off.
   skip them. They
   sit in their own rule set on `main`, "main: required checks, no bypass", which has no bypass
   for anyone, administrators included.
-- GitHub asks `6529provenance-maintainers` for reviews through
+- GitHub asks `6529-maintainers` for reviews through
   `.github/CODEOWNERS`. That request is advisory.
 - Only members of `6529-maintainers` can merge into `main`. One member
   can squash and merge their own pull request. For other contributions,
