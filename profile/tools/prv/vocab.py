@@ -68,8 +68,8 @@ LANG_TAG = re.compile(
     r"(?:-x(?:-[a-z0-9]{1,8})+)?",
     re.ASCII | re.IGNORECASE,
 )
-# RFC 5646's regular grandfathered tags that the grammar above does not produce.
-LANG_GRANDFATHERED = {"sgn-be-fr", "sgn-be-nl", "sgn-ch-de"}
+# Irregular grandfathered tags from RFC 5646 section 2.1 that the profile schemas accept.
+LANG_GRANDFATHERED = {"en-gb-oed", "sgn-be-fr", "sgn-be-nl", "sgn-ch-de"}
 
 ENTITY_KINDS = ("work", "object", "edition", "token", "agent", "group", "place", "collection", "set",
                 "program", "exhibition", "publication", "digital_object", "component", "environment",

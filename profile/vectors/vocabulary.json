@@ -401,6 +401,33 @@
     },
     {
       "def": "lang_tag",
+      "value": "en-GB-oed",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-gb-OED",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-GB-oxendict",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "sgn-BE-FR",
+      "expect": []
+    },
+    {
+      "def": "lang_tag",
+      "value": "en-GB-abc",
+      "expect": [
+        "VOCAB_LANG"
+      ]
+    },
+    {
+      "def": "lang_tag",
       "value": "zh-Hant-TW",
       "expect": []
     },
