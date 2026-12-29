@@ -522,8 +522,8 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
     // PREMIS requires the act, so a statement that names no scope has no rightsGranted either; a
     // note in its basis then says what it restricts or permits, so a restriction does not read as
     // the licence it cites.
-    const restricts =
-      r.payload.kind === "restriction" || r.payload.kind === "takedown" || status === "restricted";
+    const restrictiveKind = r.payload.kind === "restriction" || r.payload.kind === "takedown";
+    const restricts = restrictiveKind || status === "restricted";
     const permits =
       !restricts &&
       ["licence", "permission", "consent"].includes(r.payload.kind) &&
@@ -620,8 +620,7 @@ export function toPremis(records: readonly CatalogRecord[], options: PremisOptio
         premis("rightsGranted"),
         undefined,
         el(premis("act"), undefined, scope),
-        restricts &&
-          el(premis("restriction"), undefined, r.payload.kind === "licence" ? status : r.payload.kind),
+        restricts && el(premis("restriction"), undefined, restrictiveKind ? r.payload.kind : "restricted"),
         permits && dates !== undefined && el(premis("termOfGrant"), undefined, dates),
         restricts && dates !== undefined && el(premis("termOfRestriction"), undefined, dates),
         el(
