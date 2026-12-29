@@ -31,7 +31,7 @@ import { normalizeLf, verifyBytes } from "../src/verify.js";
 import { findCurrentModel, modelClient } from "./current-model.js";
 import { profileSubjectId } from "../src/subjectId.js";
 import { buildTokenIndex } from "../src/tokenIndex.js";
-import { IMAGE, V13_REGISTRY, v13Catalog, v13Examples } from "./v13-fixtures.js";
+import { IMAGE, V13_REGISTRY, v13Catalog, v13Examples, v13Record } from "./v13-fixtures.js";
 import { exportVectors, tokenVectors } from "./v13-vectors.js";
 import museum from "./fixtures/museum-vectors.json" with { type: "json" };
 import rfc from "./fixtures/rfc8785.json" with { type: "json" };
@@ -1031,6 +1031,15 @@ it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the vectors", async () =
 // Profile V1.3: the exports and the token index ----------------------------------------------
 it.skipIf(process.env["WRITE_VECTORS"] !== "1")("writes the profile V1.3 vectors", () => {
   const catalog = v13Catalog();
+  catalog.push(
+    v13Record(
+      "PRV_RIGHTS",
+      "EX-W-0002/display",
+      "permission",
+      { scope: "display", status: "restricted", valid: "2020/2030" },
+      { about: [{ role: "primary", ref: { record_type: "PRV_ENTITY", local_id: "EX-W-0002" } }] },
+    ),
+  );
   write(
     "exports-v13.json",
     exportVectors({

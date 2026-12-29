@@ -261,14 +261,11 @@ describe("toPremis", () => {
     expect(licensed).toContain("<premis:act>all_listed_uses</premis:act>");
     expect(licensed).toContain("<premis:termOfGrant>");
     expect(licensed).not.toContain("premis:restriction>");
-    // A licence whose status is restricted permits nothing: the act is restricted.
-    const restricted = variant("licence", { status: "restricted", valid: "2020/2030" });
-    expect(restricted).toContain("<premis:restriction>restricted</premis:restriction>");
-    expect(restricted).toContain("<premis:termOfRestriction>");
-    expect(restricted).not.toContain("<premis:termOfGrant>");
-    const restriction = variant("restriction", { status: "restricted", valid: "2020/2030" });
-    expect(restriction).toContain("<premis:restriction>restriction</premis:restriction>");
-    expect(restriction).toContain("<premis:termOfRestriction>");
+    for (const kind of ["permission", "consent"]) {
+      const grant = variant(kind, { status: "licensed", valid: "2020/2030", licence: undefined });
+      expect(grant).toContain("<premis:termOfGrant>");
+      expect(grant).not.toContain("<premis:restriction>");
+    }
     // A copyright status states a position and grants nothing.
     const status = variant("copyright_status", {
       status: "in_copyright",
@@ -276,6 +273,31 @@ describe("toPremis", () => {
       licence: undefined,
     });
     expect(status).not.toContain("premis:rightsGranted");
+  });
+
+  it.each([
+    ["licence", "restricted"],
+    ["permission", "restricted"],
+    ["consent", "restricted"],
+    ["copyright_status", "restricted"],
+    ["moral_rights", "restricted"],
+    ["cultural_protocol", "restricted"],
+    ["restriction", "restriction"],
+    ["takedown", "takedown"],
+  ] as const)("writes the limitation on a restricted %s in the restriction field", (kind, limitation) => {
+    const body = {
+      scope: "display",
+      status: "restricted",
+      valid: "2020/2030",
+      ...(kind === "cultural_protocol" && { protocol: { name: "A protocol", uri: "https://example.org/p" } }),
+    };
+    const payload = { ...rights.payload, profile: "PRV_PROFILE_V1.3", kind, body };
+    const { xml } = toPremis([{ ...rights, payload }], { registry: chain.registry });
+    expect(xml).toContain("<premis:act>display</premis:act>");
+    expect(xml).toContain(`<premis:restriction>${limitation}</premis:restriction>`);
+    expect(xml).toContain(`<premis:rightsGrantedNote>${kind}, status restricted</premis:rightsGrantedNote>`);
+    expect(xml).toContain("<premis:termOfRestriction>");
+    expect(xml).not.toContain("<premis:termOfGrant>");
   });
 
   it("leaves a missing status or scope out of a rights statement's text", () => {
